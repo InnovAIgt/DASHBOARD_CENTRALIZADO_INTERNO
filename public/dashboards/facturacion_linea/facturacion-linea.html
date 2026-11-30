@@ -42,7 +42,7 @@
         <div class="op-control-group">
           <span class="op-label">OPERACIONES</span>
           <div class="op-btn-group">
-            <button type="button" class="op-btn" data-op="ALL" id="btnOpTodos">Todos</button>
+            <button type="button" class="op-btn active" data-op="ALL" id="btnOpTodos">Todos</button>
             <button type="button" class="op-btn" data-op="GT" id="btnOpGT">
               <!-- Bandera de Guatemala SVG -->
               <svg class="flag-icon" viewBox="0 0 24 18">
@@ -53,7 +53,7 @@
               </svg>
               GT
             </button>
-            <button type="button" class="op-btn active" data-op="SV" id="btnOpSV">
+            <button type="button" class="op-btn" data-op="SV" id="btnOpSV">
               <!-- Bandera de El Salvador SVG -->
               <svg class="flag-icon" viewBox="0 0 24 18">
                 <rect width="24" height="6" fill="#003893"/>
@@ -536,9 +536,9 @@
   ];
 
   // ESTADO DE FILTROS DEL DASHBOARD
-  let currentCountry = 'SV'; // 'ALL' | 'GT' | 'SV'
+  let currentCountry = 'ALL'; // 'ALL' | 'GT' | 'SV'
   let currentCurrency = 'USD'; // 'USD' | 'GTQ'
-  let selectedLines = ['DATARED', 'INFRA', 'RADIO'];
+  let selectedLines = [...BUSINESS_CONFIG.ALL];
   let selectedFacturas = ['CICLICA', 'CICLICA MANUAL', 'REFACTURACION'];
   
   let searchLineasText = '';

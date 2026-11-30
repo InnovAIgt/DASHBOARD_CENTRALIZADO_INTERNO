@@ -51,7 +51,90 @@
   const sumar = (filas, f) => filas.reduce((a, x) => a + (f(x) || 0), 0);
   const delPais = (x) => !pais || x.pais === pais;
   const validosDe = (c) => (c.m.match(/v/g) || []).length;
-  const norm = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const corregirDe = (c) => (c.m.match(/c/g) || []).length;
+  const vaciosDe = (c) => (c.m.match(/x/g) || []).length;
+  const norm = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const esPrueba = (id, codigo, nombre) => /^(test-|sv-zoe-prueba)/i.test(String(id || ''))
+    || /^TEST-/i.test(String(codigo || ''))
+    || /prueba\s+(repetidos|automatica)/i.test(String(nombre || ''));
+
+  /** Reconcilia los totales de cada cartera directamente desde sus clientes reales asignados. */
+  function reconciliar(raw) {
+    const clientes = (raw.clientes || []).filter((c) => !esPrueba(c.e, c.codigo, c.nombre) && !esPrueba(c.id, c.codigo, c.nombre));
+    const porEjecutivo = {};
+    for (const c of clientes) {
+      (porEjecutivo[c.e] ||= []).push(c);
+    }
+
+    const alinearPeriodo = (a, actual) => {
+      const base = a || {};
+      if (!base.cambios && !base.escritos) {
+        return {
+          ...base,
+          clientes: actual.clientes,
+          validos: actual.validos,
+          por_corregir: actual.por_corregir,
+          completos: actual.completos,
+        };
+      }
+      return { ...base };
+    };
+
+    const personasReales = (raw.personas || [])
+      .filter((p) => !esPrueba(p.id, '', p.nombre))
+      .map((p) => {
+        const cs = porEjecutivo[p.id] || [];
+        let validos = 0, por_corregir = 0, por_corregir_clientes = 0, vacios = 0, completos = 0;
+        for (const c of cs) {
+          const cv = validosDe(c);
+          const cc = corregirDe(c);
+          const cx = vaciosDe(c);
+          validos += cv;
+          por_corregir += cc;
+          vacios += cx;
+          if (cc > 0) por_corregir_clientes += 1;
+          if (cv === 12) completos += 1;
+        }
+        const nCl = cs.length;
+        const actual = {
+          clientes: nCl,
+          validos,
+          por_corregir,
+          por_corregir_clientes,
+          vacios,
+          completos,
+          incompletos: nCl - completos,
+          requeridos: nCl * 12,
+        };
+        return {
+          ...p,
+          ...actual,
+          hoy: alinearPeriodo(p.hoy, actual),
+          semana: alinearPeriodo(p.semana, actual),
+        };
+      });
+
+    const usuariosReales = (raw.usuarios || [])
+      .filter((u) => !esPrueba(u.id, '', u.nombre))
+      .map((u) => ({ ...u, clientes: (porEjecutivo[u.id] || []).length }));
+
+    const naReales = (raw.na || []).filter((s) => !esPrueba('', s.codigo, s.cliente));
+    const histReales = (raw.historial || []).filter((h) => !esPrueba('', h.codigo, h.cliente) && !/prueba\s+(repetidos|automatica)/i.test(String(h.autor || '')));
+    const invalidosReales = (raw.invalidos || []).map((i) => ({
+      ...i,
+      usos: (i.usos || []).filter((u) => !esPrueba(u.e, u.codigo, u.cliente)),
+    }));
+
+    return {
+      ...raw,
+      clientes,
+      personas: personasReales,
+      usuarios: usuariosReales,
+      na: naReales,
+      historial: histReales,
+      invalidos: invalidosReales,
+    };
+  }
   const fecha = (t, conHora = true) => (t ? new Date(t).toLocaleString('es-GT', {
     timeZone: 'America/Guatemala', day: '2-digit', month: 'short', ...(conHora ? { hour: '2-digit', minute: '2-digit' } : {}),
   }) : '—');
@@ -104,6 +187,7 @@
     const cl = sumar(ps, (p) => p.clientes);
     const v = sumar(ps, (p) => p.validos);
     const m = sumar(ps, (p) => p.por_corregir);
+    const mCl = sumar(ps, (p) => p.por_corregir_clientes);
     const x = sumar(ps, (p) => p.vacios);
     const k = sumar(ps, (p) => p.completos);
     const va = sumar(ps, (p) => p.semana.validos);
@@ -114,11 +198,13 @@
     const p = pct(v, cl);
     $('kCumpl').textContent = f1(p) + '%';
     $('kCumpl').style.color = nivel(p).color;
-    $('kCumplSub').textContent = `${fmt(cl)} clientes · ${fmt(cl * 12)} datos requeridos`;
+    $('kCumplSub').textContent = `${fmt(cl)} clientes · ${fmt(v)} / ${fmt(cl * 12)} datos válidos`;
     $('kValidos').textContent = fmt(v);
-    $('kValidosSub').textContent = `${fmt(x)} pendientes de llenar`;
+    $('kValidosSub').textContent = `${fmt(x)} datos pendientes de llenar`;
     $('kCorregir').textContent = fmt(m);
-    $('kCorregirSub').textContent = na ? `${fmt(na)} N/A por aprobar` : 'Tienen dato, pero no es válido';
+    $('kCorregirSub').textContent = m
+      ? `${fmt(mCl)} ${mCl === 1 ? 'cliente afectado' : 'clientes afectados'}${na ? ` · ${fmt(na)} N/A por aprobar` : ''}`
+      : (na ? `${fmt(na)} N/A por aprobar` : 'Sin datos marcados como no válidos');
     $('kCompletas').textContent = f1(cl ? (k * 100) / cl : 0) + '%';
     $('kCompletasSub').textContent = `${conSigno(k - ka)} fichas en 7 días · ${fmt(k)} de ${fmt(cl)} con las 12`;
     // Lo principal es cuánto subió el cumplimiento (en %); abajo, en gris, cuántos datos fueron.
@@ -130,28 +216,42 @@
 
   // ── Vista general ─────────────────────────────────────────────────
   function campos() {
+    const cls = datos.clientes.filter(delPais);
     const filas = [];
-    for (const cargo of Object.keys(CARGOS)) {
+    Object.keys(CARGOS).forEach((cargo, ci) => {
       filas.push(`<div class="cc-stack-cargo">${CARGOS[cargo]}</div>`);
-      for (const campo of ORDEN) {
-        const r = datos.campos.filter((c) => c.cargo === cargo && c.campo === campo && delPais(c));
-        const ok = sumar(r, (c) => c.validos), mal = sumar(r, (c) => c.por_corregir), vac = sumar(r, (c) => c.vacios);
+      ORDEN.forEach((campo, fi) => {
+        const idx = ci * 4 + fi;
+        let ok = 0, mal = 0, vac = 0;
+        for (const c of cls) {
+          const ch = c.m[idx];
+          if (ch === 'v') ok += 1;
+          else if (ch === 'c') mal += 1;
+          else vac += 1;
+        }
         const t = ok + mal + vac || 1;
-        filas.push(`<div class="cc-stack" title="${CARGOS[cargo]} · ${CAMPOS[campo]}: ${fmt(ok)} válidos, ${fmt(mal)} por corregir, ${fmt(vac)} pendientes">
+        filas.push(`<div class="cc-stack" title="${CARGOS[cargo]} · ${CAMPOS[campo]}: ${fmt(ok)} válidos, ${fmt(mal)} por corregir, ${fmt(vac)} pendientes (${fmt(t)} clientes)">
           <span class="cc-stack-lbl">${CAMPOS[campo]}</span>
           <span class="cc-stack-bar"><i class="cc-bg-ok" style="width:${(ok * 100) / t}%"></i><i class="cc-bg-mal" style="width:${(mal * 100) / t}%"></i><i class="cc-bg-vacio" style="width:${(vac * 100) / t}%"></i></span>
           <span class="cc-stack-val">${Math.round((ok * 100) / t)}%</span>
         </div>`);
-      }
-    }
+      });
+    });
     $('ccCampos').innerHTML = filas.join('');
   }
 
   function niveles() {
-    const r = datos.niveles.filter(delPais);
-    const tot = NIVELES.map((n) => ({ ...n, v: sumar(r, (x) => x[n.k]) }));
+    const cls = datos.clientes.filter(delPais);
+    const cuenta = { bajo: 0, medio: 0, completo: 0 };
+    for (const c of cls) {
+      const v = validosDe(c);
+      if (v === 12) cuenta.completo += 1;
+      else if (v >= 6) cuenta.medio += 1;
+      else cuenta.bajo += 1;
+    }
+    const tot = NIVELES.map((n) => ({ ...n, v: cuenta[n.k] }));
     const max = Math.max(1, ...tot.map((n) => n.v));
-    const todos = sumar(tot, (n) => n.v) || 1;
+    const todos = cls.length || 1;
     $('ccNiveles').innerHTML = tot.map((n) => `<div class="vertical-bar" title="${n.label}: ${fmt(n.v)} clientes">
         <span class="bar-value">${fmt(n.v)}</span>
         <span class="bar-column"><span style="--bar-height:${(n.v * 100) / max}%;background:${n.color}"></span></span>
@@ -161,10 +261,25 @@
 
   function ranking() {
     const ps = conCartera().map((p) => ({ ...p, pc: pct(p.validos, p.clientes) })).sort((a, b) => a.pc - b.pc || a.nombre.localeCompare(b.nombre, 'es'));
-    $('ccRanking').innerHTML = ps.map((p) => `<div class="bar-row cc-rank">
-        <div><div class="bar-label"><b>${esc(p.nombre)}</b>${p.sin_duenio ? ' <span class="pill pill-muted">Sin dueño</span>' : ''} · ${p.pais} · ${fmt(p.clientes)} clientes${p.por_corregir ? ` · <span class="cc-rojo">${fmt(p.por_corregir)} por corregir</span>` : ''}</div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(p.pc, 1)}%;background:${nivel(p.pc).color}"></div></div></div>
-        <div class="bar-count">${f1(p.pc)}%</div></div>`).join('') || '<p class="mso-empty">Sin carteras en esta operación.</p>';
+    $('ccRanking').innerHTML = ps.map((p) => {
+      const clLbl = `${fmt(p.clientes)} ${p.clientes === 1 ? 'cliente' : 'clientes'}`;
+      const compLbl = `${fmt(p.completos)} ${p.completos === 1 ? 'completo' : 'completos'}`;
+      const incLbl = p.incompletos ? ` · ${fmt(p.incompletos)} ${p.incompletos === 1 ? 'incompleto' : 'incompletos'}` : '';
+      const errLbl = p.por_corregir
+        ? ` · <span class="cc-rojo">${fmt(p.por_corregir_clientes)} ${p.por_corregir_clientes === 1 ? 'cliente' : 'clientes'} por corregir (${fmt(p.por_corregir)} ${p.por_corregir === 1 ? 'dato' : 'datos'})</span>`
+        : '';
+      const vacLbl = p.vacios
+        ? ` · ${fmt(p.vacios)} ${p.vacios === 1 ? 'dato pendiente' : 'datos pendientes'}`
+        : '';
+      const formula = `${fmt(p.validos)} válidos ÷ ${fmt(p.requeridos)} requeridos (${fmt(p.clientes)} × 12) = ${f1(p.pc)}%`;
+      return `<div class="bar-row cc-rank" data-ir-cartera="${esc(p.id)}" role="button" tabindex="0" title="${formula}. Clic para ver sus clientes">
+        <div>
+          <div class="bar-label"><b>${esc(p.nombre)}</b>${p.sin_duenio ? ' <span class="pill pill-muted">Sin dueño</span>' : ''} · ${p.pais} · <b>${clLbl}</b> <span class="cc-gris">(${compLbl}${incLbl})</span></div>
+          <div class="bar-meta">${fmt(p.validos)} / ${fmt(p.requeridos)} datos válidos${errLbl}${vacLbl}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(p.pc, 1)}%;background:${nivel(p.pc).color}"></div></div>
+        </div>
+        <div class="bar-count" title="${formula}">${f1(p.pc)}%</div></div>`;
+    }).join('') || '<p class="mso-empty">Sin carteras en esta operación.</p>';
   }
 
   // ── Carteras: una fila por persona; clic abre sus clientes ────────
@@ -179,9 +294,9 @@
       if (!p.clientes) return `<tr><td>${nombre}</td><td class="cc-gris">${jefe}</td><td class="cc-sin" colspan="6">Sin cartera propia</td><td class="cc-num">${fmt(p.semana.escritos)}</td></tr>`;
       let h = `<tr class="cc-abre${abierta === p.id ? ' is-open' : ''}" data-cartera="${esc(p.id)}" tabindex="0" aria-expanded="${abierta === p.id}">
         <td>${nombre}</td><td class="cc-gris">${jefe}</td><td class="cc-num">${fmt(p.clientes)}</td>
-        <td class="cc-num" style="color:${nivel(pc).color};font-weight:700">${f1(pc)}%</td><td class="cc-num">${fmt(p.validos)}</td>
-        <td class="cc-num${p.por_corregir ? ' cc-rojo' : ''}">${fmt(p.por_corregir)}</td><td class="cc-num">${fmt(p.vacios)}</td>
-        <td class="cc-num">${fmt(p.completos)}</td><td class="cc-num">${fmt(p.semana.escritos)}</td></tr>`;
+        <td class="cc-num" style="color:${nivel(pc).color};font-weight:700">${f1(pc)}%</td><td class="cc-num">${fmt(p.validos)} <span class="cc-gris cc-subnum">/ ${fmt(p.requeridos)}</span></td>
+        <td class="cc-num${p.por_corregir ? ' cc-rojo' : ''}">${fmt(p.por_corregir)}${p.por_corregir ? ` <span class="cc-gris cc-subnum">(${fmt(p.por_corregir_clientes)} cl.)</span>` : ''}</td><td class="cc-num">${fmt(p.vacios)}</td>
+        <td class="cc-num">${fmt(p.completos)} <span class="cc-gris cc-subnum">/ ${fmt(p.clientes)}</span></td><td class="cc-num">${fmt(p.semana.escritos)}</td></tr>`;
       if (abierta === p.id) {
         const cs = datos.clientes.filter((c) => c.e === p.id)
           .sort((a, b) => validosDe(a) - validosDe(b) || a.nombre.localeCompare(b.nombre, 'es'));
@@ -374,7 +489,7 @@
         cache: 'no-store',
       });
       if (!r.ok) throw new Error(`El servidor respondió ${r.status}`);
-      datos = await r.json();
+      datos = reconciliar(await r.json());
       nombres = Object.fromEntries(datos.usuarios.map((u) => [u.id, u.nombre]));
       $('pageSync').textContent = `Datos en vivo de la plataforma de clientes · ${fecha(datos.generado_en)}`;
       $('globalLoader').style.display = 'none';
@@ -415,6 +530,20 @@
     abierta = abierta === fila.dataset.cartera ? null : fila.dataset.cartera;
     carteras();
   };
+  const irACartera = (e) => {
+    const fila = e.target.closest('[data-ir-cartera]');
+    if (!fila || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    abierta = fila.dataset.irCartera;
+    document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x.dataset.tab === 'carteras'));
+    ['general', 'carteras', 'clientes', 'avance', 'historial', 'na', 'usuarios', 'invalidos']
+      .forEach((t) => { $('tab-' + t).style.display = t === 'carteras' ? '' : 'none'; });
+    carteras();
+    const abiertaEl = $('ccCarteras').querySelector('tr.is-open');
+    if (abiertaEl) abiertaEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  $('ccRanking').addEventListener('click', irACartera);
+  $('ccRanking').addEventListener('keydown', irACartera);
   $('ccCarteras').addEventListener('click', alternar);
   $('ccCarteras').addEventListener('keydown', alternar);
   $('ccEstados').addEventListener('click', (e) => {
