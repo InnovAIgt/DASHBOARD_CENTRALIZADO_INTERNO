@@ -9,9 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../assets/css/activaciones.css?v=20261021tokens">
+  <link rel="stylesheet" href="../../assets/css/activaciones.css?v=20261129a">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261021tokens">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
+<script>document.documentElement.classList.add('act-loading');</script>
 <script src="../../assets/js/estandar.js?v=20261021barras"></script>
 <script src="../../assets/js/dashboard-pdf-logo.js?v=20261021tokens"></script>
 <script src="../../assets/js/dashboard-pdf.js?v=20261021tokens"></script>
@@ -26,7 +27,7 @@
       <p class="hero-sub">Monitoreo en tiempo real de SLAs operativos, radicaciones por país y etapas de cumplimiento.</p>
       <div class="bill-status-row">
         <div class="bill-status-pill">
-          Actualizado: <b id="apiUpdatedAt" aria-live="polite">—</b>
+          Actualizado: <b id="apiUpdatedAt" aria-live="polite">Consultando datos…</b>
         </div>
       </div>
     </div>
@@ -157,6 +158,12 @@
 
 
   
+
+  <!-- AVISO DE ERROR EN CARGA DE API -->
+  <div id="apiErrorBanner" class="act-error-banner" role="alert">
+    <span id="apiErrorText">No se pudieron cargar los datos de activaciones.</span>
+    <button type="button" id="btnRetryApi" class="act-error-retry">Reintentar</button>
+  </div>
 
     <!-- ================= TAB 1: RESUMEN (ONLY RESUMEN HAS KPIS & CHARTS) ================= -->
     <div id="tabContentResumen">
@@ -705,6 +712,7 @@
     </div>
 
   </main>
+  <div class="act-loader" aria-hidden="true"></div>
 
 
   <!-- ================= MODAL: DETALLE DE ETAPA CON 3 TABLAS EN VENTANA ENCIMA ================= -->
@@ -936,37 +944,63 @@
   let currentStageModalFilter = "all";
 
   const SV_TZ_OFFSET_MS = 6 * 60 * 60 * 1000; // Guatemala / El Salvador UTC-6 (sin DST)
+  const ACT_DAY_MS = 86400000;
+  const ACT_H8_MS = 8 * 3600000;
+  const ACT_H18_MS = 18 * 3600000;
+  const ACT_WORK_DAY_MS = 10 * 3600000;
+  let activeRenderNowMs = 0;
+  let itemSlaCache = new WeakMap();
+
+  function getCachedItemSla(item) {
+    let entry = itemSlaCache.get(item);
+    if (!entry) {
+      entry = {};
+      itemSlaCache.set(item, entry);
+    }
+    return entry;
+  }
+
+  function workOverlapOnDay(dayIdx, lo, hi) {
+    const dow = ((dayIdx + 4) % 7 + 7) % 7;
+    if (dow === 0 || dow === 6) return 0;
+    const dayStart = dayIdx * ACT_DAY_MS;
+    const wStart = dayStart + ACT_H8_MS;
+    const wEnd = dayStart + ACT_H18_MS;
+    const a = lo > wStart ? lo : wStart;
+    const b = hi < wEnd ? hi : wEnd;
+    return b > a ? b - a : 0;
+  }
 
   function calculateBusinessHours(startIso, endIso) {
       if (!startIso) return 0;
-      const start = new Date(startIso);
-      const end = endIso ? new Date(endIso) : new Date();
-      if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) return 0;
+      const startMsRaw = Date.parse(startIso);
+      const endMsRaw = endIso ? Date.parse(endIso) : (activeRenderNowMs || Date.now());
+      if (!Number.isFinite(startMsRaw) || !Number.isFinite(endMsRaw) || endMsRaw <= startMsRaw) return 0;
 
-      let curMs = start.getTime() - SV_TZ_OFFSET_MS;
-      const endMs = end.getTime() - SV_TZ_OFFSET_MS;
-      let totalMs = 0;
+      const startMs = startMsRaw - SV_TZ_OFFSET_MS;
+      const endMs = endMsRaw - SV_TZ_OFFSET_MS;
+      const startDay = Math.floor(startMs / ACT_DAY_MS);
+      const endDay = Math.floor(endMs / ACT_DAY_MS);
 
-      while (curMs < endMs) {
-        const d = new Date(curMs);
-        const day = d.getUTCDay();
-        if (day !== 0 && day !== 6) {
-          const h = d.getUTCHours();
-          if (h >= 8 && h < 18) {
-            const nextHourMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h + 1, 0, 0, 0);
-            const sliceEnd = Math.min(nextHourMs, endMs);
-            totalMs += (sliceEnd - curMs);
-            curMs = sliceEnd;
-            continue;
-          }
-          if (h < 8) {
-            const morningMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 8, 0, 0, 0);
-            curMs = Math.min(morningMs, endMs);
-            continue;
-          }
+      if (startDay === endDay) {
+        return Math.max(0, +(workOverlapOnDay(startDay, startMs, endMs) / 3600000).toFixed(1));
+      }
+
+      let totalMs = workOverlapOnDay(startDay, startMs, (startDay + 1) * ACT_DAY_MS)
+                  + workOverlapOnDay(endDay, endDay * ACT_DAY_MS, endMs);
+
+      const midFirst = startDay + 1;
+      const midLast = endDay - 1;
+      if (midLast >= midFirst) {
+        const midCount = midLast - midFirst + 1;
+        const fullWeeks = Math.floor(midCount / 7);
+        let workDays = fullWeeks * 5;
+        const remStart = midFirst + fullWeeks * 7;
+        for (let d = remStart; d <= midLast; d++) {
+          const dow = ((d + 4) % 7 + 7) % 7;
+          if (dow !== 0 && dow !== 6) workDays++;
         }
-        const nextDay8 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 8, 0, 0, 0);
-        curMs = Math.min(nextDay8, endMs);
+        totalMs += workDays * ACT_WORK_DAY_MS;
       }
       return Math.max(0, +(totalMs / 3600000).toFixed(1));
     }
@@ -999,22 +1033,27 @@
     }
 
     function getProcessTotalHours(item) {
+      const cached = item && typeof item === "object" ? getCachedItemSla(item) : null;
+      if (cached && cached.totalHours !== undefined) return cached.totalHours;
+
+      let res = 0;
       if (item.proceso && item.proceso.fechaInicio) {
         if (item.estado === "en_proceso") {
-          return calculateBusinessHours(item.proceso.fechaInicio, null);
+          res = calculateBusinessHours(item.proceso.fechaInicio, null);
+        } else if (item.proceso.fechaFin) {
+          res = calculateBusinessHours(item.proceso.fechaInicio, item.proceso.fechaFin);
         }
-        if (item.proceso.fechaFin) {
-          return calculateBusinessHours(item.proceso.fechaInicio, item.proceso.fechaFin);
-        }
+      } else if (item.proceso && item.proceso.etapas) {
+        let sum = 0;
+        item.proceso.etapas.forEach(et => {
+          if (et.fechaInicio) {
+            sum += calculateBusinessHours(et.fechaInicio, getStageEffectiveEndIso(item, et));
+          }
+        });
+        res = +sum.toFixed(1);
       }
-      if (!item.proceso || !item.proceso.etapas) return 0;
-      let sum = 0;
-      item.proceso.etapas.forEach(et => {
-        if (et.fechaInicio) {
-          sum += calculateBusinessHours(et.fechaInicio, getStageEffectiveEndIso(item, et));
-        }
-      });
-      return +sum.toFixed(1);
+      if (cached) cached.totalHours = res;
+      return res;
     }
 
     function getStageStatus(etapa, slaHours, parentItem = null) {
@@ -1037,6 +1076,9 @@
     }
 
     function getOpenProcessMetrics(item) {
+      const cached = item && typeof item === "object" ? getCachedItemSla(item) : null;
+      if (cached && cached.openMetrics) return cached.openMetrics;
+
       const elapsedH = getProcessTotalHours(item);
       const isVencidoGlobal = elapsedH > 104;
       const isPorVencerGlobal = elapsedH > 83.2 && elapsedH <= 104;
@@ -1055,7 +1097,7 @@
         }
       }
 
-      return {
+      const res = {
         elapsedH,
         isVencidoGlobal,
         isPorVencerGlobal,
@@ -1063,25 +1105,29 @@
         isDentroSlaGlobal,
         hasStageVencida
       };
+      if (cached) cached.openMetrics = res;
+      return res;
     }
 
     function getItemSlaCondition(item) {
-      const totalH = getProcessTotalHours(item);
-      if (totalH > 104) return "vencidas_global";
-      if (item.estado === "en_proceso" && totalH > 83.2) return "por_vencer";
+      const cached = item && typeof item === "object" ? getCachedItemSla(item) : null;
+      if (cached && cached.slaCondition) return cached.slaCondition;
 
-      if (item.proceso && item.proceso.etapas) {
-        let hasVencida = false;
+      const totalH = getProcessTotalHours(item);
+      let cond = "en_tiempo";
+      if (totalH > 104) cond = "vencidas_global";
+      else if (item.estado === "en_proceso" && totalH > 83.2) cond = "por_vencer";
+      else if (item.proceso && item.proceso.etapas) {
         for (const st of item.proceso.etapas) {
           const evalSt = getStageStatus(st, STAGE_SLAS[st.numero], item);
           if (evalSt.status === "vencida") {
-            hasVencida = true;
+            cond = "vencidas_etapa";
             break;
           }
         }
-        if (hasVencida) return "vencidas_etapa";
       }
-      return "en_tiempo";
+      if (cached) cached.slaCondition = cond;
+      return cond;
     }
 
   function getItemFilterDate(item) {
@@ -1731,12 +1777,25 @@
     return updatedCount;
   }
 
+  const ACT_SESSION_CACHE_KEY = "act_preofertas_cache_v1";
+  const ACT_SESSION_TTL_MS = 90 * 1000;
+  let hasLoadedOnce = false;
+  let activeFetchSeq = 0;
+
   function renderApiUpdateTimestamp(isoString = null) {
     const updatedAtEl = document.getElementById("apiUpdatedAt");
     if (!updatedAtEl) return;
 
-    const targetDate = isoString ? new Date(isoString) : (apiMetaGeneratedAt ? new Date(apiMetaGeneratedAt) : estimatedApiUpdatedAt);
-    const safeDate = isNaN(targetDate.getTime()) ? estimatedApiUpdatedAt : targetDate;
+    const raw = isoString || apiMetaGeneratedAt;
+    if (!raw) {
+      updatedAtEl.textContent = "Consultando datos…";
+      return;
+    }
+    const targetDate = new Date(raw);
+    if (isNaN(targetDate.getTime())) {
+      updatedAtEl.textContent = "Consultando datos…";
+      return;
+    }
     const formattedDate = new Intl.DateTimeFormat("es-GT", {
       day: "numeric",
       month: "long",
@@ -1744,94 +1803,162 @@
       hour: "numeric",
       minute: "2-digit",
       timeZone: "America/Guatemala"
-    }).format(safeDate);
+    }).format(targetDate);
     updatedAtEl.textContent = formattedDate;
   }
 
-  async function loadDataFromApi(silent = false) {
-    const textEl = document.getElementById("apiStatusText");
-    const dotEl = document.getElementById("apiStatusDot");
-    const errBanner = document.getElementById("apiErrorBanner");
+  function revealVisibleActCards() {
+    document.querySelectorAll(".std-rv.std-out").forEach(el => {
+      if (el.offsetParent !== null) {
+        el.classList.add("std-in");
+        el.classList.remove("std-out");
+      }
+    });
+  }
 
-    if (!silent && textEl) {
-      textEl.innerText = "Consultando API en vivo...";
-      if (dotEl) dotEl.style.background = "#c59600";
+  function readSessionPreofertasCache() {
+    try {
+      const raw = sessionStorage.getItem(ACT_SESSION_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.data) || !parsed.data.length) return null;
+      const age = Date.now() - Number(parsed.savedAt || 0);
+      if (age < 0 || age > ACT_SESSION_TTL_MS) return null;
+      return { data: parsed.data, generadoEn: parsed.generadoEn || null, age };
+    } catch {
+      return null;
     }
+  }
+
+  function writeSessionPreofertasCache(items, generadoEn) {
+    try {
+      sessionStorage.setItem(ACT_SESSION_CACHE_KEY, JSON.stringify({
+        savedAt: Date.now(),
+        generadoEn: generadoEn || new Date().toISOString(),
+        data: items
+      }));
+    } catch {
+      // sessionStorage lleno o deshabilitado: se ignora sin afectar carga
+    }
+  }
+
+  function hydratePreofertasData(fetchedData, generatedIso, fromCache = false) {
+    itemInventoryCache = new WeakMap();
+    itemSlaCache = new WeakMap();
+    activeRenderNowMs = Date.now();
+
+    allData = fetchedData.filter(item => item && item.iniciada !== false && item.estado !== "no_iniciada");
+    const { missingCount } = applySyncCompanyNames(allData, fetchedData);
+    filteredData = [...allData];
+    if (generatedIso) apiMetaGeneratedAt = generatedIso;
+    else if (!apiMetaGeneratedAt) apiMetaGeneratedAt = new Date().toISOString();
+
+    hasLoadedOnce = true;
+    renderApiUpdateTimestamp(apiMetaGeneratedAt);
+
+    const errBanner = document.getElementById("apiErrorBanner");
     if (errBanner) errBanner.style.display = "none";
 
-    const endpoints = [
-      "https://workflow.red.com.gt/api/integraciones/dashboard/preofertas",
-      "/integraciones/dashboard/preofertas"
-    ];
+    renderApp();
+    if (typeof renderActInformeDetallado === "function") {
+      renderActInformeDetallado();
+    }
+    document.documentElement.classList.remove("act-loading");
+    revealVisibleActCards();
+    setTimeout(revealVisibleActCards, 180);
 
-    let fetchedData = null;
+    if (!fromCache) {
+      writeSessionPreofertasCache(allData, apiMetaGeneratedAt);
+    }
 
-    for (const ep of endpoints) {
-      try {
-        const res = await fetch(ep, {
-          headers: {
+    if (missingCount > 0) {
+      completeMissingCompanyNames(allData, fetchedData).then(updated => {
+        if (updated > 0) {
+          writeSessionPreofertasCache(allData, apiMetaGeneratedAt);
+          renderApp();
+          if (typeof renderActInformeDetallado === "function") {
+            renderActInformeDetallado();
+          }
+        }
+      }).catch(() => {});
+    }
+  }
+
+  async function fetchPreofertasEndpoint(url, isProxy, timeoutMs = 20000) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const headers = isProxy
+        ? { "Accept": "application/json" }
+        : {
             "Authorization": "Bearer " + WORKFLOW_API_KEY,
             "DASHBOARD_API_KEY": WORKFLOW_API_KEY,
             "X-API-KEY": WORKFLOW_API_KEY,
             "Accept": "application/json"
-          },
-          cache: "no-store"
-        });
+          };
+      const res = await fetch(url, {
+        headers,
+        cache: "no-store",
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      if (!res.ok) return null;
+      const json = await res.json();
+      const items = Array.isArray(json) ? json : (json && Array.isArray(json.data) ? json.data : null);
+      if (!items || items.length === 0) return null;
+      const generadoEn = (json && !Array.isArray(json) && json.meta && json.meta.generadoEn) || null;
+      return { items, generadoEn };
+    } catch (err) {
+      console.warn("Fallo al consultar endpoint:", url, err?.message || err);
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
 
-        if (res.ok) {
-          const json = await res.json();
-          const items = Array.isArray(json) ? json : (json.data || []);
-          if (json && !Array.isArray(json) && json.meta && json.meta.generadoEn) {
-            apiMetaGeneratedAt = json.meta.generadoEn;
-          }
-          if (items && items.length > 0) {
-            fetchedData = items;
-            break;
-          }
-        }
-      } catch (err) {
-        console.warn("Fallo al consultar endpoint:", ep, err.message);
+  async function loadDataFromApi(silent = false, forceRefresh = false) {
+    const seq = ++activeFetchSeq;
+    const errBanner = document.getElementById("apiErrorBanner");
+    const errText = document.getElementById("apiErrorText");
+    if (errBanner && !silent) errBanner.style.display = "none";
+
+    // Caché instantánea de sesión al volver entre módulos (sin forzar recarga)
+    if (!forceRefresh && !hasLoadedOnce) {
+      const cached = readSessionPreofertasCache();
+      if (cached) {
+        hydratePreofertasData(cached.data, cached.generadoEn, true);
+        if (cached.age < 25 * 1000) return;
+        silent = true;
       }
     }
 
-    itemInventoryCache = new WeakMap();
+    const proxyUrl = `/api/ventas/flash-preofertas?iniciadas=1${forceRefresh ? `&refresh=1&_t=${Date.now()}` : ""}`;
+    const directUrl = "https://workflow.red.com.gt/api/integraciones/dashboard/preofertas";
 
-    if (fetchedData && fetchedData.length > 0) {
-      // Filtrar preofertas: las no iniciadas no interesan según indicación expresa
-      allData = fetchedData.filter(item => item && item.iniciada !== false && item.estado !== "no_iniciada");
-      const { missingCount } = applySyncCompanyNames(allData, fetchedData);
-      filteredData = [...allData];
-      renderApiUpdateTimestamp(apiMetaGeneratedAt);
-      if (textEl) textEl.innerText = "Conectado a API Workflow (" + allData.length + " activas)";
-      if (dotEl) dotEl.style.background = "#2f8f76";
+    let result = await fetchPreofertasEndpoint(proxyUrl, true, 20000);
+    if (!result && seq === activeFetchSeq) {
+      result = await fetchPreofertasEndpoint(directUrl, false, 20000);
+    }
+    if (seq !== activeFetchSeq) return;
 
-      renderApp();
-      if (typeof renderActInformeDetallado === "function") {
-        renderActInformeDetallado();
-      }
-
-      if (missingCount > 0) {
-        completeMissingCompanyNames(allData, fetchedData).then(updated => {
-          if (updated > 0) {
-            renderApp();
-            if (typeof renderActInformeDetallado === "function") {
-              renderActInformeDetallado();
-            }
-          }
-        }).catch(() => {});
-      }
+    if (result && result.items.length > 0) {
+      hydratePreofertasData(result.items, result.generadoEn || new Date().toISOString(), false);
     } else {
       console.error("No se pudo obtener datos de la API de Workflow.");
-      if (textEl) textEl.innerText = "Error de conexión con API Workflow";
-      if (dotEl) dotEl.style.background = "#c43c50";
-      if (errBanner) {
-        errBanner.style.display = "block";
-        errBanner.innerText = "No se pudieron obtener las preofertas desde la API en vivo de Workflow (https://workflow.red.com.gt/api/integraciones/dashboard/preofertas). Verifica tu conexión o credenciales.";
+      document.documentElement.classList.remove("act-loading");
+      if (errBanner) errBanner.style.display = "flex";
+      if (errText) {
+        errText.textContent = hasLoadedOnce
+          ? "No se pudo actualizar con Workflow ahora; se conservan los últimos datos cargados."
+          : "No se pudieron obtener las radicaciones desde Workflow. Verifica tu conexión o pulsa Reintentar.";
       }
-      renderApp();
-      if (typeof renderActInformeDetallado === "function") {
-        renderActInformeDetallado();
+      if (!hasLoadedOnce) {
+        renderApiUpdateTimestamp(null);
+        renderApp();
+        if (typeof renderActInformeDetallado === "function") {
+          renderActInformeDetallado();
+        }
       }
+      revealVisibleActCards();
     }
   }
 
@@ -1870,6 +1997,7 @@
       if (window.history && window.history.replaceState) window.history.replaceState(null, "", "#" + tabId);
     }
     renderApp();
+    revealVisibleActCards();
   }
 
   function openCountryStageAudit(countryCode, stageNum) {
@@ -1926,6 +2054,8 @@
 
   // RENDER PRINCIPAL Y FILTRADO
   function renderApp() {
+    activeRenderNowMs = Date.now();
+    itemSlaCache = new WeakMap();
     filteredData = allData.filter(item => {
       // 0. Excluir no iniciadas (todo menos las no iniciadas)
       if (item.iniciada === false || item.estado === "no_iniciada" || item.estado === "no iniciada") return false;
@@ -4814,13 +4944,20 @@
       });
     }
 
-    // 7. Botón circular reload
+    // 7. Botón circular reload y reintento
     const btnRefresh = document.getElementById("btnGlobalRefresh");
     if (btnRefresh) {
       btnRefresh.addEventListener("click", () => {
         btnRefresh.style.transform = "rotate(360deg)";
         setTimeout(() => { btnRefresh.style.transform = ""; }, 350);
-        loadDataFromApi();
+        loadDataFromApi(false, true);
+      });
+    }
+    const btnRetryApi = document.getElementById("btnRetryApi");
+    if (btnRetryApi) {
+      btnRetryApi.addEventListener("click", () => {
+        document.documentElement.classList.add("act-loading");
+        loadDataFromApi(false, true);
       });
     }
 
@@ -4940,7 +5077,6 @@
     if (dateTo) dateTo.value = period.to;
     bindEventHandlers();
     renderChecklistCols();
-    renderApiUpdateTimestamp();
     renderDonutSvg(0, 0, 0, 0, 0);
     loadDataFromApi();
   });
