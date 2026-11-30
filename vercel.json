@@ -14,6 +14,9 @@
     },
     "api/ventas/flash.js": {
       "maxDuration": 60
+    },
+    "api/facturacion/*.js": {
+      "maxDuration": 30
     }
   },
   "crons": [

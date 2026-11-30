@@ -2625,3 +2625,368 @@ font-family: var(--font-mono);
 .cli-subtable tr:last-child td {
   border-bottom: none;
 }
+
+/* ==========================================================================
+   EL SALVADOR · DETALLE DTE NO RECIBIDOS (MODAL ACTIVADO DESDE FACTURAS EMITIDAS)
+   ========================================================================== */
+html body #kpiIssuedInvoices.is-sv-clickable {
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+html body #kpiIssuedInvoices.is-sv-clickable:hover,
+html body #kpiIssuedInvoices.is-sv-clickable:focus-visible {
+  border-color: rgba(196, 60, 80, 0.65) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(196, 60, 80, 0.25) !important;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
+  color: #f07b8a !important;
+}
+
+#svDteModal[hidden] {
+  display: none !important;
+}
+
+.sv-dte-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(6, 8, 13, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.sv-dte-modal {
+  width: min(1040px, 100%);
+  max-height: min(88vh, 860px);
+  background: #141720;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #e8eaf0;
+}
+
+.sv-dte-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  background: linear-gradient(135deg, rgba(19, 53, 92, 0.55) 0%, rgba(20, 23, 32, 0.96) 72%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.sv-dte-eyebrow {
+  margin: 0 0 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #7fb0f0;
+}
+
+.sv-dte-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.sv-dte-period {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.sv-dte-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sv-dte-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e8eaf0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.sv-dte-refresh-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.sv-dte-refresh-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.sv-dte-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e8eaf0;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.sv-dte-close-btn:hover {
+  background: rgba(196, 60, 80, 0.22);
+  border-color: rgba(196, 60, 80, 0.55);
+  color: #ffffff;
+}
+
+.sv-dte-body {
+  padding: 18px 22px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sv-dte-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sv-dte-card {
+  background: #1a1e29;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sv-dte-card.is-alert {
+  background: linear-gradient(180deg, rgba(196, 60, 80, 0.12) 0%, rgba(26, 30, 41, 0.98) 100%);
+  border-color: rgba(196, 60, 80, 0.42);
+}
+
+.sv-dte-card-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sv-dte-card.is-alert .sv-dte-card-label {
+  color: #f3a4af;
+}
+
+.sv-dte-card-stats {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sv-dte-card-count {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.sv-dte-card-count small {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.sv-dte-card-amount {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: #7fb0f0;
+  line-height: 1.15;
+}
+
+.sv-dte-card.is-alert .sv-dte-card-amount {
+  color: #f07b8a;
+}
+
+.sv-dte-card-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.sv-dte-banner {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-left: 4px solid #e0b52e;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #f7e6b5;
+}
+
+.sv-dte-banner strong {
+  color: #ffffff;
+}
+
+.sv-dte-status {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  background: rgba(127, 176, 240, 0.1);
+  border: 1px solid rgba(127, 176, 240, 0.28);
+  color: #cfe3ff;
+}
+
+.sv-dte-status.is-error {
+  background: rgba(196, 60, 80, 0.14);
+  border-color: rgba(196, 60, 80, 0.42);
+  color: #ffb8c1;
+}
+
+.sv-dte-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sv-dte-toolbar h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.sv-dte-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sv-dte-search {
+  width: min(300px, 100%);
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0f1117;
+  color: #ffffff;
+  font-size: 12.5px;
+}
+
+.sv-dte-search:focus {
+  outline: none;
+  border-color: rgba(127, 176, 240, 0.6);
+}
+
+.sv-dte-meta {
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.sv-dte-table-wrap {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  background: #0f1219;
+}
+
+.sv-dte-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 720px;
+}
+
+.sv-dte-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #1b2436;
+  color: #e8eaf0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sv-dte-table thead th.num,
+.sv-dte-table tbody td.num {
+  text-align: right;
+}
+
+.sv-dte-table tbody td {
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: #dfe3ec;
+  vertical-align: middle;
+}
+
+.sv-dte-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sv-dte-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sv-dte-uuid {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #9fb4d4;
+  word-break: break-all;
+}
+
+@media (max-width: 780px) {
+  .sv-dte-overlay {
+    padding: 10px;
+  }
+
+  .sv-dte-head,
+  .sv-dte-body {
+    padding: 14px 16px;
+  }
+
+  .sv-dte-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

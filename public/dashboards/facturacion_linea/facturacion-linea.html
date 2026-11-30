@@ -171,10 +171,10 @@
     <!-- GRID DE KPIS -->
     <!-- KPIs con el formato estándar de la plantilla (.kpi sin íconos) -->
     <section class="kpi-grid bill-kpis">
-      <div class="kpi">
+      <div class="kpi" id="kpiIssuedInvoices">
         <div class="kpi-label">Facturas emitidas</div>
         <div class="kpi-value" id="invoiceCount">0</div>
-        <div class="kpi-sub">Registros consultados</div>
+        <div class="kpi-sub" id="invoiceCountSub">Registros consultados</div>
       </div>
 
       <div class="kpi">
@@ -437,6 +437,77 @@
     <span>Mostrando <b id="footerCount">0</b> registros</span>
   </footer>
 
+  <!-- MODAL / FORMULARIO: FACTURAS EMITIDAS SV · DTE NO RECIBIDAS POR EL CLIENTE -->
+  <div id="svDteModal" class="sv-dte-overlay" role="dialog" aria-modal="true" aria-labelledby="svDteModalTitle" hidden>
+    <div class="sv-dte-modal">
+      <div class="sv-dte-head">
+        <div>
+          <p class="sv-dte-eyebrow">El Salvador · Validación DTE por correo</p>
+          <h2 id="svDteModalTitle">Facturas emitidas</h2>
+          <p class="sv-dte-period" id="svDtePeriodLabel">Período: —</p>
+        </div>
+        <div class="sv-dte-head-actions">
+          <button type="button" class="sv-dte-refresh-btn" id="btnRefreshSvDte">Actualizar DTE</button>
+          <button type="button" class="sv-dte-close-btn" id="btnCloseSvDte" aria-label="Cerrar ventana">✕</button>
+        </div>
+      </div>
+
+      <div class="sv-dte-body">
+        <div class="sv-dte-grid">
+          <div class="sv-dte-card">
+            <div class="sv-dte-card-label">Facturas emitidas (El Salvador)</div>
+            <div class="sv-dte-card-stats">
+              <div class="sv-dte-card-count"><span id="svDteIssuedCount">0</span><small>facturas</small></div>
+              <div class="sv-dte-card-amount" id="svDteIssuedAmount">$0.00</div>
+            </div>
+            <div class="sv-dte-card-sub" id="svDteIssuedSub">Según filtros activos en El Salvador</div>
+          </div>
+
+          <div class="sv-dte-card is-alert">
+            <div class="sv-dte-card-label">Facturas no recibidas por el cliente</div>
+            <div class="sv-dte-card-stats">
+              <div class="sv-dte-card-count"><span id="svDteCount">0</span><small>facturas</small></div>
+              <div class="sv-dte-card-amount" id="svDteAmount">$0.00</div>
+            </div>
+            <div class="sv-dte-card-sub" id="svDteShare">0.0% del total emitido en SV</div>
+          </div>
+        </div>
+
+        <div class="sv-dte-banner" id="svDteSummaryBanner">
+          Consultando documentos DTE enviados por correo sin coincidencia en el período...
+        </div>
+
+        <div class="sv-dte-status" id="svDteStatus" hidden></div>
+
+        <div class="sv-dte-toolbar">
+          <h3>Detalle de documentos</h3>
+          <div class="sv-dte-search-row">
+            <input type="text" class="sv-dte-search" id="svDteSearchInput" placeholder="Buscar SAP, cliente o código DTE...">
+            <span class="sv-dte-meta" id="svDteTableMeta">0 registros</span>
+          </div>
+        </div>
+
+        <div class="sv-dte-table-wrap">
+          <table class="sv-dte-table">
+            <thead>
+              <tr>
+                <th>Documento SAP</th>
+                <th>Fecha</th>
+                <th>Cliente</th>
+                <th>Nombre Cliente</th>
+                <th class="num">Monto</th>
+                <th>Código Generación DTE</th>
+              </tr>
+            </thead>
+            <tbody id="svDteRows">
+              <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Sin datos cargados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <!-- SCRIPT COMPLETO DE INTEGRACIÓN Y FUNCIONALIDAD -->
@@ -485,6 +556,36 @@
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
+
+  const SV_DTE_ENDPOINT = '/api/facturacion/dte-no-entregados';
+  const svDteState = {
+    loaded: false,
+    loading: false,
+    error: '',
+    records: [],
+    search: ''
+  };
+
+  function dteIsoDate(value) {
+    if (!value) return '';
+    const str = String(value).trim();
+    const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+    const dmMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dmMatch) {
+      return `${dmMatch[3]}-${dmMatch[2].padStart(2, '0')}-${dmMatch[1].padStart(2, '0')}`;
+    }
+    const parsed = new Date(str);
+    if (Number.isNaN(parsed.getTime())) return '';
+    return `${parsed.getUTCFullYear()}-${String(parsed.getUTCMonth() + 1).padStart(2, '0')}-${String(parsed.getUTCDate()).padStart(2, '0')}`;
+  }
+
+  function dteDisplayDate(value) {
+    const iso = dteIsoDate(value);
+    if (!iso) return '—';
+    const [year, month, day] = iso.split('-');
+    return `${Number(day)}/${Number(month)}/${year}`;
+  }
 
   function parseDate(value) {
     if (!value) return null;
@@ -920,6 +1021,7 @@
     const safeText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
 
     safeText('invoiceCount', list.length.toLocaleString('es-SV'));
+    updateSvIssuedCardState();
     safeText('totalClientsCount', allUniqueClients.size.toLocaleString('es-SV'));
     safeText('clientsSub', `${allUniqueClients.size} clientes únicos`);
     safeText('totalAmount', formatMoney(total));
@@ -1140,6 +1242,228 @@
         }).join('');
       }
     }
+
+    const svModal = $('svDteModal');
+    if (svModal && !svModal.hidden) {
+      renderSvDteModal();
+    }
+  }
+
+  // ==========================================================================
+  // EL SALVADOR · DETALLE DTE NO RECIBIDOS POR EL CLIENTE (SOLO EN SV)
+  // ==========================================================================
+  function updateSvIssuedCardState() {
+    const card = $('kpiIssuedInvoices');
+    const sub = $('invoiceCountSub');
+    if (!card) return;
+    const isSv = currentCountry === 'SV';
+    card.classList.toggle('is-sv-clickable', isSv);
+    if (isSv) {
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-haspopup', 'dialog');
+      card.setAttribute('title', 'Clic para ver facturas no recibidas por el cliente (DTE SV)');
+      if (sub) sub.textContent = 'Registros consultados · Clic para ver DTE no recibidos';
+    } else {
+      card.removeAttribute('role');
+      card.removeAttribute('tabindex');
+      card.removeAttribute('aria-haspopup');
+      card.removeAttribute('title');
+      if (sub) sub.textContent = 'Registros consultados';
+      closeSvDteModal();
+    }
+  }
+
+  async function fetchSvDteNoEntregados(force = false) {
+    if (svDteState.loading) return;
+    if (svDteState.loaded && !force) return;
+
+    svDteState.loading = true;
+    svDteState.error = '';
+    renderSvDteModal();
+
+    try {
+      const res = await fetch(`${SV_DTE_ENDPOINT}?_=${Date.now()}`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store'
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg = payload && payload.error ? payload.error : `Error HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
+      svDteState.records = rows.map(item => ({
+        numeroSap: String(item.NUMERO_SAP ?? item.numeroSap ?? '').trim(),
+        fechaIso: dteIsoDate(item.FECHA_EMISION ?? item.fechaIso ?? item.fecha),
+        fechaTexto: dteDisplayDate(item.FECHA_EMISION ?? item.fechaIso ?? item.fecha),
+        cliente: String(item.CLIENTE ?? item.cliente ?? '').trim(),
+        nombre: String(item.NOMBRE ?? item.nombre ?? '').trim(),
+        doctotalUsd: Number(item.Doctotal ?? item.doctotal ?? item.monto ?? 0) || 0,
+        codigoGeneracion: String(item.CODIGO_GENERACION ?? item.codigoGeneracion ?? '').trim()
+      }));
+      svDteState.loaded = true;
+    } catch (err) {
+      svDteState.error = err && err.message ? err.message : 'No se pudo consultar el servicio de DTE no entregados.';
+    } finally {
+      svDteState.loading = false;
+      renderSvDteModal();
+    }
+  }
+
+  function openSvDteModal() {
+    if (currentCountry !== 'SV') return;
+    const modal = $('svDteModal');
+    if (!modal) return;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    renderSvDteModal();
+    fetchSvDteNoEntregados(false);
+  }
+
+  function closeSvDteModal() {
+    const modal = $('svDteModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  function renderSvDteModal() {
+    const modal = $('svDteModal');
+    if (!modal || modal.hidden) return;
+
+    const from = $('dateFrom') ? $('dateFrom').value : '';
+    const to = $('dateTo') ? $('dateTo').value : '';
+
+    const periodEl = $('svDtePeriodLabel');
+    if (periodEl) {
+      if (from || to) {
+        const fromTxt = from ? dteDisplayDate(from) : 'Inicio';
+        const toTxt = to ? dteDisplayDate(to) : 'Hoy';
+        periodEl.textContent = `Período filtrado: ${fromTxt} – ${toTxt}`;
+      } else {
+        periodEl.textContent = 'Período filtrado: Todas las fechas';
+      }
+    }
+
+    const svIssued = filtered().filter(r => String(r?.pais || '').trim().toUpperCase() === 'SV');
+    const svIssuedTotal = svIssued.reduce((acc, row) => acc + rowTotal(row), 0);
+
+    const issuedCountEl = $('svDteIssuedCount');
+    const issuedAmountEl = $('svDteIssuedAmount');
+    const issuedSubEl = $('svDteIssuedSub');
+    if (issuedCountEl) issuedCountEl.textContent = svIssued.length.toLocaleString('es-SV');
+    if (issuedAmountEl) issuedAmountEl.textContent = formatMoney(svIssuedTotal);
+    if (issuedSubEl) {
+      issuedSubEl.textContent = `Líneas: ${selectedLines.join(', ') || 'Ninguna'} · Moneda ${currentCurrency}`;
+    }
+
+    const dateFilteredDte = svDteState.records.filter(rec => {
+      if ((from || to) && !rec.fechaIso) return false;
+      if (from && rec.fechaIso < from) return false;
+      if (to && rec.fechaIso > to) return false;
+      return true;
+    });
+
+    const dtePeriodAmount = dateFilteredDte.reduce((acc, rec) => {
+      return acc + convertCurrency(rec.doctotalUsd, 'USD', currentCurrency);
+    }, 0);
+
+    const dteCountEl = $('svDteCount');
+    const dteAmountEl = $('svDteAmount');
+    const dteShareEl = $('svDteShare');
+    if (dteCountEl) dteCountEl.textContent = dateFilteredDte.length.toLocaleString('es-SV');
+    if (dteAmountEl) dteAmountEl.textContent = formatMoney(dtePeriodAmount);
+    if (dteShareEl) {
+      const amountPct = svIssuedTotal > 0 ? ((dtePeriodAmount / svIssuedTotal) * 100).toFixed(1) : '0.0';
+      const docsPct = svIssued.length > 0 ? ((dateFilteredDte.length / svIssued.length) * 100).toFixed(1) : '0.0';
+      dteShareEl.textContent = `${docsPct}% en facturas · ${amountPct}% del monto emitido en SV`;
+    }
+
+    const refreshBtn = $('btnRefreshSvDte');
+    if (refreshBtn) {
+      refreshBtn.disabled = svDteState.loading;
+      refreshBtn.textContent = svDteState.loading ? 'Consultando...' : 'Actualizar DTE';
+    }
+
+    const statusEl = $('svDteStatus');
+    if (statusEl) {
+      if (svDteState.loading && !svDteState.loaded) {
+        statusEl.hidden = false;
+        statusEl.classList.remove('is-error');
+        statusEl.textContent = 'Consultando documentos DTE no recibidos por el cliente...';
+      } else if (svDteState.error) {
+        statusEl.hidden = false;
+        statusEl.classList.add('is-error');
+        statusEl.textContent = `No se pudo actualizar el detalle DTE: ${svDteState.error}`;
+      } else {
+        statusEl.hidden = true;
+      }
+    }
+
+    const bannerEl = $('svDteSummaryBanner');
+    if (bannerEl) {
+      if (svDteState.loading && !svDteState.loaded) {
+        bannerEl.textContent = 'Consultando documentos DTE enviados por correo sin coincidencia en el período...';
+      } else if (svDteState.error && !svDteState.loaded) {
+        bannerEl.textContent = 'Sin datos disponibles en este momento.';
+      } else if (dateFilteredDte.length === 0) {
+        const extraHint = svDteState.records.length > 0
+          ? ` Existen ${svDteState.records.length.toLocaleString('es-SV')} registros en otras fechas.`
+          : '';
+        bannerEl.innerHTML = `<strong>Resumen Ejecutivo:</strong> No se identificaron documentos DTE sin entrega o sin coincidencia dentro del rango de fechas seleccionado.${escapeHTML(extraHint)}`;
+      } else {
+        bannerEl.innerHTML = `<strong>Resumen Ejecutivo:</strong> Se identificaron <strong>${dateFilteredDte.length.toLocaleString('es-SV')}</strong> documentos que no recibieron el DTE por correo o no tienen coincidencia en la consulta de validación, representando un monto total de <strong>${escapeHTML(formatMoney(dtePeriodAmount))}</strong>.`;
+      }
+    }
+
+    const q = svDteState.search.trim().toLowerCase();
+    const visibleDte = q
+      ? dateFilteredDte.filter(rec =>
+          rec.numeroSap.toLowerCase().includes(q) ||
+          rec.cliente.toLowerCase().includes(q) ||
+          rec.nombre.toLowerCase().includes(q) ||
+          rec.codigoGeneracion.toLowerCase().includes(q) ||
+          rec.fechaTexto.toLowerCase().includes(q)
+        )
+      : dateFilteredDte;
+
+    const metaEl = $('svDteTableMeta');
+    if (metaEl) {
+      metaEl.textContent = q
+        ? `${visibleDte.length.toLocaleString('es-SV')} de ${dateFilteredDte.length.toLocaleString('es-SV')} registros`
+        : `${dateFilteredDte.length.toLocaleString('es-SV')} registros`;
+    }
+
+    const tbody = $('svDteRows');
+    if (!tbody) return;
+    if (svDteState.loading && !svDteState.loaded) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Cargando documentos DTE de El Salvador...</td></tr>';
+      return;
+    }
+    if (svDteState.error && !svDteState.loaded) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:#ffb8c1;">No se pudo cargar la consulta DTE. Presiona «Actualizar DTE» para reintentar.</td></tr>';
+      return;
+    }
+    if (visibleDte.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No hay documentos DTE sin entrega para el período o búsqueda actual.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = visibleDte.map(rec => {
+      const monto = convertCurrency(rec.doctotalUsd, 'USD', currentCurrency);
+      return `
+        <tr>
+          <td><strong style="color:#ffffff;">${escapeHTML(rec.numeroSap || '—')}</strong></td>
+          <td>${escapeHTML(rec.fechaTexto)}</td>
+          <td class="code-text">${escapeHTML(rec.cliente || '—')}</td>
+          <td><strong style="color:#ffffff;">${escapeHTML(rec.nombre || 'Sin nombre')}</strong></td>
+          <td class="num"><b style="color:#f07b8a;">${escapeHTML(formatMoney(monto))}</b></td>
+          <td class="sv-dte-uuid">${escapeHTML(rec.codigoGeneracion || '—')}</td>
+        </tr>
+      `;
+    }).join('');
   }
 
   // ==========================================================================
@@ -2421,6 +2745,7 @@
       // GT: RED
       // ALL: todas
       selectedLines = [...(BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL)];
+      updateSvIssuedCardState();
       renderChecklistCols();
       fetchInvoices();
     });
@@ -2517,7 +2842,12 @@
     const btnRefresh = $('btnGlobalRefresh');
     if (btnRefresh) {
       btnRefresh.addEventListener('click', () => {
+        svDteState.loaded = false;
         fetchInvoices(true);
+        const svModal = $('svDteModal');
+        if (svModal && !svModal.hidden) {
+          fetchSvDteNoEntregados(true);
+        }
         btnRefresh.style.transform = 'rotate(360deg)';
         setTimeout(() => { btnRefresh.style.transform = ''; }, 350);
       });
@@ -2667,6 +2997,46 @@
       }
     });
 
+    // 8. Modal DTE no recibidos (exclusivo El Salvador desde KPI Facturas emitidas)
+    const kpiIssued = $('kpiIssuedInvoices');
+    if (kpiIssued) {
+      kpiIssued.addEventListener('click', () => {
+        if (currentCountry === 'SV') openSvDteModal();
+      });
+      kpiIssued.addEventListener('keydown', (e) => {
+        if (currentCountry === 'SV' && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          openSvDteModal();
+        }
+      });
+    }
+
+    const btnCloseSvDte = $('btnCloseSvDte');
+    if (btnCloseSvDte) btnCloseSvDte.addEventListener('click', closeSvDteModal);
+
+    const btnRefreshSvDte = $('btnRefreshSvDte');
+    if (btnRefreshSvDte) {
+      btnRefreshSvDte.addEventListener('click', () => fetchSvDteNoEntregados(true));
+    }
+
+    const svDteSearchInput = $('svDteSearchInput');
+    if (svDteSearchInput) {
+      svDteSearchInput.addEventListener('input', (e) => {
+        svDteState.search = e.target.value || '';
+        renderSvDteModal();
+      });
+    }
+
+    const svDteModal = $('svDteModal');
+    if (svDteModal) {
+      svDteModal.addEventListener('click', (e) => {
+        if (e.target === svDteModal) closeSvDteModal();
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSvDteModal();
+    });
   }
 
   // INICIALIZACIÓN
@@ -2677,6 +3047,7 @@
     if (fromEl) fromEl.value = range.from;
     if (toEl) toEl.value = range.to;
     bindEvents();
+    updateSvIssuedCardState();
     renderChecklistCols();
     fetchOfficialExchangeRate();
     fetchInvoices();

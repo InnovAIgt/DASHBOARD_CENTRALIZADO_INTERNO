@@ -14,6 +14,7 @@ import { responderLeads } from './server/mailing/leads.js';
 import { responderRedes } from './server/redes/rutas.js';
 import { responderLeadsRedes } from './server/redes/leads.js';
 import { responderFlash } from './server/ventasFlash.js';
+import { obtenerDteNoEntregados } from './server/facturacionDte.js';
 
 // Lee primero .env.local (llaves locales, nunca se suben) y luego .env.
 dotenv.config({ path: ['.env.local', '.env'] });
@@ -132,6 +133,14 @@ app.get('/api/bodega/despachos', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try { const data = await getDispatchData({ country }); res.status(data.paises.some(pais => pais.ok) ? 200 : 502).json(data); }
   catch (error: any) { res.status(503).json({ error: error.message }); }
+});
+
+// Facturación por línea (El Salvador) · Documentos DTE no entregados / sin coincidencia por correo.
+// En Vercel esta misma ruta la atiende api/facturacion/dte-no-entregados.js.
+app.all('/api/facturacion/dte-no-entregados', async (req, res) => {
+  const resultado = await obtenerDteNoEntregados({ method: req.method });
+  for (const [clave, valor] of Object.entries(resultado.headers)) res.setHeader(clave, valor);
+  res.status(resultado.status).send(resultado.body);
 });
 
 // Health Check Endpoint
