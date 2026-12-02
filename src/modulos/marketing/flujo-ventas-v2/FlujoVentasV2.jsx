@@ -7,11 +7,11 @@ import { RefreshCw, Users } from 'lucide-react'
 import { FiltersProvider } from './context/FiltersProvider.jsx'
 import { useFilters } from './hooks/useFilters.js'
 import { useLeads } from './hooks/useLeads.js'
-import { qualificationLabel, summarize } from './utils/analytics.js'
+import { summarize } from './utils/analytics.js'
 import { AvisoError, Vacio } from './pantalla/comunes.jsx'
-import { aplicarFiltros, FILTROS_POR_DEFECTO, listaEjecutivos, periodoPorDefecto } from './pantalla/datos.js'
-import { Ejecutivos } from './pantalla/Ejecutivos.jsx'
+import { aplicarFiltros, FILTROS_POR_DEFECTO, filtrosEquipoComparacion, listaEjecutivos, periodoPorDefecto } from './pantalla/datos.js'
 import { BarraFiltros } from './pantalla/Filtros.jsx'
+import { Forecast } from './pantalla/Forecast.jsx'
 import { Informe } from './pantalla/Informe.jsx'
 import { cargarHerramientaPdf, construirReporte, MODULOS_PDF, nombreArchivoPdf, textosFiltros } from './pantalla/pdf.js'
 import { VistaGeneral } from './pantalla/VistaGeneral.jsx'
@@ -32,15 +32,13 @@ function useRecordado(clave, inicial) {
 const ID_BOTON_PDF = 'fv2BtnPdf'
 
 const PESTANAS = [
-  { key: 'resumen', label: 'Resumen' },
-  { key: 'ejecutivos', label: 'Ejecutivos' },
-  { key: 'informe', label: 'Informe detallado' },
+  { key: 'panel', label: 'Panel completo' },
+  { key: 'informe', label: 'Detalle de leads' },
+  { key: 'forecast', label: 'Forecast' },
 ]
-// La pestaña elegida se recuerda mientras la página esté abierta (sessionStorage), aunque se
-// cambie a otro dashboard del menú y se vuelva.
-const CLAVE_PESTANA = 'fv2-pestana'
+const CLAVE_PESTANA = 'fv2-pestana-panel-completo'
 const leerPestana = () => {
-  try { const v = sessionStorage.getItem(CLAVE_PESTANA); return PESTANAS.some((p) => p.key === v) ? v : 'resumen' } catch { return 'resumen' }
+  try { const v = sessionStorage.getItem(CLAVE_PESTANA); return PESTANAS.some((p) => p.key === v) ? v : 'panel' } catch { return 'panel' }
 }
 
 const horaFormato = new Intl.DateTimeFormat('es-SV', { hour: '2-digit', minute: '2-digit' })
@@ -74,6 +72,7 @@ function FlujoVentasV2Contenido() {
   // Por defecto: todos los países, Tipo de lead = Calificado (4.0) y del día 1 del mes actual hasta hoy (R11).
   const [periodo, setPeriodo] = useState(() => periodoPorDefecto())
   const [pestana, setPestanaEstado] = useState(leerPestana)
+  const [horizonteForecast, setHorizonteForecast] = useState(30)
   const setPestana = (p) => {
     setPestanaEstado(p)
     try { sessionStorage.setItem(CLAVE_PESTANA, p) } catch { /* sin almacenamiento: solo en memoria */ }
@@ -88,11 +87,10 @@ function FlujoVentasV2Contenido() {
 
   const filtrados = useMemo(() => aplicarFiltros(leads, filters, periodo), [leads, filters, periodo])
   const summary = useMemo(() => summarize(filtrados), [filtrados])
-  // El referente de coaching siempre incluye ambos países y ejecutivos, pero conserva
-  // el mismo período y tipo de lead que la selección visible.
-  const filtrosEquipo = useMemo(() => ({ ...filters, filterPais: null, filterEjecutivo: null }), [filters])
+  // Equipo contra el que se compara el coaching (D26): sigue al filtro País; no al de ejecutivo.
+  const filtrosEquipo = useMemo(() => filtrosEquipoComparacion(filters), [filters])
   const leadsEquipo = useMemo(() => aplicarFiltros(leads, filtrosEquipo, periodo), [leads, filtrosEquipo, periodo])
-  // Ejecutivos de la pestaña Ejecutivos: todos los del país elegido, sin importar período ni tipo.
+  // Mantiene disponibles los ejecutivos del país aunque no tengan leads en el período actual.
   const baseEjecutivos = useMemo(() => listaEjecutivos(leads, filters), [leads, filters])
   const paisFiltro = filters.filterPais?.length === 1 ? filters.filterPais[0] : null
   // Vista rápida y búsqueda del Informe: se recuerdan entre pestañas y las usa el PDF (4.2).
@@ -127,13 +125,6 @@ function FlujoVentasV2Contenido() {
       document.querySelectorAll('.dashboard-pdf-picker').forEach((el) => { if (!antes.has(el)) el.remove() })
     }
   }, [hayDatos])
-  const aDMA = (iso) => (iso ? iso.split('-').reverse().join('/') : '')
-  const contexto = [
-    filters.filterTipoLead == null ? 'Todos los tipos' : filters.filterTipoLead.map(qualificationLabel).join(', '),
-    periodo.desde || periodo.hasta ? `${aDMA(periodo.desde) || 'inicio'} – ${aDMA(periodo.hasta) || 'hoy'}` : 'Todo el historial',
-    filters.filterPais == null ? 'Todos los países' : filters.filterPais.join(', '),
-  ].join(' · ')
-
   return <div className="fv2-pagina">
     <header className="fv2-encabezado">
       <div>
@@ -168,11 +159,11 @@ function FlujoVentasV2Contenido() {
     </div>}
 
     {error && <AvisoError mensaje={error} onReintentar={api.reload} />}
-    {leads.length > 0 && pestana === 'resumen' && <VistaGeneral leads={filtrados} filters={filters} contexto={contexto} paisFiltro={paisFiltro}
-      leadsEquipo={leadsEquipo} baseEjecutivos={baseEjecutivos} onIrEjecutivos={() => setPestana('ejecutivos')} />}
-    {leads.length > 0 && pestana === 'ejecutivos' && <Ejecutivos leads={filtrados} leadsEquipo={leadsEquipo} baseEjecutivos={baseEjecutivos} />}
+    {leads.length > 0 && pestana === 'panel' && <VistaGeneral leads={filtrados} filters={filters} paisFiltro={paisFiltro}
+      leadsEquipo={leadsEquipo} baseEjecutivos={baseEjecutivos} horizonte={horizonteForecast} onIrForecast={() => setPestana('forecast')} />}
     {leads.length > 0 && pestana === 'informe' && <Informe leads={filtrados} filters={filters} periodo={periodo}
       vistaKey={informeVista} setVistaKey={setInformeVista} busqueda={informeBusqueda} setBusqueda={setInformeBusqueda} />}
+    {leads.length > 0 && pestana === 'forecast' && <Forecast leads={filtrados} horizonte={horizonteForecast} onHorizonte={setHorizonteForecast} />}
     {!loading && !error && !leads.length && <div className="fv2-panel"><Users size={22} /><Vacio titulo="Prospekt IA no devolvió leads." texto="Revisa la conexión e inténtalo de nuevo." /></div>}
   </div>
 }
