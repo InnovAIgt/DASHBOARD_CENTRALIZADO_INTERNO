@@ -114,5 +114,4 @@ export type ViewType =
   | 'consolidacion-general' 
   | 'account-detail' 
   | 'generator' 
-  | 'history' 
-  | 'users';
+  | 'history';

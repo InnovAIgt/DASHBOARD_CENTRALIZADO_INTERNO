@@ -6,11 +6,17 @@
     "api/sac/*.js": {
       "maxDuration": 60
     },
-    "api/marketing/mailing/*.js": {
+    "api/marketing/canales.js": {
       "maxDuration": 60
     },
     "api/bodega-despachos.js": {
       "maxDuration": 300
+    },
+    "api/ventas/flash.js": {
+      "maxDuration": 60
+    },
+    "api/facturacion/*.js": {
+      "maxDuration": 30
     }
   },
   "crons": [
@@ -23,6 +29,14 @@
     {
       "source": "/api/bodega/despachos",
       "destination": "/api/bodega-despachos"
+    },
+    {
+      "source": "/api/marketing/(brevo-webhook|mantener-supabase|mailing/.*|redes/.*)",
+      "destination": "/api/marketing/canales?ruta=$1"
+    },
+    {
+      "source": "/api/ventas/(flash-altas|flash-preofertas|tipo-cambio)",
+      "destination": "/api/ventas/flash?ruta=$1"
     },
     {
       "source": "/api/(.*)",

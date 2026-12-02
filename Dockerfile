@@ -10,34 +10,35 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --no-audit --no-fund
 
-# Build-time variables for Vite (Coolify injects Build Variables automatically)
+# Build-time variables for Vite (inyectar vía .env / docker compose build args)
 ARG VITE_SAP_API_KEY=""
-ARG VITE_SAP_API_URL="https://sapapi.red.com.sv/api"
+ARG VITE_SAP_API_URL=""
 ARG VITE_WORKFLOW_API_KEY=""
-ARG VITE_WORKFLOW_API_URL="https://workflow.red.com.gt/api/integraciones/dashboard/preofertas"
-ARG VITE_MARKETING_SUPABASE_URL="https://wciyhyyjdpaavbzlwikl.supabase.co"
+ARG VITE_WORKFLOW_API_URL=""
+ARG VITE_MARKETING_SUPABASE_URL=""
 ARG VITE_MARKETING_SUPABASE_KEY=""
-ARG VITE_MARKETING_RRSS_URL="https://dashboard-marketing-ks6o.onrender.com/api/rrss/excel"
-ARG VITE_FX_URL="https://excel-parser-m9q8.onrender.com/api/tipo-cambio"
-ARG VITE_CLIENTES_SUPABASE_URL="https://grultaxaxbcruzoeljld.supabase.co"
+ARG VITE_MARKETING_RRSS_URL=""
+ARG VITE_FX_URL=""
+ARG VITE_CLIENTES_SUPABASE_URL=""
 ARG VITE_CLIENTES_SUPABASE_KEY=""
-ARG VITE_RRHH_VIVO_URL="https://alkaqpxcrmbzhgcwpynj.supabase.co/functions/v1/rrhh-vivo-publico"
-ARG VITE_SIMS_API_BASE="https://mso-api-proxy-sims.onrender.com/api/mso"
+ARG VITE_RRHH_VIVO_URL=""
+ARG VITE_SIMS_API_BASE=""
 ARG VITE_BREVO_API_KEY=""
-ARG VITE_MAKE_WEBHOOK_URL="https://hook.eu2.make.com/uf2f68usry02c9ljgb8wcoy634ymbkcf"
-ARG VITE_HISTORY_WEBHOOK_URL="https://hook.eu2.make.com/fa2xcbqi6a9aupb9bby5wqp5wuelk9ea"
+ARG VITE_MAKE_WEBHOOK_URL=""
+ARG VITE_HISTORY_WEBHOOK_URL=""
 ARG VITE_FIREBASE_API_KEY=""
-ARG VITE_FIREBASE_AUTH_DOMAIN="reportes-bancarios.firebaseapp.com"
-ARG VITE_FIREBASE_DATABASE_URL="https://reportes-bancarios-default-rtdb.firebaseio.com"
-ARG VITE_FIREBASE_PROJECT_ID="reportes-bancarios"
-ARG VITE_FIREBASE_STORAGE_BUCKET="reportes-bancarios.firebasestorage.app"
-ARG VITE_FIREBASE_MESSAGING_SENDER_ID="457368392091"
+ARG VITE_FIREBASE_AUTH_DOMAIN=""
+ARG VITE_FIREBASE_DATABASE_URL=""
+ARG VITE_FIREBASE_PROJECT_ID=""
+ARG VITE_FIREBASE_STORAGE_BUCKET=""
+ARG VITE_FIREBASE_MESSAGING_SENDER_ID=""
 ARG VITE_FIREBASE_APP_ID=""
 ARG VITE_FIREBASE_MEASUREMENT_ID=""
 ARG VITE_EXCHANGE_RATE_GTQ_USD="7.75"
 ARG VITE_MASTER_PASSWORD=""
 ARG VITE_MASTER_GT_PASSWORD=""
 ARG VITE_MASTER_SV_PASSWORD=""
+ARG MKT_REDES_VISIBLE=""
 
 ENV VITE_SAP_API_KEY=$VITE_SAP_API_KEY \
     VITE_SAP_API_URL=$VITE_SAP_API_URL \
@@ -65,7 +66,8 @@ ENV VITE_SAP_API_KEY=$VITE_SAP_API_KEY \
     VITE_EXCHANGE_RATE_GTQ_USD=$VITE_EXCHANGE_RATE_GTQ_USD \
     VITE_MASTER_PASSWORD=$VITE_MASTER_PASSWORD \
     VITE_MASTER_GT_PASSWORD=$VITE_MASTER_GT_PASSWORD \
-    VITE_MASTER_SV_PASSWORD=$VITE_MASTER_SV_PASSWORD
+    VITE_MASTER_SV_PASSWORD=$VITE_MASTER_SV_PASSWORD \
+    MKT_REDES_VISIBLE=$MKT_REDES_VISIBLE
 
 COPY . .
 
@@ -86,6 +88,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/server ./server
+COPY --from=builder /app/src/modulos/marketing/marketing-v2/datos/objetivo.js ./src/modulos/marketing/marketing-v2/datos/objetivo.js
 COPY --from=builder /app/server.ts ./server.ts
 
 RUN chown -R node:node /app

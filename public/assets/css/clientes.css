@@ -29,9 +29,12 @@ td.cc-sin { text-align: center; color: var(--text-muted); font-size: 12px; }
 .cc-stack:nth-child(5n) { margin-bottom: 16px; }
 
 /* Ranking */
-.cc-rank { grid-template-columns: 1fr 64px; }
-.cc-rank .bar-label { white-space: normal; }
-.cc-rank .bar-track { height: 8px; }
+.cc-rank { grid-template-columns: 1fr 72px; cursor: pointer; padding: 6px 8px; margin: 0 -8px 4px; border-radius: 8px; transition: background .15s ease; }
+.cc-rank:hover, .cc-rank:focus-visible { background: rgba(255, 255, 255, .04); outline: none; }
+.cc-rank .bar-label { white-space: normal; line-height: 1.45; }
+.cc-rank .bar-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.cc-rank .bar-track { height: 8px; margin-top: 6px; }
+.cc-subnum { font-size: 11px; font-weight: 400; }
 
 /* 14 días: barras más angostas */
 .cc-dias { gap: 6px; }

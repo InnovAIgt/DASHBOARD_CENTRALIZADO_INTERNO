@@ -8,7 +8,6 @@ import { ConsolidadoGeneralView } from '../views/ConsolidadoGeneralView';
 import { AccountDetailView } from '../views/AccountDetailView';
 import { GeneratorView } from '../views/GeneratorView';
 import { HistoryView } from '../views/HistoryView';
-import { UsersView } from '../views/UsersView';
 import { RegionStatusBar } from './RegionStatusBar';
 import { FlujoVentasV2 } from '../../modulos/marketing/flujo-ventas-v2/FlujoVentasV2.jsx';
 import { MarketingV2 } from '../../modulos/marketing/marketing-v2/MarketingV2.jsx';
@@ -28,7 +27,7 @@ interface NavSectionDef {
 }
 
 export const PortalLayout: React.FC = () => {
-  const { currentUser, logout, isMaster } = useAuth();
+  const { currentUser, logout } = useAuth();
   const { isFirebaseConnected } = useReport();
 
   // Página de inicio: Ingresos acumulados (la primera del menú). Antes era «Campañas de correo», que se retiró.
@@ -44,8 +43,7 @@ export const PortalLayout: React.FC = () => {
       'sac',
       'sims',
       'rrhh',
-      'gps',
-      'admin'
+      'gps'
     ])
   );
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -307,7 +305,6 @@ export const PortalLayout: React.FC = () => {
             {bankSubView === 'account-detail' && <AccountDetailView />}
             {bankSubView === 'generator' && <GeneratorView onNavigateToView={(v) => setBankSubView(v)} />}
             {bankSubView === 'history' && <HistoryView onNavigateToView={(v) => setBankSubView(v)} />}
-            {bankSubView === 'users' && <UsersView />}
           </div>
         </div>
       );
@@ -345,10 +342,10 @@ export const PortalLayout: React.FC = () => {
     );
   };
 
-  const menuOculto = activePage === 'flujo-ventas-v2' || activePage === 'marketing-v2';
+  const menuOculto = activePage === 'flujo-ventas-v2' || activePage === 'marketing-v2' || activePage === 'flash-altas';
 
   return (
-    <div className={`portal-app ${menuOculto ? 'fv2-menu-oculto' : ''} ${menuOculto && menuAsomado ? 'is-menu-asomado' : ''} ${activePage === 'marketing-v2' ? 'mkv2-menu-empuja' : ''}`}>
+    <div className={`portal-app ${menuOculto ? 'fv2-menu-oculto' : ''} ${menuOculto && menuAsomado ? 'is-menu-asomado' : ''} ${activePage === 'marketing-v2' || activePage === 'flash-altas' ? 'mkv2-menu-empuja' : ''}`}>
       {/* Flujo de ventas v2: franja invisible en el borde izquierdo que hace asomar el menú */}
       {menuOculto && (
         <div
@@ -421,37 +418,6 @@ export const PortalLayout: React.FC = () => {
               </div>
             );
           })}
-
-          {/* Master Admin Section */}
-          {isMaster && (
-            <div className={`nav-section ${expandedSections.has('admin') ? 'expanded' : ''}`}>
-              <div
-                className="nav-section-header"
-                onClick={() => toggleSection('admin')}
-              >
-                <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-                <span className="label">Administración</span>
-                <svg className="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-              </div>
-
-              <div className="nav-items">
-                <div
-                  className={`nav-item ${activePage === 'admin-users' ? 'active' : ''} has-data`}
-                  onClick={() => {
-                    setActivePage('admin-users');
-                    setBankSubView('users');
-                  }}
-                >
-                  <span className="dot" />
-                  <span>Gestión de Usuarios</span>
-                </div>
-              </div>
-            </div>
-          )}
         </nav>
 
         {/* Sidebar Footer */}

@@ -2,6 +2,254 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-11-25 · Se quitó la pestaña «Otros»
+
+- Canales de marketing queda con 2 pestañas: Mailing y Redes sociales. Se quitó el botón «Otros» y su aviso
+  «Próximamente (PBX, web, etc.)» de `MarketingV2.jsx`; el subtítulo pasa a «Campañas de correo y redes sociales ·
+  Guatemala y El Salvador». Si alguien tenía «Otros» recordada, se abre Mailing.
+- Motivo: 17 leads en 2026 y sin datos de actividad (DECISIONES). Se retoma si aparece una fuente (Analytics, PBX o
+  referidos) (PENDIENTES). OTROS.md se queda como referencia de las APIs de Prospekt. No se tocó la lógica de leads.
+
+## 2026-11-25 · Redes: cuenta publicitaria de Guatemala integrada
+
+- `act_2226740844336751` (GTQ) junto a la de SV en Anuncios, Presupuestos, Plataformas, Segmentaciones, meses de 2026 y
+  Año; todo en US$ con `TIPO_CAMBIO_GTQ_USD` (por defecto 7.64, por confirmar) y el monto original en Q en el detalle.
+  Reclutamiento de GT aparte. Leads de GT repartidos por campaña; costo por lead por país. Sin anuncios de DATA RED en
+  esa cuenta. Gasto comercial GT: junio a noviembre (noviembre: 3 campañas, Q 1,130.00 · US$ 147.92). REDES.md, 7.10.
+- El webhook de Brevo ya apunta a producción (confirmado en Brevo): se quitó de PENDIENTES; el bypass de Vercel ya se
+  puede borrar.
+
+## 2026-11-25 · Pendientes resueltos (revisado contra origin/main)
+
+- Merge a `main` aprobado y hecho: `origin/main` (53306da) ya tiene `api/marketing/canales.js` y el cron de
+  `/api/marketing/mantener-supabase` (0 12 * * *, 6:00 a. m. UTC−6) en vercel.json, y ya no lee
+  `GOOGLE_SERVICE_ACCOUNT_JSON`, `MARKETING_DRIVE_FOLDER_ID` ni `MARKETING_LOCAL_CSV_DIR`.
+- `PROSPEKT_API_KEY` y `CRON_SECRET` puestas en Vercel Production. Revisión de la campaña 80 hecha (el SQL 005 ya se
+  puede correr: hoy tiene 11 eventos).
+- Leads por campaña en Anuncios: hecho (entrada «leads estimados por campaña»).
+- Corrección: el informe anterior se basó en el `main` local desactualizado (a9aebe0).
+
+## 2026-11-25 · Redes: PDF con leads y tarjetas compactas
+
+- El PDF de Redes incluye el bloque Leads de Redes (embudo y tarjetas), la columna de leads por país y marca, los leads
+  estimados por campaña y las 3 tarjetas compactas de Anuncios con su lectura. Sin datos de clientes. Revisado al ancho
+  de carta; la herramienta compartida descarga en A4 horizontal (no se tocó). REDES.md, 7.9.
+
+## 2026-11-25 · Redes: leads estimados por campaña
+
+- Tabla de campañas y ventana de cada campaña: leads estimados (mismo país y día; varias campañas a la vez → según sus
+  mensajes) y costo por lead, con etiqueta «estimado» y la regla en el globo. Consulta nueva a Meta por campaña y día.
+  Se quitó la columna de leads por anuncio. Guatemala: «sin campaña conectada». Noviembre: 13 de SV repartidos, 7 de GT
+  sin campaña. REDES.md, 7.8.
+
+## 2026-11-25 · Redes: todos los meses de 2026 y vista «Año»
+
+- Filtro de Mes de enero 2026 al actual; cada mes se pide al elegirlo; caché 24 h meses cerrados y 30 min el actual
+  (2 min si hubo aviso o vino vacío). Cada consulta falla sola. «Sin datos para este mes». Comparación con el mes
+  anterior solo si tiene datos. «Año 2026» en Resumen (ruta liviana nueva, solo al elegirla).
+- Arreglo: Instagram no filtra por fecha; enero salía sin las publicaciones de Instagram de RED SV (ahora 62 = año).
+- Tiempos: enero 12.2 s, junio 9.4 s, noviembre 9.7 s la primera vez; 0.03 s desde caché. Año: ~20 s y luego al
+  instante. REDES.md, 7.7.
+
+## 2026-11-25 · Redes: tarjetas compactas en Anuncios
+
+- Presupuestos, ¿Dónde se vieron y escribieron? y Segmentaciones ganadoras rediseñadas como el
+  mockup_anuncios_compacto: compactas, con línea de color, ícono, píldoras de costo, barras finas, lectura en 1 línea
+  con «Ver más» y la misma altura. Lo secundario pasó a «Ver reparto» y a las ventanas de detalle. WhatsApp y Otras van
+  juntas si las dos tienen menos de 5 mensajes (su fila abre «Ver reparto»). Lectura nueva en Segmentaciones.
+- Títulos en mayúsculas y minúsculas normales, con la lista editable `datos/palabrasTalCual.js` (siglas y nombres que
+  se quedan como están). Sin consultas nuevas a Meta. Revisado a 1050, 1366 y 1920 px. REDES.md, 7.4.
+- Ajustes: «Black Friday», «Cyber Monday» y «RH» agregados a la lista; las tablas de las ventanas de Redes usan la
+  misma letra que el resto con tabular-nums (Mailing sin cambios).
+
+## 2026-11-25 · Redes: ¿dónde se vieron y dónde escribieron?
+
+- Igual al mockup_plataformas: pestañas para la dona (Mensajes, Impresiones, Inversión), tabla por plataforma
+  (impresiones, CTR, mensajes y costo por mensaje en verde/ámbar o «pocos datos»), «¿Lo que se vio trajo mensajes?»
+  (barras apiladas) y lectura calculada. Clic en una plataforma = ventana con resultado (inversión, impresiones, CTR y
+  CPC, mensajes, costo vs promedio), ubicaciones con «qué es» y recomendación (solo si hay una ubicación con 5+
+  mensajes). Sin consultas nuevas a Meta: se suman los clics que ya traía la consulta de ubicaciones. Sin desglose
+  por campaña ni por edad (ya están en otras tarjetas) y sin el top 5 de ubicaciones en la tarjeta. Noviembre: 4
+  plataformas, 15 ubicaciones (12 con clics). REDES.md, 7.4.
+
+## 2026-11-25 · Redes: presupuestos más efectivos y campañas nombradas por su texto
+
+- Igual al mockup_presupuestos: resumen arriba (total, mejor campaña 5+, promedio y meta), barras con inversión →
+  mensajes, costo y estado frente a la meta, pocos datos plegados, «¿A dónde fue el dinero y qué trajo?» y lectura
+  calculada. Clic = ventana de la campaña (resultado, presupuesto del mes, por semana con aviso de cansancio,
+  comparación, anuncios y recomendación). Una consulta nueva a Meta (por semana), solo GET, con caché, sin
+  reclutamiento. Noviembre: 5 campañas, 2 con 5+ mensajes, 3 con pocos datos.
+- Cada campaña se nombra por su texto promocionado; debajo «Campaña: … · objetivo». Se quitan los comodines de Meta
+  (`{{user_first_name}}`). REDES.md, 7.4.
+
+## 2026-11-25 · Redes: ventana de detalle de cada segmentación
+
+- Igual al mockup_detalle_segmentacion: encabezado (campaña, conjunto, marca, objetivo, estado, fechas, presupuesto),
+  resultados del público (inversión y mensajes con su parte del mes, costo vs promedio, alcance, frecuencia, CTR, CPC,
+  leads estimados y costo por lead), lectura para Marketing (3 frases calculadas), público configurado y comparación
+  con los otros públicos y la meta, mensajes por edad y sexo, plataforma y momento del día, anuncios del conjunto y
+  recomendación calculada (solo con 5+ mensajes). Dos consultas nuevas a Meta por conjunto (resultados y horas del
+  mes), solo GET, con caché. REDES.md, 7.4.
+
+## 2026-11-25 · Redes: segmentaciones con el nombre de la campaña
+
+- Cada fila de «Segmentaciones ganadoras» dice la campaña (nombre limpio); debajo, «Conjunto: …» si se llama distinto,
+  el público, el texto de la publicación promocionada y mensajes y gasto. Clic = detalle con campaña, conjunto, público y
+  sus anuncios. Noviembre: 5 segmentaciones, 8 anuncios, 4 con texto, 2 con conjunto de nombre distinto.
+
+## 2026-11-25 · Redes: detalle de anuncios más liviano y resistente
+
+- En producción, /anuncios-detalle daba error de Meta código 2 («error inesperado, reintente») y TODOS los recuadros
+  fallaban: las 8 consultas iban a la vez y, si una fallaba, se perdía todo el detalle.
+- Ahora: consultas de a 2; reintento con espera (1 s y 3 s) para los códigos 1, 2, 4 y 17; horarios por campaña día
+  por día (menos filas) con límite de 20 s; límite total de 45 s; caché por consulta (lo que cargó se reusa); si una
+  consulta falla, solo su recuadro muestra el error. Con Meta real: 10.7 s la primera vez, 4 ms desde la caché.
+
+## 2026-11-24 · Vercel: una sola función para Canales de marketing
+
+- El deploy fallaba: el plan Hobby permite máximo 12 funciones y había 19. Las 13 de Mailing, Redes, webhook de Brevo
+  y tarea diaria de Supabase quedan en una sola (api/marketing/canales.js → server/marketingCanales.js), con un rewrite
+  en vercel.json; las URLs no cambian. Reuniones (Flujo de ventas) y los otros dashboards no se tocaron. Quedan 7.
+
+## 2026-11-24 · Redes: costo por lead de El Salvador y cerrados
+
+- Costo por lead = inversión ÷ leads de SV (noviembre US$ 12.40); en Guatemala, «sin pauta». En Anuncios, Leads de
+  Redes y la ventana de detalle.
+- Prospekt no separa ganados de perdidos: «Cerrados (ganados o perdidos)»; pregunta en PENDIENTES.
+
+## 2026-11-24 · Redes: rediseño completo y leads de Prospekt
+
+- Estilo compacto y profesional (mejoras de redes-mejoras.css + capa compacta), ventana de detalle en todo lo que se
+  puede tocar, Resumen en el orden del mockup con Leads de Redes, Anuncios con barras de costo y meta, ¿Dónde se
+  vieron?, ¿Cuándo nos escriben?, pirámide de edad y sexo y campañas con objetivo y texto.
+- Leads de Redes desde Prospekt (exacto por origen, estimado por publicación, ficha del cliente con datos completos
+  por decisión de Keily; confirmar con Eduardo antes de producción). REDES.md 7.5 y 7.6; PENDIENTES actualizado.
+
+## 2026-11-24 · Redes: Anuncios fase 2 con datos reales
+
+- Ruta nueva /api/marketing/redes/anuncios-detalle (por anuncio, sin reclutamiento, mes del filtro): edad y sexo,
+  plataforma y ubicación, horarios (zona de la cuenta America/El_Salvador, UTC−6), segmentaciones, presupuestos y
+  conteo de formularios (4 en noviembre, 5 en octubre).
+- Pantalla sin etiquetas «Ejemplo»; «pocos datos» con menos de 5 mensajes, nunca ganador. Detalle en REDES.md, 7.4.
+
+## 2026-11-24 · Redes, Tarea 2: pantalla conectada a Meta
+
+- Servidor: cuadro de marcas lleno, métricas v25 de cuenta y de publicación, anuncios por página del anuncio,
+  reclutamiento aparte, fechas en UTC−6, caché y errores; prueba de que no se filtran secretos.
+- Pantalla: siempre Meta (error con «Reintentar»), tabla de hechas y programadas por país y marca, «Instagram no
+  permite ver programadas», alcance como suma de alcance diario, vistas y clics en Publicaciones, PDF igual.
+- Con datos reales: 25 publicaciones en noviembre, 0 programadas, inversión de marketing US$ 142.84 y reclutamiento
+  US$ 77.25. Detalle en REDES.md, 7.3. Pendiente nuevo: permiso para comentarios de Facebook.
+
+## 2026-11-24 · Redes: consultas 10 y 11 con el token nuevo
+
+- `ads_posts` sigue con 403. `promotion_status` dice `inactive` en casi todo, también en publicaciones que sí están en
+  anuncios de la cuenta USD: no sirve. No se puede confirmar con el token si RED GT pauta desde otra cuenta.
+
+## 2026-11-24 · Redes: token nuevo con read_insights
+
+- Keily agregó el caso de uso «Administrar todos los aspectos de tu página» y generó un token nuevo (7 permisos).
+  `/me/permissions` confirma read_insights concedido.
+- Las estadísticas de Facebook de página y de publicación ya responden en las 3 páginas (REDES.md, 7.2 y tabla 2.1).
+  Se quita el pendiente de «Facebook vacío».
+
+## 2026-11-24 · Redes: consulta 10 (ads_posts)
+
+- `ads_posts` da error 403 (código 200, falta permiso) en las 3 páginas: no se puede saber con el token si RED GT
+  pauta desde otra cuenta. Queda la pregunta a Marketing en PENDIENTES.
+
+## 2026-11-24 · Redes: consulta 9 y lista de reclutamiento
+
+- El usuario del token tiene ANALYZE en las 3 páginas, pero las estadísticas de Facebook (página y publicación)
+  siguen vacías en RED SV y DATA RED, también con fechas de hace más de 3 días: no es demora; falta revisar
+  read_insights o el token del usuario del sistema.
+- Reclutamiento: se agregan «ejecutivo de ventas», «contratación», «contratando» y «únete» (frase completa).
+
+## 2026-11-24 · Redes: cuentas aprobadas y reclutamiento aparte
+
+- Keily aprueba la propuesta de cuentas (solo la USD, gasto por página del anuncio, RED GT «sin pauta», GTQ fuera).
+- Reclutamiento se separa por palabras en el nombre de la campaña (DECISIONES.md; REDES.md, 7.2).
+- PENDIENTES: de dónde sale la pauta de RED GT (cuenta del negocio GT o cuenta personal que el token no ve).
+
+## 2026-11-24 · Redes: cuentas publicitarias y estadísticas con el token
+
+- Cuenta USD (act_2035747430056013): del «Negocio de Red Intelfon», US$ 1,697.67 en total y US$ 666.55 en 90 días,
+  78 campañas; promociona RED SV (81 anuncios) y DATA RED (2). Ningún anuncio de RED GT. Hay campañas de reclutamiento.
+- Cuenta GTQ (act_1657231285337963): personal, sin anuncios de RED (sin gasto ni campañas): queda fuera.
+- Negocio «RED Intelfon Guatemala»: sin cuentas publicitarias ni páginas; sin error de permiso.
+- Estadísticas v25: Instagram (publicación y cuenta) responde; Facebook (página y publicación) responde vacío.
+- Propuesta de cuentas y detalle en REDES.md, 7.2 (y tabla 2.1 con los nombres de v25); pendientes nuevos.
+
+## 2026-11-24 · Redes, parte (1): qué ve el token de Meta
+
+- Token de usuario (app «Automatizacion RRSS RED»), API v25.0. Siete consultas GET firmadas con appsecret_proof.
+  El primer intento falló (código 190, token mal formado: faltaba la «E» inicial); Keily lo corrigió en .env.local.
+- Ve las 3 páginas (DATA RED, RED SV, RED GT) con sus 3 Instagram, 2 negocios y 2 cuentas publicitarias (USD y GTQ).
+- `scheduled_posts` se puede leer en las 3 páginas (hoy 0 programadas). Las estadísticas de página de prueba
+  responden sin error pero vacías. Detalle en REDES.md, 7.1; pendientes nuevos en PENDIENTES.md. Pantalla sin cambios.
+- Decisión de Keily: por ahora solo la cuenta publicitaria act_2035747430056013 (USD); la GTQ queda fuera hasta que
+  Marketing confirme si es de la empresa.
+
+## 2026-11-24 · Mailing cuenta solo los leads de Mailing
+
+- Pedido de Keily: tarjeta, sub-pestaña Leads y Comparar muestran por defecto solo los leads con campaña asignada o
+  con origen «PostIAlo Mailing» (hoy 6 de 291, todos sin campaña y 2 cerrados). Interruptor «Ver leads de todos los
+  orígenes» apagado por defecto. Nota nueva: «Leads de correo: 6. Solo 29 de 291 leads de Prospekt traen correo».
+  DECISIONES.md y MAILING.md, 11.3.
+
+## 2026-11-24 · Leads de Prospekt en Mailing
+
+- Pedido del ingeniero: apertura, lectura y leads calificados y no calificados de las campañas, también por territorio.
+  Plan aprobado por Keily; reglas de atribución en DECISIONES.md y MAILING.md, sección 11.
+- Parte 1 (servidor): lectura de `/api/external/leads-calificados` con `PROSPEKT_API_KEY` (solo GET), sin repetidos por
+  código; atribución exacta / estimada / sin campaña; cruce asesor ↔ ejecutivo; ruta `GET /api/marketing/mailing/leads`
+  con caché y errores que no detienen Mailing. Nunca devuelve correo ni teléfono.
+- Prueba de lectura (solo conteos, con permiso para leer Prospekt y `mkt_brevo_eventos`): 291 leads únicos, 0 exactos,
+  0 estimados, 291 sin campaña, 186 cerrados. Solo 29 traen correo; los que coinciden se crearon antes de las campañas;
+  los «PostIAlo Mailing» de junio y julio son anteriores a las campañas de esta cuenta. Preguntas a Ismael en PENDIENTES.
+- Keily confirmó que la hora de creación de Prospekt está en UTC (DECISIONES.md).
+- Partes 3 y 4 (pantalla): tarjeta Leads en Resultados generales, columnas Leads / Cerrados / Conversión y grupos en
+  Comparar campañas, «Leads por ejecutivo y territorio» y la sub-pestaña Leads, con los filtros de Mailing.
+  Cruce de asesores con Cumplimiento (solo lectura, con permiso): 110 exactos, 135 posibles y 46 sin cruce.
+- Parte 5: MAILING.md (sección 11), DECISIONES, PENDIENTES, PRODUCCION (`PROSPEKT_API_KEY`), README y OTROS.md (nuevo).
+
+## 2026-11-24 · Historial 77, 78, 79, 71, 68 y 66 cargado y nueva regla de campañas de prueba
+
+- Prueba en seco y carga (con el «sí» de Keily) de los CSV «por contacto»: nuevos 809 de 817 (77), 574 de 581 (78),
+  523 de 529 (79), 313 de 313 (71), 317 de 317 (68) y 350 de 350 (66). Los que se saltaron ya habían llegado por el
+  webhook: la huella evita duplicados entre webhook e historial. Detalle y diferencias con Brevo en MAILING.md, 10.3.
+- La 70 no se cargó (parece prueba interna): se confirma con Ismael (PENDIENTES).
+- Regla de campañas de prueba cambiada (DECISIONES.md): solo [VALIDACIÓN], [TEST] o [PRUEBA] entre corchetes, o TEST /
+  PRUEBA sola. La 77, 78 y 79 ahora se ven siempre, con sus correos por corregir. Ocultas: 21 de 55.
+
+## 2026-11-24 · Redes sociales: partes (2) a (5) y Anuncios, con datos de ejemplo (sin token)
+
+- **(2) Rutas** `/api/marketing/redes/{cuentas,publicaciones,programadas,anuncios}` (server/redes/): solo lectura de Meta,
+  firma appsecret_proof, token de página, errores claros (token vencido, permiso, límite), aviso por cuenta que falla y
+  caché de 30 min. Sin `META_TOKEN` responden «sin_token» y la pantalla usa ejemplo. El cuadro de marcas
+  (server/redes/cuadroMarcas.js) está vacío hasta la parte (1). Probado con respuestas inventadas; no se llamó a Meta.
+- **(3) Resumen y Publicaciones** como el mockup v6 (lo esencial, pedido del ingeniero): 6 tarjetas, «Lo importante del
+  mes», 3 donas que filtran, programado vs publicado por marca, alcance por semana, ¿qué marca va mejor? (vs mismo
+  período del mes anterior), top 5 / no salieron, pauta; calendario, mejor día y tabla ordenable.
+- **(4) Programadas en 3 casos** (datos/redesProgramadas.js). Ejemplo: noviembre = A (plan), octubre = B (Facebook),
+  septiembre = C (sin programadas). El cumplimiento cuenta solo lo programado; lo publicado fuera del plan suma aparte.
+- **(5) PDF** con la misma herramienta de Mailing (Resumen, Publicaciones, Anuncios).
+- **Anuncios (fase 2):** indicadores, presupuestos y tabla con forma real; horarios, edad y sexo, segmentaciones,
+  ubicación y formularios marcados «Ejemplo».
+- **Cómo revisarlo en local:** `npm run dev` → http://localhost:3000 → Marketing → Canales de marketing → Redes
+  sociales. Cambiar el mes (Septiembre / Octubre / Noviembre) para ver los casos C, B y A; tocar las donas (filtran y
+  llevan a Publicaciones), el calendario (marca la fila), los encabezados de la tabla y el botón PDF. En Production la
+  pestaña sigue en «Próximamente».
+
+## 2026-11-24 · Redes sociales: plan v2 (como Mailing)
+
+- REDES.md reescrito por partes: objetivo (fase 1: hechas y programadas por marca y país; leads y lo de Ismael en
+  fase 2), fuentes con las consultas y campos exactos de Meta que se pedirán, qué no da Meta, programadas en 3 casos
+  (Facebook por API, Instagram no existe, «Plan del mes» solo si Marketing tiene plan), cómo se ve «¿Cumplimos lo
+  programado?» en cada caso, moneda por cuenta y tasas calculadas en el dashboard, rutas con errores de Meta y las 6
+  partes. Se conserva lo válido del plan del 23/11 (acceso, permisos, leads).
+- Falta el mockup v4 en `Descargas\datos-marketing\plantilla\` (solo está el v3). Sin código todavía: espera el «sí».
+
 ## 2026-11-23 · Mailing preparado para producción (sin push)
 
 - Redes sociales: en Vercel Production muestra «Próximamente» y en Preview / local la pantalla de ejemplo; se decide
