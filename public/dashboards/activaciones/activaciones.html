@@ -267,25 +267,13 @@
           <div class="panel-header">
             <div>
               <div class="panel-title">Comparativa Mensual por País</div>
-              <div class="chart-sub" id="cmpSubtitle">Mes actual vs. mes anterior · GT y SV</div>
-            </div>
-            <div class="chart-controls-bar">
-              <div class="chart-seg-group" id="cmpModeToggle" role="group" aria-label="Período de comparación">
-                <button type="button" class="chart-seg-btn is-active" data-cmpmode="prev_month">vs. mes anterior</button>
-                <button type="button" class="chart-seg-btn" data-cmpmode="prev_year">vs. mismo mes año ant.</button>
-              </div>
+              <div class="chart-sub" id="cmpSubtitle">Período seleccionado · GT y SV</div>
             </div>
           </div>
 
-          <div class="chart-legend-row" id="cmpLegendRow">
-            <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:#4997D0;"></i>GT actual</span>
-            <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:rgba(73,151,208,0.32); border:1px solid #4997D0;"></i>GT ref.</span>
-            <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:#EAAA00;"></i>SV actual</span>
-            <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:rgba(234,170,0,0.32); border:1px solid #EAAA00;"></i>SV ref.</span>
-            <span class="chart-legend-item" style="margin-left:auto; font-size:10px; color:#8b909e;">▲ mejora · ▼ empeora</span>
-          </div>
+          <div class="chart-legend-row" id="cmpLegendRow"></div>
 
-          <div class="chart-svg-stage" id="cmpChartWrapper" style="min-height: 290px;">
+          <div class="chart-svg-stage" id="cmpChartWrapper">
             <div class="cmp-country-stack" id="cmpChartBody"></div>
             <div class="chart-tooltip-hover" id="cmpHoverTooltip"></div>
           </div>
@@ -298,13 +286,6 @@
               <div class="panel-title">Cuellos de Botella por Etapa</div>
               <div class="chart-sub" id="bnSubtitle">Promedio real vs. SLA (E1: 8h · E2–E5: 24h) · Clic para ver excedidos</div>
             </div>
-            <div class="chart-controls-bar">
-              <div class="chart-seg-group" id="bnCountryToggle" role="group" aria-label="Filtrar país en cuellos de botella">
-                <button type="button" class="chart-seg-btn is-active" data-bnpais="todos">Todos</button>
-                <button type="button" class="chart-seg-btn" data-bnpais="GT">GT</button>
-                <button type="button" class="chart-seg-btn" data-bnpais="SV">SV</button>
-              </div>
-            </div>
           </div>
 
           <div class="chart-legend-row">
@@ -314,14 +295,20 @@
             <span class="chart-legend-item" style="margin-left:auto;"><span style="display:inline-block;width:2px;height:10px;background:#e8eaf0;margin-right:3px;"></span>Límite SLA</span>
           </div>
 
-          <div class="chart-svg-stage" id="bnChartWrapper" style="min-height: 290px;">
+          <div class="chart-svg-stage" id="bnChartWrapper">
             <div class="bn-bars-list" id="bnBarsContainer"></div>
-            <div class="bn-heatmap-wrap">
+            <div class="bn-heatmap-wrap" id="bnHeatmapWrap">
               <div class="bn-heatmap-title">
-                <span>Cumplimiento SLA · Últimos 6 meses</span>
-                <span id="bnHeatmapScope" style="font-family:var(--font-mono); color:#cbd5e1;">Todos</span>
+                <span id="bnHeatmapTitleLabel">Cumplimiento SLA por mes</span>
+                <span id="bnHeatmapScope" style="font-family:var(--font-mono); color:#cbd5e1;">GT + SV</span>
               </div>
-              <div id="bnHeatmapContainer"></div>
+              <div class="chart-scroll-x" id="bnHeatmapScrollWrap">
+                <div id="bnHeatmapContainer"></div>
+              </div>
+            </div>
+            <div class="chart-empty-state" id="bnEmptyState" style="display:none;">
+              <div class="chart-empty-state-title">Sin datos para este filtro</div>
+              <div class="chart-empty-state-sub" id="bnEmptySub">No hay procesos registrados para el país y rango seleccionados.</div>
             </div>
             <div class="chart-tooltip-hover" id="bnHoverTooltip"></div>
           </div>
@@ -334,13 +321,6 @@
               <div class="panel-title">Evolución Mensual de Radios Entregados</div>
               <div class="chart-sub" id="evoSubtitle">Radios entregados por condición y ciclo promedio (días)</div>
             </div>
-            <div class="chart-controls-bar">
-              <div class="chart-seg-group" id="evoCountryToggle" role="group" aria-label="Filtrar país en evolución de radios">
-                <button type="button" class="chart-seg-btn is-active" data-evopais="todos">Todos</button>
-                <button type="button" class="chart-seg-btn" data-evopais="GT">GT</button>
-                <button type="button" class="chart-seg-btn" data-evopais="SV">SV</button>
-              </div>
-            </div>
           </div>
 
           <div class="chart-legend-row">
@@ -350,8 +330,14 @@
             <span class="chart-legend-item" style="margin-left:auto;"><span style="display:inline-block;width:12px;height:2px;background:#7fb0f0;"></span>Ciclo (días)</span>
           </div>
 
-          <div class="chart-svg-stage" id="evoChartWrapper" style="min-height: 290px;">
-            <svg id="evoSvg" width="100%" height="290" viewBox="0 0 420 275" preserveAspectRatio="xMidYMid meet" style="display:block; width:100%; height:290px;"></svg>
+          <div class="chart-svg-stage" id="evoChartWrapper">
+            <div class="chart-scroll-x" id="evoScrollWrap">
+              <svg id="evoSvg" width="100%" height="290" viewBox="0 0 420 275" preserveAspectRatio="xMidYMid meet" style="display:block; width:100%; height:290px;"></svg>
+            </div>
+            <div class="chart-empty-state" id="evoEmptyState" style="display:none;">
+              <div class="chart-empty-state-title">Sin datos para este filtro</div>
+              <div class="chart-empty-state-sub" id="evoEmptySub">No hay radios entregados en el país y rango seleccionados.</div>
+            </div>
             <div class="chart-tooltip-hover" id="evoHoverTooltip"></div>
           </div>
         </article>
@@ -943,9 +929,6 @@
 
   let currentStageModalNum = 1;
   let currentStageModalFilter = "all";
-  let cmpCompareMode = "prev_month";
-  let bnCountryFilter = "todos";
-  let evoCountryFilter = "todos";
   let stageModalOptions = { includeAllStatuses: false, monthKey: null };
 
   const SV_TZ_OFFSET_MS = 6 * 60 * 60 * 1000; // Guatemala / El Salvador UTC-6 (sin DST)
@@ -2231,13 +2214,6 @@
     currentFilter.catQuickFilter = "ALL";
     currentFilter.invCondFilter = "ALL";
 
-    cmpCompareMode = "prev_month";
-    bnCountryFilter = "todos";
-    evoCountryFilter = "todos";
-    updatePillActive("#cmpModeToggle", cmpCompareMode, "data-cmpmode");
-    syncChartCountryPill("#bnCountryToggle", "data-bnpais", bnCountryFilter);
-    syncChartCountryPill("#evoCountryToggle", "data-evopais", evoCountryFilter);
-
     const dFrom = document.getElementById("dateFrom");
     const dTo = document.getElementById("dateTo");
     if (dFrom) dFrom.value = period.from;
@@ -2812,13 +2788,6 @@
 
     const MONTH_SHORT_ES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-    function getAnchorMonthKey() {
-      const to = String(currentFilter.dateTo || "");
-      const m = to.match(/^(\d{4}-\d{2})/);
-      if (m) return m[1];
-      return getCurrentMonthPeriod().to.slice(0, 7);
-    }
-
     function shiftMonthKey(ym, deltaMonths) {
       const parts = String(ym || "").split("-");
       const y = parseInt(parts[0], 10);
@@ -2838,30 +2807,38 @@
       return `${MONTH_SHORT_ES[mIdx] || parts[1]} ${yy}`;
     }
 
-    function getIsoMonthInGuatemala(isoStr) {
+    function getDaysInMonth(ym) {
+      const parts = String(ym || "").split("-");
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (!Number.isFinite(y) || !Number.isFinite(m)) return 31;
+      return new Date(y, m, 0).getDate();
+    }
+
+    function getIsoDateInGuatemala(isoStr) {
       if (!isoStr) return "";
       const s = String(isoStr).trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(0, 7);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
       const d = new Date(s);
-      if (isNaN(d.getTime())) return s.slice(0, 7);
+      if (isNaN(d.getTime())) {
+        const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+        return m ? m[1] : "";
+      }
       const parts = new Intl.DateTimeFormat("en-CA", {
         timeZone: "America/Guatemala",
         year: "numeric",
-        month: "2-digit"
+        month: "2-digit",
+        day: "2-digit"
       }).formatToParts(d);
       const y = parts.find(p => p.type === "year")?.value;
       const m = parts.find(p => p.type === "month")?.value;
-      return y && m ? `${y}-${m}` : "";
+      const day = parts.find(p => p.type === "day")?.value;
+      return y && m && day ? `${y}-${m}-${day}` : "";
     }
 
-    function syncChartCountryPill(containerSelector, attrName, value) {
-      document.querySelectorAll(`${containerSelector} [${attrName}]`).forEach(btn => {
-        const val = btn.getAttribute(attrName);
-        const isActive = val === value;
-        btn.classList.toggle("is-active", isActive);
-        btn.classList.toggle("is-gt", isActive && val === "GT");
-        btn.classList.toggle("is-sv", isActive && val === "SV");
-      });
+    function getIsoMonthInGuatemala(isoStr) {
+      const d = getIsoDateInGuatemala(isoStr);
+      return d ? d.slice(0, 7) : "";
     }
 
     function getBaseItemsNonDate(countryScope = "todos", respectEstadoFilter = false) {
@@ -2887,6 +2864,85 @@
       });
     }
 
+    function getSelectedDateRangeInfo() {
+      const todayPeriod = getCurrentMonthPeriod();
+      const todayYm = todayPeriod.to.slice(0, 7);
+      const todayDay = parseInt(todayPeriod.to.slice(8, 10), 10) || 1;
+
+      const rawFrom = /^\d{4}-\d{2}-\d{2}$/.test(currentFilter.dateFrom || "") ? currentFilter.dateFrom : "";
+      const rawTo = /^\d{4}-\d{2}-\d{2}$/.test(currentFilter.dateTo || "") ? currentFilter.dateTo : "";
+
+      let fromStr = rawFrom;
+      let toStr = rawTo;
+
+      if (!fromStr && !toStr) {
+        fromStr = todayPeriod.from;
+        toStr = todayPeriod.to;
+      } else if (!fromStr) {
+        const minDate = allData.reduce((minD, item) => {
+          const d = getItemFilterDate(item);
+          return d && (!minD || d < minD) ? d : minD;
+        }, "");
+        fromStr = (minDate && minDate <= toStr) ? minDate : `${toStr.slice(0, 7)}-01`;
+      } else if (!toStr) {
+        toStr = fromStr <= todayPeriod.to ? todayPeriod.to : `${fromStr.slice(0, 7)}-${String(getDaysInMonth(fromStr.slice(0, 7))).padStart(2, "0")}`;
+      }
+
+      if (fromStr > toStr) {
+        const tmp = fromStr;
+        fromStr = toStr;
+        toStr = tmp;
+      }
+
+      const fromYm = fromStr.slice(0, 7);
+      const toYm = toStr.slice(0, 7);
+      const months = [];
+      let cur = fromYm;
+      while (cur <= toYm && months.length < 36) {
+        months.push(cur);
+        cur = shiftMonthKey(cur, 1);
+      }
+      if (months.length === 0) months.push(fromYm);
+
+      const isMonthPartial = (ym) => {
+        const dim = getDaysInMonth(ym);
+        if (ym === todayYm && todayDay < dim) return true;
+        if (ym === toYm) {
+          const d = parseInt(toStr.slice(8, 10), 10);
+          if (Number.isFinite(d) && d < dim) return true;
+        }
+        return false;
+      };
+
+      const getMonthCutoffDay = (ym) => {
+        const dim = getDaysInMonth(ym);
+        let cap = dim;
+        if (ym === todayYm) cap = Math.min(cap, todayDay);
+        if (ym === toYm) {
+          const d = parseInt(toStr.slice(8, 10), 10);
+          if (Number.isFinite(d)) cap = Math.min(cap, d);
+        }
+        return cap;
+      };
+
+      const rangeLabel = months.length === 1
+        ? formatMonthShort(months[0])
+        : `${formatMonthShort(months[0])} – ${formatMonthShort(months[months.length - 1])}`;
+
+      return {
+        fromStr,
+        toStr,
+        fromYm,
+        toYm,
+        todayYm,
+        todayDay,
+        months,
+        rangeLabel,
+        isMonthPartial,
+        getMonthCutoffDay
+      };
+    }
+
     function renderComparativeCharts() {
       renderComparativaMensualChart();
       renderCuellosBotellaChart();
@@ -2901,37 +2957,27 @@
       const wrapper = document.getElementById("cmpChartWrapper");
       const tooltip = document.getElementById("cmpHoverTooltip");
       const subtitle = document.getElementById("cmpSubtitle");
-      const prevYearBtn = document.querySelector('#cmpModeToggle [data-cmpmode="prev_year"]');
+      const legendRow = document.getElementById("cmpLegendRow");
       if (!container || !wrapper) return;
 
-      const baseItems = getBaseItemsNonDate("todos", false);
-      const anchorYm = getAnchorMonthKey();
-      const prevMonthYm = shiftMonthKey(anchorYm, -1);
-      const prevYearYm = shiftMonthKey(anchorYm, -12);
+      const countryScope = currentFilter.pais || "todos";
+      const countries = countryScope === "GT" ? ["GT"] : countryScope === "SV" ? ["SV"] : ["GT", "SV"];
+      const singleCountry = countries.length === 1;
+      const rangeInfo = getSelectedDateRangeInfo();
+      const months = rangeInfo.months;
+      const baseItems = getBaseItemsNonDate(countryScope, false);
 
-      const hasPrevYearData = baseItems.some(item => getItemFilterDate(item).startsWith(prevYearYm));
-      if (prevYearBtn) {
-        prevYearBtn.disabled = !hasPrevYearData;
-        prevYearBtn.title = hasPrevYearData
-          ? `Comparar vs. ${formatMonthShort(prevYearYm)}`
-          : `Sin datos históricos para ${formatMonthShort(prevYearYm)}`;
-      }
-      if (cmpCompareMode === "prev_year" && !hasPrevYearData) {
-        cmpCompareMode = "prev_month";
-        updatePillActive("#cmpModeToggle", cmpCompareMode, "data-cmpmode");
-      }
-
-      const refYm = cmpCompareMode === "prev_year" ? prevYearYm : prevMonthYm;
-      const anchorLabel = formatMonthShort(anchorYm);
-      const refLabel = formatMonthShort(refYm);
-      if (subtitle) {
-        subtitle.textContent = `${anchorLabel} vs. ${refLabel} · ${cmpCompareMode === "prev_year" ? "Mismo mes año anterior" : "Mes anterior"}`;
-      }
-
-      const computeCountryMonthStats = (countryCode, ym) => {
+      const computeCountryMonthStats = (countryCode, ym, maxDayOfMonth = 31, minDayOfMonth = 1) => {
         const items = baseItems.filter(item => {
           const p = String(item.pais || "GT").trim().toUpperCase();
-          return p === countryCode && getItemFilterDate(item).startsWith(ym);
+          if (p !== countryCode) return false;
+          const d = getItemFilterDate(item);
+          if (!d || !d.startsWith(ym)) return false;
+          const day = parseInt(d.slice(8, 10), 10);
+          if (!Number.isFinite(day) || day < minDayOfMonth || day > maxDayOfMonth) return false;
+          if (d < rangeInfo.fromStr && maxDayOfMonth === 31 && minDayOfMonth === 1) return false;
+          if (d > rangeInfo.toStr && ym === rangeInfo.toYm) return false;
+          return true;
         });
         const ing = items.length;
         const fin = items.filter(i => i.estado === "finalizada").length;
@@ -2941,180 +2987,532 @@
         return { ing, fin, canc, okSla, slaPct };
       };
 
-      const countries = currentFilter.pais === "GT" ? ["GT"] : currentFilter.pais === "SV" ? ["SV"] : ["GT", "SV"];
-      const singleCountry = countries.length === 1;
-      const svgW = 380;
-      const svgH = singleCountry ? 190 : 124;
-      const padL = 24;
-      const padR = 26;
-      const padT = 22;
-      const padB = 30;
-      const baseY = svgH - padB;
-      const plotH = baseY - padT;
-      const centers = [64, 144, 224, 322];
-      const barW = 16;
-      const pairGap = 4;
-
-      const buildDeltaInfo = (curr, ref, invertGood, isPct) => {
-        if (curr == null || ref == null) {
-          return { text: "—", color: "#8b909e", improved: null, diffText: "Sin base" };
-        }
-        const diff = curr - ref;
-        if (diff === 0) {
-          return { text: "0%", color: "#8b909e", improved: null, diffText: "Sin cambio" };
-        }
-        const improved = invertGood ? diff < 0 : diff > 0;
-        const arrow = improved ? "▲" : "▼";
-        const color = improved ? "#3fb898" : "#d95f6e";
-        if (isPct) {
-          const sign = diff > 0 ? "+" : "";
-          return {
-            text: `${arrow} ${sign}${diff}%`,
-            color,
-            improved,
-            diffText: `${sign}${diff} pts vs. ${refLabel}`
-          };
-        }
-        if (ref === 0) {
-          return {
-            text: `${arrow} +100%`,
-            color,
-            improved,
-            diffText: `+${curr} vs. 0`
-          };
-        }
-        const pct = Math.round((diff / ref) * 100);
-        const sign = pct > 0 ? "+" : "";
-        return {
-          text: `${arrow} ${sign}${pct}%`,
-          color,
-          improved,
-          diffText: `${diff > 0 ? "+" : ""}${diff} (${sign}${pct}%)`
-        };
-      };
-
       const countryConfigs = {
-        GT: { name: "Guatemala (GT)", cls: "is-gt", solid: "#4997D0", refFill: "rgba(73, 151, 208, 0.28)", refStroke: "#4997D0" },
-        SV: { name: "El Salvador (SV)", cls: "is-sv", solid: "#EAAA00", refFill: "rgba(234, 170, 0, 0.28)", refStroke: "#EAAA00" }
+        GT: { name: "Guatemala (GT)", short: "GT", cls: "is-gt", solid: "#4997D0", refFill: "rgba(73, 151, 208, 0.28)", refStroke: "#4997D0" },
+        SV: { name: "El Salvador (SV)", short: "SV", cls: "is-sv", solid: "#EAAA00", refFill: "rgba(234, 170, 0, 0.28)", refStroke: "#EAAA00" }
       };
 
+      const countryTag = countryScope === "todos" ? "GT y SV" : countryScope;
       const tooltipStore = {};
 
-      container.innerHTML = countries.map(code => {
-        const cfg = countryConfigs[code];
-        const currStats = computeCountryMonthStats(code, anchorYm);
-        const refStats = computeCountryMonthStats(code, refYm);
-
-        const maxCount = Math.max(
-          currStats.ing, currStats.fin, currStats.canc,
-          refStats.ing, refStats.fin, refStats.canc,
-          1
-        );
-        const scaleMaxCount = Math.max(4, Math.ceil(maxCount * 1.15));
-
-        const metrics = [
-          { key: "ing", label: "Ingresadas", curr: currStats.ing, ref: refStats.ing, invert: false, isPct: false },
-          { key: "fin", label: "Finalizadas", curr: currStats.fin, ref: refStats.fin, invert: false, isPct: false },
-          { key: "canc", label: "Canceladas", curr: currStats.canc, ref: refStats.canc, invert: true, isPct: false },
-          { key: "sla", label: "% SLA", curr: currStats.slaPct, ref: refStats.slaPct, invert: false, isPct: true }
-        ];
-
-        const barsSvg = metrics.map((m, idx) => {
-          const cx = centers[idx];
-          const cVal = m.curr == null ? 0 : m.curr;
-          const rVal = m.ref == null ? 0 : m.ref;
-          const maxV = m.isPct ? 100 : scaleMaxCount;
-
-          const hRef = rVal > 0 ? Math.max(3, (rVal / maxV) * plotH) : 0;
-          const hCurr = cVal > 0 ? Math.max(3, (cVal / maxV) * plotH) : 0;
-          const yRef = baseY - hRef;
-          const yCurr = baseY - hCurr;
-          const xRef = cx - barW - pairGap / 2;
-          const xCurr = cx + pairGap / 2;
-
-          const delta = buildDeltaInfo(m.curr, m.ref, m.invert, m.isPct);
-          const deltaY = Math.max(11, Math.min(yRef, yCurr) - 5);
-          const currDisplay = m.curr == null ? "—" : (m.isPct ? `${m.curr}%` : m.curr);
-          const refDisplay = m.ref == null ? "—" : (m.isPct ? `${m.ref}%` : m.ref);
-
-          const tipKey = `${code}_${m.key}`;
-          tooltipStore[tipKey] = {
-            country: cfg.name,
-            metric: m.label,
-            currLabel: anchorLabel,
-            refLabel,
-            currVal: currDisplay,
-            refVal: refDisplay,
-            delta,
-            invert: m.invert,
-            accent: cfg.solid
-          };
-
-          return `
-            <g class="cmp-bar-group">
-              <rect x="${xRef}" y="${yRef}" width="${barW}" height="${hRef}" rx="3" fill="${cfg.refFill}" stroke="${cfg.refStroke}" stroke-width="1" />
-              <rect x="${xCurr}" y="${yCurr}" width="${barW}" height="${hCurr}" rx="3" fill="${cfg.solid}" />
-              <text x="${cx}" y="${deltaY}" fill="${delta.color}" font-size="9" font-weight="800" text-anchor="middle" font-family="var(--font-mono)">${delta.text}</text>
-              <text x="${cx}" y="${baseY + 12}" fill="#9ba3b4" font-size="9" font-weight="700" text-anchor="middle">${m.label}</text>
-              <text x="${cx}" y="${baseY + 23}" fill="#cbd5e1" font-size="8.5" font-weight="700" text-anchor="middle" font-family="var(--font-mono)">${refDisplay} → ${currDisplay}</text>
-              <rect x="${cx - 34}" y="0" width="68" height="${svgH}" fill="transparent" style="cursor:pointer;" data-cmptip="${tipKey}" />
-            </g>
-          `;
-        }).join("");
-
-        const gridSvg = [0, 0.5, 1].map(ratio => {
-          const y = padT + plotH * (1 - ratio);
-          const leftTick = Math.round(scaleMaxCount * ratio);
-          const rightTick = `${Math.round(ratio * 100)}%`;
-          return `
-            <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
-            <text x="${padL - 4}" y="${y + 3}" fill="#64748b" font-size="8" text-anchor="end" font-family="var(--font-mono)">${leftTick}</text>
-            <text x="${svgW - padR + 4}" y="${y + 3}" fill="#64748b" font-size="8" text-anchor="start" font-family="var(--font-mono)">${rightTick}</text>
-          `;
-        }).join("");
-
-        return `
-          <div class="cmp-country-box ${cfg.cls}">
-            <div class="cmp-country-bar-head">
-              <span class="cmp-country-tag ${cfg.cls}">${COUNTRY_META[code].flagSvg}${cfg.name}</span>
-              <span class="cmp-period-note">${refLabel}: ${refStats.ing} rad. · ${anchorLabel}: ${currStats.ing} rad.</span>
-            </div>
-            <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="display:block; width:100%; height:auto;">
-              ${gridSvg}
-              <line x1="274" y1="${padT - 4}" x2="274" y2="${baseY}" stroke="rgba(255,255,255,0.12)" stroke-dasharray="3 3" stroke-width="1" />
-              ${barsSvg}
-            </svg>
+      const renderEmptyCmp = (msg) => {
+        container.innerHTML = `
+          <div class="chart-empty-state">
+            <div class="chart-empty-state-title">Sin datos para este filtro</div>
+            <div class="chart-empty-state-sub">${escapeHtml(msg)}</div>
           </div>
         `;
-      }).join("");
+        if (tooltip) tooltip.style.display = "none";
+      };
+
+      // ---- MODO 1: UN SOLO MES (sin comparación) ----
+      if (months.length === 1) {
+        const ym = months[0];
+        const ymLabel = formatMonthShort(ym);
+        const isPartial = rangeInfo.isMonthPartial(ym);
+        const cutoff = rangeInfo.getMonthCutoffDay(ym);
+        const startD = rangeInfo.fromStr.startsWith(ym) ? (parseInt(rangeInfo.fromStr.slice(8, 10), 10) || 1) : 1;
+
+        if (subtitle) {
+          subtitle.textContent = `${ymLabel}${isPartial ? ` (parcial · días ${startD}–${cutoff})` : ""} · ${countryTag} · Vista mensual`;
+        }
+        if (legendRow) {
+          legendRow.innerHTML = `
+            ${countries.map(c => `<span class="chart-legend-item"><i class="chart-legend-swatch" style="background:${countryConfigs[c].solid};"></i>${c} (${ymLabel})</span>`).join("")}
+            <span class="chart-legend-item" style="margin-left:auto; font-size:10px; color:#8b909e;">Solo 1 mes seleccionado</span>
+          `;
+        }
+
+        const statsByCountry = {};
+        let totalAny = 0;
+        countries.forEach(c => {
+          const st = computeCountryMonthStats(c, ym, cutoff, startD);
+          statsByCountry[c] = st;
+          totalAny += st.ing;
+        });
+
+        if (totalAny === 0) {
+          renderEmptyCmp(`No hay radicaciones en ${countryTag} para ${ymLabel}.`);
+          return;
+        }
+
+        const svgW = 380;
+        const svgH = singleCountry ? 204 : 124;
+        const padL = 26;
+        const padR = 28;
+        const padT = 22;
+        const padB = 26;
+        const baseY = svgH - padB;
+        const plotH = baseY - padT;
+        const centers = [66, 146, 226, 322];
+        const barW = 24;
+
+        container.innerHTML = countries.map(code => {
+          const cfg = countryConfigs[code];
+          const st = statsByCountry[code];
+          const maxCount = Math.max(st.ing, st.fin, st.canc, 1);
+          const scaleMaxCount = Math.max(4, Math.ceil(maxCount * 1.18));
+
+          const metrics = [
+            { key: "ing", label: "Ingresadas", val: st.ing, isPct: false },
+            { key: "fin", label: "Finalizadas", val: st.fin, isPct: false },
+            { key: "canc", label: "Canceladas", val: st.canc, isPct: false },
+            { key: "sla", label: "% SLA", val: st.slaPct, isPct: true }
+          ];
+
+          const barsSvg = metrics.map((m, idx) => {
+            const cx = centers[idx];
+            const numVal = m.val == null ? 0 : m.val;
+            const maxV = m.isPct ? 100 : scaleMaxCount;
+            const barH = numVal > 0 ? Math.max(4, (numVal / maxV) * plotH) : 0;
+            const barY = baseY - barH;
+            const bx = cx - barW / 2;
+            const displayVal = m.val == null ? "—" : (m.isPct ? `${m.val}%` : m.val);
+            const labelY = Math.max(12, barY - 6);
+
+            const tipKey = `m1_${code}_${m.key}`;
+            tooltipStore[tipKey] = {
+              mode: "single",
+              country: cfg.name,
+              metric: m.label,
+              period: `${ymLabel}${isPartial ? " (parcial)" : ""}`,
+              val: displayVal,
+              accent: cfg.solid
+            };
+
+            return `
+              <g>
+                <rect x="${bx}" y="${barY}" width="${barW}" height="${barH}" rx="4" fill="${cfg.solid}" opacity="${isPartial ? 0.86 : 1}" />
+                <text x="${cx}" y="${labelY}" fill="#e8eaf0" font-size="9.5" font-weight="800" text-anchor="middle" font-family="var(--font-mono)">${displayVal}</text>
+                <text x="${cx}" y="${baseY + 14}" fill="#9ba3b4" font-size="9.5" font-weight="700" text-anchor="middle">${m.label}</text>
+                <rect x="${cx - 34}" y="0" width="68" height="${svgH}" fill="transparent" style="cursor:pointer;" data-cmptip="${tipKey}" />
+              </g>
+            `;
+          }).join("");
+
+          const gridSvg = [0, 0.5, 1].map(ratio => {
+            const y = padT + plotH * (1 - ratio);
+            return `
+              <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+              <text x="${padL - 4}" y="${y + 3}" fill="#64748b" font-size="8" text-anchor="end" font-family="var(--font-mono)">${Math.round(scaleMaxCount * ratio)}</text>
+              <text x="${svgW - padR + 4}" y="${y + 3}" fill="#64748b" font-size="8" text-anchor="start" font-family="var(--font-mono)">${Math.round(ratio * 100)}%</text>
+            `;
+          }).join("");
+
+          return `
+            <div class="cmp-country-box ${cfg.cls}">
+              <div class="cmp-country-bar-head">
+                <span class="cmp-country-tag ${cfg.cls}">${COUNTRY_META[code].flagSvg}${cfg.name}</span>
+                <span class="cmp-period-note">${ymLabel}${isPartial ? " · parcial" : ""}: ${st.ing} rad.</span>
+              </div>
+              <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="display:block; width:100%; height:auto;">
+                ${gridSvg}
+                <line x1="274" y1="${padT - 4}" x2="274" y2="${baseY}" stroke="rgba(255,255,255,0.12)" stroke-dasharray="3 3" stroke-width="1" />
+                ${barsSvg}
+              </svg>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // ---- MODO 2: DOS MESES (comparativa directa con deltas + tramo justo en mes parcial) ----
+      else if (months.length === 2) {
+        const refYm = months[0];
+        const currYm = months[1];
+        const refLabel = formatMonthShort(refYm);
+        const currLabel = formatMonthShort(currYm);
+
+        const isPartialCurr = rangeInfo.isMonthPartial(currYm);
+        const isPartialRef = rangeInfo.isMonthPartial(refYm);
+        const isPartialComparison = isPartialCurr || isPartialRef;
+        const cutoffDay = isPartialCurr
+          ? rangeInfo.getMonthCutoffDay(currYm)
+          : (isPartialRef ? rangeInfo.getMonthCutoffDay(refYm) : 31);
+        const startDayRef = rangeInfo.fromStr.startsWith(refYm) ? (parseInt(rangeInfo.fromStr.slice(8, 10), 10) || 1) : 1;
+        const effMinDay = isPartialComparison ? Math.min(startDayRef, cutoffDay) : 1;
+        const effMaxCurr = isPartialComparison ? cutoffDay : (rangeInfo.toStr.startsWith(currYm) ? (parseInt(rangeInfo.toStr.slice(8, 10), 10) || 31) : 31);
+        const effMaxRef = isPartialComparison ? cutoffDay : 31;
+
+        if (subtitle) {
+          subtitle.textContent = isPartialComparison
+            ? `${refLabel} vs. ${currLabel} · días ${effMinDay}–${cutoffDay} (parcial) · ${countryTag}`
+            : `${refLabel} vs. ${currLabel} · ${countryTag}`;
+        }
+
+        if (legendRow) {
+          legendRow.innerHTML = `
+            ${countries.map(c => {
+              const cfg = countryConfigs[c];
+              return `
+                <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:${cfg.refFill}; border:1px solid ${cfg.refStroke};"></i>${c} ${refLabel}</span>
+                <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:${cfg.solid};"></i>${c} ${currLabel}</span>
+              `;
+            }).join("")}
+            <span class="chart-legend-item" style="margin-left:auto; font-size:10px; color:#8b909e;">▲ mejora · ▼ empeora</span>
+          `;
+        }
+
+        const statsByCountry = {};
+        let totalAny = 0;
+        countries.forEach(c => {
+          const refStats = computeCountryMonthStats(c, refYm, effMaxRef, isPartialComparison ? effMinDay : startDayRef);
+          const currStats = computeCountryMonthStats(c, currYm, effMaxCurr, isPartialComparison ? effMinDay : 1);
+          statsByCountry[c] = { refStats, currStats };
+          totalAny += refStats.ing + currStats.ing;
+        });
+
+        if (totalAny === 0) {
+          renderEmptyCmp(`No hay radicaciones en ${countryTag} entre ${refLabel} y ${currLabel}.`);
+          return;
+        }
+
+        const svgW = 380;
+        const svgH = singleCountry ? 204 : 126;
+        const padL = 24;
+        const padR = 26;
+        const padT = 22;
+        const padB = 30;
+        const baseY = svgH - padB;
+        const plotH = baseY - padT;
+        const centers = [64, 144, 224, 322];
+        const barW = 16;
+        const pairGap = 4;
+
+        const buildDeltaInfo = (curr, ref, invertGood, isPct) => {
+          if (curr == null || ref == null || (curr === 0 && ref === 0)) {
+            return { text: "—", color: "#8b909e", improved: null, diffText: "Sin variación / sin datos" };
+          }
+          const diff = curr - ref;
+          if (diff === 0) {
+            return { text: "0%", color: "#8b909e", improved: null, diffText: "Sin cambio" };
+          }
+          const improved = invertGood ? diff < 0 : diff > 0;
+          const arrow = improved ? "▲" : "▼";
+          const color = improved ? "#3fb898" : "#d95f6e";
+          if (isPct) {
+            const sign = diff > 0 ? "+" : "";
+            return {
+              text: `${arrow} ${sign}${diff}%`,
+              color,
+              improved,
+              diffText: `${sign}${diff} pts vs. ${refLabel}`
+            };
+          }
+          if (ref === 0) {
+            return {
+              text: `${arrow} +${curr}`,
+              color,
+              improved,
+              diffText: `+${curr} vs. 0`
+            };
+          }
+          const pct = Math.round((diff / ref) * 100);
+          if (isPartialComparison && pct === -100) {
+            return {
+              text: "parcial",
+              color: "#94a3b8",
+              improved: null,
+              diffText: `${curr} vs. ${ref} (mes parcial)`
+            };
+          }
+          const sign = pct > 0 ? "+" : "";
+          return {
+            text: `${arrow} ${sign}${pct}%`,
+            color,
+            improved,
+            diffText: `${diff > 0 ? "+" : ""}${diff} (${sign}${pct}%)`
+          };
+        };
+
+        container.innerHTML = countries.map(code => {
+          const cfg = countryConfigs[code];
+          const { currStats, refStats } = statsByCountry[code];
+          const maxCount = Math.max(
+            currStats.ing, currStats.fin, currStats.canc,
+            refStats.ing, refStats.fin, refStats.canc,
+            1
+          );
+          const scaleMaxCount = Math.max(4, Math.ceil(maxCount * 1.15));
+
+          const metrics = [
+            { key: "ing", label: "Ingresadas", curr: currStats.ing, ref: refStats.ing, invert: false, isPct: false },
+            { key: "fin", label: "Finalizadas", curr: currStats.fin, ref: refStats.fin, invert: false, isPct: false },
+            { key: "canc", label: "Canceladas", curr: currStats.canc, ref: refStats.canc, invert: true, isPct: false },
+            { key: "sla", label: "% SLA", curr: currStats.slaPct, ref: refStats.slaPct, invert: false, isPct: true }
+          ];
+
+          const barsSvg = metrics.map((m, idx) => {
+            const cx = centers[idx];
+            const cVal = m.curr == null ? 0 : m.curr;
+            const rVal = m.ref == null ? 0 : m.ref;
+            const maxV = m.isPct ? 100 : scaleMaxCount;
+
+            const hRef = rVal > 0 ? Math.max(3, (rVal / maxV) * plotH) : 0;
+            const hCurr = cVal > 0 ? Math.max(3, (cVal / maxV) * plotH) : 0;
+            const yRef = baseY - hRef;
+            const yCurr = baseY - hCurr;
+            const xRef = cx - barW - pairGap / 2;
+            const xCurr = cx + pairGap / 2;
+
+            const delta = buildDeltaInfo(m.curr, m.ref, m.invert, m.isPct);
+            const deltaY = Math.max(11, Math.min(yRef, yCurr) - 5);
+            const currDisplay = m.curr == null ? "—" : (m.isPct ? `${m.curr}%` : m.curr);
+            const refDisplay = m.ref == null ? "—" : (m.isPct ? `${m.ref}%` : m.ref);
+
+            const tipKey = `m2_${code}_${m.key}`;
+            tooltipStore[tipKey] = {
+              mode: "compare",
+              country: cfg.name,
+              metric: m.label,
+              currLabel: `${currLabel}${isPartialCurr ? ` (días ${effMinDay}–${cutoffDay})` : ""}`,
+              refLabel: `${refLabel}${isPartialComparison ? ` (días ${effMinDay}–${cutoffDay})` : ""}`,
+              currVal: currDisplay,
+              refVal: refDisplay,
+              delta,
+              invert: m.invert,
+              accent: cfg.solid
+            };
+
+            return `
+              <g class="cmp-bar-group">
+                <rect x="${xRef}" y="${yRef}" width="${barW}" height="${hRef}" rx="3" fill="${cfg.refFill}" stroke="${cfg.refStroke}" stroke-width="1" />
+                <rect x="${xCurr}" y="${yCurr}" width="${barW}" height="${hCurr}" rx="3" fill="${cfg.solid}" opacity="${isPartialCurr ? 0.86 : 1}" />
+                <text x="${cx}" y="${deltaY}" fill="${delta.color}" font-size="9" font-weight="800" text-anchor="middle" font-family="var(--font-mono)">${delta.text}</text>
+                <text x="${cx}" y="${baseY + 12}" fill="#9ba3b4" font-size="9" font-weight="700" text-anchor="middle">${m.label}</text>
+                <text x="${cx}" y="${baseY + 23}" fill="#cbd5e1" font-size="8.5" font-weight="700" text-anchor="middle" font-family="var(--font-mono)">${refDisplay} → ${currDisplay}</text>
+                <rect x="${cx - 34}" y="0" width="68" height="${svgH}" fill="transparent" style="cursor:pointer;" data-cmptip="${tipKey}" />
+              </g>
+            `;
+          }).join("");
+
+          const gridSvg = [0, 0.5, 1].map(ratio => {
+            const y = padT + plotH * (1 - ratio);
+            return `
+              <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+              <text x="${padL - 4}" y="${y + 3}" fill="#64748b" font-size="8" text-anchor="end" font-family="var(--font-mono)">${Math.round(scaleMaxCount * ratio)}</text>
+              <text x="${svgW - padR + 4}" y="${y + 3}" fill="#64748b" font-size="8" text-anchor="start" font-family="var(--font-mono)">${Math.round(ratio * 100)}%</text>
+            `;
+          }).join("");
+
+          return `
+            <div class="cmp-country-box ${cfg.cls}">
+              <div class="cmp-country-bar-head">
+                <span class="cmp-country-tag ${cfg.cls}">${COUNTRY_META[code].flagSvg}${cfg.name}</span>
+                <span class="cmp-period-note">${refLabel}: ${refStats.ing} rad. · ${currLabel}: ${currStats.ing} rad.${isPartialComparison ? ` (días ${effMinDay}–${cutoffDay})` : ""}</span>
+              </div>
+              <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="display:block; width:100%; height:auto;">
+                ${gridSvg}
+                <line x1="274" y1="${padT - 4}" x2="274" y2="${baseY}" stroke="rgba(255,255,255,0.12)" stroke-dasharray="3 3" stroke-width="1" />
+                ${barsSvg}
+              </svg>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // ---- MODO 3: TRES MESES O MÁS (evolución mes a mes con barras agrupadas + % SLA) ----
+      else {
+        if (subtitle) {
+          subtitle.textContent = `Evolución mensual (${months.length} meses: ${rangeInfo.rangeLabel}) · ${countryTag}`;
+        }
+
+        const primaryIngColor = singleCountry ? countryConfigs[countries[0]].solid : "#4997D0";
+        if (legendRow) {
+          legendRow.innerHTML = singleCountry
+            ? `
+              <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:${primaryIngColor};"></i>Ingresadas</span>
+              <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:#2f8f76;"></i>Finalizadas</span>
+              <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:#c43c50;"></i>Canceladas</span>
+              <span class="chart-legend-item" style="margin-left:auto;"><span style="display:inline-block;width:12px;height:2px;background:#e8eaf0;"></span>% SLA</span>
+            `
+            : `
+              <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:#4997D0;"></i>GT / <i class="chart-legend-swatch" style="background:#EAAA00;"></i>SV Ing.</span>
+              <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:#2f8f76;"></i>Fin.</span>
+              <span class="chart-legend-item"><i class="chart-legend-swatch" style="background:#c43c50;"></i>Canc.</span>
+              <span class="chart-legend-item" style="margin-left:auto;"><span style="display:inline-block;width:12px;height:2px;background:#e8eaf0;"></span>% SLA</span>
+            `;
+        }
+
+        const seriesByCountry = {};
+        let totalAny = 0;
+        countries.forEach(c => {
+          seriesByCountry[c] = months.map(ym => {
+            const st = computeCountryMonthStats(c, ym);
+            totalAny += st.ing;
+            return { ym, label: formatMonthShort(ym), isPartial: rangeInfo.isMonthPartial(ym), ...st };
+          });
+        });
+
+        if (totalAny === 0) {
+          renderEmptyCmp(`No hay radicaciones en ${countryTag} entre ${rangeInfo.rangeLabel}.`);
+          return;
+        }
+
+        const isScrollable = months.length >= 6;
+        const svgW = months.length > 8 ? 440 : 390;
+        const svgH = singleCountry ? 206 : 132;
+        const padL = 24;
+        const padR = 26;
+        const padT = 16;
+        const padB = 30;
+        const plotW = svgW - padL - padR;
+        const baseY = svgH - padB;
+        const plotH = baseY - padT;
+        const slotW = plotW / months.length;
+        const barW = Math.min(11, Math.max(4.5, (slotW * 0.68) / 3));
+        const innerGap = months.length > 9 ? 1 : 1.8;
+
+        container.innerHTML = countries.map(code => {
+          const cfg = countryConfigs[code];
+          const series = seriesByCountry[code];
+          const sumIng = series.reduce((s, m) => s + m.ing, 0);
+          const sumFin = series.reduce((s, m) => s + m.fin, 0);
+          const sumOkSla = series.reduce((s, m) => s + m.okSla, 0);
+          const avgSla = sumIng > 0 ? Math.round((sumOkSla / sumIng) * 100) : null;
+
+          const maxCount = Math.max(1, ...series.map(m => Math.max(m.ing, m.fin, m.canc)));
+          const scaleMaxCount = Math.max(4, Math.ceil(maxCount * 1.15));
+
+          const gridSvg = [0, 0.5, 1].map(ratio => {
+            const y = padT + plotH * (1 - ratio);
+            return `
+              <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+              <text x="${padL - 4}" y="${y + 3}" fill="#64748b" font-size="7.5" text-anchor="end" font-family="var(--font-mono)">${Math.round(scaleMaxCount * ratio)}</text>
+              <text x="${svgW - padR + 4}" y="${y + 3}" fill="#64748b" font-size="7.5" text-anchor="start" font-family="var(--font-mono)">${Math.round(ratio * 100)}%</text>
+            `;
+          }).join("");
+
+          const slaPts = [];
+          let barsHtml = "";
+          let labelsHtml = "";
+          let hitsHtml = "";
+          let lastYear = "";
+
+          series.forEach((m, idx) => {
+            const cx = padL + slotW * (idx + 0.5);
+            const groupW = barW * 3 + innerGap * 2;
+            const startX = cx - groupW / 2;
+            const op = m.isPartial ? 0.68 : 1;
+
+            const hIng = m.ing > 0 ? Math.max(2, (m.ing / scaleMaxCount) * plotH) : 0;
+            const hFin = m.fin > 0 ? Math.max(2, (m.fin / scaleMaxCount) * plotH) : 0;
+            const hCanc = m.canc > 0 ? Math.max(2, (m.canc / scaleMaxCount) * plotH) : 0;
+
+            barsHtml += `
+              <rect x="${startX}" y="${baseY - hIng}" width="${barW}" height="${hIng}" rx="2" fill="${cfg.solid}" opacity="${op}" />
+              <rect x="${startX + barW + innerGap}" y="${baseY - hFin}" width="${barW}" height="${hFin}" rx="2" fill="#2f8f76" opacity="${op}" />
+              <rect x="${startX + (barW + innerGap) * 2}" y="${baseY - hCanc}" width="${barW}" height="${hCanc}" rx="2" fill="#c43c50" opacity="${op}" />
+            `;
+
+            if (m.slaPct != null) {
+              const sy = baseY - (m.slaPct / 100) * plotH;
+              slaPts.push({ cx, sy, m });
+            }
+
+            const [monTxt, yrTxt] = m.label.split(" ");
+            const showYear = idx === 0 || yrTxt !== lastYear || months.length <= 4;
+            lastYear = yrTxt;
+            const monFontSize = months.length >= 10 ? 7.5 : 8.5;
+            const subTxt = m.isPartial ? "parc." : (showYear ? `'${yrTxt}` : "");
+            const subColor = m.isPartial ? "#fbbf24" : "#64748b";
+
+            labelsHtml += `
+              <text x="${cx}" y="${baseY + 12}" fill="${m.isPartial ? '#e8eaf0' : '#9ba3b4'}" font-size="${monFontSize}" font-weight="700" text-anchor="middle">${monTxt}</text>
+              ${subTxt ? `<text x="${cx}" y="${baseY + 22}" fill="${subColor}" font-size="7" font-weight="700" text-anchor="middle" font-family="var(--font-mono)">${subTxt}</text>` : ""}
+            `;
+
+            const tipKey = `m3_${code}_${m.ym}`;
+            tooltipStore[tipKey] = {
+              mode: "multi",
+              country: cfg.name,
+              period: `${m.label}${m.isPartial ? " (parcial)" : ""}`,
+              ing: m.ing,
+              fin: m.fin,
+              canc: m.canc,
+              slaPct: m.slaPct,
+              accent: cfg.solid
+            };
+            hitsHtml += `<rect x="${padL + slotW * idx}" y="0" width="${slotW}" height="${svgH}" fill="transparent" style="cursor:pointer;" data-cmptip="${tipKey}" />`;
+          });
+
+          const slaLine = slaPts.length > 1
+            ? `<polyline points="${slaPts.map(p => `${p.cx},${p.sy}`).join(" ")}" fill="none" stroke="rgba(232,234,240,0.85)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />`
+            : "";
+          const slaDots = slaPts.map(p =>
+            `<circle cx="${p.cx}" cy="${p.sy}" r="2.6" fill="#e8eaf0" stroke="#151821" stroke-width="1.2" />`
+          ).join("");
+
+          return `
+            <div class="cmp-country-box ${cfg.cls}">
+              <div class="cmp-country-bar-head">
+                <span class="cmp-country-tag ${cfg.cls}">${COUNTRY_META[code].flagSvg}${cfg.name}</span>
+                <span class="cmp-period-note">${sumIng} ing. · ${sumFin} fin. · ${avgSla != null ? `${avgSla}% SLA` : "—"}</span>
+              </div>
+              <div class="chart-scroll-x ${isScrollable ? "is-scrollable" : ""}">
+                <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet" style="display:block; width:100%; height:auto;">
+                  ${gridSvg}
+                  ${barsHtml}
+                  ${slaLine}
+                  ${slaDots}
+                  ${labelsHtml}
+                  ${hitsHtml}
+                </svg>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
 
       container.querySelectorAll("rect[data-cmptip]").forEach(rect => {
         rect.addEventListener("mousemove", (e) => {
           const d = tooltipStore[rect.getAttribute("data-cmptip")];
           if (!d || !tooltip) return;
-          const statusLabel = d.delta.improved === null
-            ? "Estable"
-            : (d.delta.improved ? "▲ Mejora" : "▼ Empeora");
-          const ruleNote = d.invert ? "En canceladas, bajar es mejora" : "Subir es mejora";
-          tooltip.innerHTML = `
-            <div class="chart-tooltip-title" style="color:${d.accent};">${escapeHtml(d.country)} · ${escapeHtml(d.metric)}</div>
-            <div class="tooltip-item">
-              <span style="color:#cbd5e1;">${escapeHtml(d.currLabel)} (actual)</span>
-              <strong style="color:#fff; font-family:var(--font-mono);">${d.currVal}</strong>
-            </div>
-            <div class="tooltip-item">
-              <span style="color:#9ba3b4;">${escapeHtml(d.refLabel)} (ref.)</span>
-              <strong style="color:#cbd5e1; font-family:var(--font-mono);">${d.refVal}</strong>
-            </div>
-            <div class="tooltip-item" style="border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:4px;">
-              <span style="color:${d.delta.color}; font-weight:800;">${statusLabel}</span>
-              <strong style="color:${d.delta.color}; font-family:var(--font-mono);">${escapeHtml(d.delta.diffText)}</strong>
-            </div>
-            <div style="font-size:9.5px; color:#8b909e; margin-top:3px;">${ruleNote}</div>
-          `;
+
+          if (d.mode === "single") {
+            tooltip.innerHTML = `
+              <div class="chart-tooltip-title" style="color:${d.accent};">${escapeHtml(d.country)} · ${escapeHtml(d.metric)}</div>
+              <div class="tooltip-item">
+                <span style="color:#cbd5e1;">${escapeHtml(d.period)}</span>
+                <strong style="color:#fff; font-family:var(--font-mono);">${d.val}</strong>
+              </div>
+            `;
+          } else if (d.mode === "multi") {
+            tooltip.innerHTML = `
+              <div class="chart-tooltip-title" style="color:${d.accent};">${escapeHtml(d.country)} · ${escapeHtml(d.period)}</div>
+              <div class="tooltip-item"><span style="color:#cbd5e1;">Ingresadas</span><strong style="color:#fff; font-family:var(--font-mono);">${d.ing}</strong></div>
+              <div class="tooltip-item"><span style="color:#3fb898;">Finalizadas</span><strong style="color:#3fb898; font-family:var(--font-mono);">${d.fin}</strong></div>
+              <div class="tooltip-item"><span style="color:#d95f6e;">Canceladas</span><strong style="color:#d95f6e; font-family:var(--font-mono);">${d.canc}</strong></div>
+              <div class="tooltip-item" style="border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:4px;">
+                <span style="color:#e8eaf0;">Cumplimiento SLA</span>
+                <strong style="color:#fff; font-family:var(--font-mono);">${d.slaPct != null ? `${d.slaPct}%` : "—"}</strong>
+              </div>
+            `;
+          } else {
+            const statusLabel = d.delta.improved === null
+              ? "Sin variación"
+              : (d.delta.improved ? "▲ Mejora" : "▼ Empeora");
+            const ruleNote = d.invert ? "En canceladas, bajar es mejora" : "Subir es mejora";
+            tooltip.innerHTML = `
+              <div class="chart-tooltip-title" style="color:${d.accent};">${escapeHtml(d.country)} · ${escapeHtml(d.metric)}</div>
+              <div class="tooltip-item">
+                <span style="color:#cbd5e1;">${escapeHtml(d.currLabel)}</span>
+                <strong style="color:#fff; font-family:var(--font-mono);">${d.currVal}</strong>
+              </div>
+              <div class="tooltip-item">
+                <span style="color:#9ba3b4;">${escapeHtml(d.refLabel)}</span>
+                <strong style="color:#cbd5e1; font-family:var(--font-mono);">${d.refVal}</strong>
+              </div>
+              <div class="tooltip-item" style="border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:4px;">
+                <span style="color:${d.delta.color}; font-weight:800;">${statusLabel}</span>
+                <strong style="color:${d.delta.color}; font-family:var(--font-mono);">${escapeHtml(d.delta.diffText)}</strong>
+              </div>
+              <div style="font-size:9.5px; color:#8b909e; margin-top:3px;">${ruleNote}</div>
+            `;
+          }
+
           const wRect = wrapper.getBoundingClientRect();
-          const left = Math.min(Math.max(8, e.clientX - wRect.left + 12), Math.max(8, wRect.width - 225));
-          const top = Math.min(Math.max(8, e.clientY - wRect.top - 14), Math.max(8, wRect.height - 120));
+          const left = Math.min(Math.max(8, e.clientX - wRect.left + 12), Math.max(8, wRect.width - 230));
+          const top = Math.min(Math.max(8, e.clientY - wRect.top - 14), Math.max(8, wRect.height - 130));
           tooltip.style.left = `${left}px`;
           tooltip.style.top = `${top}px`;
           tooltip.style.display = "block";
@@ -3127,18 +3525,16 @@
     }
 
     // -------------------------------------------------------------
-    // GRÁFICA B: CUELLOS DE BOTELLA POR ETAPA + MINI HEATMAP 6M
+    // GRÁFICA B: CUELLOS DE BOTELLA POR ETAPA + HEATMAP DEL RANGO
     // -------------------------------------------------------------
     function getBottleneckPeriodItems(countryScope, monthKey = null) {
-      const base = getBaseItemsNonDate(countryScope, !monthKey);
+      const rangeInfo = getSelectedDateRangeInfo();
+      const base = getBaseItemsNonDate(countryScope, true);
       return base.filter(item => {
         const itemDate = getItemFilterDate(item);
-        if (monthKey) {
-          return itemDate.startsWith(monthKey);
-        }
-        if ((currentFilter.dateFrom || currentFilter.dateTo) && !itemDate) return false;
-        if (currentFilter.dateFrom && itemDate < currentFilter.dateFrom) return false;
-        if (currentFilter.dateTo && itemDate > currentFilter.dateTo) return false;
+        if (!itemDate) return false;
+        if (itemDate < rangeInfo.fromStr || itemDate > rangeInfo.toStr) return false;
+        if (monthKey && !itemDate.startsWith(monthKey)) return false;
         return true;
       });
     }
@@ -3154,18 +3550,46 @@
 
     function renderCuellosBotellaChart() {
       const barsEl = document.getElementById("bnBarsContainer");
+      const hmWrap = document.getElementById("bnHeatmapWrap");
       const hmEl = document.getElementById("bnHeatmapContainer");
+      const hmScroll = document.getElementById("bnHeatmapScrollWrap");
+      const hmTitleEl = document.getElementById("bnHeatmapTitleLabel");
       const scopeEl = document.getElementById("bnHeatmapScope");
+      const subtitleEl = document.getElementById("bnSubtitle");
+      const emptyEl = document.getElementById("bnEmptyState");
+      const emptySubEl = document.getElementById("bnEmptySub");
       const wrapper = document.getElementById("bnChartWrapper");
       const tooltip = document.getElementById("bnHoverTooltip");
       if (!barsEl || !hmEl || !wrapper) return;
 
-      const countryScope = bnCountryFilter || "todos";
+      const countryScope = currentFilter.pais || "todos";
+      const countryTag = countryScope === "GT" ? "GT" : countryScope === "SV" ? "SV" : "GT + SV";
+      const rangeInfo = getSelectedDateRangeInfo();
+
+      if (subtitleEl) {
+        subtitleEl.textContent = `Promedio real vs. SLA (${countryTag} · ${rangeInfo.rangeLabel}) · Clic para ver excedidos`;
+      }
+      if (hmTitleEl) {
+        hmTitleEl.textContent = `Cumplimiento SLA · ${rangeInfo.rangeLabel}`;
+      }
       if (scopeEl) {
-        scopeEl.textContent = countryScope === "GT" ? "GT" : countryScope === "SV" ? "SV" : "GT + SV";
+        scopeEl.textContent = countryTag;
       }
 
       const periodItems = getBottleneckPeriodItems(countryScope, null);
+      if (periodItems.length === 0) {
+        barsEl.style.display = "none";
+        if (hmWrap) hmWrap.style.display = "none";
+        if (emptyEl) emptyEl.style.display = "flex";
+        if (emptySubEl) emptySubEl.textContent = `No hay procesos en ${countryTag} para ${rangeInfo.rangeLabel}.`;
+        if (tooltip) tooltip.style.display = "none";
+        return;
+      }
+
+      barsEl.style.display = "flex";
+      if (hmWrap) hmWrap.style.display = "block";
+      if (emptyEl) emptyEl.style.display = "none";
+
       const stageStats = [1, 2, 3, 4, 5].map(stageNum => {
         const limit = STAGE_SLAS[stageNum] || 24;
         let count = 0;
@@ -3211,7 +3635,7 @@
         const fillW = s.count > 0 ? Math.min(100, (s.pctSla / maxTrackPct) * 100).toFixed(2) : 0;
         const metricTxt = s.count > 0
           ? `${formatHours(s.avgH)} / ${s.limit}h · ${s.pctSla}%`
-          : `Sin datos / ${s.limit}h`;
+          : `Sin datos · ${s.limit}h`;
 
         return `
           <button type="button" class="bn-bar-row" data-bnstage="${s.stageNum}" title="Clic para ver procesos que excedieron E${s.stageNum}">
@@ -3244,9 +3668,9 @@
                 : "Dentro de SLA";
           tooltip.innerHTML = `
             <div class="chart-tooltip-title">E${s.stageNum} · ${escapeHtml(s.name)}</div>
-            <div class="tooltip-item"><span>Promedio real</span><strong style="color:${s.color}; font-family:var(--font-mono);">${formatHours(s.avgH)}</strong></div>
+            <div class="tooltip-item"><span>Promedio real</span><strong style="color:${s.color}; font-family:var(--font-mono);">${s.count > 0 ? formatHours(s.avgH) : "—"}</strong></div>
             <div class="tooltip-item"><span>Límite SLA</span><strong style="color:#fff; font-family:var(--font-mono);">${s.limit}h</strong></div>
-            <div class="tooltip-item"><span>Uso de SLA</span><strong style="color:${s.color}; font-family:var(--font-mono);">${s.pctSla}% (${stateTxt})</strong></div>
+            <div class="tooltip-item"><span>Uso de SLA</span><strong style="color:${s.color}; font-family:var(--font-mono);">${s.count > 0 ? `${s.pctSla}%` : "—"} (${stateTxt})</strong></div>
             <div class="tooltip-item"><span>Excedidos / Evaluados</span><strong style="color:#fff; font-family:var(--font-mono);">${s.exceeded} / ${s.count}</strong></div>
             <div style="font-size:9.5px; color:#7fb0f0; margin-top:4px; font-weight:700;">Clic para listar procesos excedidos ↗</div>
           `;
@@ -3259,20 +3683,29 @@
         });
       });
 
-      // Mini Heatmap de cumplimiento por etapa y mes (últimos 6 meses)
-      const anchorYm = getAnchorMonthKey();
-      const months6 = [-5, -4, -3, -2, -1, 0].map(d => shiftMonthKey(anchorYm, d));
+      // Mini Heatmap de cumplimiento por etapa usando exactamente los meses del rango seleccionado
+      const hmMonths = rangeInfo.months;
       const hmMeta = {};
+      if (hmScroll) {
+        hmScroll.classList.toggle("is-scrollable", hmMonths.length > 6);
+      }
 
-      let hmHtml = `<div class="bn-heatmap-grid"><div></div>`;
-      months6.forEach(ym => {
-        hmHtml += `<div class="bn-hm-head">${formatMonthShort(ym).split(" ")[0]}</div>`;
+      const isDenseHm = hmMonths.length > 8;
+      const colMinPx = hmMonths.length > 9 ? 24 : 30;
+      let hmHtml = `<div class="bn-heatmap-grid${isDenseHm ? " is-dense" : ""}" style="grid-template-columns: 28px repeat(${hmMonths.length}, minmax(${colMinPx}px, 1fr));"><div></div>`;
+
+      let lastHmYear = "";
+      hmMonths.forEach((ym, idx) => {
+        const [monTxt, yrTxt] = formatMonthShort(ym).split(" ");
+        const showYr = hmMonths.length <= 4 || idx === 0 || yrTxt !== lastHmYear;
+        lastHmYear = yrTxt;
+        hmHtml += `<div class="bn-hm-head" title="${escapeHtml(formatMonthShort(ym))}">${monTxt}${showYr && hmMonths.length <= 6 ? ` '${yrTxt}` : ""}</div>`;
       });
 
       [1, 2, 3, 4, 5].forEach(stageNum => {
         const limit = STAGE_SLAS[stageNum] || 24;
         hmHtml += `<div class="bn-hm-stage">E${stageNum}</div>`;
-        months6.forEach(ym => {
+        hmMonths.forEach(ym => {
           const mItems = getBottleneckPeriodItems(countryScope, ym);
           let evaluated = 0;
           let compliant = 0;
@@ -3315,7 +3748,7 @@
         cell.addEventListener("mousemove", (e) => {
           if (!tooltip) return;
           tooltip.innerHTML = `
-            <div class="chart-tooltip-title">E${meta.stageNum} · ${formatMonthShort(meta.ym)}</div>
+            <div class="chart-tooltip-title">E${meta.stageNum} · ${formatMonthShort(meta.ym)} (${countryTag})</div>
             <div class="tooltip-item"><span>Cumplimiento SLA</span><strong style="color:#fff; font-family:var(--font-mono);">${meta.pct == null ? "—" : `${meta.pct}%`}</strong></div>
             <div class="tooltip-item"><span>En tiempo / Evaluadas</span><strong style="color:#3fb898; font-family:var(--font-mono);">${meta.compliant} / ${meta.evaluated}</strong></div>
             <div class="tooltip-item"><span>Excedieron SLA</span><strong style="color:#d95f6e; font-family:var(--font-mono);">${meta.exceeded}</strong></div>
@@ -3340,34 +3773,33 @@
     // -------------------------------------------------------------
     function renderEvolucionRadiosChart() {
       const svg = document.getElementById("evoSvg");
+      const scrollWrap = document.getElementById("evoScrollWrap");
+      const emptyEl = document.getElementById("evoEmptyState");
+      const emptySubEl = document.getElementById("evoEmptySub");
       const wrapper = document.getElementById("evoChartWrapper");
       const tooltip = document.getElementById("evoHoverTooltip");
       const subtitle = document.getElementById("evoSubtitle");
       if (!svg || !wrapper) return;
 
-      const countryScope = evoCountryFilter || "todos";
+      const countryScope = currentFilter.pais || "todos";
       const countryTag = countryScope === "todos" ? "GT + SV" : countryScope;
+      const rangeInfo = getSelectedDateRangeInfo();
+      const rangeMonths = rangeInfo.months;
+
       if (subtitle) {
-        subtitle.textContent = `Radios entregados por condición (${countryTag}) y ciclo promedio (días)`;
+        subtitle.textContent = `Radios entregados (${countryTag} · ${rangeInfo.rangeLabel}) y ciclo promedio (días)`;
       }
 
       const baseItems = getBaseItemsNonDate(countryScope, false).filter(item =>
         item.estado === "finalizada" && !isRenovacionItem(item)
       );
 
-      const anchorYm = getAnchorMonthKey();
-      const todayYm = getCurrentMonthPeriod().to.slice(0, 7);
-      const all12Months = [];
-      for (let d = -11; d <= 0; d++) {
-        all12Months.push(shiftMonthKey(anchorYm, d));
-      }
-
       const monthMap = {};
-      all12Months.forEach(ym => {
+      rangeMonths.forEach(ym => {
         monthMap[ym] = {
           ym,
           label: formatMonthShort(ym),
-          isPartial: ym === todayYm,
+          isPartial: rangeInfo.isMonthPartial(ym),
           nuevo: 0,
           usado: 0,
           refurbished: 0,
@@ -3381,7 +3813,11 @@
 
       baseItems.forEach(item => {
         const finIso = item.proceso && item.proceso.fechaFin;
-        const ym = finIso ? getIsoMonthInGuatemala(finIso) : getItemFilterDate(item).slice(0, 7);
+        const effDate = finIso ? getIsoDateInGuatemala(finIso) : getItemFilterDate(item);
+        if (!effDate) return;
+        if (effDate < rangeInfo.fromStr || effDate > rangeInfo.toStr) return;
+
+        const ym = effDate.slice(0, 7);
         const bucket = monthMap[ym];
         if (!bucket) return;
 
@@ -3417,11 +3853,7 @@
         }
       });
 
-      // Mostrar entre 6 y 12 meses según disponibilidad de histórico
-      let startIdx = all12Months.findIndex(ym => monthMap[ym].totalRadios > 0);
-      if (startIdx === -1) startIdx = 6;
-      startIdx = Math.min(6, startIdx);
-      const series = all12Months.slice(startIdx).map(ym => {
+      const series = rangeMonths.map(ym => {
         const b = monthMap[ym];
         b.avgCycleDays = b.cycleCount > 0 ? +(b.cycleDaysSum / b.cycleCount).toFixed(1) : null;
         return b;
@@ -3429,16 +3861,26 @@
 
       const hasAnyData = series.some(b => b.totalRadios > 0);
       if (!hasAnyData) {
-        svg.innerHTML = `<text x="210" y="138" fill="#8b909e" font-size="11.5" text-anchor="middle" font-weight="700">Sin entregas finalizadas en los últimos meses</text>`;
+        if (scrollWrap) scrollWrap.style.display = "none";
+        if (emptyEl) emptyEl.style.display = "flex";
+        if (emptySubEl) emptySubEl.textContent = `No hay radios entregados en ${countryTag} para ${rangeInfo.rangeLabel}.`;
         if (tooltip) tooltip.style.display = "none";
         return;
       }
 
-      const w = 420;
+      if (scrollWrap) {
+        scrollWrap.style.display = "block";
+        scrollWrap.classList.toggle("is-scrollable", series.length >= 6);
+      }
+      if (emptyEl) emptyEl.style.display = "none";
+
+      const w = series.length > 8 ? 440 : 420;
       const h = 275;
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+
       const padL = 34;
-      const padR = 36;
-      const padT = 24;
+      const padR = 34;
+      const padT = 26;
       const padB = 42;
       const baseY = h - padB;
       const plotW = w - padL - padR;
@@ -3446,18 +3888,22 @@
 
       const maxStack = Math.max(
         1,
-        ...series.map(b => b.nuevo + b.usado + b.refurbished)
+        ...series.map(b => b.nuevo + b.usado + b.refurbished + b.unclassified)
       );
       const maxRadiosAxis = Math.max(5, Math.ceil(maxStack * 1.18 / 5) * 5);
-      const maxCycle = Math.max(1, ...series.map(b => b.avgCycleDays || 0));
-      const maxCycleAxis = Math.max(2, Math.ceil(maxCycle * 1.25));
+
+      // Ticks limpios enteros para eje secundario (ej. 0d, 2d, 4d, 6d, 8d)
+      const validCycles = series.filter(b => b.avgCycleDays != null).map(b => b.avgCycleDays);
+      const rawMaxCycle = validCycles.length > 0 ? Math.max(1, ...validCycles) : 4;
+      const cycleStep = rawMaxCycle <= 3.5 ? 1 : rawMaxCycle <= 7.5 ? 2 : Math.ceil(rawMaxCycle / 4);
+      const maxCycleAxis = cycleStep * 4;
 
       let gridHtml = "";
       for (let i = 0; i <= 4; i++) {
         const ratio = i / 4;
         const y = padT + plotH * (1 - ratio);
         const yLeftVal = Math.round(maxRadiosAxis * ratio);
-        const yRightVal = +(maxCycleAxis * ratio).toFixed(1);
+        const yRightVal = Math.round(maxCycleAxis * ratio);
         gridHtml += `
           <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
           <text x="${padL - 5}" y="${y + 3}" fill="#8b909e" font-size="8.5" text-anchor="end" font-family="var(--font-mono)">${yLeftVal}</text>
@@ -3466,12 +3912,16 @@
       }
 
       const slotW = plotW / series.length;
-      const barW = Math.min(28, Math.max(14, slotW * 0.54));
+      const barW = Math.min(34, Math.max(12, slotW * 0.55));
 
       let barsHtml = "";
       let xLabelsHtml = "";
       let hitRectsHtml = "";
-      const lineCoords = [];
+      const solidLineRuns = [];
+      let currentRun = [];
+      const solidDots = [];
+      const hollowDots = [];
+      let lastYear = "";
 
       series.forEach((b, idx) => {
         const cx = padL + slotW * (idx + 0.5);
@@ -3480,6 +3930,7 @@
         const hN = (b.nuevo / maxRadiosAxis) * plotH;
         const hU = (b.usado / maxRadiosAxis) * plotH;
         const hR = (b.refurbished / maxRadiosAxis) * plotH;
+        const hUnc = (b.unclassified / maxRadiosAxis) * plotH;
 
         let curY = baseY;
         const segOpacity = b.isPartial ? 0.72 : 1;
@@ -3497,39 +3948,66 @@
           curY -= hR;
           segs += `<rect x="${bx}" y="${curY}" width="${barW}" height="${hR}" fill="#8b5cf6" opacity="${segOpacity}" />`;
         }
+        if (b.unclassified > 0) {
+          curY -= hUnc;
+          segs += `<rect x="${bx}" y="${curY}" width="${barW}" height="${hUnc}" fill="#475569" opacity="${segOpacity}" />`;
+        }
 
-        const totalStackH = hN + hU + hR;
+        const totalStackH = hN + hU + hR + hUnc;
         if (b.isPartial && totalStackH > 0) {
           segs += `<rect x="${bx}" y="${baseY - totalStackH}" width="${barW}" height="${totalStackH}" fill="url(#evoPartialHatch)" stroke="rgba(255,255,255,0.4)" stroke-width="0.8" />`;
         }
 
-        if (b.isPartial) {
-          const tagY = Math.max(12, baseY - totalStackH - 6);
-          segs += `<text x="${cx}" y="${tagY}" fill="#cbd5e1" font-size="8" font-weight="800" text-anchor="middle" font-family="var(--font-mono)">parcial</text>`;
+        if (b.totalRadios > 0) {
+          const totalY = Math.max(13, baseY - totalStackH - 6);
+          segs += `<text x="${cx}" y="${totalY}" fill="#e8eaf0" font-size="8.5" font-weight="800" text-anchor="middle" font-family="var(--font-mono)">${b.totalRadios}</text>`;
         }
 
         barsHtml += segs;
 
         const [monTxt, yrTxt] = b.label.split(" ");
+        const showYr = idx === 0 || yrTxt !== lastYear || series.length <= 6;
+        lastYear = yrTxt;
+        const monFontSize = series.length >= 10 ? 7.5 : 8.5;
+        const subTxt = b.isPartial ? "parcial" : (showYr ? `'${yrTxt}` : "");
+        const subColor = b.isPartial ? "#fbbf24" : "#64748b";
+
         xLabelsHtml += `
-          <text x="${cx}" y="${baseY + 13}" fill="${b.isPartial ? '#e8eaf0' : '#8b909e'}" font-size="8.5" font-weight="700" text-anchor="middle">${monTxt}</text>
-          <text x="${cx}" y="${baseY + 24}" fill="#64748b" font-size="7.5" text-anchor="middle" font-family="var(--font-mono)">${b.isPartial ? 'parcial' : yrTxt}</text>
+          <text x="${cx}" y="${baseY + 13}" fill="${b.isPartial ? '#e8eaf0' : '#8b909e'}" font-size="${monFontSize}" font-weight="700" text-anchor="middle">${monTxt}</text>
+          ${subTxt ? `<text x="${cx}" y="${baseY + 24}" fill="${subColor}" font-size="7.5" font-weight="700" text-anchor="middle" font-family="var(--font-mono)">${subTxt}</text>` : ""}
         `;
 
         if (b.avgCycleDays != null) {
           const ly = baseY - (b.avgCycleDays / maxCycleAxis) * plotH;
-          lineCoords.push({ cx, ly, b });
+          if (b.totalRadios < 5) {
+            if (currentRun.length > 0) {
+              solidLineRuns.push(currentRun);
+              currentRun = [];
+            }
+            hollowDots.push({ cx, ly, b });
+          } else {
+            currentRun.push({ cx, ly, b });
+            solidDots.push({ cx, ly, b });
+          }
+        } else if (currentRun.length > 0) {
+          solidLineRuns.push(currentRun);
+          currentRun = [];
         }
 
-        hitRectsHtml += `<rect x="${padL + slotW * idx}" y="${padT - 8}" width="${slotW}" height="${plotH + 34}" fill="transparent" style="cursor:pointer;" data-evoidx="${idx}" />`;
+        hitRectsHtml += `<rect x="${padL + slotW * idx}" y="${padT - 10}" width="${slotW}" height="${plotH + 36}" fill="transparent" style="cursor:pointer;" data-evoidx="${idx}" />`;
       });
 
-      const cyclePolyline = lineCoords.length > 1
-        ? `<polyline points="${lineCoords.map(p => `${p.cx},${p.ly}`).join(" ")}" fill="none" stroke="#7fb0f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />`
-        : "";
-      const cycleDots = lineCoords.map(p =>
-        `<circle cx="${p.cx}" cy="${p.ly}" r="3.2" fill="#7fb0f0" stroke="#151821" stroke-width="1.5" />`
-      ).join("");
+      if (currentRun.length > 0) solidLineRuns.push(currentRun);
+
+      const cyclePolyline = solidLineRuns
+        .filter(run => run.length > 1)
+        .map(run => `<polyline points="${run.map(p => `${p.cx},${p.ly}`).join(" ")}" fill="none" stroke="#7fb0f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />`)
+        .join("");
+
+      const cycleDotsHtml = [
+        ...solidDots.map(p => `<circle cx="${p.cx}" cy="${p.ly}" r="3.2" fill="#7fb0f0" stroke="#151821" stroke-width="1.5" />`),
+        ...hollowDots.map(p => `<circle cx="${p.cx}" cy="${p.ly}" r="3.4" fill="#151821" stroke="#7fb0f0" stroke-width="1.6" stroke-dasharray="2 1.5" />`)
+      ].join("");
 
       svg.innerHTML = `
         <defs>
@@ -3540,7 +4018,7 @@
         ${gridHtml}
         ${barsHtml}
         ${cyclePolyline}
-        ${cycleDots}
+        ${cycleDotsHtml}
         ${xLabelsHtml}
         <line id="evoGuideLine" x1="0" y1="${padT}" x2="0" y2="${baseY}" stroke="rgba(255,255,255,0.3)" stroke-width="1" stroke-dasharray="3 3" style="display:none; pointer-events:none;" />
         ${hitRectsHtml}
@@ -3561,6 +4039,11 @@
           if (tooltip) {
             const mixBase = b.nuevo + b.usado + b.refurbished;
             const pctStr = (val) => mixBase > 0 ? `${Math.round((val / mixBase) * 100)}%` : "0%";
+            const cycleValTxt = b.avgCycleDays == null
+              ? "—"
+              : b.totalRadios < 5
+                ? `${b.avgCycleDays} d (muestra pequeña)`
+                : `${b.avgCycleDays} días`;
             tooltip.innerHTML = `
               <div class="chart-tooltip-title">${escapeHtml(b.label)}${b.isPartial ? " (parcial)" : ""} · ${b.totalRadios} radios</div>
               <div class="tooltip-item">
@@ -3578,7 +4061,7 @@
               ${b.unclassified > 0 ? `<div class="tooltip-item"><span style="color:#9ba3b4;">Sin clasificar</span><strong style="color:#cbd5e1; font-family:var(--font-mono);">${b.unclassified}</strong></div>` : ""}
               <div class="tooltip-item" style="border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:4px;">
                 <span style="color:#7fb0f0;">Ciclo promedio</span>
-                <strong style="color:#7fb0f0; font-family:var(--font-mono);">${b.avgCycleDays != null ? `${b.avgCycleDays} días` : "—"}</strong>
+                <strong style="color:#7fb0f0; font-family:var(--font-mono);">${cycleValTxt}</strong>
               </div>
             `;
             const wRect = wrapper.getBoundingClientRect();
@@ -5375,37 +5858,7 @@
         target.classList.add("active");
         currentFilter.pais = target.getAttribute("data-op");
         currentFilter.openSlaFocus = null;
-        bnCountryFilter = currentFilter.pais;
-        evoCountryFilter = currentFilter.pais;
-        syncChartCountryPill("#bnCountryToggle", "data-bnpais", bnCountryFilter);
-        syncChartCountryPill("#evoCountryToggle", "data-evopais", evoCountryFilter);
         renderApp();
-      });
-    });
-
-    // 2b. Controles de las 3 gráficas comparativas
-    document.querySelectorAll("#cmpModeToggle [data-cmpmode]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (btn.disabled) return;
-        cmpCompareMode = btn.getAttribute("data-cmpmode") || "prev_month";
-        updatePillActive("#cmpModeToggle", cmpCompareMode, "data-cmpmode");
-        renderComparativaMensualChart();
-      });
-    });
-
-    document.querySelectorAll("#bnCountryToggle [data-bnpais]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        bnCountryFilter = btn.getAttribute("data-bnpais") || "todos";
-        syncChartCountryPill("#bnCountryToggle", "data-bnpais", bnCountryFilter);
-        renderCuellosBotellaChart();
-      });
-    });
-
-    document.querySelectorAll("#evoCountryToggle [data-evopais]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        evoCountryFilter = btn.getAttribute("data-evopais") || "todos";
-        syncChartCountryPill("#evoCountryToggle", "data-evopais", evoCountryFilter);
-        renderEvolucionRadiosChart();
       });
     });
 
