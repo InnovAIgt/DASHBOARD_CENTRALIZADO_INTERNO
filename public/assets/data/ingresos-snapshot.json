@@ -1,7 +1,7 @@
 {
   "_snapshot": {
     "descripcion": "Data quemada compartida del dashboard de Ingresos. Se actualiza sola al procesar un Excel en Make. No editar a mano.",
-    "actualizado_en": "2026-12-04T20:32:45",
+    "actualizado_en": "2026-12-05T14:03:10",
     "origen": "excel-parser / Make",
     "publicado_por": "publicar_snapshot_ingresos",
     "api": "https://excel-parser-m9q8.onrender.com/data.json",
@@ -24,9 +24,9 @@
           }
         ],
         "currency": "GTQ",
-        "file": "Lote 20261204143136 - 2 archivos",
+        "file": "Lote 20261205080200 - 2 archivos",
         "fileCut": "30/11/2026",
-        "generatedAt": "04/12/2026 20:32",
+        "generatedAt": "05/12/2026 14:03",
         "latestMovement": "30/11/2026",
         "mixedCountries": false,
         "movementCount": 601
@@ -12104,9 +12104,9 @@
           }
         ],
         "currency": "USD",
-        "file": "Lote 20261204143136 - 2 archivos",
+        "file": "Lote 20261205080200 - 2 archivos",
         "fileCut": "26/11/2026",
-        "generatedAt": "04/12/2026 20:32",
+        "generatedAt": "05/12/2026 14:03",
         "latestMovement": "26/11/2026",
         "mixedCountries": false,
         "movementCount": 550
@@ -46049,7 +46049,7 @@
     }
   },
   "meta": {
-    "file": "Lote 20261204143136 - 2 archivos",
+    "file": "Lote 20261205080200 - 2 archivos",
     "fileCut": "30/11/2026",
     "latestMovement": "30/11/2026",
     "currency": "MULTI",
@@ -46075,7 +46075,7 @@
         "currency": "USD"
       }
     ],
-    "generatedAt": "04/12/2026 20:32"
+    "generatedAt": "05/12/2026 14:03"
   },
   "totals": {
     "initial": 2611170.03,
