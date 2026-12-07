@@ -17,7 +17,7 @@
   <script src="../../assets/js/filtros-guia.js?v=20261021tokens"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="../../assets/js/bodega-excel-export.js?v=20261021tokens"></script>
-<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261207semaforo">
+<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261207priorities">
 </head>
 
 <body>
@@ -92,7 +92,7 @@
       </div>
       </section>
       <article class="warehouse-card warehouse-minimum-card">
-        <div class="warehouse-card-head"><div><span class="warehouse-kicker">Abastecimiento</span><h3>Productos que necesitan revisión</h3><p class="warehouse-note">Elegí una prioridad y revisá los productos de la tabla. Las cifras cuentan registros de artículo y bodega, no unidades.</p></div><span class="warehouse-caption">Prioridad: sin existencias y bajo mínimo</span></div>
+        <div class="warehouse-card-head"><div><span class="warehouse-kicker">Abastecimiento</span><h3>Productos que necesitan revisión</h3><p class="warehouse-note">Elegí una prioridad para revisar sus productos en la tabla.</p></div><span class="warehouse-caption">Prioridad: sin existencias y bajo mínimo</span></div>
         <div id="minimumIndicators" class="minimum-indicators"></div><p class="warehouse-note">Mínimo configurado en el dashboard: 100 unidades por artículo y bodega. Los faltantes y estados se calculan con este valor.</p><div class="warehouse-minimum-filters">
 <label><span>Buscar producto o código</span><input id="minimumSearch" type="search" placeholder="Nombre o código"></label>
 <label><span>País</span><select id="minimumCountry"><option value="">Todos</option><option>GT</option><option>SV</option></select></label>
@@ -828,8 +828,8 @@
         condition.value = selected;
         const {scope,rows} = minimumFilteredRows();
         minimumExportRows = rows;
-        const button = (key,label,count,description) => '<button type="button" class="warehouse-kpi" data-minimum-status="'+key+'" aria-pressed="'+(document.getElementById('warehouseStatusFilter').value===key)+'"><span>'+label+'</span><strong>'+formatValue(count)+'</strong><small>'+description+'</small></button>';
-        document.getElementById('minimumIndicators').innerHTML=button('empty','1 · Sin existencias',scope.filter(i=>minimumStatus(i).rank===0).length,'Con mínimo definido y existencia 0 o negativa')+button('low','2 · Existencias insuficientes',scope.filter(i=>minimumStatus(i).rank===1).length,'Tienen unidades, pero no alcanzan el mínimo')+button('is-amber','3 · Cerca del mínimo',scope.filter(i=>minimumStatus(i).rank===2).length,'De 100 a menos de 110 unidades');
+        const button = (key,label) => '<button type="button" class="warehouse-kpi minimum-priority" data-minimum-status="'+key+'" aria-pressed="'+(document.getElementById('warehouseStatusFilter').value===key)+'"><span>'+label+'</span></button>';
+        document.getElementById('minimumIndicators').innerHTML=button('empty','Sin existencias')+button('low','Existencias insuficientes')+button('is-amber','Cerca del mínimo');
         const size=Number(document.getElementById('minimumPageSize').value), pages=Math.max(1,Math.ceil(rows.length/size));
         minimumPage=Math.max(1,Math.min(minimumPage,pages));
         document.getElementById('warehouseMinimumRows').innerHTML = rows.slice((minimumPage-1)*size,minimumPage*size).map(item=>{
