@@ -44,6 +44,16 @@ export function esDescripcionEquipoValida(descripcion) {
   return true
 }
 
+/** Determina si la línea de detalle corresponde a una SIM Card (y no a un equipo o consola). */
+export function esDescripcionSimValida(descripcion) {
+  const texto = String(descripcion ?? '').trim()
+  if (!texto) return false
+  if (esDescripcionEquipoValida(texto)) return false
+  const upper = texto.toUpperCase()
+  if (/\bCONSOLAS?\b/i.test(upper)) return false
+  return /\bSIMS?\b|SIM\s*CARD|\bIMSI\b/i.test(upper)
+}
+
 /**
  * Clasifica Nuevo / Usado / Refurbished según el texto entre paréntesis al final de Descripcion.
  * Si no especifica condición en paréntesis, clasifica como "nuevo".
@@ -69,31 +79,38 @@ export function clasificarCondicionDescripcion(descripcion) {
   return 'nuevo'
 }
 
-/** Compacta una oferta de SAN conservando solo las líneas válidas de EQUIPO. */
+/** Compacta una oferta de SAN conservando líneas válidas de EQUIPO y las líneas de SIM Card asociadas. */
 export function compactarOfertaSan(raw) {
   if (!raw || typeof raw !== 'object') return null
   const rawDetalle = Array.isArray(raw.detalle) ? raw.detalle : []
   const equipos = []
+  const sims = []
 
   for (const d of rawDetalle) {
     if (!d || typeof d !== 'object') continue
     const descripcion = String(d.Descripcion ?? d.descripcion ?? '').trim()
-    if (!esDescripcionEquipoValida(descripcion)) continue
     const cantidadRaw = Number(d.Cantidad ?? d.cantidad ?? 0)
     const cantidad = Number.isFinite(cantidadRaw) && cantidadRaw > 0 ? Math.round(cantidadRaw) : 1
-    equipos.push({
+    const baseItem = {
       linea: d.Linea ?? d.linea ?? null,
       itemCode: String(d.ItemCode ?? d.itemCode ?? '').trim(),
       descripcion,
       cantidad,
       condicion: clasificarCondicionDescripcion(descripcion),
       bodega: String(d.Bodega ?? d.bodega ?? '').trim(),
-    })
+    }
+
+    if (esDescripcionEquipoValida(descripcion)) {
+      equipos.push(baseItem)
+    } else if (esDescripcionSimValida(descripcion)) {
+      sims.push(baseItem)
+    }
   }
 
   if (equipos.length === 0) return null
 
   const cantidadEquipos = equipos.reduce((acc, eq) => acc + eq.cantidad, 0)
+  const cantidadSims = sims.reduce((acc, sim) => acc + sim.cantidad, 0)
   const ofrftr = String(raw.ofrftr ?? '').trim()
 
   return {
@@ -110,6 +127,9 @@ export function compactarOfertaSan(raw) {
     lineasEquipo: equipos.length,
     cantidadEquipos,
     equipos,
+    lineasSim: sims.length,
+    cantidadSims,
+    sims,
   }
 }
 

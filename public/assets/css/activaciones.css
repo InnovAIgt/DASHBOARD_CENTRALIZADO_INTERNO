@@ -2359,6 +2359,10 @@ background: #c43c50 !important;
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
+.anexos-kpi-grid.is-3col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .anexos-kpi-card {
   background: rgba(26, 29, 39, 0.88);
   border: 1px solid var(--border-color);
@@ -2606,6 +2610,7 @@ background: #c43c50 !important;
 @media (max-width: 680px) {
   .anexos-kpi-grid,
   .anexos-kpi-grid.is-6col,
+  .anexos-kpi-grid.is-3col,
   .inv-facet-grid {
     grid-template-columns: 1fr;
   }

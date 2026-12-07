@@ -284,6 +284,30 @@
         </div>
       </section>
 
+      <!-- SIMS -->
+      <section class="anexos-kpi-row" aria-label="SIMs">
+        <div id="simsRowEyebrow" style="font-size: 11px; font-weight: 800; color: #8b909e; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+          <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #38bdf8;"></span>
+          <span>SIMS</span>
+        </div>
+        <div class="anexos-kpi-grid is-3col">
+          <div class="anexos-kpi-card tone-cyan" title="Total de SIMs registradas">
+            <div class="anexos-kpi-label" style="color: #38bdf8;">Total SIMs</div>
+            <div class="anexos-kpi-val" style="color: #38bdf8;" id="kpiTotalSims">—</div>
+          </div>
+
+          <div class="anexos-kpi-card tone-green" title="SIMs en condición Nueva">
+            <div class="anexos-kpi-label" style="color: #3fb898;">Nuevas</div>
+            <div class="anexos-kpi-val" style="color: #3fb898;" id="kpiSimsNuevoCount">—</div>
+          </div>
+
+          <div class="anexos-kpi-card tone-yellow" title="SIMs en condición Usada">
+            <div class="anexos-kpi-label" style="color: #e2b422;">Usadas</div>
+            <div class="anexos-kpi-val" style="color: #e2b422;" id="kpiSimsUsadoCount">—</div>
+          </div>
+        </div>
+      </section>
+
       <!-- CHARTS: 3 GRÁFICAS COMPARATIVAS EN UNA SOLA FILA -->
       <section class="charts-row" aria-label="Análisis comparativo mensual y operativo">
         <!-- a) Comparativa mensual por país -->
@@ -1328,7 +1352,7 @@
   let sanOffersList = [];
   let sanOffersState = { loading: false, loaded: false, error: "" };
   let sanMatchByItem = new WeakMap();
-  const ACT_SAN_OFFERS_CACHE_KEY = "act_ofertas_san_cache_v1";
+  const ACT_SAN_OFFERS_CACHE_KEY = "act_ofertas_san_cache_v2";
   const ACT_SAN_OFFERS_TTL_MS = 5 * 60 * 1000;
 
   function normalizeMatchText(str) {
@@ -1379,6 +1403,14 @@
     return true;
   }
 
+  function isSanSimDescription(desc) {
+    const text = String(desc || "").trim();
+    if (!text || isSanEquipoDescription(text)) return false;
+    const upper = text.toUpperCase();
+    if (/\bCONSOLAS?\b/i.test(upper)) return false;
+    return /\bSIMS?\b|SIM\s*CARD|\bIMSI\b/i.test(upper);
+  }
+
   function getConditionFromSanDescription(desc) {
     const text = String(desc || "").trim();
     if (!text) return "nuevo";
@@ -1393,6 +1425,24 @@
     if (/\bUSAD[OA]?S?\b/i.test(upper)) return "usado";
     if (/REFURB|RECUPERAD/i.test(upper)) return "refurbished";
     if (/\bNUEV[OA]?S?\b/i.test(upper)) return "nuevo";
+    return "nuevo";
+  }
+
+  function getSimConditionFromWorkflowEq(desc, estadoEquipo) {
+    const text = String(desc || "").trim();
+    if (text) {
+      const matches = [...text.matchAll(/\(([^)]+)\)/g)];
+      const frags = matches.map(m => m[1].trim().toUpperCase()).reverse();
+      for (const frag of frags) {
+        if (/USAD/i.test(frag)) return "usado";
+        if (/NUEV|REFURB|RECUPERAD/i.test(frag)) return "nuevo";
+      }
+      const upper = text.toUpperCase();
+      if (/\bUSAD[OA]?S?\b/i.test(upper)) return "usado";
+      if (/\bNUEV[OA]?S?\b/i.test(upper)) return "nuevo";
+    }
+    const est = String(estadoEquipo || "").trim().toUpperCase();
+    if (est === "2" || /USAD/.test(est)) return "usado";
     return "nuevo";
   }
 
@@ -1432,8 +1482,10 @@
     let annexPending = 0;
     let annexWithRadioCount = 0;
     let equiposE = 0;
+    let simsS = 0;
     let explicitConsoleAnxUnits = 0;
     const eModelMap = new Map();
+    const simsList = [];
 
     const annexList = rawAnexos.map(anx => {
       const validado = Boolean(anx && anx.validado);
@@ -1448,18 +1500,27 @@
       const equipos = [];
       rawEquipos.forEach(eq => {
         const tipo = String((eq && eq.tipo_equipo) || "").trim().toUpperCase() === "S" ? "S" : "E";
-        if (tipo === "S") return;
-
         const rawEqpName = eq ? (eq.eqpnm ?? eq.eqpnam) : null;
         const eqpnm = rawEqpName != null ? String(rawEqpName).trim() : "";
+        const eqpcod = eq && eq.eqpcod != null ? String(eq.eqpcod).trim() : "";
+        const imei = eq && eq.imei != null ? String(eq.imei).trim() : "";
+        const estadoEquipo = eq && eq.estado_equipo != null ? String(eq.estado_equipo).trim() : "";
+
+        if (tipo === "S") {
+          simsS++;
+          simsList.push({
+            eqpcod,
+            eqpnm,
+            estadoEquipo,
+            condicion: getSimConditionFromWorkflowEq(eqpnm, estadoEquipo)
+          });
+          return;
+        }
+
         if (isConsoleText(eqpnm) && !/\bradios?\b/i.test(eqpnm)) {
           explicitConsoleAnxUnits += 1;
           return;
         }
-
-        const eqpcod = eq && eq.eqpcod != null ? String(eq.eqpcod).trim() : "";
-        const imei = eq && eq.imei != null ? String(eq.imei).trim() : "";
-        const estadoEquipo = eq && eq.estado_equipo != null ? String(eq.estado_equipo).trim() : "";
 
         equiposE++;
         aE++;
@@ -1527,6 +1588,8 @@
       annexValidated,
       annexPending,
       equiposE,
+      simsS,
+      simsList,
       consoleUnitsExcluded,
       totalRadiosCount,
       pendingAnnexCount,
@@ -1565,6 +1628,21 @@
             bodega: String(eq.bodega || eq.Bodega || "").trim()
           };
         });
+      const sims = (Array.isArray(offer.sims) ? offer.sims : [])
+        .filter(sim => isSanSimDescription(sim.descripcion || sim.Descripcion))
+        .map(sim => {
+          const descripcion = String(sim.descripcion || sim.Descripcion || "").trim();
+          const cantidad = Math.max(1, Math.round(Number(sim.cantidad ?? sim.Cantidad) || 1));
+          const rawCond = sim.condicion || getConditionFromSanDescription(descripcion);
+          return {
+            linea: sim.linea ?? sim.Linea ?? null,
+            itemCode: String(sim.itemCode || sim.ItemCode || "").trim(),
+            descripcion,
+            cantidad,
+            condicion: rawCond === "usado" ? "usado" : "nuevo",
+            bodega: String(sim.bodega || sim.Bodega || "").trim()
+          };
+        });
       const fechaIso = offer.fechaIso || parseSanOfferDateIso(offer.ofrftr);
       const names = [offer.clinam, offer.ofrcon].map(normalizeMatchText).filter(Boolean);
       const tokenSet = new Set();
@@ -1581,6 +1659,8 @@
         _equipos: equipos,
         _eqLines: equipos.length,
         _eqUnits: equipos.reduce((s, eq) => s + eq.cantidad, 0),
+        _sims: sims,
+        _simUnits: sims.reduce((s, sim) => s + sim.cantidad, 0),
         _totalLineas: Number(offer.totalLineas) || equipos.length
       };
     }).filter(o => o._equipos.length > 0);
@@ -1676,8 +1756,19 @@
         let daysDiff = 0;
         if (Number.isFinite(itemDateMs) && Number.isFinite(o._fechaMs)) {
           daysDiff = Math.abs(itemDateMs - o._fechaMs) / 86400000;
-          const maxDays = (codeExact || nameScore >= 850) ? 180 : 90;
+          const maxDays = (codeExact || nameScore >= 850) ? 45 : 30;
           if (daysDiff > maxDays) return;
+        }
+
+        const expectedEq = targetRadios > 0 ? targetRadios : annexCount;
+        if (expectedEq > 0) {
+          const exactAnnexMatch = annexCount > 0 && o._eqUnits === annexCount && daysDiff <= 14;
+          if (!exactAnnexMatch && o._eqUnits > Math.max(expectedEq * 1.5, expectedEq + 2)) {
+            return;
+          }
+          if (expectedEq >= 4 && o._eqUnits < Math.floor(expectedEq * 0.4) && daysDiff > 14) {
+            return;
+          }
         }
 
         const offerInRange = Boolean(o._fechaIso && (!dFrom || o._fechaIso >= dFrom) && (!dTo || o._fechaIso <= dTo));
@@ -1699,10 +1790,10 @@
         }
 
         if (targetCount > 0) {
-          score -= Math.abs(o._eqUnits - targetCount) * 60;
+          score -= Math.abs(o._eqUnits - targetCount) * 120;
         }
         if (offerInRange && (dFrom || dTo)) score += 2500;
-        score -= Math.min(180, daysDiff) * 18;
+        score -= Math.min(60, daysDiff) * 24;
 
         candidatePairs.push({ itemIdx, offerIdx: o._idx, item, offer: o, score });
       });
@@ -1729,10 +1820,13 @@
         annexValidated: 0,
         annexPending: 0,
         equiposE: 0,
+        simsS: 0,
+        totalSimsCount: 0,
         consoleUnitsExcluded: 0,
         pendingAnnexCount: 0,
         totalDevices: 0,
         eCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
+        sCond: { nuevo: 0, usado: 0 },
         condition: "SIN EQUIPOS",
         hasSanMatch: false,
         sanMatch: null,
@@ -1754,15 +1848,59 @@
 
     const wf = item._wfCache || (item._wfCache = getItemWorkflowMetrics(item));
     const sanMatch = sanMatchByItem.get(item) || null;
-    const sanEquipos = sanMatch ? sanMatch._equipos : [];
+    const rawSanEquipos = sanMatch ? sanMatch._equipos : [];
+    const rawSanSims = sanMatch && Array.isArray(sanMatch._sims) ? sanMatch._sims : [];
 
+    // Garantiza que la suma Nuevo + Usado + Refurbished nunca exceda wf.totalRadiosCount
     const eCond = { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 };
+    const effectiveSanEquipos = [];
+    let sanBudgetLeft = wf.totalRadiosCount;
     let sanUnits = 0;
-    sanEquipos.forEach(eq => {
+    for (const eq of rawSanEquipos) {
+      if (sanBudgetLeft <= 0) break;
+      const takeQty = Math.min(eq.cantidad, sanBudgetLeft);
+      if (takeQty <= 0) continue;
       const c = eq.condicion === "usado" ? "usado" : (eq.condicion === "refurbished" ? "refurbished" : "nuevo");
-      eCond[c] += eq.cantidad;
-      sanUnits += eq.cantidad;
-    });
+      eCond[c] += takeQty;
+      sanUnits += takeQty;
+      sanBudgetLeft -= takeQty;
+      effectiveSanEquipos.push(takeQty === eq.cantidad ? eq : { ...eq, cantidad: takeQty });
+    }
+
+    // SIMs: prioriza anexos reales de Workflow (tipo S); si aún no hay anexos, usa SIMs de Oferta SAN
+    const sCond = { nuevo: 0, usado: 0 };
+    let totalSimsCount = 0;
+    if (wf.simsS > 0) {
+      totalSimsCount = wf.simsS;
+      let simBudget = wf.simsS;
+      for (const sim of rawSanSims) {
+        if (simBudget <= 0) break;
+        const takeQty = Math.min(sim.cantidad, simBudget);
+        if (takeQty <= 0) continue;
+        const c = sim.condicion === "usado" ? "usado" : "nuevo";
+        sCond[c] += takeQty;
+        simBudget -= takeQty;
+      }
+      if (simBudget > 0) {
+        const wfSims = Array.isArray(wf.simsList) ? wf.simsList : [];
+        for (let i = wfSims.length - simBudget; i < wfSims.length; i++) {
+          if (i < 0) continue;
+          const c = wfSims[i].condicion === "usado" ? "usado" : "nuevo";
+          sCond[c] += 1;
+          simBudget -= 1;
+          if (simBudget <= 0) break;
+        }
+        if (simBudget > 0) {
+          sCond.nuevo += simBudget;
+        }
+      }
+    } else if (rawSanSims.length > 0) {
+      for (const sim of rawSanSims) {
+        const c = sim.condicion === "usado" ? "usado" : "nuevo";
+        sCond[c] += sim.cantidad;
+        totalSimsCount += sim.cantidad;
+      }
+    }
 
     const fallbackEquipos = [];
     let remainingQty = Math.max(0, wf.totalRadiosCount - sanUnits);
@@ -1797,7 +1935,7 @@
         });
       }
       if (remainingQty > 0) {
-        const fallbackDesc = (sanEquipos[0] && sanEquipos[0].descripcion)
+        const fallbackDesc = (effectiveSanEquipos[0] && effectiveSanEquipos[0].descripcion)
           || (wf.detalleRows[0] && wf.detalleRows[0].equipo)
           || (wf.eModelMap.size > 0 ? Array.from(wf.eModelMap.keys())[0] : "")
           || (item._altModelo || (item.b800 === true ? "Equipo B800" : "Equipo (pendiente de anexo)"));
@@ -1816,6 +1954,10 @@
     else if (sanOffersState.loading && !sanOffersState.loaded && wf.totalRadiosCount > 0) condition = "CARGANDO SAN";
     else if (wf.totalRadiosCount > 0) condition = "NUEVO";
 
+    const combinedModels = effectiveSanEquipos.length > 0
+      ? [...effectiveSanEquipos, ...fallbackEquipos].map(eq => ({ name: eq.descripcion, count: eq.cantidad, condicion: eq.condicion, itemCode: eq.itemCode }))
+      : Array.from(wf.eModelMap.entries()).map(([name, count]) => ({ name, count, condicion: getConditionFromSanDescription(name) })).sort((a, b) => b.count - a.count);
+
     const result = {
       hasAnexosField: wf.hasAnexosField,
       annexCount: wf.annexCount,
@@ -1823,19 +1965,20 @@
       annexValidated: wf.annexValidated,
       annexPending: wf.annexPending,
       equiposE: wf.equiposE,
+      simsS: wf.simsS,
+      totalSimsCount,
       consoleUnitsExcluded: wf.consoleUnitsExcluded,
       totalRadiosCount: wf.totalRadiosCount,
       pendingAnnexCount: wf.pendingAnnexCount,
       totalDevices: wf.equiposE,
       eCond,
+      sCond,
       condition,
       hasSanMatch: Boolean(sanMatch),
       sanMatch,
-      sanEquipos,
+      sanEquipos: effectiveSanEquipos,
       fallbackEquipos,
-      eModels: sanEquipos.length > 0
-        ? sanEquipos.map(eq => ({ name: eq.descripcion, count: eq.cantidad, condicion: eq.condicion, itemCode: eq.itemCode }))
-        : Array.from(wf.eModelMap.entries()).map(([name, count]) => ({ name, count, condicion: getConditionFromSanDescription(name) })).sort((a, b) => b.count - a.count),
+      eModels: combinedModels,
       annexList: wf.annexList,
       detalleRows: wf.detalleRows,
       detalleModels: Array.from(wf.detModelSet),
@@ -3145,9 +3288,10 @@
       setElText("kpiAltasCanceladas", altasCanceladas.toLocaleString("es-GT"));
       setElText("kpiRadiosCancelados", radiosCancelados.toLocaleString("es-GT"));
 
-      // KPIs de Equipos únicamente (sin consolas): Total Equipos + Condición (Nuevo / Usado / Refurbished)
+      // KPIs de Equipos únicamente (sin consolas): Total Equipos + Condición (Nuevo / Usado / Refurbished) + fila de SIMs
       let totalPendingAnx = 0;
       let eqNuevo = 0, eqUsado = 0, eqRefurb = 0;
+      let totalSims = 0, simsNuevo = 0, simsUsado = 0;
 
       filteredData.forEach(item => {
         const inv = getItemInventoryData(item);
@@ -3157,6 +3301,10 @@
         eqNuevo += inv.eCond.nuevo || 0;
         eqUsado += inv.eCond.usado || 0;
         eqRefurb += inv.eCond.refurbished || 0;
+
+        totalSims += inv.totalSimsCount || 0;
+        simsNuevo += (inv.sCond && inv.sCond.nuevo) || 0;
+        simsUsado += (inv.sCond && inv.sCond.usado) || 0;
       });
 
       setElText("kpiTotalEquipos", totalRadios.toLocaleString("es-GT"));
@@ -3164,6 +3312,10 @@
       setElText("kpiInvNuevoCount", sanPendingPlaceholder ? "…" : eqNuevo.toLocaleString("es-GT"));
       setElText("kpiInvUsadoCount", sanPendingPlaceholder ? "…" : eqUsado.toLocaleString("es-GT"));
       setElText("kpiInvRefurbCount", sanPendingPlaceholder ? "…" : eqRefurb.toLocaleString("es-GT"));
+
+      setElText("kpiTotalSims", sanPendingPlaceholder ? "…" : totalSims.toLocaleString("es-GT"));
+      setElText("kpiSimsNuevoCount", sanPendingPlaceholder ? "…" : simsNuevo.toLocaleString("es-GT"));
+      setElText("kpiSimsUsadoCount", sanPendingPlaceholder ? "…" : simsUsado.toLocaleString("es-GT"));
 
       const eqSubNote = document.getElementById("kpiEquiposSubNote");
       if (eqSubNote) {

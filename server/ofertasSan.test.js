@@ -6,6 +6,7 @@ import {
   clasificarCondicionDescripcion,
   compactarOfertaSan,
   esDescripcionEquipoValida,
+  esDescripcionSimValida,
   obtenerOfertasSan,
   parsearFechaOfertaSan,
   vaciarCacheOfertasSan,
@@ -103,6 +104,9 @@ test('esDescripcionEquipoValida acepta solo líneas que inician con EQUIPO y exc
   assert.equal(esDescripcionEquipoValida('  equipo tsp4-v1 (nuevo)'), true)
   assert.equal(esDescripcionEquipoValida('SIM CARD / DUAL IMSI (USADOS)'), false)
   assert.equal(esDescripcionEquipoValida('EQUIPO CONSOLA BASE (NUEVO)'), false)
+  assert.equal(esDescripcionSimValida('SIM CARD / DUAL IMSI (USADOS)'), true)
+  assert.equal(esDescripcionSimValida('SIM CARD LTE (NUEVO)'), true)
+  assert.equal(esDescripcionSimValida('EQUIPO TCP-3 FULL (USADOS)'), false)
 })
 
 test('clasificarCondicionDescripcion clasifica paréntesis y asigna nuevo por defecto si no hay paréntesis', () => {
@@ -114,17 +118,22 @@ test('clasificarCondicionDescripcion clasifica paréntesis y asigna nuevo por de
   assert.equal(clasificarCondicionDescripcion('EQUIPO F SIN PARENTESIS'), 'nuevo')
 })
 
-test('compactarOfertaSan conserva solo líneas EQUIPO y omite ofertas sin equipos', () => {
+test('compactarOfertaSan conserva líneas EQUIPO y SIMs, y omite ofertas sin equipos', () => {
   const c1 = compactarOfertaSan(MUESTRA_SAN[0])
   assert.equal(c1.equipos.length, 1)
   assert.equal(c1.cantidadEquipos, 4)
   assert.equal(c1.equipos[0].condicion, 'usado')
+  assert.equal(c1.sims.length, 1)
+  assert.equal(c1.cantidadSims, 4)
+  assert.equal(c1.sims[0].condicion, 'usado')
 
   const c2 = compactarOfertaSan(MUESTRA_SAN[1])
   assert.equal(c2.equipos.length, 2)
   assert.equal(c2.cantidadEquipos, 3)
   assert.equal(c2.equipos[0].condicion, 'refurbished')
   assert.equal(c2.equipos[1].condicion, 'nuevo')
+  assert.equal(c2.sims.length, 0)
+  assert.equal(c2.cantidadSims, 0)
 
   const c3 = compactarOfertaSan(MUESTRA_SAN[2])
   assert.equal(c3, null)
