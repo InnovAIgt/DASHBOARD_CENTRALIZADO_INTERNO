@@ -5,8 +5,8 @@
  * únicamente con las líneas cuya Descripcion inicia con "EQUIPO" (excluyendo SIM Cards y consolas).
  */
 export const OFERTAS_SAN_URL = 'https://sapapi.red.com.sv/api/Procesos/consultaofertassan'
-export const OFERTAS_SAN_CACHE_MS = 5 * 60 * 1000
-export const OFERTAS_SAN_RESPALDO_MS = 60 * 60 * 1000
+export const OFERTAS_SAN_CACHE_MS = 10 * 60 * 1000
+export const OFERTAS_SAN_RESPALDO_MS = 120 * 60 * 1000
 export const OFERTAS_SAN_ESPERA_MS = 45 * 1000
 
 let cacheOfertas = null // { lista, generadoEn, t }

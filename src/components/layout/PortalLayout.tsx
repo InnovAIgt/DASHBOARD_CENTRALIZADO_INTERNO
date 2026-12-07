@@ -9,7 +9,6 @@ import { AccountDetailView } from '../views/AccountDetailView';
 import { GeneratorView } from '../views/GeneratorView';
 import { HistoryView } from '../views/HistoryView';
 import { RegionStatusBar } from './RegionStatusBar';
-import { FlujoVentasV2 } from '../../modulos/marketing/flujo-ventas-v2/FlujoVentasV2.jsx';
 import { MarketingV2 } from '../../modulos/marketing/marketing-v2/MarketingV2.jsx';
 
 interface NavSectionDef {
@@ -128,10 +127,10 @@ export const PortalLayout: React.FC = () => {
       ),
       items: [
         {
-          // Reemplazo del Flujo de ventas anterior. El HTML viejo se conserva como respaldo.
           id: 'flujo-ventas-v2',
           label: 'Flujo de ventas',
-          hasData: true
+          hasData: true,
+          archivo: 'https://dashboardleads.onrender.com'
         },
         {
           // Canales de marketing: módulo src/modulos/marketing/marketing-v2 (docs/marketing/v2/README.md)
@@ -155,7 +154,7 @@ export const PortalLayout: React.FC = () => {
           id: 'flash-altas',
           label: 'Flash de altas',
           hasData: true,
-          archivo: 'https://dashboardleads.onrender.com'
+          archivo: '/dashboards/ventas/flash-altas.html'
         },
         {
           id: 'cumplimiento-clientes',
@@ -310,17 +309,12 @@ export const PortalLayout: React.FC = () => {
       );
     }
 
-    // Marketing · Flujo de ventas: componente React del módulo src/modulos/marketing/flujo-ventas-v2
-    if (currentItem.id === 'flujo-ventas-v2') {
-      return <FlujoVentasV2 />;
-    }
-
     // Marketing · Canales de marketing: componente React del módulo src/modulos/marketing/marketing-v2
     if (currentItem.id === 'marketing-v2') {
       return <MarketingV2 />;
     }
 
-    // If it has an external dashboard file (HTML en public/dashboards)
+    // If it has an external dashboard file (HTML en public/dashboards o URL externa en iframe)
     if (currentItem.archivo) {
       return (
         <iframe
@@ -342,7 +336,7 @@ export const PortalLayout: React.FC = () => {
     );
   };
 
-  const menuOculto = activePage === 'flujo-ventas-v2' || activePage === 'marketing-v2';
+  const menuOculto = activePage === 'marketing-v2';
 
   return (
     <div className={`portal-app ${menuOculto ? 'fv2-menu-oculto' : ''} ${menuOculto && menuAsomado ? 'is-menu-asomado' : ''} ${activePage === 'marketing-v2' ? 'mkv2-menu-empuja' : ''}`}>
