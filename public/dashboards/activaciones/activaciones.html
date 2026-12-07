@@ -189,24 +189,20 @@
             <div class="kpi-number" id="kpiTotalExact">—</div>
           </div>
           <div class="kpi-paired-list">
-            <div class="kpi-paired-row" title="Total de anexos temporales (incluye consolas y radios)">
+            <div class="kpi-paired-row" title="Total de anexos temporales (incluye consolas y equipos)">
               <span class="kpi-paired-label">Total altas</span>
               <span class="kpi-paired-val" id="kpiTotalAltas">—</span>
             </div>
-            <div class="kpi-paired-row" title="Anexos que llevan al menos un radio">
-              <span class="kpi-paired-label">Altas con equipo <small style="font-weight:500;color:#6c7384;text-transform:none;">(≥1 radio)</small></span>
-              <span class="kpi-paired-val" style="color: #7fb0f0;" id="kpiAltasConEquipo">—</span>
-            </div>
-            <div class="kpi-paired-row is-highlight" title="Suma total de todos los radios encontrados">
+            <div class="kpi-paired-row is-highlight" title="Suma total de todos los equipos encontrados">
               <span class="kpi-paired-label" style="color:#cbd5e1;">Equipos</span>
               <span class="kpi-paired-val" style="color: #ffffff;" id="kpiTotalRadios">—</span>
             </div>
           </div>
         </div>
 
-        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'en_proceso', sla: 'todos' })" title="Clic para ver los procesos activos en la tabla">
+        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'en_proceso', sla: 'todos' })" title="Clic para ver los clientes en proceso en la tabla">
           <div class="kpi-main-block">
-            <div class="kpi-label" style="color: #7fb0f0;">En proceso</div>
+            <div class="kpi-label" style="color: #7fb0f0;">Clientes en proceso</div>
             <div class="kpi-number" style="color: #4f8fd8;" id="kpiActiveExact">—</div>
           </div>
           <div class="kpi-paired-list">
@@ -215,15 +211,15 @@
               <span class="kpi-paired-val" style="color: #9dc2f5;" id="kpiAltasEnProceso">—</span>
             </div>
             <div class="kpi-paired-row is-highlight">
-              <span class="kpi-paired-label">Radios en proceso</span>
+              <span class="kpi-paired-label">Equipos en proceso</span>
               <span class="kpi-paired-val" style="color: #7fb0f0;" id="kpiRadiosEnProceso">—</span>
             </div>
           </div>
         </div>
 
-        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'finalizada', sla: 'todos' })" title="Clic para ver los procesos finalizados en la tabla">
+        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'finalizada', sla: 'todos' })" title="Clic para ver los clientes finalizados en la tabla">
           <div class="kpi-main-block">
-            <div class="kpi-label" style="color: #3fb898;">Finalizadas</div>
+            <div class="kpi-label" style="color: #3fb898;">Clientes finalizados</div>
             <div class="kpi-number" style="color: #2f8f76;" id="kpiDoneExact">—</div>
           </div>
           <div class="kpi-paired-list">
@@ -232,15 +228,15 @@
               <span class="kpi-paired-val" style="color: #6fd3b8;" id="kpiAltasFinalizadas">—</span>
             </div>
             <div class="kpi-paired-row is-highlight">
-              <span class="kpi-paired-label">Radios entregados</span>
+              <span class="kpi-paired-label">Equipos finalizados</span>
               <span class="kpi-paired-val" style="color: #3fb898;" id="kpiRadiosEntregados">—</span>
             </div>
           </div>
         </div>
 
-        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'cancelada', sla: 'todos' })" title="Clic para ver los procesos cancelados en la tabla">
+        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'cancelada', sla: 'todos' })" title="Clic para ver los clientes cancelados en la tabla">
           <div class="kpi-main-block">
-            <div class="kpi-label" style="color: #d95f6e;">Canceladas</div>
+            <div class="kpi-label" style="color: #d95f6e;">Clientes cancelados</div>
             <div class="kpi-number" style="color: #c43c50;" id="kpiCancelledExact">—</div>
           </div>
           <div class="kpi-paired-list">
@@ -249,39 +245,39 @@
               <span class="kpi-paired-val" style="color: #e68c97;" id="kpiAltasCanceladas">—</span>
             </div>
             <div class="kpi-paired-row is-highlight">
-              <span class="kpi-paired-label">Radios cancelados</span>
+              <span class="kpi-paired-label">Equipos cancelados</span>
               <span class="kpi-paired-val" style="color: #d95f6e;" id="kpiRadiosCancelados">—</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- RADIOS -->
-      <section class="anexos-kpi-row" aria-label="Radios">
+      <!-- EQUIPOS -->
+      <section class="anexos-kpi-row" aria-label="Equipos">
         <div id="anexosRowEyebrow" style="font-size: 11px; font-weight: 800; color: #8b909e; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
           <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4f8fd8;"></span>
-          <span>RADIOS</span>
+          <span>EQUIPOS</span>
         </div>
         <div class="anexos-kpi-grid">
-          <div class="anexos-kpi-card tone-blue is-clickable" onclick="navigateToCategoriasCond('ALL')" title="Total de radios solicitados (sin renovaciones)">
+          <div class="anexos-kpi-card tone-blue is-clickable" onclick="navigateToCategoriasCond('ALL')" title="Total de equipos solicitados">
             <div>
-              <div class="anexos-kpi-label" style="color: #7fb0f0;">Total Radios</div>
+              <div class="anexos-kpi-label" style="color: #7fb0f0;">Total Equipos</div>
               <div class="anexos-kpi-sub" id="kpiEquiposSubNote" style="display: none;"></div>
             </div>
             <div class="anexos-kpi-val" style="color: #7fb0f0;" id="kpiTotalEquipos">—</div>
           </div>
 
-          <div class="anexos-kpi-card tone-green is-clickable" onclick="openInvConditionModal('NUEVO')" title="Clic para ver ofertas y radios en estado Nuevo">
+          <div class="anexos-kpi-card tone-green is-clickable" onclick="openInvConditionModal('NUEVO')" title="Clic para ver ofertas y equipos en estado Nuevo">
             <div class="anexos-kpi-label" style="color: #3fb898;">Nuevo</div>
             <div class="anexos-kpi-val" style="color: #3fb898;" id="kpiInvNuevoCount">—</div>
           </div>
 
-          <div class="anexos-kpi-card tone-yellow is-clickable" onclick="openInvConditionModal('USADO')" title="Clic para ver ofertas y radios en estado Usado">
+          <div class="anexos-kpi-card tone-yellow is-clickable" onclick="openInvConditionModal('USADO')" title="Clic para ver ofertas y equipos en estado Usado">
             <div class="anexos-kpi-label" style="color: #e2b422;">Usado</div>
             <div class="anexos-kpi-val" style="color: #e2b422;" id="kpiInvUsadoCount">—</div>
           </div>
 
-          <div class="anexos-kpi-card tone-purple is-clickable" onclick="openInvConditionModal('REFURBISHED')" title="Clic para ver ofertas y radios en estado Refurbished">
+          <div class="anexos-kpi-card tone-purple is-clickable" onclick="openInvConditionModal('REFURBISHED')" title="Clic para ver ofertas y equipos en estado Refurbished">
             <div class="anexos-kpi-label" style="color: #a78bfa;">Refurbished</div>
             <div class="anexos-kpi-val" style="color: #a78bfa;" id="kpiInvRefurbCount">—</div>
           </div>
@@ -342,12 +338,12 @@
           </div>
         </article>
 
-        <!-- c) Evolución mensual de radios entregados -->
+        <!-- c) Evolución mensual de equipos entregados -->
         <article class="chart-panel" id="panelChartEvolucion">
           <div class="panel-header">
             <div>
-              <div class="panel-title">Evolución Mensual de Radios Entregados</div>
-              <div class="chart-sub" id="evoSubtitle">Radios entregados por condición y ciclo promedio (días)</div>
+              <div class="panel-title">Evolución Mensual de Equipos Entregados</div>
+              <div class="chart-sub" id="evoSubtitle">Equipos entregados por condición y ciclo promedio (días)</div>
             </div>
           </div>
 
@@ -364,7 +360,7 @@
             </div>
             <div class="chart-empty-state" id="evoEmptyState" style="display:none;">
               <div class="chart-empty-state-title">Sin datos para este filtro</div>
-              <div class="chart-empty-state-sub" id="evoEmptySub">No hay radios entregados en el país y rango seleccionados.</div>
+              <div class="chart-empty-state-sub" id="evoEmptySub">No hay equipos entregados en el país y rango seleccionados.</div>
             </div>
             <div class="chart-tooltip-hover" id="evoHoverTooltip"></div>
           </div>
@@ -398,7 +394,7 @@
             <div class="hero-eyebrow" style="color: var(--red-primary);">DETALLE OPERATIVO GENERAL</div>
             <div class="panel-title" id="generalTableTitleText">Listado General de Detalle de Clientes</div>
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-              Monitoreo exhaustivo de todos los clientes radicados con indicador de país, negocio, radios, etapa actual y condición de SLA.
+              Monitoreo exhaustivo de todos los clientes radicados con indicador de país, negocio, equipos, etapa actual y condición de SLA.
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 10px;">
@@ -457,7 +453,7 @@
                 <th style="width: 5%; text-align: center;">País</th>
                 <th style="width: 9%; text-align: center;">Negocio</th>
                 <th style="width: 16%; text-align: center;">Inventario / Anexos</th>
-                <th style="width: 10%; text-align: center;">Radios Entregados</th>
+                <th style="width: 10%; text-align: center;">Equipos Entregados</th>
                 <th style="width: 13%;">Etapa Actual</th>
                 <th style="width: 8%; text-align: center;">Estado</th>
                 <th style="width: 8%; text-align: center;">Condición SLA</th>
@@ -480,7 +476,7 @@
             <div class="hero-eyebrow">ANÁLISIS POR LÍNEA DE NEGOCIO</div>
             <div class="panel-title" id="categoriasTitleText">Venta Nueva, Renovación, Adición y Backup</div>
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-              Volumen de radios, comparativa por país y ranking de clientes con mayor demanda.
+              Volumen de equipos, comparativa por país y ranking de clientes con mayor demanda.
             </div>
           </div>
           <div class="pill-group" id="catQuickFilter">
@@ -519,13 +515,13 @@
           </div>
         </div>
 
-        <!-- DESGLOSE DE RADIOS POR MODELO -->
+        <!-- DESGLOSE DE EQUIPOS POR MODELO -->
         <div class="inv-breakdown-split">
           <div class="inv-panel-box">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
               <div>
                 <div class="hero-eyebrow" style="color: #3fb898; margin-bottom: 2px;">MODELOS EN ANEXOS Y DETALLE</div>
-                <div class="panel-title">Radios por Modelo</div>
+                <div class="panel-title">Equipos por Modelo</div>
               </div>
               <span id="equipModelsSummaryBadge" style="font-size: 11px; font-family: var(--font-mono); color: #9ba3b4;">—</span>
             </div>
@@ -534,7 +530,7 @@
                 <thead>
                   <tr>
                     <th style="width: 98px; text-align: center;">Tipo</th>
-                    <th>Radio / Modelo</th>
+                    <th>Equipo / Modelo</th>
                     <th style="width: 130px; text-align: center;">Unidades</th>
                     <th style="width: 130px; text-align: center;">Ofertas</th>
                   </tr>
@@ -545,7 +541,7 @@
           </div>
         </div>
 
-        <!-- TOP 10 CLIENTES CON INVENTARIO Y RADIOS -->
+        <!-- TOP 10 CLIENTES CON INVENTARIO Y EQUIPOS -->
         <div style="margin-top: 24px;">
           <div class="panel-header" style="margin-bottom: 12px;">
             <div>
@@ -566,8 +562,8 @@
                   <th>Vendedor Encargado</th>
                   <th style="text-align: center; width: 60px;">País</th>
                   <th style="text-align: center; width: 110px;">Línea Negocio</th>
-                  <th style="text-align: center; width: 235px;">Inventario (Altas · Radios)</th>
-                  <th style="text-align: center; width: 130px;">Radios Entregados</th>
+                  <th style="text-align: center; width: 235px;">Inventario (Altas · Equipos)</th>
+                  <th style="text-align: center; width: 130px;">Equipos Entregados</th>
                   <th style="text-align: center; width: 95px;">Pre-Ofertas</th>
                 </tr>
               </thead>
@@ -578,12 +574,12 @@
           </div>
         </div>
 
-        <!-- AUDITORÍA DE INVENTARIO Y ANEXOS POR RADICACIÓN -->
+        <!-- AUDITORÍA DE INVENTARIO Y ANEXOS POR CLIENTE -->
         <div style="margin-top: 24px;">
           <div class="panel-header" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
             <div>
-              <div class="hero-eyebrow" style="color: #2f8f76;">AUDITORÍA DE ANEXOS Y RADIOS</div>
-              <div class="panel-title">Detalle de Inventario y Anexos (Altas / Radios) por Pre-Oferta</div>
+              <div class="hero-eyebrow" style="color: #2f8f76;">AUDITORÍA DE ANEXOS Y EQUIPOS</div>
+              <div class="panel-title">Detalle de Inventario y Anexos (Altas / Equipos) por Pre-Oferta</div>
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
                 Relación individual de anexos temporales, condición de inventario (Nuevo/Usado/Refurbished), tecnología y proveedor
               </div>
@@ -600,8 +596,8 @@
                   <th style="width: 6%; text-align: center;">País</th>
                   <th style="width: 10%; text-align: center;">Negocio</th>
                   <th style="width: 12%; text-align: center;">Inventario</th>
-                  <th style="width: 16%; text-align: center;">Anexos (Altas / Radios)</th>
-                  <th style="width: 14%;">Radio · Tec. / Prov.</th>
+                  <th style="width: 16%; text-align: center;">Anexos (Altas / Equipos)</th>
+                  <th style="width: 14%;">Equipo · Tec. / Prov.</th>
                   <th style="width: 10%; text-align: center;">Acción</th>
                 </tr>
               </thead>
@@ -673,7 +669,7 @@
                 <th style="width: 5%; padding: 10px 12px; text-align: center; font-size: 11px; text-transform: uppercase; color: #8b909e;">País</th>
                 <th style="width: 9%; padding: 10px 12px; text-align: center; font-size: 11px; text-transform: uppercase; color: #8b909e;">Negocio</th>
                 <th style="width: 16%; padding: 10px 12px; text-align: center; font-size: 11px; text-transform: uppercase; color: #8b909e;">Inventario / Anexos</th>
-                <th style="width: 10%; padding: 10px 12px; text-align: center; font-size: 11px; text-transform: uppercase; color: #8b909e;">Radios Entregados</th>
+                <th style="width: 10%; padding: 10px 12px; text-align: center; font-size: 11px; text-transform: uppercase; color: #8b909e;">Equipos Entregados</th>
                 <th style="width: 13%; padding: 10px 12px; text-align: left; font-size: 11px; text-transform: uppercase; color: #8b909e;">Etapa Actual</th>
                 <th style="width: 8%; padding: 10px 12px; text-align: center; font-size: 11px; text-transform: uppercase; color: #8b909e;">Estado</th>
                 <th style="width: 8%; padding: 10px 12px; text-align: center; font-size: 11px; text-transform: uppercase; color: #8b909e;">Condición SLA</th>
@@ -693,19 +689,19 @@
             <strong id="actInformeTotalRadicaciones" style="color: #7fb0f0; margin-left: 6px; font-family: var(--font-mono, monospace);">0</strong>
           </div>
           <div class="informe-total-pill" style="background: rgba(255,255,255,0.04); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); font-size: 12px;">
-            <span style="color: #8b909e;">Total Radios:</span>
+            <span style="color: #8b909e;">Total Equipos:</span>
             <strong id="actInformeTotalRadios" style="color: #fff; margin-left: 6px; font-family: var(--font-mono, monospace);">0</strong>
           </div>
           <div class="informe-total-pill" style="background: rgba(47,143,118,0.12); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(47,143,118,0.3); font-size: 12px;">
-            <span style="color: #3f9c85;">Radios Entregados:</span>
+            <span style="color: #3f9c85;">Equipos Entregados:</span>
             <strong id="actInformeRadiosEntregados" style="color: #2f8f76; margin-left: 6px; font-family: var(--font-mono, monospace);">0</strong>
           </div>
           <div class="informe-total-pill" style="background: rgba(79,143,216,0.12); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(79,143,216,0.3); font-size: 12px;">
-            <span style="color: #7fb0f0;">Radios en Proceso:</span>
+            <span style="color: #7fb0f0;">Equipos en Proceso:</span>
             <strong id="actInformeRadiosEnProceso" style="color: #4f8fd8; margin-left: 6px; font-family: var(--font-mono, monospace);">0</strong>
           </div>
           <div class="informe-total-pill" style="background: rgba(255,255,255,0.04); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); font-size: 12px;">
-            <span style="color: #8b909e;">Altas / Anexos (Radios):</span>
+            <span style="color: #8b909e;">Altas / Anexos (Equipos):</span>
             <strong id="actInformeAnexosSummary" style="color: #e8eaf0; margin-left: 6px; font-family: var(--font-mono, monospace);">0</strong>
           </div>
           <div class="informe-total-pill" style="background: rgba(47,143,118,0.08); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(47,143,118,0.25); font-size: 12px;">
@@ -809,7 +805,7 @@
             <strong style="display: block; font-size: 13px; color: #7fb0f0;" id="detNegocio">-</strong>
           </div>
           <div>
-            <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Radios Entregados / Totales:</span>
+            <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Equipos Entregados / Totales:</span>
             <strong style="display: block; font-size: 13px; color: #2f8f76;" id="detRadios">-</strong>
           </div>
           <div>
@@ -844,10 +840,10 @@
           <div id="detSanOfferContainer"></div>
         </div>
 
-        <!-- Anexos Temporales y Radios -->
+        <!-- Anexos Temporales y Equipos -->
         <div class="det-section-card" id="detAnexosSection">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-            <div style="font-size: 13px; font-weight: 800; color: #fff;">Anexos Temporales y Desglose de Radios</div>
+            <div style="font-size: 13px; font-weight: 800; color: #fff;">Anexos Temporales y Desglose de Equipos</div>
             <span id="detAnexosSummary" style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">—</span>
           </div>
           <div id="detAnexosContainer"></div>
@@ -862,7 +858,7 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: DETALLE DE RADIOS POR CONDICIÓN (NUEVO / USADO / REFURBISHED) ================= -->
+  <!-- ================= MODAL: DETALLE DE EQUIPOS POR CONDICIÓN (NUEVO / USADO / REFURBISHED) ================= -->
   <div class="modal-backdrop" id="invCondModalBackdrop">
     <div class="modal-content" style="max-width: 1180px; width: 96%; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; background: #151821; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; box-shadow: 0 25px 70px rgba(0,0,0,0.85);">
       <div class="modal-header" style="background: rgba(15, 17, 23, 0.98); padding: 18px 26px; border-bottom: 1px solid var(--border-color); flex-shrink: 0;">
@@ -871,9 +867,9 @@
             <span id="invCondModalBadge" class="inv-cond-badge is-nuevo">NUEVO</span>
             <span id="invCondModalScope" style="font-size: 11px; font-weight: 700; color: #9ba3b4; font-family: var(--font-mono);">GT + SV · Período seleccionado</span>
           </div>
-          <div style="font-size: 20px; font-weight: 900; color: #fff; letter-spacing: -0.02em;" id="invCondModalTitle">Detalle de Radios en Estado Nuevo</div>
+          <div style="font-size: 20px; font-weight: 900; color: #fff; letter-spacing: -0.02em;" id="invCondModalTitle">Detalle de Equipos en Estado Nuevo</div>
           <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
-            Clientes y ofertas SAN vinculadas con modelos de radio y condición de inventario (sin SIM Cards).
+            Clientes y ofertas SAN vinculadas con modelos de equipo y condición de inventario (sin SIM Cards).
           </div>
         </div>
         <button type="button" class="close-btn" id="btnCloseInvCondModal" title="Cerrar detalle de condición" onclick="closeInvConditionModal()">✕</button>
@@ -885,7 +881,7 @@
           <div style="font-size: 20px; font-weight: 900; color: #fff; font-family: var(--font-mono);" id="invCondModalOffersCount">0</div>
         </div>
         <div style="background: rgba(47, 143, 118, 0.1); border: 1px solid rgba(47, 143, 118, 0.25); border-radius: 10px; padding: 8px 12px;">
-          <div style="font-size: 10px; font-weight: 800; color: #3fb898; text-transform: uppercase;">Total Radios</div>
+          <div style="font-size: 10px; font-weight: 800; color: #3fb898; text-transform: uppercase;">Total Equipos</div>
           <div style="font-size: 20px; font-weight: 900; color: #fff; font-family: var(--font-mono);" id="invCondModalRadiosCount">0</div>
         </div>
         <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 8px 12px;">
@@ -1777,7 +1773,7 @@
         eCond[condicion] += qty;
         fallbackEquipos.push({
           itemCode: itemCode || "",
-          descripcion: String(descripcion || "").trim() || "RADIO (SIN DETALLE)",
+          descripcion: String(descripcion || "").trim() || "EQUIPO (SIN DETALLE)",
           cantidad: qty,
           condicion,
           source: "WORKFLOW"
@@ -1797,14 +1793,14 @@
         wf.detalleRows.forEach(d => {
           const qty = perRow + (rem > 0 ? 1 : 0);
           if (rem > 0) rem--;
-          if (qty > 0) pushFallback("", d.equipo || "RADIO (DETALLE)", qty);
+          if (qty > 0) pushFallback("", d.equipo || "EQUIPO (DETALLE)", qty);
         });
       }
       if (remainingQty > 0) {
         const fallbackDesc = (sanEquipos[0] && sanEquipos[0].descripcion)
           || (wf.detalleRows[0] && wf.detalleRows[0].equipo)
           || (wf.eModelMap.size > 0 ? Array.from(wf.eModelMap.keys())[0] : "")
-          || (item._altModelo || (item.b800 === true ? "Radio B800" : "Radio (pendiente de anexo)"));
+          || (item._altModelo || (item.b800 === true ? "Equipo B800" : "Equipo (pendiente de anexo)"));
         pushFallback("", fallbackDesc, remainingQty);
       }
     }
@@ -1871,8 +1867,8 @@
         : inv.detalleModels[0];
     }
     if (item._altModelo) return item._altModelo;
-    if (item.b800 === true) return "Radio B800";
-    return "Sin detalle de radio";
+    if (item.b800 === true) return "Equipo B800";
+    return "Sin detalle de equipo";
   }
 
   function getTotalRadiosCount(item) {
@@ -1932,8 +1928,8 @@
     let countsLine = "Sin anexos temporales";
     if (inv.annexCount > 0) {
       countsLine = inv.equiposE > 0
-        ? `${inv.annexCount} altas · ${inv.equiposE} Radios`
-        : `${inv.annexCount} altas · 0 Radios`;
+        ? `${inv.annexCount} altas · ${inv.equiposE} Equipos`
+        : `${inv.annexCount} altas · 0 Equipos`;
     } else if (item.estado === "cancelada") {
       countsLine = "Cancelada · sin anexos";
     } else if (inv.detalleRows.length > 0) {
@@ -3113,7 +3109,6 @@
         .reduce((sum, i) => sum + getTotalRadiosCount(i), 0);
 
       let totalAltas = 0;
-      let altasConEquipo = 0;
       let altasEnProceso = 0;
       let altasFinalizadas = 0;
       let altasCanceladas = 0;
@@ -3121,9 +3116,7 @@
       filteredData.forEach(item => {
         const inv = getItemInventoryData(item);
         const anx = inv.annexCount || 0;
-        const anxRadio = inv.annexWithRadioCount || 0;
         totalAltas += anx;
-        altasConEquipo += anxRadio;
         if (item.estado === "en_proceso") altasEnProceso += anx;
         else if (item.estado === "finalizada") altasFinalizadas += anx;
         else if (item.estado === "cancelada") altasCanceladas += anx;
@@ -3141,7 +3134,6 @@
 
       setElText("kpiTotalExact", total.toLocaleString("es-GT"));
       setElText("kpiTotalAltas", totalAltas.toLocaleString("es-GT"));
-      setElText("kpiAltasConEquipo", altasConEquipo.toLocaleString("es-GT"));
       setElText("kpiTotalRadios", totalRadios.toLocaleString("es-GT"));
       setElText("kpiActiveExact", enProceso.toLocaleString("es-GT"));
       setElText("kpiAltasEnProceso", altasEnProceso.toLocaleString("es-GT"));
@@ -3153,7 +3145,7 @@
       setElText("kpiAltasCanceladas", altasCanceladas.toLocaleString("es-GT"));
       setElText("kpiRadiosCancelados", radiosCancelados.toLocaleString("es-GT"));
 
-      // KPIs de Radios únicamente (sin consolas): Total Radios + Condición (Nuevo / Usado / Refurbished)
+      // KPIs de Equipos únicamente (sin consolas): Total Equipos + Condición (Nuevo / Usado / Refurbished)
       let totalPendingAnx = 0;
       let eqNuevo = 0, eqUsado = 0, eqRefurb = 0;
 
@@ -3176,7 +3168,7 @@
       const eqSubNote = document.getElementById("kpiEquiposSubNote");
       if (eqSubNote) {
         if (totalPendingAnx > 0) {
-          eqSubNote.textContent = `${totalPendingAnx.toLocaleString("es-GT")} radios sin anexo aún`;
+          eqSubNote.textContent = `${totalPendingAnx.toLocaleString("es-GT")} equipos sin anexo aún`;
           eqSubNote.style.display = "block";
         } else {
           eqSubNote.textContent = "";
@@ -4171,7 +4163,7 @@
     }
 
     // -------------------------------------------------------------
-    // GRÁFICA C: EVOLUCIÓN MENSUAL DE RADIOS ENTREGADOS + CICLO
+    // GRÁFICA C: EVOLUCIÓN MENSUAL DE EQUIPOS ENTREGADOS + CICLO
     // -------------------------------------------------------------
     function renderEvolucionRadiosChart() {
       const svg = document.getElementById("evoSvg");
@@ -4189,7 +4181,7 @@
       const rangeMonths = rangeInfo.months;
 
       if (subtitle) {
-        subtitle.textContent = `Radios entregados (${countryTag} · ${rangeInfo.rangeLabel}) y ciclo promedio (días)`;
+        subtitle.textContent = `Equipos entregados (${countryTag} · ${rangeInfo.rangeLabel}) y ciclo promedio (días)`;
       }
 
       const baseItems = getBaseItemsNonDate(countryScope, false).filter(item =>
@@ -4265,7 +4257,7 @@
       if (!hasAnyData) {
         if (scrollWrap) scrollWrap.style.display = "none";
         if (emptyEl) emptyEl.style.display = "flex";
-        if (emptySubEl) emptySubEl.textContent = `No hay radios entregados en ${countryTag} para ${rangeInfo.rangeLabel}.`;
+        if (emptySubEl) emptySubEl.textContent = `No hay equipos entregados en ${countryTag} para ${rangeInfo.rangeLabel}.`;
         if (tooltip) tooltip.style.display = "none";
         return;
       }
@@ -4447,7 +4439,7 @@
                 ? `${b.avgCycleDays} d (muestra pequeña)`
                 : `${b.avgCycleDays} días`;
             tooltip.innerHTML = `
-              <div class="chart-tooltip-title">${escapeHtml(b.label)}${b.isPartial ? " (parcial)" : ""} · ${b.totalRadios} radios</div>
+              <div class="chart-tooltip-title">${escapeHtml(b.label)}${b.isPartial ? " (parcial)" : ""} · ${b.totalRadios} equipos</div>
               <div class="tooltip-item">
                 <span style="color:#3fb898;">● Nuevo</span>
                 <strong style="color:#fff; font-family:var(--font-mono);">${b.nuevo} (${pctStr(b.nuevo)} nuevo)</strong>
@@ -4826,8 +4818,8 @@
                 </div>
                 <div style="display: flex; align-items: baseline; justify-content: space-between; margin-top: 6px; gap: 10px;">
                   <div>
-                    <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Radios</div>
-                    <div style="font-size: 16px; font-weight: 900; color: #fff; font-family: var(--font-mono); line-height: 1.25;">${sanPending ? "…" : `${b.eCount} Radios`}</div>
+                    <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Equipos</div>
+                    <div style="font-size: 16px; font-weight: 900; color: #fff; font-family: var(--font-mono); line-height: 1.25;">${sanPending ? "…" : `${b.eCount} Equipos`}</div>
                   </div>
                   <div style="text-align: right; flex-shrink: 0;">
                     <div style="font-size: 10px; color: var(--text-muted);">Altas</div>
@@ -4835,7 +4827,7 @@
                   </div>
                 </div>
                 <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 6px; display: flex; justify-content: space-between; align-items: center;">
-                  <span>Radios en clientes: <strong style="color: #fff; font-family: var(--font-mono);">${sanPending ? "…" : b.radios}</strong></span>
+                  <span>Equipos en clientes: <strong style="color: #fff; font-family: var(--font-mono);">${sanPending ? "…" : b.radios}</strong></span>
                   <span style="color: #7fb0f0; font-weight: 700;">Ver detalle ↗</span>
                 </div>
               </div>
@@ -4854,7 +4846,7 @@
         if (allLines.length > 0) {
           const seenModelInOffer = new Set();
           allLines.forEach(eq => {
-            const label = eq.descripcion || "RADIO SIN NOMBRE";
+            const label = eq.descripcion || "EQUIPO SIN NOMBRE";
             const condKey = (eq.condicion || getConditionFromSanDescription(label)).toUpperCase();
             const key = `${label}|${condKey}`;
             sumE += eq.cantidad;
@@ -4872,12 +4864,12 @@
       });
 
       const equipBadge = document.getElementById("equipModelsSummaryBadge");
-      if (equipBadge) equipBadge.textContent = `${sumE} Radios`;
+      if (equipBadge) equipBadge.textContent = `${sumE} Equipos`;
 
       if (equipTbody) {
         const rowsList = Array.from(modelStats.values()).sort((a, b) => b.count - a.count);
         if (rowsList.length === 0) {
-          equipTbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:22px; color:var(--text-muted);">Sin radios registrados para el período seleccionado.</td></tr>`;
+          equipTbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:22px; color:var(--text-muted);">Sin equipos registrados para el período seleccionado.</td></tr>`;
         } else {
           equipTbody.innerHTML = rowsList.map(m => `
             <tr>
@@ -4947,7 +4939,7 @@
                 <td style="text-align: center;"><span style="font-size: 10px; font-weight: 800; color: #e8eaf0;">${escapeHtml(negLabel)}</span></td>
                 <td style="text-align: center;">
                   <div style="display: flex; flex-wrap: wrap; gap: 4px; justify-content: center;">${invBadges}</div>
-                  <div class="inv-submeta">${c.anexos} altas · ${c.eCount} Radios</div>
+                  <div class="inv-submeta">${c.anexos} altas · ${c.eCount} Equipos</div>
                 </td>
                 <td style="text-align: center;">
                   <strong style="color: #2f8f76; font-family: var(--font-mono); font-size: 14px;">${c.entregados}</strong>
@@ -4997,7 +4989,7 @@
             const pre = escapeHtml(item.preOferta || "S/N");
             const tecProv = [inv.tecnologias.join("/"), inv.proveedores.join("/")].filter(Boolean).join(" · ") || "Sin detalle";
             const anexSummary = inv.annexCount > 0
-              ? `<strong style="color:#fff; font-family:var(--font-mono);">${inv.annexCount} altas</strong><div class="inv-submeta">${inv.equiposE} Radios</div>`
+              ? `<strong style="color:#fff; font-family:var(--font-mono);">${inv.annexCount} altas</strong><div class="inv-submeta">${inv.equiposE} Equipos</div>`
               : `<span style="color:var(--text-muted); font-size:11px;">${inv.detalleRows.length > 0 ? "Pendiente anexo SAN" : "Sin anexos"}</span>`;
 
             const sanTag = inv.sanMatch && inv.sanMatch.ofrcor
@@ -5115,7 +5107,7 @@
       }
 
       const titleEl = document.getElementById("invCondModalTitle");
-      if (titleEl) titleEl.textContent = `Detalle de Radios en Estado ${condLabel}`;
+      if (titleEl) titleEl.textContent = `Detalle de Equipos en Estado ${condLabel}`;
 
       const scopeEl = document.getElementById("invCondModalScope");
       if (scopeEl) {
@@ -5195,7 +5187,7 @@
       if (matchingRows.length === 0) {
         bodyEl.innerHTML = `
           <div style="text-align:center; padding:34px; color:var(--text-muted); font-size:13px;">
-            No se encontraron clientes ni ofertas SAN con radios en estado <strong>${escapeHtml(condLabel)}</strong> para los filtros actuales.
+            No se encontraron clientes ni ofertas SAN con equipos en estado <strong>${escapeHtml(condLabel)}</strong> para los filtros actuales.
           </div>
         `;
         return;
@@ -5209,9 +5201,9 @@
                 <th>Cliente / Oferta SAN</th>
                 <th>Cliente / Código</th>
                 <th style="text-align: center;">País</th>
-                <th>Modelo del Radio (Descripción)</th>
+                <th>Modelo del Equipo (Descripción)</th>
                 <th style="text-align: center;">Condición</th>
-                <th style="text-align: center;">Cant. Radios</th>
+                <th style="text-align: center;">Cant. Equipos</th>
                 <th style="text-align: right;">Acción</th>
               </tr>
             </thead>
@@ -5412,7 +5404,7 @@
                     <th>Cliente / Vendedor</th>
                     <th style="text-align: center;">País</th>
                     <th style="text-align: center;">Inventario / Anexos</th>
-                    <th style="text-align: center;">Radios Entregados</th>
+                    <th style="text-align: center;">Equipos Entregados</th>
                     <th>Fecha Inicio</th>
                     <th>Fecha Fin</th>
                     <th style="text-align: center;">Horas Laborales</th>
@@ -5496,7 +5488,7 @@
               <table class="det-mini-table">
                 <thead>
                   <tr>
-                    <th>Radio</th>
+                    <th>Equipo</th>
                     <th>Tecnología</th>
                     <th>Proveedor</th>
                     <th>Plan</th>
@@ -5571,12 +5563,12 @@
         }
       }
 
-      // Anexos temporales y desglose por dispositivo (solo Radios)
+      // Anexos temporales y desglose por dispositivo (solo Equipos)
       const anxSummary = document.getElementById("detAnexosSummary");
       const anxContainer = document.getElementById("detAnexosContainer");
       if (anxSummary) {
         anxSummary.textContent = inv.annexCount > 0
-          ? `${inv.annexCount} anexo(s) · ${inv.equiposE} Radios`
+          ? `${inv.annexCount} anexo(s) · ${inv.equiposE} Equipos`
           : "0 anexos temporales";
       }
       if (anxContainer) {
@@ -5591,7 +5583,7 @@
           anxContainer.innerHTML = inv.annexList.map(anx => {
             const radiosOnly = anx.equipos.filter(eq => eq.tipo !== 'S');
             const eqRowsHtml = radiosOnly.length === 0
-              ? `<div style="padding: 10px 14px; font-size: 11px; color: var(--text-muted);">Anexo sin radios registrados en SAN.</div>`
+              ? `<div style="padding: 10px 14px; font-size: 11px; color: var(--text-muted);">Anexo sin equipos registrados en SAN.</div>`
               : `
                 <div style="overflow-x: auto;">
                   <table class="det-mini-table">
@@ -5599,7 +5591,7 @@
                       <tr>
                         <th style="width: 96px;">Tipo</th>
                         <th>Código</th>
-                        <th>Radio / Equipo</th>
+                        <th>Equipo</th>
                         <th>IMEI / Serie</th>
                         <th>Condición</th>
                       </tr>
@@ -5608,7 +5600,7 @@
                       ${radiosOnly.map(eq => {
                         return `
                           <tr>
-                            <td><span class="tipo-eq-pill is-e">Radio</span></td>
+                            <td><span class="tipo-eq-pill is-e">Equipo</span></td>
                             <td style="font-family:var(--font-mono); color:#9ba3b4;">${escapeHtml(eq.eqpcod || "—")}</td>
                             <td><strong>${escapeHtml(eq.eqpnm || "—")}</strong></td>
                             <td style="font-family:var(--font-mono); font-size:10.5px;">${escapeHtml(eq.imei || "—")}</td>
@@ -5629,7 +5621,7 @@
                     ${anx.folncc ? `<span style="font-size:11px; color:#9ba3b4;">${escapeHtml(anx.folncc)}</span>` : ""}
                   </div>
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span style="font-family:var(--font-mono); font-size:11px; color:#cbd5e1;">${anx.eCount} Radios</span>
+                    <span style="font-family:var(--font-mono); font-size:11px; color:#cbd5e1;">${anx.eCount} Equipos</span>
                   </div>
                 </div>
                 ${eqRowsHtml}
@@ -5769,7 +5761,7 @@
     setT("actInformeTotalRadios", totalRadios);
     setT("actInformeRadiosEntregados", radiosEntregados);
     setT("actInformeRadiosEnProceso", radiosEnProceso);
-    setT("actInformeAnexosSummary", `${infAnexos} altas (${infE} Radios)`);
+    setT("actInformeAnexosSummary", `${infAnexos} altas (${infE} Equipos)`);
     setT("actInformeConditionSummary", `${infN} / ${infU} / ${infR}`);
     setT("actInformeTotalEnTiempo", totalEnTiempo);
     setT("actInformeTotalVencidas", totalVencidas);
@@ -5932,18 +5924,18 @@
       { header: 'Pre-Oferta', width: 12 }, { header: 'Cliente / Razón Social', width: 42 },
       { header: 'Código', width: 13 }, { header: 'Vendedor', width: 24 },
       { header: 'Línea de Negocio', width: 16 }, { header: 'Contratación', width: 16 },
-      { header: 'Condición Inventario', width: 20 }, { header: 'Modelo / Radio', width: 28 },
+      { header: 'Condición Inventario', width: 20 }, { header: 'Modelo / Equipo', width: 28 },
       { header: 'Tecnología', width: 14 }, { header: 'Proveedor', width: 14 },
-      { header: 'Altas (Anexos)', width: 14 }, { header: 'Radios Anexados', width: 14 },
-      { header: 'Radios Totales', width: 14 },
-      { header: 'Radios Entregados', width: 16 }, { header: 'Etapa Actual', width: 32 },
+      { header: 'Altas (Anexos)', width: 14 }, { header: 'Equipos Anexados', width: 14 },
+      { header: 'Equipos Totales', width: 14 },
+      { header: 'Equipos Entregados', width: 16 }, { header: 'Etapa Actual', width: 32 },
       { header: 'Estado', width: 14 }, { header: 'Condición SLA', width: 22 }
     ];
     ws.columns = cols.map(c => ({ width: c.width }));
     const lastCol = cols.length;
     ws.mergeCells(1, 1, 1, lastCol);
     const t = ws.getCell(1, 1);
-    t.value = 'INFORME DETALLADO DE CLIENTES RADICADOS, ALTAS Y RADIOS';
+    t.value = 'INFORME DETALLADO DE CLIENTES RADICADOS, ALTAS Y EQUIPOS';
     t.font = { name: 'Calibri', size: 16, bold: true, color: { argb: WHITE } };
     t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
     t.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -5968,7 +5960,7 @@
       cell.value = c.header;
       cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: WHITE } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-      const center = ['#', 'Fecha', 'País', 'Pre-Oferta', 'Contratación', 'Condición Inventario', 'Altas (Anexos)', 'Radios Anexados', 'Radios Totales', 'Radios Entregados', 'Estado', 'Condición SLA'].includes(c.header);
+      const center = ['#', 'Fecha', 'País', 'Pre-Oferta', 'Contratación', 'Condición Inventario', 'Altas (Anexos)', 'Equipos Anexados', 'Equipos Totales', 'Equipos Entregados', 'Estado', 'Condición SLA'].includes(c.header);
       cell.alignment = { vertical: 'middle', horizontal: center ? 'center' : 'left', indent: center ? 0 : 1 };
     });
     hr.height = 26;
@@ -6019,10 +6011,10 @@
     });
     const cols2 = [
       { header: 'Línea de Negocio', width: 22 }, { header: 'Clientes', width: 15 },
-      { header: 'Equipos (Radios)', width: 16 }, { header: 'Altas (Anexos)', width: 15 },
-      { header: 'Altas con Equipo', width: 16 }, { header: 'Radios Anexados', width: 15 },
-      { header: 'En proceso', width: 13 }, { header: 'Finalizadas', width: 13 },
-      { header: 'Canceladas', width: 13 }, { header: 'En tiempo SLA', width: 15 },
+      { header: 'Equipos', width: 16 }, { header: 'Altas (Anexos)', width: 15 },
+      { header: 'Equipos Anexados', width: 16 },
+      { header: 'Clientes en proceso', width: 18 }, { header: 'Clientes finalizados', width: 18 },
+      { header: 'Clientes cancelados', width: 18 }, { header: 'En tiempo SLA', width: 15 },
       { header: 'Vencidas SLA', width: 15 }
     ];
     ws2.columns = cols2.map(c => ({ width: c.width }));
@@ -6068,7 +6060,6 @@
         items.length,
         items.reduce((s, i) => s + getTotalRadiosCount(i), 0),
         items.reduce((s, i) => s + getItemInventoryData(i).annexCount, 0),
-        items.reduce((s, i) => s + (getItemInventoryData(i).annexWithRadioCount || 0), 0),
         items.reduce((s, i) => s + getItemInventoryData(i).equiposE, 0),
         items.filter(i => i.estado === 'en_proceso').length,
         items.filter(i => i.estado === 'finalizada').length,
@@ -6099,22 +6090,22 @@
       cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'left' : 'center', indent: c === 1 ? 1 : 0 };
     }
 
-    // Hoja 3: Desglose de Anexos Temporales y Radios
-    const ws3 = wb.addWorksheet('Anexos y Radios', {
+    // Hoja 3: Desglose de Anexos Temporales y Equipos
+    const ws3 = wb.addWorksheet('Anexos y Equipos', {
       views: [{ state: 'frozen', ySplit: 2, showGridLines: false }]
     });
     const cols3 = [
       { header: 'Pre-Oferta', width: 12 }, { header: 'País', width: 10 },
       { header: 'Cliente', width: 38 }, { header: 'FolCod', width: 12 },
       { header: 'FolNCC', width: 22 }, { header: 'Tipo', width: 14 },
-      { header: 'Código Radio', width: 16 }, { header: 'Descripción Radio', width: 30 },
+      { header: 'Código Equipo', width: 16 }, { header: 'Descripción Equipo', width: 30 },
       { header: 'IMEI', width: 22 }, { header: 'Oferta SAN', width: 14 },
       { header: 'Estado Inventario', width: 18 }
     ];
     ws3.columns = cols3.map(c => ({ width: c.width }));
     ws3.mergeCells(1, 1, 1, cols3.length);
     const t3 = ws3.getCell(1, 1);
-    t3.value = `DESGLOSE DE ANEXOS TEMPORALES Y RADIOS · ${regionLabel}`;
+    t3.value = `DESGLOSE DE ANEXOS TEMPORALES Y EQUIPOS · ${regionLabel}`;
     t3.font = { name: 'Calibri', size: 14, bold: true, color: { argb: WHITE } };
     t3.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
     ws3.getRow(1).height = 28;
@@ -6136,13 +6127,13 @@
         const radiosOnly = anx.equipos.filter(eq => eq.tipo !== 'S');
         if (radiosOnly.length === 0) {
           const row = ws3.getRow(r3++);
-          row.values = [item.preOferta || '', item.pais || 'GT', client, anx.folcod, anx.folncc, '-', '-', 'Sin radios', '-', sanRef, inv.condition || '-'];
+          row.values = [item.preOferta || '', item.pais || 'GT', client, anx.folcod, anx.folncc, '-', '-', 'Sin equipos', '-', sanRef, inv.condition || '-'];
         } else {
           radiosOnly.forEach(eq => {
             const row = ws3.getRow(r3++);
             row.values = [
               item.preOferta || '', item.pais || 'GT', client, anx.folcod, anx.folncc,
-              'Radio', eq.eqpcod, eq.eqpnm, eq.imei,
+              'Equipo', eq.eqpcod, eq.eqpnm, eq.imei,
               sanRef, inv.condition || '-'
             ];
           });
@@ -6177,7 +6168,7 @@
     }
 
     let csv = '\uFEFF';
-    csv += 'Pre-Oferta;Fecha Radicación;Cliente / Razón Social;Código Cliente;Vendedor;País;Línea Negocio;Contratación;Condición Inventario;Modelo / Radio;Tecnología;Proveedor;Altas (Anexos);Radios Anexados;Radios Totales;Radios Entregados;Etapa Actual;Fase Número;Estado;Condición SLA\r\n';
+    csv += 'Pre-Oferta;Fecha Radicación;Cliente / Razón Social;Código Cliente;Vendedor;País;Línea Negocio;Contratación;Condición Inventario;Modelo / Equipo;Tecnología;Proveedor;Altas (Anexos);Equipos Anexados;Equipos Totales;Equipos Entregados;Etapa Actual;Fase Número;Estado;Condición SLA\r\n';
     list.forEach(item => {
       const inv = getItemInventoryData(item);
       const slaCond = getItemSlaCondition(item);
@@ -6219,7 +6210,6 @@
     const total = list.length;
     const totalRadios = list.reduce((s, r) => s + getTotalRadiosCount(r), 0);
     const totalAltas = list.reduce((s, r) => s + (getItemInventoryData(r).annexCount || 0), 0);
-    const altasConEquipo = list.reduce((s, r) => s + (getItemInventoryData(r).annexWithRadioCount || 0), 0);
     const enProceso = list.filter(r => r.estado === 'en_proceso').length;
     const finalizadas = list.filter(r => r.estado === 'finalizada').length;
     const canceladas = list.filter(r => r.estado === 'cancelada').length;
@@ -6301,7 +6291,7 @@
       if (item.proceso && item.proceso.etapaActual) {
         stage = `Fase ${item.proceso.etapaActual.numero}: ${esc(item.proceso.etapaActual.nombre)}`;
       }
-      const invCell = `${esc(inv.condition)} (${inv.annexCount} altas · ${inv.equiposE} radios)`;
+      const invCell = `${esc(inv.condition)} (${inv.annexCount} altas · ${inv.equiposE} equipos)`;
       return `<tr><td><b>#${esc(item.preOferta || 'S/N')}</b></td><td><b>${esc(getCompanyName(item))}</b></td>
         <td class="c">${esc(item.pais || 'GT')}</td><td class="c">${esc(item.negocio || '-')}</td>
         <td class="c">${invCell}</td><td class="c">${getRadiosEntregadosCount(item)} / ${getTotalRadiosCount(item)}</td><td>${stage}</td><td class="c">${esc(item.estado || '')}</td>
@@ -6397,11 +6387,11 @@
   <section data-pdf-module="resumen">
   <h2>1. Indicadores del período (Período: ${esc(periodo)})</h2>
   <div class="period-kpis">
-    <div class="period-kpi" style="border-top-color:#151821;"><div class="lbl">Total clientes radicados</div><div class="num">${total}</div><div class="sub">${totalAltas} altas · ${altasConEquipo} con equipo</div></div>
-    <div class="period-kpi" style="border-top-color:#4f8fd8;"><div class="lbl">Equipos (Radios)</div><div class="num" style="color:#4f8fd8;">${totalRadios}</div><div class="sub">Total radios encontrados</div></div>
-    <div class="period-kpi" style="border-top-color:#b45309;"><div class="lbl">En proceso</div><div class="num" style="color:#b45309;">${enProceso}</div><div class="sub">Clientes activos</div></div>
-    <div class="period-kpi" style="border-top-color:#2f8f76;"><div class="lbl">Finalizadas</div><div class="num" style="color:#2f8f76;">${finalizadas}</div><div class="sub">Procesos completados</div></div>
-    <div class="period-kpi" style="border-top-color:#c43c50;"><div class="lbl">Canceladas</div><div class="num" style="color:#c43c50;">${canceladas}</div><div class="sub">Procesos cancelados</div></div>
+    <div class="period-kpi" style="border-top-color:#151821;"><div class="lbl">Total clientes radicados</div><div class="num">${total}</div><div class="sub">${totalAltas} altas</div></div>
+    <div class="period-kpi" style="border-top-color:#4f8fd8;"><div class="lbl">Equipos</div><div class="num" style="color:#4f8fd8;">${totalRadios}</div><div class="sub">Total equipos encontrados</div></div>
+    <div class="period-kpi" style="border-top-color:#b45309;"><div class="lbl">Clientes en proceso</div><div class="num" style="color:#b45309;">${enProceso}</div><div class="sub">Clientes activos</div></div>
+    <div class="period-kpi" style="border-top-color:#2f8f76;"><div class="lbl">Clientes finalizados</div><div class="num" style="color:#2f8f76;">${finalizadas}</div><div class="sub">Procesos completados</div></div>
+    <div class="period-kpi" style="border-top-color:#c43c50;"><div class="lbl">Clientes cancelados</div><div class="num" style="color:#c43c50;">${canceladas}</div><div class="sub">Procesos cancelados</div></div>
     <div class="period-kpi" style="border-top-color:#4f8fd8;"><div class="lbl">Cumplimiento SLA</div><div class="num" style="color:#4f8fd8;">${slaRate}%</div><div class="sub">${cOk} clientes dentro de SLA</div></div>
   </div>
   <h2>2. Cumplimiento de SLA global (&lt; 104h laborables L-V 8am-6pm)</h2>
@@ -6429,7 +6419,7 @@
   </section>
   <section data-pdf-module="informe">
   <h2>5. Detalle completo de clientes (${total} registros)</h2>
-  <table><thead><tr><th>Pre-Oferta</th><th>Cliente / Razón Social</th><th class="c">País</th><th class="c">Línea Negocio</th><th class="c">Inventario / Anexos</th><th class="c">Radios Entregados</th><th>Etapa Actual</th><th class="c">Estado</th><th class="c">Condición SLA</th></tr></thead><tbody>${detalleRows}</tbody></table>
+  <table><thead><tr><th>Pre-Oferta</th><th>Cliente / Razón Social</th><th class="c">País</th><th class="c">Línea Negocio</th><th class="c">Inventario / Anexos</th><th class="c">Equipos Entregados</th><th>Etapa Actual</th><th class="c">Estado</th><th class="c">Condición SLA</th></tr></thead><tbody>${detalleRows}</tbody></table>
   </section>
   </div>
 </body>
@@ -6664,7 +6654,7 @@
       modules: [
         { id: 'resumen', name: 'Resumen', description: 'Indicadores generales y situación de SLA.' },
         { id: 'etapas', name: 'Clientes por etapa', description: 'Avance y cumplimiento de SLA por fase operativa.' },
-        { id: 'categorias', name: 'Categorías', description: 'Clientes y radios agrupados por línea de negocio y país.' },
+        { id: 'categorias', name: 'Categorías', description: 'Clientes y equipos agrupados por línea de negocio y país.' },
         { id: 'informe', name: 'Informe detallado', description: 'Detalle de clientes con su estado y condición SLA.' }
       ],
       getFilterChips: () => {
