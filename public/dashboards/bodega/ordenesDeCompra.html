@@ -18,7 +18,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="../../assets/js/bodega-excel-export.js?v=20261021tokens"></script>
   <script src="../../assets/js/bodega-months.js"></script>
-<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261207dates">
+<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261207renderfix">
 </head>
 
 <body>
@@ -49,10 +49,10 @@
         <label>Estado<select id="ocTimelineState"><option value="">Todos</option></select></label>
         <label>EstadoProceso<select id="ocTimelineStage"><option value="">Todos</option></select></label>
         <label>Proveedor<select id="ocTimelineProvider"><option value="">Todos</option></select></label>
-        
+
         <input id="ocTimelineStart" type="hidden">
         <input id="ocTimelineEnd" type="hidden">
-        
+
         <label class="oc-pending-toggle"><input id="ocPendingOnly" type="checkbox"> Solo pendientes</label>
         <button type="button" class="oc-redesign-reset" id="ocTimelineReset">Limpiar</button>
       </div>
@@ -90,11 +90,11 @@
         </div>
       </section>
       <section class="oc-grid">
-        
+
         <article class="card oc-provider-chart">
           <h2 class="card-title">Órdenes por proveedor</h2>
           <p class="card-caption">Cantidad de órdenes por proveedor</p>
-          <div class="oc-chart"><canvas id="ocChartClients"></canvas></div>
+          <div id="ocProviderBars" class="oc-provider-bars" aria-label="Órdenes por proveedor"></div>
         </article>
       </section>
 
@@ -160,29 +160,7 @@
           <span class="pdf-report-spinner" aria-hidden="true"></span>
         </button>
       </section>
-      <section class="card oc-table-card">
-        <h2 class="card-title">Detalle de órdenes de compra</h2>
-        <p class="card-caption" id="ocCount">0 registros</p>
-        <div class="oc-table-wrap">
-          <table class="oc-table">
-            <thead>
-              <tr>
-                <th data-sort="sap">ID</th>
-                <th data-sort="clientName">Nombre del cliente</th>
-                <th class="oc-table-money">Monto</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="ocRows">
-              <tr>
-                <td colspan="4" class="oc-empty">Sin datos cargados.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="oc-pagination"><span class="oc-muted" id="ocPageInfo">Página 0 de 0</span><button class="oc-btn"
-            id="ocPrev">Anterior</button><button class="oc-btn" id="ocNext">Siguiente</button></div>
-      </section>
+
     </div>
     <section class="card oc-report-view" id="ocDetailedReport" aria-labelledby="ocReportTitle" hidden>
       <div class="oc-report-head">
@@ -287,7 +265,7 @@
       const kpiMoney = value => state.kpiCurrency === 'USD' ? moneyUSD(value) : moneyGTQ(value);
       const hasMoneyData = rows => rows.some(item => getMoneyEntries(item.raw).length > 0);
       const unavailable = 'No disponible';
-      function updateCurrencySummary() { const rows = state.filtered; const isCombined = combined(); const hasAmounts = hasMoneyData(rows); const summary = $('ocCurrencySummary'); if (summary) { summary.hidden = !isCombined; if (isCombined) { const gtq = rows.filter(item => item.country === 'GT').reduce((sum, item) => sum + item.total, 0); const usd = rows.filter(item => item.country === 'SV').reduce((sum, item) => sum + item.total, 0); $('ocTotalGTQ').textContent = hasAmounts ? moneyGTQ(gtq) : unavailable; $('ocTotalUSD').textContent = hasAmounts ? moneyUSD(usd) : unavailable; $('ocCombinedUSD').textContent = hasAmounts ? moneyUSD(rows.reduce((sum, item) => sum + totalUSD(item), 0)) : unavailable; } } if ($('ocKpiAmount')) { const total = kpiTotal(rows); $('ocKpiAmount').textContent = hasAmounts ? kpiMoney(total) : unavailable; $('ocKpiAverage').textContent = hasAmounts ? kpiMoney(rows.length ? total / rows.length : 0) : unavailable; $('ocCurrencyLabel').textContent = state.kpiCurrency === 'USD' ? 'USD' : 'Q'; } syncCurrencyHeaders(); }
+      function updateCurrencySummary() { const rows = state.filtered; const isCombined = combined(); const hasAmounts = hasMoneyData(rows); const summary = $('ocCurrencySummary'); if (summary) { summary.hidden = !isCombined; if (isCombined) { const gtq = rows.filter(item => item.country === 'GT').reduce((sum, item) => sum + item.total, 0); const usd = rows.filter(item => item.country === 'SV').reduce((sum, item) => sum + item.total, 0); $('ocTotalGTQ').textContent = hasAmounts ? moneyGTQ(gtq) : unavailable; $('ocTotalUSD').textContent = hasAmounts ? moneyUSD(usd) : unavailable; $('ocCombinedUSD').textContent = hasAmounts ? moneyUSD(rows.reduce((sum, item) => sum + totalUSD(item), 0)) : unavailable; } } if ($('ocKpiAmount')) { const total = kpiTotal(rows); $('ocKpiAmount').textContent = hasAmounts ? kpiMoney(total) : unavailable; $('ocKpiAverage').textContent = hasAmounts ? kpiMoney(rows.length ? total / rows.length : 0) : unavailable; if ($('ocCurrencyLabel')) $('ocCurrencyLabel').textContent = state.kpiCurrency === 'USD' ? 'USD' : 'Q'; } syncCurrencyHeaders(); }
       const text = value => plain(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
       const dateValue = value => { if (!value) return null; const match = String(value).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (match) return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])); const date = new Date(value); return Number.isNaN(date.getTime()) ? null : date; };
       const dateKey = value => { const date = dateValue(value); return date ? date.toISOString().slice(0, 10) : ''; };
@@ -354,7 +332,6 @@
         ];
       }
       function populateStates() { document.querySelectorAll('[data-oc-country]').forEach(button => button.classList.toggle('active', button.dataset.ocCountry === $('ocCountry').value)); ocXF?.update(ocColumns()); }
-      function render() { state.filtered = filteredRows(); const total = state.records.reduce((sum, item) => sum + totalForView(item), 0), closed = state.records.filter(item => isClosedOrder(item.state)).length; document.querySelectorAll('.oc-combined-only').forEach(element => element.hidden = !combined()); $('ocKpiOrders').textContent = number(state.records.length); $('ocKpiQuantity').textContent = number(state.records.reduce((sum, item) => sum + item.quantity, 0)); $('ocKpiAmount').textContent = primaryMoney(total); $('ocKpiPending').textContent = number(state.records.length - closed); $('ocKpiClosed').textContent = number(closed); $('ocKpiAverage').textContent = primaryMoney(state.records.length ? total / state.records.length : 0); $('ocKpiCompletion').textContent = `${state.records.length ? number((closed / state.records.length) * 100) : 0}%`; $('ocCount').textContent = `${number(state.filtered.length)} registros`; const pages = Math.ceil(state.filtered.length / PAGE_SIZE); state.page = Math.min(Math.max(state.page, 1), Math.max(pages, 1)); const rows = state.filtered.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE); $('ocRows').innerHTML = rows.map(item => { const stageLabel = item.stage !== 'No disponible en API' ? item.stage : orderStatus(item.state); return `<tr><td>${text(item.sap || '-')}</td><td>${text(item.clientName || '-')}</td><td>${text(item.purchaseType)}</td><td><span class="oc-badge ${isClosedOrder(item.state) ? 'green' : 'gray'}">${text(stageLabel)}</span></td><td class="oc-total">${primaryMoney(totalForView(item))}</td><td>${convertedMoney(convertedForView(item))}</td><td>${text(dateLabel(item.date))}</td><td>${text(dateLabel(item.delivery))}</td><td>${text(item.comment || '-')}</td><td>${text(item.country)}</td></tr>`; }).join('') || '<tr><td colspan="10" class="oc-empty">No hay registros con estos filtros.</td></tr>'; $('ocPageInfo').textContent = `Página ${pages ? state.page : 0} de ${pages}`; $('ocPrev').disabled = state.page <= 1; $('ocNext').disabled = state.page >= pages; syncCurrencyHeaders(); renderCharts(); }
       const detailLabel = key => ({ PedidoCompra: 'Número de pedido', fecha: 'Fecha del pedido', cliente: 'Código del cliente', nombrecliente: 'Nombre del cliente', estado: 'Estado', cancelado: 'Cancelado', monto: 'Monto', montoTotal: 'Monto total', EntradaMercancia: 'Entrada de mercancía', fechaEntrada: 'Fecha de entrada', EstadoProceso: 'Estado del proceso', FacturaProveedor: 'Factura proveedor', FechaFactura: 'Fecha de factura', pagoEfectuado: 'Pago efectuado', fechaPago: 'Fecha de pago', EstadoPago: 'Estado del pago' }[key] || key);
       function renderDetailGrid(fields) {
         return `<dl class="oc-detail-grid">${fields.map(([label, value]) => {
@@ -444,23 +421,10 @@
         syncMonthPickers();
       }
       function filteredRows() { const start = months.start($('ocStart').value), end = months.end($('ocEnd').value, ocCutoff), sap = $('ocSap').value.toLowerCase(), f = ocFilters; return state.records.filter(item => { const key = dateKey(item.date); const itemYear = dateYear(item.date); return inSel(f.year, itemYear) && (!start || key >= start) && (!end || key <= end) && inSel(f.stage, item.stage) && inSel(f.state, item.state) && inSel(f.clientName, item.clientName) && (!sap || item.sap.toLowerCase().includes(sap)); }).sort((a, b) => { const av = a[state.sort] ?? '', bv = b[state.sort] ?? ''; const result = typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv), 'es'); return result * state.direction; }); }
-      function render() { state.filtered = filteredRows(); const total = state.records.reduce((sum, item) => sum + totalForView(item), 0), closed = state.records.filter(item => isClosedOrder(item.state)).length; document.querySelectorAll('.oc-combined-only').forEach(element => element.hidden = !combined()); $('ocKpiOrders').textContent = number(state.records.length); $('ocKpiQuantity').textContent = number(state.records.reduce((sum, item) => sum + item.quantity, 0)); $('ocKpiAmount').textContent = primaryMoney(total); $('ocKpiPending').textContent = number(state.records.length - closed); $('ocKpiClosed').textContent = number(closed); $('ocKpiAverage').textContent = primaryMoney(state.records.length ? total / state.records.length : 0); $('ocKpiCompletion').textContent = `${state.records.length ? number((closed / state.records.length) * 100) : 0}%`; $('ocCount').textContent = `${number(state.filtered.length)} registros`; const pages = Math.ceil(state.filtered.length / PAGE_SIZE); state.page = Math.min(Math.max(state.page, 1), Math.max(pages, 1)); const rows = state.filtered.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE); $('ocRows').innerHTML = rows.map(item => { const expanded = expandedOrders.has(item.rowKey); const hasAmount = getMoneyEntries(item.raw).length > 0; return `<tr class="oc-order-row${expanded ? ' is-expanded' : ''}"><td>${text(item.sap || '-')}</td><td>${text(item.clientName || '-')}</td><td class="oc-table-money">${hasAmount ? text(money(totalForView(item))) : '-'}</td><td><button type="button" class="oc-btn oc-details-toggle" data-order-key="${text(item.rowKey)}" aria-expanded="${expanded}"><span>${expanded ? 'Ocultar detalles' : 'Ver detalles'}</span><span class="oc-chevron" aria-hidden="true"></span></button></td></tr>${expanded ? renderOrderDetails(item) : ''}`; }).join('') || '<tr><td colspan="4" class="oc-empty">No hay registros con estos filtros.</td></tr>'; $('ocPageInfo').textContent = `Página ${pages ? state.page : 0} de ${pages}`; $('ocPrev').disabled = state.page <= 1; $('ocNext').disabled = state.page >= pages; syncCurrencyHeaders(); renderPurchaseTimeline(); }
-      function syncPurchaseTable(rows) {
-        const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-        state.page = Math.max(1, Math.min(state.page, pages));
-        $('ocCount').textContent = number(rows.length) + ' registros según los filtros de seguimiento';
-        $('ocRows').innerHTML = rows.slice((state.page-1)*PAGE_SIZE,state.page*PAGE_SIZE).map(item => {
-          const expanded=expandedOrders.has(item.rowKey);
-          return '<tr><td>'+text(item.sap)+'</td><td>'+text(item.clientName)+'</td><td>'+text(getMoneyEntries(item.raw).length ? primaryMoney(totalForView(item)) : 'Monto no disponible')+'</td><td><button type="button" class="oc-btn oc-details-toggle" data-order-key="'+text(item.rowKey)+'" aria-expanded="'+expanded+'">'+(expanded?'Ocultar detalles':'Ver detalles')+'</button></td></tr>'+(expanded?renderOrderDetails(item):'');
-        }).join('') || '<tr><td colspan="4" class="oc-empty">No hay órdenes para estos filtros.</td></tr>';
-        $('ocPageInfo').textContent='Página '+(rows.length?state.page:0)+' de '+(rows.length?pages:0);
-        $('ocPrev').disabled=state.page<=1;$('ocNext').disabled=state.page>=pages;
+      function render() {
+        document.querySelectorAll('.oc-combined-only').forEach(element=>element.hidden=!combined());
+        syncCurrencyHeaders();renderPurchaseTimeline();
       }
-      const hasMilestone = value => {
-        if (value === null || value === undefined || value === '' || value === false || value === 0) return false;
-        const normalized = String(value).trim().toUpperCase();
-        return !['', 'NO', 'N', 'FALSE', '0', 'SIN PAGO', 'SIN REGISTRAR', 'NO DISPONIBLE'].includes(normalized);
-      };
       function purchaseFlowKind(item) {
         const value=String(item.raw?.tipo_compra ?? '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
         if (['nacional','local','compra nacional','compra local'].includes(value)) return 'national';
@@ -469,6 +433,10 @@
       }
       const TIMELINE_PREVIEW_COUNT = 20;
       let timelineExpanded = false;
+      function hasMilestone(value) {
+        if(value===null||value===undefined||value===false||value===0)return false;
+        return !['','NO','N','FALSE','0','SIN PAGO','SIN REGISTRAR','NO DISPONIBLE'].includes(String(value).trim().toUpperCase());
+      }
       function renderPurchaseTimeline() {
         const values = {
           search: $('ocTimelineSearch').value.trim().toLowerCase(),
@@ -537,9 +505,9 @@
         if (!state.records.some(item=>item.raw?.tipo_compra)) { $('ocTimelineType').innerHTML='<option value="">API pendiente · nacional / internacional</option>'; $('ocTimelineType').disabled=true; } else $('ocTimelineType').disabled=false;
         state.timelineRows = rows;
         state.filtered = rows;
-        syncPurchaseTable(rows);
+
         renderDetailedReport();
-        renderCharts(rows);
+        syncFilteredKpis(rows);
         const receiptRows = rows.filter(item => hasMilestone(item.raw?.EntradaMercancia));
         const entries = receiptRows.length;
         const invoices = rows.filter(item => hasMilestone(item.raw?.FacturaProveedor)).length;
@@ -568,8 +536,10 @@
             { label: 'Pago', value: raw.pagoEfectuado, active: hasMilestone(raw.pagoEfectuado), detail: raw.fechaPago ? dateLabel(raw.fechaPago) : raw.pagoEfectuado, tone: 'green' }
           ];
           const lastConfirmed = milestones.filter(node => node.active).at(-1);
-          return `<article class="oc-timeline-card" style="border-left:4px solid ${priority(item).color}"><header><div><span class="oc-timeline-order">OC ${text(item.sap || 'sin número')}</span><h3>${text(item.clientName || 'Proveedor sin registrar')}</h3></div><div class="oc-timeline-summary"><strong>${getMoneyEntries(item.raw).length ? text(primaryMoney(totalForView(item))) : 'Monto no disponible'}</strong><span>${text(dateLabel(item.date))} · ${text(item.country)}</span></div></header><div class="oc-timeline-meta">${item.raw?.tipo_compra ? '<span>'+text(item.purchaseType)+'</span>' : ''}<span class="oc-timeline-state" style="color:${priority(item).color}">${text(priority(item).label)}</span><span>${text(item.state)}</span><span>Proceso: ${text(item.stage)}</span>${deliveryKey(item) ? '<span>Entrega prevista: '+text(dateLabel(item.delivery))+(deliveryLate(item)?' · Atrasada '+number(daysFrom(deliveryKey(item)))+' días':'')+'</span>' : ''}${dateKey(item.date) && daysFrom(dateKey(item.date)) >= 0 && !isClosedOrder(item.state) ? `<span>${number(daysFrom(dateKey(item.date)))} días desde la creación · antigüedad para revisión</span>` : ''}<span>Último hito confirmado: ${text(lastConfirmed?.label || 'Sin registro en SAP')}</span><span>Documentos sin registro: ${text([['recepción',raw.EntradaMercancia],['factura',raw.FacturaProveedor],['pago',raw.pagoEfectuado]].filter(([,value])=>!hasMilestone(value)).map(([name])=>name).join(', ') || 'ninguno')}</span></div><div class="oc-process-line">${milestones.map(node => `<div class="oc-process-node ${node.active ? `is-active is-${node.tone}` : 'is-pending'}"><i></i><strong>${node.label}</strong><small>${text(node.active ? node.detail : isClosedOrder(item.state) ? 'Sin registro en SAP' : 'Sin confirmar')}</small></div>`).join('')}</div><details class="oc-inline-detail" data-oc-timeline-key="${text(item.rowKey)}" ${openDetails.has(item.rowKey) ? 'open' : ''}><summary class="oc-timeline-detail">Detalle de la orden</summary><div></div></details></article>`;
+          if(isClosedOrder(item.state))milestones.push({label:'Orden cerrada',active:true,detail:'Cierre informado · fecha no recibida',tone:'green'});
+          return `<article class="oc-timeline-card" style="border-left:4px solid ${priority(item).color}"><header><div><span class="oc-timeline-order">OC ${text(item.sap || 'sin número')}</span><h3>${text(item.clientName || 'Proveedor sin registrar')}</h3></div><div class="oc-timeline-summary"><strong>${getMoneyEntries(item.raw).length ? text(primaryMoney(totalForView(item))) : 'Monto no disponible'}</strong><span>${text(dateLabel(item.date))} · ${text(item.country)}</span></div></header><div class="oc-timeline-meta">${item.raw?.tipo_compra ? '<span>'+text(item.purchaseType)+'</span>' : ''}<span class="oc-timeline-state" style="color:${priority(item).color}">${text(priority(item).label)}</span><span>${text(item.state)}</span><span>Proceso: ${text(item.stage)}</span>${deliveryKey(item) ? '<span>Entrega prevista: '+text(dateLabel(item.delivery))+(deliveryLate(item)?' · Atrasada '+number(daysFrom(deliveryKey(item)))+' días':'')+'</span>' : ''}${dateKey(item.date) && daysFrom(dateKey(item.date)) >= 0 && !isClosedOrder(item.state) ? `<span>${number(daysFrom(dateKey(item.date)))} días desde la creación · antigüedad para revisión</span>` : ''}<span>Último hito confirmado: ${text(lastConfirmed?.label || 'Sin registro en SAP')}</span><span>Documentos sin registro: ${text([['recepción',raw.EntradaMercancia],['factura',raw.FacturaProveedor],['pago',raw.pagoEfectuado]].filter(([,value])=>!hasMilestone(value)).map(([name])=>name).join(', ') || 'ninguno')}</span></div>${isClosedOrder(item.state) ? '<p class="oc-closure-note">Orden cerrada según el sistema. Último documento recibido: '+text(lastConfirmed?.label||'sin documento')+'. El cierre no confirma factura ni pago.</p>' : ''}<div class="oc-process-line">${milestones.map(node => `<div class="oc-process-node ${node.active ? `is-active is-${node.tone}` : 'is-pending'}"><i></i><strong>${node.label}</strong><small>${text(node.active ? node.detail : isClosedOrder(item.state) ? 'Sin registro en SAP' : 'Sin confirmar')}</small></div>`).join('')}</div><details class="oc-inline-detail" data-oc-timeline-key="${text(item.rowKey)}" ${openDetails.has(item.rowKey) ? 'open' : ''}><summary class="oc-timeline-detail">Detalle de la orden</summary><div></div></details></article>`;
         }).join('') : '<div class="oc-timeline-empty">No hay órdenes para los filtros seleccionados.</div>';
+        try { renderCharts(rows); } catch(error) { console.error('[Compras] No se pudo dibujar la gráfica de proveedores:',error); }
       }
       const stateLabels = { C: 'Cerradas', O: 'Pendientes' };
       const orderStatus = state => isClosedOrder(state) ? stateLabels.C : stateLabels[String(state || '').trim().toUpperCase()] || 'No completada';
@@ -619,7 +589,7 @@
         });
       }
       function setupViewportAnimations() { if (!('IntersectionObserver' in window)) return; const observer = new IntersectionObserver(entries => entries.forEach(entry => { const element = entry.target; if (entry.isIntersecting) { element.classList.add('oc-reveal-visible');  /* las gráficas se re-animan con la capa común (estandar.js) */ } else { element.classList.remove('oc-reveal-visible'); } }), { threshold: .18 }); document.querySelectorAll('.oc-module .card, .oc-module .kpi, .oc-module .kpi-grid').forEach(element => { element.classList.add('oc-reveal'); observer.observe(element); }); document.querySelectorAll('.oc-module .card:has(canvas)').forEach(element => { const canvas = element.querySelector('canvas'); element.classList.add('oc-chart-card'); element.dataset.chart = canvas.id; element.dataset.chartType = 'bar'; }); }
-      function syncFilteredKpis(rows) { const closed = rows.filter(item => isClosedOrder(item.state)).length; const amount = kpiTotal(rows); const hasAmounts = rows.some(item => getMoneyEntries(item.raw).length > 0); $('ocKpiOrders').textContent = number(rows.length); $('ocKpiPending').textContent = number(rows.length - closed); $('ocKpiClosed').textContent = number(closed); $('ocKpiCompletion').textContent = rows.length ? number((closed / rows.length) * 100)+'%' : 'Sin órdenes'; $('ocKpiAmount').textContent = hasAmounts ? kpiMoney(amount) : rows.length ? 'Monto sin informar' : state.loadError ? 'Consulta pendiente' : 'Sin órdenes'; $('ocKpiAverage').textContent = hasAmounts && rows.length ? kpiMoney(amount / rows.length) : rows.length ? 'Monto sin informar' : state.loadError ? 'Consulta pendiente' : 'Sin órdenes'; $('ocCurrencyLabel').textContent = state.kpiCurrency; }
+      function syncFilteredKpis(rows) { const closed = rows.filter(item => isClosedOrder(item.state)).length; const amount = kpiTotal(rows); const hasAmounts = rows.some(item => getMoneyEntries(item.raw).length > 0); $('ocKpiOrders').textContent = number(rows.length); $('ocKpiPending').textContent = number(rows.length - closed); $('ocKpiClosed').textContent = number(closed); $('ocKpiCompletion').textContent = rows.length ? number((closed / rows.length) * 100)+'%' : 'Sin órdenes'; $('ocKpiAmount').textContent = hasAmounts ? kpiMoney(amount) : rows.length ? 'Monto sin informar' : state.loadError ? 'Consulta pendiente' : 'Sin órdenes'; $('ocKpiAverage').textContent = hasAmounts && rows.length ? kpiMoney(amount / rows.length) : rows.length ? 'Monto sin informar' : state.loadError ? 'Consulta pendiente' : 'Sin órdenes'; if ($('ocCurrencyLabel')) $('ocCurrencyLabel').textContent = state.kpiCurrency; }
       function renderCharts(rows = state.filtered) {
         syncFilteredKpis(rows);
         const byClient = {};
@@ -628,7 +598,8 @@
           byClient[client] = (byClient[client] || 0) + 1;
         });
         const topClients = Object.entries(byClient).sort((a, b) => b[1] - a[1]).slice(0, 8);
-        chart('ocChartClients', 'bar', topClients.map(item => item[0]), topClients.map(item => item[1]), 'Cantidad de órdenes', '#c43c50', true, value => number(value));
+        const max=Math.max(1,...topClients.map(entry=>entry[1]));
+        $('ocProviderBars').innerHTML=topClients.map(([provider,count])=>'<div class="oc-provider-row"><span>'+text(provider)+'</span><div class="oc-provider-track"><i style="width:'+count/max*100+'%"></i></div><strong>'+number(count)+'</strong></div>').join('')||'<p class="operation-note">Sin órdenes para los filtros seleccionados.</p>';
       }
       function exportReportToExcel() {
         if (!state.reportFiltered.length) {
@@ -662,7 +633,6 @@
       });
       $('ocReportPrev').addEventListener('click', () => { state.reportPage--; renderDetailedReport(); });
       $('ocReportNext').addEventListener('click', () => { state.reportPage++; renderDetailedReport(); });
-      $('ocRows').addEventListener('click', event => { const button = event.target.closest('.oc-details-toggle, .oc-details-collapse'); if (!button) return; const key = button.dataset.orderKey; if (expandedOrders.has(key)) expandedOrders.delete(key); else expandedOrders.add(key); render(); });
       // Moneda (guía): $ [switch] Q — apagado = USD, encendido = quetzales.
       const syncFxSymbols = () => { $('ocFxUsd').classList.toggle('on', state.kpiCurrency === 'USD'); $('ocFxGtq').classList.toggle('on', state.kpiCurrency === 'GTQ'); };
       $('ocCurrencyToggle').addEventListener('change', event => { state.kpiCurrency = event.target.checked ? 'GTQ' : 'USD'; syncFxSymbols(); render(); updateCurrencySummary(); });
@@ -746,7 +716,7 @@
         detail.lastElementChild.innerHTML = `${renderPurchasedArticles(item)}${renderDetailGrid(fields)}<p class="operation-note">El monto corresponde al total de la orden; el saldo pendiente después de pagos no está informado en esta consulta.</p>`;
         detail.dataset.loaded = 'true';
       }, true);
-      document.querySelectorAll('#ocCountry,#ocStart,#ocEnd,#ocSap').forEach(element => element.addEventListener(element.tagName === 'SELECT' ? 'change' : 'input', () => { state.page = 1; if (element.id === 'ocCountry') loadOrdenesDeCompra(); else render(); })); document.querySelectorAll('.oc-table th[data-sort]').forEach(header => header.addEventListener('click', () => { const key = header.dataset.sort; state.direction = state.sort === key ? -state.direction : 1; state.sort = key; render(); })); $('ocReportExport').addEventListener('click', exportReportToExcel); $('ocPrev').addEventListener('click', () => { state.page--; render(); }); $('ocNext').addEventListener('click', () => { state.page++; render(); }); ocRangoPeriodo(); loadOrdenesDeCompra(); setInterval(loadOrdenesDeCompra, 300000);
+      document.querySelectorAll('#ocCountry,#ocStart,#ocEnd,#ocSap').forEach(element => element.addEventListener(element.tagName === 'SELECT' ? 'change' : 'input', () => { state.page = 1; if (element.id === 'ocCountry') loadOrdenesDeCompra(); else render(); })); document.querySelectorAll('.oc-table th[data-sort]').forEach(header => header.addEventListener('click', () => { const key = header.dataset.sort; state.direction = state.sort === key ? -state.direction : 1; state.sort = key; render(); })); $('ocReportExport').addEventListener('click', exportReportToExcel);  ocRangoPeriodo(); loadOrdenesDeCompra(); setInterval(loadOrdenesDeCompra, 300000);
       setInterval(() => { if (ocCutoff !== months.today()) { ocRangoPeriodo(); syncPeriodLimits(); render(); } }, 60000);
       window.BODEGA_PDF_CONFIG = {
         title: 'Órdenes de compra',
