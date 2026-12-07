@@ -119,9 +119,9 @@ app.all('/api/marketing/redes/:recurso(cuentas|publicaciones|programadas|anuncio
   res.status(resultado.status).send(resultado.body);
 });
 
-// Ventas · Flash de altas: altas de SAN (FLASH_API_KEY), preofertas de Workflow (WORKFLOW_API_KEY) y tipo de cambio.
+// Ventas · Flash de altas / Activaciones: altas SAN (FLASH_API_KEY), preofertas (WORKFLOW_API_KEY), ofertas SAN (SAP_API_KEY) y tipo de cambio.
 // En Vercel las atiende la función única api/ventas/flash.js (docs/ventas-flash-altas/README.md).
-app.all('/api/ventas/:ruta(flash-altas|flash-preofertas|tipo-cambio)', async (req, res) => {
+app.all('/api/ventas/:ruta(flash-altas|flash-preofertas|tipo-cambio|ofertas-san)', async (req, res) => {
   const resultado = await responderFlash(req.params.ruta, req);
   for (const [clave, valor] of Object.entries(resultado.headers)) res.setHeader(clave, String(valor));
   res.status(resultado.status).send(resultado.body);

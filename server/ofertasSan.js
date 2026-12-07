@@ -1,0 +1,256 @@
+/**
+ * Proxy de solo lectura para consultar ofertas SAN (https://sapapi.red.com.sv/api/Procesos/consultaofertassan).
+ * La llave se obtiene únicamente de SAP_API_KEY (variable de servidor).
+ * Mantiene caché en memoria (5 min) y respaldo ante fallos (60 min), compactando cada oferta
+ * únicamente con las líneas cuya Descripcion inicia con "EQUIPO" (excluyendo SIM Cards y consolas).
+ */
+export const OFERTAS_SAN_URL = 'https://sapapi.red.com.sv/api/Procesos/consultaofertassan'
+export const OFERTAS_SAN_CACHE_MS = 5 * 60 * 1000
+export const OFERTAS_SAN_RESPALDO_MS = 60 * 60 * 1000
+export const OFERTAS_SAN_ESPERA_MS = 45 * 1000
+
+let cacheOfertas = null // { lista, generadoEn, t }
+let consultaEnVuelo = null
+
+export function vaciarCacheOfertasSan() {
+  cacheOfertas = null
+  consultaEnVuelo = null
+}
+
+/** Convierte fechas de SAN ("14/01/2021 10:16:34 a.m." o ISO) a "YYYY-MM-DD". */
+export function parsearFechaOfertaSan(rawDate) {
+  const value = String(rawDate ?? '').trim()
+  if (!value) return ''
+  const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`
+  const dmyMatch = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
+  if (!dmyMatch) return ''
+  const dd = Number(dmyMatch[1])
+  const mm = Number(dmyMatch[2])
+  const yyyy = Number(dmyMatch[3])
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31 || yyyy < 1990) return ''
+  return `${yyyy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`
+}
+
+/** Determina si la línea de detalle corresponde a un equipo/radio válido (inicia con "EQUIPO" y no es consola). */
+export function esDescripcionEquipoValida(descripcion) {
+  const texto = String(descripcion ?? '').trim()
+  if (!texto) return false
+  const upper = texto.toUpperCase()
+  if (!upper.startsWith('EQUIPO')) return false
+  const esConsola = /\bCONSOLAS?\b/i.test(upper)
+  const mencionaRadio = /\bRADIOS?\b/i.test(upper)
+  if (esConsola && !mencionaRadio) return false
+  return true
+}
+
+/**
+ * Clasifica Nuevo / Usado / Refurbished según el texto entre paréntesis al final de Descripcion.
+ * Si no especifica condición en paréntesis, clasifica como "nuevo".
+ */
+export function clasificarCondicionDescripcion(descripcion) {
+  const texto = String(descripcion ?? '').trim()
+  if (!texto) return 'nuevo'
+
+  const matches = [...texto.matchAll(/\(([^)]+)\)/g)]
+  const fragmentos = matches.map((m) => m[1].trim().toUpperCase()).reverse()
+
+  for (const frag of fragmentos) {
+    if (/USAD/i.test(frag)) return 'usado'
+    if (/REFURB|RECUPERAD/i.test(frag)) return 'refurbished'
+    if (/NUEV/i.test(frag)) return 'nuevo'
+  }
+
+  const upper = texto.toUpperCase()
+  if (/\bUSAD[OA]?S?\b/i.test(upper)) return 'usado'
+  if (/REFURB|RECUPERAD/i.test(upper)) return 'refurbished'
+  if (/\bNUEV[OA]?S?\b/i.test(upper)) return 'nuevo'
+
+  return 'nuevo'
+}
+
+/** Compacta una oferta de SAN conservando solo las líneas válidas de EQUIPO. */
+export function compactarOfertaSan(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const rawDetalle = Array.isArray(raw.detalle) ? raw.detalle : []
+  const equipos = []
+
+  for (const d of rawDetalle) {
+    if (!d || typeof d !== 'object') continue
+    const descripcion = String(d.Descripcion ?? d.descripcion ?? '').trim()
+    if (!esDescripcionEquipoValida(descripcion)) continue
+    const cantidadRaw = Number(d.Cantidad ?? d.cantidad ?? 0)
+    const cantidad = Number.isFinite(cantidadRaw) && cantidadRaw > 0 ? Math.round(cantidadRaw) : 1
+    equipos.push({
+      linea: d.Linea ?? d.linea ?? null,
+      itemCode: String(d.ItemCode ?? d.itemCode ?? '').trim(),
+      descripcion,
+      cantidad,
+      condicion: clasificarCondicionDescripcion(descripcion),
+      bodega: String(d.Bodega ?? d.bodega ?? '').trim(),
+    })
+  }
+
+  if (equipos.length === 0) return null
+
+  const cantidadEquipos = equipos.reduce((acc, eq) => acc + eq.cantidad, 0)
+  const ofrftr = String(raw.ofrftr ?? '').trim()
+
+  return {
+    ofrcor: String(raw.ofrcor ?? '').trim(),
+    sapnum: raw.sapnum ?? null,
+    ofrusr: String(raw.ofrusr ?? '').trim(),
+    ofrftr,
+    fechaIso: parsearFechaOfertaSan(ofrftr),
+    ofrcon: String(raw.ofrcon ?? '').trim(),
+    clipai: String(raw.clipai ?? '').trim().toUpperCase(),
+    clicod: String(raw.clicod ?? '').trim().toUpperCase(),
+    clinam: String(raw.clinam ?? '').trim(),
+    totalLineas: rawDetalle.length,
+    lineasEquipo: equipos.length,
+    cantidadEquipos,
+    equipos,
+  }
+}
+
+function filtrarPorRango(lista, { desde = '', hasta = '' } = {}) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(desde)) ? String(desde) : ''
+  const h = /^\d{4}-\d{2}-\d{2}$/.test(String(hasta)) ? String(hasta) : ''
+  if (!d && !h) return lista
+  return lista.filter((item) => {
+    if (!item.fechaIso) return false
+    if (d && item.fechaIso < d) return false
+    if (h && item.fechaIso > h) return false
+    return true
+  })
+}
+
+function construirBody(entry, { desde = '', hasta = '', cached = false, stale = false } = {}) {
+  const data = filtrarPorRango(entry.lista, { desde, hasta })
+  return {
+    data,
+    meta: {
+      generadoEn: entry.generadoEn,
+      totalOfertasConEquipo: entry.lista.length,
+      totalFiltrado: data.length,
+      cached,
+      stale,
+    },
+  }
+}
+
+async function consultarUpstream(apiKey, { fetchFn = fetch, esperaMs = OFERTAS_SAN_ESPERA_MS, ahoraFn = Date.now } = {}) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), esperaMs)
+  try {
+    const response = await fetchFn(OFERTAS_SAN_URL, {
+      method: 'GET',
+      headers: {
+        'x-api-key': apiKey,
+        Accept: 'application/json',
+      },
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+
+    const bodyText = await response.text()
+    let body
+    try {
+      body = bodyText ? JSON.parse(bodyText) : null
+    } catch {
+      body = null
+    }
+
+    if (!response.ok) {
+      const status = response.status >= 500 ? 502 : response.status
+      return { ok: false, status, error: `SAP Ofertas SAN respondió HTTP ${response.status}.` }
+    }
+
+    const rawLista = Array.isArray(body) ? body : (body && Array.isArray(body.data) ? body.data : null)
+    if (!rawLista) {
+      return { ok: false, status: 502, error: 'La respuesta de Ofertas SAN no contiene una lista válida.' }
+    }
+
+    const lista = rawLista.map(compactarOfertaSan).filter(Boolean)
+    const ahora = ahoraFn()
+    const entry = {
+      lista,
+      generadoEn: new Date(ahora).toISOString(),
+      t: ahora,
+    }
+    cacheOfertas = entry
+    return { ok: true, entry }
+  } catch (error) {
+    const timeoutError = error?.name === 'AbortError'
+    return {
+      ok: false,
+      status: 502,
+      error: timeoutError
+        ? 'SAP Ofertas SAN tardó demasiado en responder.'
+        : 'No fue posible conectar con SAP Ofertas SAN.',
+    }
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+export async function obtenerOfertasSan({
+  method = 'GET',
+  refresh = false,
+  desde = '',
+  hasta = '',
+  env = process.env,
+  fetchFn = fetch,
+  ahora = Date.now(),
+  ahoraFn = Date.now,
+  esperaMs = OFERTAS_SAN_ESPERA_MS,
+} = {}) {
+  if (method !== 'GET') {
+    return { status: 405, body: { error: 'Método no permitido' } }
+  }
+
+  const apiKey = String(env?.SAP_API_KEY ?? '').trim()
+  if (!apiKey) {
+    console.error('[Ofertas SAN] Falta configurar SAP_API_KEY en el entorno del servidor.')
+    return {
+      status: 503,
+      body: { error: 'La integración de Ofertas SAN no está configurada en el servidor (SAP_API_KEY).' },
+    }
+  }
+
+  if (!refresh && cacheOfertas && ahora - cacheOfertas.t < OFERTAS_SAN_CACHE_MS) {
+    return {
+      status: 200,
+      cached: true,
+      body: construirBody(cacheOfertas, { desde, hasta, cached: true, stale: false }),
+    }
+  }
+
+  if (!consultaEnVuelo || refresh) {
+    const promesa = consultarUpstream(apiKey, { fetchFn, esperaMs, ahoraFn }).finally(() => {
+      if (consultaEnVuelo === promesa) consultaEnVuelo = null
+    })
+    consultaEnVuelo = promesa
+  }
+
+  const res = await consultaEnVuelo
+  if (res.ok) {
+    return {
+      status: 200,
+      cached: false,
+      body: construirBody(res.entry, { desde, hasta, cached: false, stale: false }),
+    }
+  }
+
+  console.error(`[Ofertas SAN] ${res.error}`)
+  if (!refresh && cacheOfertas && ahora - cacheOfertas.t < OFERTAS_SAN_RESPALDO_MS) {
+    return {
+      status: 200,
+      cached: true,
+      stale: true,
+      body: construirBody(cacheOfertas, { desde, hasta, cached: true, stale: true }),
+    }
+  }
+
+  return { status: res.status, body: { error: res.error } }
+}

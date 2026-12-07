@@ -2990,3 +2990,248 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   }
 }
 
+/* ==========================================================================
+   DONA INTERACTIVA POR MES Y ESTADO + DRILL-DOWN DE GRÁFICAS
+   ========================================================================== */
+.bill-donut-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bill-donut-svg-wrap {
+  position: relative;
+  width: 248px;
+  height: 248px;
+  display: grid;
+  place-items: center;
+}
+
+.bill-donut-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bill-donut-slice {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease, opacity 0.2s ease;
+}
+
+.bill-donut-slice:hover,
+.bill-donut-slice.is-active {
+  transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.03);
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65)) brightness(1.14);
+}
+
+.bill-donut-svg.has-hover .bill-donut-slice:not(:hover):not(.is-active) {
+  opacity: 0.72;
+}
+
+.bill-donut-month-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  fill: #cbd5e1;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.bill-donut-center.is-svg {
+  inset: 58px;
+  border-radius: 50%;
+  pointer-events: none;
+  transition: transform 0.2s ease;
+}
+
+.bill-donut-center.is-svg strong {
+  font-size: 20px;
+}
+
+.bill-donut-hover-tip {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translate(-50%, -100%) scale(0.95);
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(15, 17, 23, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 9px 13px;
+  min-width: 195px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bill-donut-hover-tip.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -100%) scale(1);
+}
+
+.bill-donut-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #e8eaf0;
+  margin-bottom: 4px;
+}
+
+.bill-donut-tip-amt {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.bill-donut-tip-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.bill-donut-side-row.is-clickable {
+  cursor: pointer;
+  padding: 5px 8px;
+  margin: -5px -8px;
+  border-radius: 8px;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.bill-donut-side-row.is-clickable:hover {
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateX(3px);
+}
+
+.bill-donut-months-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.bill-month-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 11px;
+  color: #e8eaf0;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.bill-month-chip:hover,
+.bill-month-chip.is-hovered {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.bill-month-chip-dots {
+  display: inline-flex;
+  width: 24px;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.bill-month-chip b {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Barras mensuales interactivas */
+.bill-bar-seg {
+  height: 100%;
+  cursor: pointer;
+  transition: width 0.3s ease, filter 0.18s ease, transform 0.18s ease;
+}
+
+.bill-bar-seg:hover {
+  filter: brightness(1.18);
+  transform: scaleY(1.25);
+}
+
+.bill-bar-month-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.bill-bar-month-btn:hover label {
+  color: #7fb0f0;
+  text-decoration: underline;
+}
+
+.bill-bars-wrap-rel {
+  position: relative;
+}
+
+.bill-bar-hover-tip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: rgba(15, 17, 23, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 8px 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  display: none;
+  min-width: 185px;
+}
+
+/* Banner de filtro activo desde gráficas en Informe Detallado */
+.bill-drill-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: rgba(79, 143, 216, 0.12);
+  border: 1px solid rgba(79, 143, 216, 0.34);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: #dbeafe;
+}
+
+.bill-drill-clear-btn {
+  background: rgba(196, 60, 80, 0.18);
+  border: 1px solid rgba(196, 60, 80, 0.4);
+  color: #fda4af;
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.bill-drill-clear-btn:hover {
+  background: rgba(196, 60, 80, 0.32);
+  color: #ffffff;
+}
+
+

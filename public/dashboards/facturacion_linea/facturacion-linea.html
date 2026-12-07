@@ -207,40 +207,51 @@
 
     <!-- GRÁFICA DE CÍRCULO (DONUT) Y BARRAS MENSUALES -->
     <section class="bill-grid">
-      <!-- PANEL DONUT: FONDOS FACTURADOS VS COBRADOS -->
+      <!-- PANEL DONUT: FONDOS FACTURADOS VS COBRADOS POR MES Y ESTADO -->
       <article class="bill-card bill-panel">
         <div class="bill-panel-tag">Estado de cobro</div>
         <p class="bill-eyebrow">ESTADO DE COBRO</p>
         <h2>Fondos facturados vs. cobrados</h2>
-        <span class="caption">Distribucion monetaria del resultado filtrado</span>
+        <span class="caption" id="donutCaption">Desglose por mes y estado del período · pasa el mouse o haz clic para ver detalle</span>
 
         <div class="bill-donut-wrap">
-          <!-- Figura del Círculo Donut -->
-          <div class="bill-donut-figure">
-            <div class="bill-donut gx-donut" id="donut" data-total="$0.00"></div>
-            <div class="bill-donut-center">
-              <strong id="donutRate">$0.00</strong>
-              <small id="donutSummary">0 facturas</small>
+          <!-- Figura del Círculo Donut SVG por Mes y Estado -->
+          <div class="bill-donut-stage">
+            <div class="bill-donut-hover-tip" id="donutHoverTip">
+              <div class="bill-donut-tip-head">
+                <span id="donutTipMonth">—</span>
+                <span id="donutTipStatus" style="font-size:10px;padding:1px 6px;border-radius:4px;">—</span>
+              </div>
+              <div class="bill-donut-tip-amt" id="donutTipAmount">$0.00</div>
+              <div class="bill-donut-tip-sub" id="donutTipSub">0 facturas · clic para ver detalle</div>
+            </div>
+            <div class="bill-donut-svg-wrap" id="donutFigureWrap">
+              <svg class="bill-donut-svg" id="donutSvg" viewBox="0 0 260 260" role="img" aria-label="Fondos facturados por mes y estado"></svg>
+              <div class="bill-donut-center is-svg">
+                <strong id="donutRate">$0.00</strong>
+                <small id="donutSummary">0 facturas</small>
+              </div>
             </div>
           </div>
 
           <!-- Desglose Lateral -->
           <div class="bill-donut-side">
-            <div class="bill-donut-side-row">
+            <div class="bill-donut-side-row is-clickable" data-drill-status="pagada" title="Clic para ver facturas con monto pagado">
               <div class="label"><span class="dot green"></span>Pagado al corte</div>
               <div class="value" id="donutClosedValue">$0.00</div>
             </div>
-            <div class="bill-donut-side-row">
+            <div class="bill-donut-side-row is-clickable" data-drill-status="pendiente" title="Clic para ver facturas con saldo pendiente vigente">
               <div class="label"><span class="dot coral"></span>Pendiente</div>
               <div class="value" id="donutOpenValue">$0.00</div>
             </div>
-            <div class="bill-donut-side-row">
+            <div class="bill-donut-side-row is-clickable" data-drill-status="vencida" title="Clic para ver facturas vencidas">
               <div class="label"><span class="dot red"></span>Vencido</div>
               <div class="value" id="donutOverdueValue">$0.00</div>
             </div>
             <div class="bill-donut-tooltip" id="donutTooltip">Saldo pendiente: $0.00</div>
           </div>
         </div>
+        <div class="bill-donut-months-strip" id="donutMonthsStrip"></div>
       </article>
 
       <!-- PANEL COMPARATIVO POR MES -->
@@ -332,6 +343,12 @@
           </div>
         </div>
 
+        <!-- Banner de filtro activo desde gráfica -->
+        <div id="chartDrillBanner" class="bill-drill-banner" style="display: none;">
+          <span id="chartDrillBannerText">Filtro activo</span>
+          <button type="button" class="bill-drill-clear-btn" id="btnClearChartDrill">✕ Ver todas las facturas</button>
+        </div>
+
         <!-- Única barra de búsqueda: Hereda automáticamente los filtros del encabezado general -->
         <div style="width: 100%; margin: 6px 0 14px 0;">
           <div style="position: relative; width: 100%;">
@@ -395,15 +412,16 @@
             <table id="tableInforme" style="width: 100%; table-layout: fixed;">
               <thead>
                 <tr>
-                  <th style="width: 9%;">SAP</th>
-                  <th style="width: 9%;">Fecha</th>
-                  <th style="width: 9%;">Vencimiento</th>
-                  <th style="width: 24%;">Cliente / Razón Social</th>
-                  <th style="width: 10%;">Código</th>
-                  <th style="width: 10%; text-align: right;" class="num">Total</th>
-                  <th style="width: 10%; text-align: right;" class="num">Saldo</th>
-                  <th style="width: 9%; text-align: center;">Estado</th>
-                  <th style="width: 10%;">Comentario</th>
+                  <th style="width: 8%;">SAP</th>
+                  <th style="width: 8.5%;">Emisión</th>
+                  <th style="width: 8.5%;">Vence</th>
+                  <th style="width: 22%;">Cliente / Línea</th>
+                  <th style="width: 8.5%;">Código</th>
+                  <th style="width: 9%; text-align: right;" class="num">Facturado</th>
+                  <th style="width: 9%; text-align: right;" class="num">Pagado</th>
+                  <th style="width: 9%; text-align: right;" class="num">Saldo</th>
+                  <th style="width: 8%; text-align: center;">Estado</th>
+                  <th style="width: 9.5%;">Comentario</th>
                 </tr>
               </thead>
               <tbody id="rowsInforme">
@@ -520,14 +538,19 @@
   let fxIsOfficial = false;
 
   // LÍNEAS DE NEGOCIO POR REGLA
-  // Para El Salvador: DATARED, INFRA, RADIO
-  // Para Guatemala: solo RED
-  // Para Todos: todas las anteriores
+  // Para El Salvador: DATARED, INFRA, Red PTT (API: RADIO)
+  // Para Guatemala: Red PTT (API: RED)
+  // Para Todos: DATARED, INFRA, Red PTT
   const BUSINESS_CONFIG = {
-    ALL: ['DATARED', 'INFRA', 'RADIO', 'RED'],
-    SV: ['DATARED', 'INFRA', 'RADIO'],
-    GT: ['RED']
+    ALL: ['DATARED', 'INFRA', 'Red PTT'],
+    SV: ['DATARED', 'INFRA', 'Red PTT'],
+    GT: ['Red PTT']
   };
+
+  function normalizeBusinessLine(line) {
+    const u = String(line || '').trim().toUpperCase();
+    return (u === 'RADIO' || u === 'RED' || u === 'RED PTT') ? 'Red PTT' : String(line || '').trim();
+  }
 
   const FACTURA_OPTIONS = [
     { label: 'Cíclica', value: 'CICLICA' },
@@ -540,6 +563,7 @@
   let currentCurrency = 'USD'; // 'USD' | 'GTQ'
   let selectedLines = [...BUSINESS_CONFIG.ALL];
   let selectedFacturas = ['CICLICA', 'CICLICA MANUAL', 'REFACTURACION'];
+  let chartDrillFilter = null; // null | { monthKey: string, monthLabel: string, status: 'pagada' | 'pendiente' | 'vencida' | 'ALL' }
   
   let searchLineasText = '';
   let searchFacturasText = '';
@@ -814,9 +838,10 @@
             .then(r => r.ok ? r.json() : Promise.reject(new Error('Proxy ' + r.status))))
           .then(data => {
             const arr = Array.isArray(data) ? data : (data.data || []);
-            return { ok: true, line, items: arr.map(it => ({ ...it, linea_negocio: line, pais: pais })) };
+            const normalizedLine = normalizeBusinessLine(line);
+            return { ok: true, line: normalizedLine, items: arr.map(it => ({ ...it, linea_negocio: normalizedLine, linea_negocio_api: line, pais: pais })) };
           })
-          .catch(() => ({ ok: false, line, items: [] }));
+          .catch(() => ({ ok: false, line: normalizeBusinessLine(line), items: [] }));
       });
 
       const results = await Promise.all(fetchPromises);
@@ -893,7 +918,234 @@
     });
   }
 
-  // BARRAS MENSUALES (BARRA DE FAJAS: PAGADO EN VERDE, VENCIDO EN ROJO, PENDIENTE ACTUAL EN AMARILLO)
+  // HELPERS DE GEOMETRÍA SVG Y COLORES POR ESTADO
+  const BILL_STATUS_META = {
+    pagada: { label: 'Pagado', color: '#2f8f76', badgeBg: 'rgba(47,143,118,0.18)', badgeColor: '#42b998' },
+    pendiente: { label: 'Pendiente', color: '#c59600', badgeBg: 'rgba(197,150,0,0.18)', badgeColor: '#e0b52e' },
+    vencida: { label: 'Vencido', color: '#c43c50', badgeBg: 'rgba(196,60,80,0.2)', badgeColor: '#f07b8a' },
+    ALL: { label: 'Todos los estados', color: '#4f8fd8', badgeBg: 'rgba(79,143,216,0.18)', badgeColor: '#7fb0f0' }
+  };
+
+  function polarToCartesian(cx, cy, r, angleDeg) {
+    const rad = (angleDeg - 90) * (Math.PI / 180);
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+
+  function buildAnnularArcPath(cx, cy, rOuter, rInner, startDeg, endDeg) {
+    const startOuter = polarToCartesian(cx, cy, rOuter, startDeg);
+    const endOuter = polarToCartesian(cx, cy, rOuter, endDeg);
+    const startInner = polarToCartesian(cx, cy, rInner, endDeg);
+    const endInner = polarToCartesian(cx, cy, rInner, startDeg);
+    const largeArc = endDeg - startDeg > 180 ? 1 : 0;
+    return [
+      `M ${startOuter.x.toFixed(2)} ${startOuter.y.toFixed(2)}`,
+      `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${endOuter.x.toFixed(2)} ${endOuter.y.toFixed(2)}`,
+      `L ${startInner.x.toFixed(2)} ${startInner.y.toFixed(2)}`,
+      `A ${rInner} ${rInner} 0 ${largeArc} 0 ${endInner.x.toFixed(2)} ${endInner.y.toFixed(2)}`,
+      'Z'
+    ].join(' ');
+  }
+
+  function buildMonthStatusDonutGeometry(monthsList, cx, cy, rOuter, rInner) {
+    const activeMonths = (monthsList || []).filter(m => m.total > 0);
+    const grandTotal = activeMonths.reduce((s, m) => s + m.total, 0);
+    if (!activeMonths.length || grandTotal <= 0) return { slices: [], labels: [], grandTotal: 0 };
+
+    const multiYear = new Set(activeMonths.map(m => m.year)).size > 1;
+    const gapDeg = activeMonths.length > 1 ? Math.min(3.5, 42 / activeMonths.length) : 0;
+    const drawableDeg = 360 - gapDeg * activeMonths.length;
+    const slices = [];
+    const labels = [];
+    let cursor = 0;
+
+    activeMonths.forEach((mo) => {
+      const moDeg = (mo.total / grandTotal) * drawableDeg;
+      const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
+      const moFullLabel = mo.fullLabel || moTag;
+      const moStart = cursor;
+
+      if (moDeg >= 16) {
+        const midAngle = moStart + moDeg / 2;
+        const pos = polarToCartesian(cx, cy, rOuter + 16, midAngle);
+        labels.push({
+          monthKey: mo.sortKey,
+          text: moTag,
+          x: pos.x,
+          y: pos.y + 3.5
+        });
+      }
+
+      const parts = [
+        { status: 'pagada', value: mo.pagado, count: mo.paidDocs || 0 },
+        { status: 'pendiente', value: mo.pendiente, count: mo.pendingDocs || 0 },
+        { status: 'vencida', value: mo.vencido, count: mo.overdueDocs || 0 }
+      ].filter(p => p.value > 0.0001);
+
+      let subCursor = moStart;
+      parts.forEach((part, idx) => {
+        const isLast = idx === parts.length - 1;
+        const partDeg = isLast ? (moStart + moDeg - subCursor) : (part.value / mo.total) * moDeg;
+        if (partDeg <= 0.15) {
+          subCursor += partDeg;
+          return;
+        }
+        const drawArc = (a0, a1) => {
+          const midRad = (((a0 + a1) / 2) - 90) * (Math.PI / 180);
+          slices.push({
+            monthKey: mo.sortKey,
+            monthTag: moTag,
+            monthFull: moFullLabel,
+            status: part.status,
+            amount: part.value,
+            monthTotal: mo.total,
+            grandTotal,
+            count: part.count,
+            totalDocs: mo.count,
+            color: BILL_STATUS_META[part.status].color,
+            path: buildAnnularArcPath(cx, cy, rOuter, rInner, a0, a1),
+            dx: Math.cos(midRad) * 8,
+            dy: Math.sin(midRad) * 8
+          });
+        };
+
+        if (partDeg >= 359.5) {
+          const half = subCursor + partDeg / 2;
+          drawArc(subCursor, half);
+          drawArc(half, subCursor + partDeg);
+        } else {
+          drawArc(subCursor, subCursor + partDeg);
+        }
+        subCursor += partDeg;
+      });
+
+      cursor += moDeg + gapDeg;
+    });
+
+    return { slices, labels, grandTotal };
+  }
+
+  function renderMonthlyStatusDonut(monthlySorted, grandTotal, totalCount) {
+    const svg = $('donutSvg');
+    const strip = $('donutMonthsStrip');
+    const tip = $('donutHoverTip');
+    if (!svg) return;
+
+    const multiYear = new Set((monthlySorted || []).map(m => m.year)).size > 1;
+    const { slices, labels } = buildMonthStatusDonutGeometry(monthlySorted, 130, 130, 96, 65);
+
+    if (!slices.length || grandTotal <= 0) {
+      svg.innerHTML = `<circle cx="130" cy="130" r="80.5" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="31" />`;
+      if (strip) strip.innerHTML = '';
+      if (tip) tip.classList.remove('is-visible');
+      return;
+    }
+
+    const baseTrack = `<circle cx="130" cy="130" r="80.5" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="31" />`;
+    const slicesHtml = slices.map((s, idx) => `
+      <path
+        class="bill-donut-slice"
+        data-slice-idx="${idx}"
+        data-month-key="${escapeHTML(s.monthKey)}"
+        data-month-label="${escapeHTML(s.monthFull)}"
+        data-status="${s.status}"
+        d="${s.path}"
+        fill="${s.color}"
+        style="--dx:${s.dx.toFixed(2)}px; --dy:${s.dy.toFixed(2)}px;"
+      />
+    `).join('');
+
+    const labelsHtml = labels.map(l => `
+      <text class="bill-donut-month-lbl" x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" text-anchor="middle">${escapeHTML(l.text)}</text>
+    `).join('');
+
+    svg.innerHTML = baseTrack + slicesHtml + labelsHtml;
+
+    const showSliceTip = (s) => {
+      if (!tip) return;
+      const meta = BILL_STATUS_META[s.status];
+      const pctOfMonth = s.monthTotal > 0 ? ((s.amount / s.monthTotal) * 100).toFixed(1) : '0.0';
+      const pctOfTotal = s.grandTotal > 0 ? ((s.amount / s.grandTotal) * 100).toFixed(1) : '0.0';
+      safeText('donutTipMonth', s.monthFull);
+      const stEl = $('donutTipStatus');
+      if (stEl) {
+        stEl.textContent = meta.label;
+        stEl.style.background = meta.badgeBg;
+        stEl.style.color = meta.badgeColor;
+      }
+      safeText('donutTipAmount', formatMoney(s.amount));
+      safeText('donutTipSub', `${pctOfMonth}% del mes · ${pctOfTotal}% del filtro · ${s.count} fact. (clic para detalle)`);
+      tip.classList.add('is-visible');
+    };
+
+    const hideSliceTip = () => {
+      svg.classList.remove('has-hover');
+      if (tip) tip.classList.remove('is-visible');
+    };
+
+    svg.querySelectorAll('.bill-donut-slice').forEach(pathEl => {
+      const idx = Number(pathEl.getAttribute('data-slice-idx'));
+      const slice = slices[idx];
+      if (!slice) return;
+      pathEl.addEventListener('mouseenter', () => {
+        svg.classList.add('has-hover');
+        showSliceTip(slice);
+      });
+      pathEl.addEventListener('mouseleave', hideSliceTip);
+      pathEl.addEventListener('click', () => {
+        openChartDrillDown(slice.monthKey, slice.monthFull, slice.status);
+      });
+    });
+
+    if (strip) {
+      const activeMonths = (monthlySorted || []).filter(m => m.total > 0);
+      strip.innerHTML = activeMonths.map(mo => {
+        const tag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
+        const pPct = mo.total > 0 ? (mo.pagado / mo.total) * 100 : 0;
+        const dPct = mo.total > 0 ? (mo.pendiente / mo.total) * 100 : 0;
+        const vPct = mo.total > 0 ? (mo.vencido / mo.total) * 100 : 0;
+        return `
+          <button type="button" class="bill-month-chip" data-chip-month="${escapeHTML(mo.sortKey)}" data-chip-label="${escapeHTML(mo.fullLabel)}" title="Clic para ver todas las facturas de ${escapeHTML(mo.fullLabel)}">
+            <span class="bill-month-chip-dots">
+              ${pPct > 0 ? `<span style="width:${pPct}%;background:#2f8f76;"></span>` : ''}
+              ${dPct > 0 ? `<span style="width:${dPct}%;background:#c59600;"></span>` : ''}
+              ${vPct > 0 ? `<span style="width:${vPct}%;background:#c43c50;"></span>` : ''}
+            </span>
+            <span>${escapeHTML(tag)}</span>
+            <b>${formatMoney(mo.total)}</b>
+          </button>
+        `;
+      }).join('');
+
+      strip.querySelectorAll('.bill-month-chip').forEach(btn => {
+        const mk = btn.getAttribute('data-chip-month');
+        const ml = btn.getAttribute('data-chip-label');
+        btn.addEventListener('mouseenter', () => {
+          svg.classList.add('has-hover');
+          svg.querySelectorAll('.bill-donut-slice').forEach(p => {
+            p.classList.toggle('is-active', p.getAttribute('data-month-key') === mk);
+          });
+        });
+        btn.addEventListener('mouseleave', () => {
+          svg.classList.remove('has-hover');
+          svg.querySelectorAll('.bill-donut-slice').forEach(p => p.classList.remove('is-active'));
+        });
+        btn.addEventListener('click', () => openChartDrillDown(mk, ml, 'ALL'));
+      });
+    }
+  }
+
+  function getOrCreateBarTip() {
+    let tip = $('billBarHoverTip');
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.id = 'billBarHoverTip';
+      tip.className = 'bill-bar-hover-tip';
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+
+  // BARRAS MENSUALES (FAJAS INTERACTIVAS: PAGADO EN VERDE, PENDIENTE EN AMARILLO, VENCIDO EN ROJO)
   function renderMonthBars(monthsList) {
     const monthBars = $('monthBars');
     if (!monthBars) return;
@@ -904,9 +1156,6 @@
     }
 
     const max = Math.max(...monthsList.map((v) => v.total), 1);
-    const gtNow = getGuatemalaTodayInfo();
-    const curYear = gtNow.year;
-    const curMonth = gtNow.monthNum;
     const multiYear = new Set(monthsList.map(m => m.year)).size > 1;
 
     monthBars.innerHTML = `
@@ -917,46 +1166,95 @@
         </span>
         <span style="display:inline-flex;align-items:center;gap:5px;">
           <span style="width:8px;height:8px;border-radius:50%;background:#c59600;display:inline-block;"></span>
-          <span style="color:#e8eaf0;">Pendiente (mes actual)</span>
+          <span style="color:#e8eaf0;">Pendiente</span>
         </span>
         <span style="display:inline-flex;align-items:center;gap:5px;">
           <span style="width:8px;height:8px;border-radius:50%;background:#c43c50;display:inline-block;"></span>
-          <span style="color:#e8eaf0;">Vencido (meses anteriores)</span>
+          <span style="color:#e8eaf0;">Vencido</span>
         </span>
       </div>
       <div class="bill-bars-list" style="display:grid;gap:14px;">
         ${monthsList.map((mo) => {
-          const isPast = mo.year < curYear || (mo.year === curYear && mo.monthNum < curMonth);
           const totalWidthPct = Math.min((mo.total / max) * 100, 100);
           const paidSharePct = mo.total > 0 ? (mo.pagado / mo.total) * 100 : 0;
-          const pendingSharePct = mo.total > 0 ? (mo.saldo / mo.total) * 100 : 0;
-          const pendingColor = isPast ? '#c43c50' : '#c59600';
-          const pendingLabel = isPast ? 'Vencido' : 'Pendiente';
+          const pendSharePct = mo.total > 0 ? (mo.pendiente / mo.total) * 100 : 0;
+          const overSharePct = mo.total > 0 ? (mo.vencido / mo.total) * 100 : 0;
           const moText = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
+          const subColor = mo.vencido > 0.0001 ? '#d95f6e' : (mo.pendiente > 0.0001 ? '#e0b52e' : 'var(--text-muted)');
+          const subText = mo.saldo > 0.0001
+            ? (mo.vencido > 0.0001 ? `Vencido: ${formatMoney(mo.vencido)}` : `Pendiente: ${formatMoney(mo.pendiente)}`)
+            : '100% Pagado';
 
           return `
             <div class="bill-bar" style="display:grid;grid-template-columns:110px 1fr 135px;align-items:center;gap:12px;">
-              <div style="display:flex;flex-direction:column;line-height:1.25;">
-                <label style="color:#ffffff;font-weight:700;font-size:13px;letter-spacing:0.05em;">${moText}</label>
+              <button type="button" class="bill-bar-month-btn" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" title="Clic para ver todas las facturas de ${escapeHTML(mo.fullLabel)}">
+                <label style="font-weight:700;font-size:13px;letter-spacing:0.05em;cursor:pointer;">${moText}</label>
                 <span style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">${mo.count} ${mo.count === 1 ? 'factura' : 'facturas'}</span>
-              </div>
-              <div class="bill-track" style="height:12px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden;border:1px solid rgba(255,255,255,0.06);" title="${moText} | Total: ${formatMoney(mo.total)} | Pagado: ${formatMoney(mo.pagado)} | ${pendingLabel}: ${formatMoney(mo.saldo)}">
+              </button>
+              <div class="bill-track" style="height:13px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden;border:1px solid rgba(255,255,255,0.06);">
                 <div style="display:flex;height:100%;width:${Math.max(totalWidthPct, 2)}%;">
-                  ${paidSharePct > 0 ? `<div style="width:${paidSharePct}%;background:#2f8f76;height:100%;transition:width 0.3s;" title="Pagado: ${formatMoney(mo.pagado)} (${paidSharePct.toFixed(1)}%)"></div>` : ''}
-                  ${pendingSharePct > 0 ? `<div style="width:${pendingSharePct}%;background:${pendingColor};height:100%;transition:width 0.3s;" title="${pendingLabel}: ${formatMoney(mo.saldo)} (${pendingSharePct.toFixed(1)}%)"></div>` : ''}
+                  ${paidSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pagada" data-bar-amt="${mo.pagado}" data-bar-pct="${paidSharePct.toFixed(1)}" data-bar-docs="${mo.paidDocs}" style="width:${paidSharePct}%;background:#2f8f76;"></div>` : ''}
+                  ${pendSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pendiente" data-bar-amt="${mo.pendiente}" data-bar-pct="${pendSharePct.toFixed(1)}" data-bar-docs="${mo.pendingDocs}" style="width:${pendSharePct}%;background:#c59600;"></div>` : ''}
+                  ${overSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="vencida" data-bar-amt="${mo.vencido}" data-bar-pct="${overSharePct.toFixed(1)}" data-bar-docs="${mo.overdueDocs}" style="width:${overSharePct}%;background:#c43c50;"></div>` : ''}
                 </div>
               </div>
               <div style="text-align:right;line-height:1.25;">
                 <b style="font-family:var(--font-mono);font-size:13px;color:#ffffff;display:block;">${formatMoney(mo.total)}</b>
-                <span style="font-size:10px;font-family:var(--font-mono);color:${isPast && mo.saldo > 0 ? '#d95f6e' : 'var(--text-muted)'};">
-                  ${mo.saldo > 0 ? `${pendingLabel}: ${formatMoney(mo.saldo)}` : '100% Pagado'}
-                </span>
+                <span style="font-size:10px;font-family:var(--font-mono);color:${subColor};">${subText}</span>
               </div>
             </div>
           `;
         }).join('')}
       </div>
     `;
+
+    const tip = getOrCreateBarTip();
+    monthBars.querySelectorAll('.bill-bar-seg').forEach(seg => {
+      seg.addEventListener('mouseenter', (e) => {
+        const st = seg.getAttribute('data-bar-status');
+        const meta = BILL_STATUS_META[st] || BILL_STATUS_META.ALL;
+        const ml = seg.getAttribute('data-bar-label');
+        const amt = Number(seg.getAttribute('data-bar-amt')) || 0;
+        const pct = seg.getAttribute('data-bar-pct') || '0.0';
+        const docs = seg.getAttribute('data-bar-docs') || '0';
+        tip.innerHTML = `
+          <div class="bill-donut-tip-head">
+            <span>${escapeHTML(ml)}</span>
+            <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${meta.badgeBg};color:${meta.badgeColor};">${meta.label}</span>
+          </div>
+          <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+          <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para detalle</div>
+        `;
+        tip.style.display = 'block';
+        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 220)}px`;
+        tip.style.top = `${Math.max(e.clientY - 70, 12)}px`;
+      });
+      seg.addEventListener('mousemove', (e) => {
+        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 220)}px`;
+        tip.style.top = `${Math.max(e.clientY - 70, 12)}px`;
+      });
+      seg.addEventListener('mouseleave', () => {
+        tip.style.display = 'none';
+      });
+      seg.addEventListener('click', () => {
+        tip.style.display = 'none';
+        openChartDrillDown(
+          seg.getAttribute('data-bar-month'),
+          seg.getAttribute('data-bar-label'),
+          seg.getAttribute('data-bar-status')
+        );
+      });
+    });
+
+    monthBars.querySelectorAll('.bill-bar-month-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        openChartDrillDown(
+          btn.getAttribute('data-bar-month'),
+          btn.getAttribute('data-bar-label'),
+          'ALL'
+        );
+      });
+    });
   }
 
   // RENDER GENERAL DEL DASHBOARD
@@ -1002,7 +1300,7 @@
       typeSummary[cat].total += rTotal;
       typeSummary[cat].saldo += rBalance;
 
-      const line = row.linea_negocio || 'SIN LÍNEA';
+      const line = normalizeBusinessLine(row.linea_negocio || 'SIN LÍNEA');
       if (!lineMap[line]) {
         lineMap[line] = {
           line,
@@ -1030,6 +1328,9 @@
     safeText('paidCount', `${paidCount} facturas saldadas`);
     safeText('overdueCount', `${overdueCount} vencidas`);
     safeText('overdueBadge', `Vencido: ${formatMoney(overdueAmount)}`);
+
+    const safeTextOrHtml = safeText;
+    void safeTextOrHtml;
 
     // Resumen de Clientes y Facturas por línea de negocio + Desglose por tipo (incluye Refacturación)
     const baseWithoutType = list.length === 0 ? baseFilteredWithoutFactura() : null;
@@ -1137,23 +1438,6 @@
       }
     }
 
-    // Actualización del Gráfico de Círculo / Donut
-    const paidPct = total ? (paid / total) * 100 : 0;
-    const pendingPct = total ? (pendingDue / total) * 100 : 0;
-    const overduePct = total ? (overdueAmount / total) * 100 : 0;
-
-    const donut = $('donut');
-    if (donut) {
-      const pStart = paidPct;
-      const oStart = pStart + pendingPct;
-      donut.style.background = `conic-gradient(
-        #2f8f76 0% ${paidPct}%,
-        #c59600 ${pStart}% ${oStart}%,
-        #c43c50 ${oStart}% ${oStart + overduePct}%,
-        rgba(255, 255, 255, 0.07) ${oStart + overduePct}% 100%
-      )`;
-    }
-
     safeText('donutRate', formatMoney(total));
     safeText('donutSummary', `${list.length} facturas`);
     safeText('donutClosedValue', formatMoney(paid));
@@ -1163,7 +1447,7 @@
     const tooltip = $('donutTooltip');
     if (tooltip) tooltip.textContent = `Saldo pendiente: ${formatMoney(balance)}`;
 
-    // Agrupación mensual cronológica ordenada según el calendario
+    // Agrupación mensual cronológica ordenada según el calendario (con Pagado, Pendiente y Vencido)
     const monthlyMap = new Map();
     list.forEach((row) => {
       const date = parseDate(row.fecha);
@@ -1175,15 +1459,23 @@
 
       if (!monthlyMap.has(sortKey)) {
         const shortName = invoiceMonthFormatter.format(date).replace('.', '').toUpperCase();
+        const fullName = new Intl.DateTimeFormat('es-SV', { month: 'long' }).format(date);
+        const fullLabel = `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`;
         monthlyMap.set(sortKey, {
           sortKey,
           year: y,
           monthNum: m,
           label: shortName,
+          fullLabel,
           total: 0,
           saldo: 0,
           pagado: 0,
-          count: 0
+          pendiente: 0,
+          vencido: 0,
+          count: 0,
+          paidDocs: 0,
+          pendingDocs: 0,
+          overdueDocs: 0
         });
       }
 
@@ -1191,14 +1483,26 @@
       const rowTot = rowTotal(row);
       const rowSal = Math.max(rowSaldo(row), 0);
       const rowPag = Math.max(rowTot - rowSal, 0);
+      const rowOverdue = isOverdue(row, todayStart);
 
       mEntry.total += rowTot;
       mEntry.saldo += rowSal;
       mEntry.pagado += rowPag;
+      if (rowPag > 0.0001) mEntry.paidDocs += 1;
+      if (rowSal > 0.0001) {
+        if (rowOverdue) {
+          mEntry.vencido += rowSal;
+          mEntry.overdueDocs += 1;
+        } else {
+          mEntry.pendiente += rowSal;
+          mEntry.pendingDocs += 1;
+        }
+      }
       mEntry.count += 1;
     });
 
     const monthlySorted = Array.from(monthlyMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    renderMonthlyStatusDonut(monthlySorted, total, list.length);
     renderMonthBars(monthlySorted);
     if (currentModule === 'informe') renderInformeDetallado();
 
@@ -1675,9 +1979,52 @@
     renderInformeDetallado();
   }
 
+  function openChartDrillDown(monthKey, monthLabel, status = 'ALL') {
+    chartDrillFilter = {
+      monthKey: monthKey || 'ALL',
+      monthLabel: monthLabel || 'Todos los meses',
+      status: status || 'ALL'
+    };
+    informeSubTab = 'facturas';
+    switchModule('informe');
+    switchInformeSubTab('facturas');
+    const viewInfo = $('viewInformeDetallado');
+    if (viewInfo) {
+      viewInfo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function clearChartDrillFilter() {
+    chartDrillFilter = null;
+    renderInformeDetallado();
+  }
+
   function getInformeData() {
-    // Hereda directamente la lista de facturas con todos los filtros generales aplicados (País, Fechas, Líneas, Factura, Refacturación)
-    const baseList = filtered();
+    // Hereda directamente la lista de facturas con todos los filtros generales aplicados
+    let baseList = filtered();
+    if (chartDrillFilter) {
+      const todayStart = getGuatemalaTodayInfo().todayStart;
+      baseList = baseList.filter(item => {
+        if (chartDrillFilter.monthKey && chartDrillFilter.monthKey !== 'ALL') {
+          const dIso = getInvoiceDate(item);
+          if (!dIso || !dIso.startsWith(chartDrillFilter.monthKey)) return false;
+        }
+        if (chartDrillFilter.status === 'pagada') {
+          const tot = rowTotal(item);
+          const sal = Math.max(rowSaldo(item), 0);
+          return Math.max(tot - sal, 0) > 0.0001;
+        }
+        if (chartDrillFilter.status === 'pendiente') {
+          const sal = Math.max(rowSaldo(item), 0);
+          return sal > 0.0001 && !isOverdue(item, todayStart);
+        }
+        if (chartDrillFilter.status === 'vencida') {
+          const sal = Math.max(rowSaldo(item), 0);
+          return sal > 0.0001 && isOverdue(item, todayStart);
+        }
+        return true;
+      });
+    }
     if (!informeSearchText) return baseList;
     const q = informeSearchText.toLowerCase().trim();
     return baseList.filter(item => {
@@ -1685,8 +2032,9 @@
       const cli = String(item.cliente || '').toLowerCase();
       const cod = String(item.codigo || '').toLowerCase();
       const com = String(item.comentario || '').toLowerCase();
+      const lin = String(item.linea_negocio || '').toLowerCase();
       const tot = String(item.total || '');
-      return sap.includes(q) || cli.includes(q) || cod.includes(q) || com.includes(q) || tot.includes(q);
+      return sap.includes(q) || cli.includes(q) || cod.includes(q) || com.includes(q) || lin.includes(q) || tot.includes(q);
     });
   }
 
@@ -1718,7 +2066,7 @@
       const s = Math.max(rowSaldo(item, currency), 0);
       const p = Math.max(t - s, 0);
       entry.items.push(item);
-      if (item.linea_negocio) entry.lines.add(item.linea_negocio);
+      if (item.linea_negocio) entry.lines.add(normalizeBusinessLine(item.linea_negocio));
       entry.total += t;
       entry.saldo += s;
       entry.pagado += p;
@@ -1888,6 +2236,18 @@
 
   function renderInformeDetallado() {
     const list = getInformeData();
+    const bannerEl = $('chartDrillBanner');
+    const bannerTxt = $('chartDrillBannerText');
+    if (bannerEl && bannerTxt) {
+      if (chartDrillFilter) {
+        const meta = BILL_STATUS_META[chartDrillFilter.status] || BILL_STATUS_META.ALL;
+        bannerTxt.innerHTML = `Filtro desde gráfica: <strong>${escapeHTML(chartDrillFilter.monthLabel)}</strong> · <span style="color:${meta.badgeColor};font-weight:800;">${escapeHTML(meta.label)}</span> (${list.length} ${list.length === 1 ? 'factura' : 'facturas'})`;
+        bannerEl.style.display = 'flex';
+      } else {
+        bannerEl.style.display = 'none';
+      }
+    }
+
     if (informeSubTab === 'clientes') {
       renderInformeClientes(list);
       return;
@@ -1913,18 +2273,20 @@
     if (!rowsInforme) return;
 
     if (list.length === 0) {
-      rowsInforme.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:36px;color:var(--text-muted);"><div style="font-size:22px;margin-bottom:6px;">🔍</div><b>No se encontraron facturas con los criterios de búsqueda</b></td></tr>';
+      rowsInforme.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:36px;color:var(--text-muted);"><div style="font-size:22px;margin-bottom:6px;">🔍</div><b>No se encontraron facturas con los criterios de búsqueda</b></td></tr>';
       return;
     }
 
     rowsInforme.innerHTML = list.map(item => {
       const dispTotal = rowTotal(item, currentCurrency);
       const dispSaldo = Math.max(rowSaldo(item, currentCurrency), 0);
+      const dispPagado = Math.max(dispTotal - dispSaldo, 0);
       const overdueBool = isOverdue(item, todayStart);
       const statusBadge = dispSaldo <= 0.0001
         ? '<span class="bill-status paid">Pagada</span>' 
         : (overdueBool ? '<span class="bill-status overdue">Vencida</span>' : '<span class="bill-status pending">Pendiente</span>');
-      const saldoColor = dispSaldo > 0.0001 ? (overdueBool ? 'color:var(--intelfon-red);' : 'color:#e0b52e;') : 'color:#3f9c85;';
+      const saldoColor = dispSaldo > 0.0001 ? (overdueBool ? 'color:var(--intelfon-red);' : 'color:#e0b52e;') : 'color:#8b909e;';
+      const lineSub = [item.pais, normalizeBusinessLine(item.linea_negocio)].filter(Boolean).join(' · ');
       return `
         <tr>
           <td>
@@ -1933,9 +2295,13 @@
           </td>
           <td>${escapeHTML(dateText(item.fecha))}</td>
           <td>${escapeHTML(dateText(item.fechavence))}</td>
-          <td><strong style="color:#ffffff;" title="${escapeHTML(item.cliente)}">${escapeHTML(item.cliente)}</strong></td>
+          <td>
+            <strong style="color:#ffffff;display:block;overflow:hidden;text-overflow:ellipsis;" title="${escapeHTML(item.cliente)}">${escapeHTML(item.cliente)}</strong>
+            <span style="font-size:10.5px;color:var(--text-muted);">${escapeHTML(lineSub)}</span>
+          </td>
           <td class="code-text">${escapeHTML(item.codigo)}</td>
           <td class="num"><b style="color:#ffffff;">${formatMoney(dispTotal, currentCurrency)}</b></td>
+          <td class="num"><b style="color:#3f9c85;">${formatMoney(dispPagado, currentCurrency)}</b></td>
           <td class="num"><b style="${saldoColor}">${formatMoney(dispSaldo, currentCurrency)}</b></td>
           <td style="text-align:center;">${statusBadge}</td>
           <td style="color:var(--text-muted);font-size:12px;" title="${escapeHTML(item.comentario)}">${escapeHTML(item.comentario)}</td>
@@ -1957,7 +2323,7 @@
   }
 
   // ---------- Helpers compartidos por Excel y PDF ----------
-  const BILL_LINE_ORDER = ['DATARED', 'INFRA', 'RADIO', 'RED'];
+  const BILL_LINE_ORDER = ['DATARED', 'INFRA', 'Red PTT'];
 
   // Estado de una factura: 'pagada' | 'vencida' | 'pendiente'
   function billStatus(item, todayStart = getGuatemalaTodayInfo().todayStart) {
@@ -2013,17 +2379,18 @@
     };
   }
 
-  // Agrupa por línea de negocio (orden DATARED, INFRA, RADIO, RED, luego otras)
+  // Agrupa por línea de negocio (orden DATARED, INFRA, Red PTT, luego otras)
   function billGroupByLine(list) {
-    const keys = Array.from(new Set(list.map(r => r.linea_negocio).filter(Boolean)));
+    const keys = Array.from(new Set(list.map(r => normalizeBusinessLine(r.linea_negocio)).filter(Boolean)));
     keys.sort((a, b) => {
       const ia = BILL_LINE_ORDER.indexOf(a);
       const ib = BILL_LINE_ORDER.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
     return keys.map(key => {
-      const items = list.filter(r => r.linea_negocio === key);
-      return { key, pais: items[0].pais || '', items, stats: billStats(items, currentCurrency) };
+      const items = list.filter(r => normalizeBusinessLine(r.linea_negocio) === key);
+      const paises = Array.from(new Set(items.map(r => r.pais).filter(Boolean))).sort();
+      return { key, pais: paises.join(' / '), items, stats: billStats(items, currentCurrency) };
     });
   }
 
@@ -2218,7 +2585,7 @@
         item.cliente || 'Cliente Sin Registro',
         item.codigo || '',
         paisTxt(item.pais),
-        item.linea_negocio || '',
+        normalizeBusinessLine(item.linea_negocio) || '',
         tipoTxt(item.tipo_emision),
         refTxt(item.es_refacturacion),
         round2(rowTotal(item, cur)),
@@ -2411,7 +2778,7 @@
         `"${itemSaldoConverted}"`,
         `"${estado}"`,
         `"${item.pais || 'SV'}"`,
-        `"${item.linea_negocio || ''}"`,
+        `"${normalizeBusinessLine(item.linea_negocio) || ''}"`,
         `"${(item.comentario || '').replace(/"/g, '""')}"`
       ];
       csv += row.join(';') + '\r\n';
@@ -2456,39 +2823,43 @@
       const gtNow = getGuatemalaTodayInfo();
       const todayStart = gtNow.todayStart;
 
-      // ---- Dona: Fondos facturados vs. cobrados ----
-      const circ = 2 * Math.PI * 38;
-      let off = 0;
-      let donut = '';
-      [[Math.max(st.pagado, 0), '#2f8f76'], [st.pendiente, '#c59600'], [st.vencido, '#c43c50']].forEach(([val, col]) => {
-        if (val > 0 && st.total > 0) {
-          const dash = Math.min(val / st.total, 1) * circ;
-          donut += `<circle cx="50" cy="50" r="38" fill="none" stroke="${col}" stroke-width="13" stroke-dasharray="${dash} ${circ}" stroke-dashoffset="-${off}" />`;
-          off += dash;
-        }
-      });
-      if (!donut) donut = '<circle cx="50" cy="50" r="38" fill="none" stroke="#e8eaf0" stroke-width="13" />';
+      // ---- Dona: Fondos facturados por mes y estado ----
+      const pdfMonths = months.map(mo => ({
+        sortKey: mo.key,
+        year: mo.year,
+        label: mo.short,
+        fullLabel: mo.label,
+        total: mo.stats.total,
+        pagado: mo.stats.pagado,
+        pendiente: mo.stats.pendiente,
+        vencido: mo.stats.vencido,
+        count: mo.stats.n
+      }));
+      const { slices: pdfSlices } = buildMonthStatusDonutGeometry(pdfMonths, 50, 50, 44, 30);
+      const donut = pdfSlices.length
+        ? pdfSlices.map(s => `<path d="${s.path}" fill="${s.color}" />`).join('')
+        : '<circle cx="50" cy="50" r="38" fill="none" stroke="#e8eaf0" stroke-width="13" />';
 
       // ---- Barras: Facturación por mes (fajas pagado verde / pendiente amarillo / vencido rojo) ----
       const maxMonth = Math.max(...months.map(x => x.stats.total), 1);
       const monthBars = months.length
         ? months.map((mo) => {
-          const isPast = mo.year < gtNow.year || (mo.year === gtNow.year && mo.monthNum < gtNow.monthNum);
           const totalW = Math.max((mo.stats.total / maxMonth) * 100, 3);
           const paidShare = mo.stats.total > 0 ? (mo.stats.pagado / mo.stats.total) * 100 : 0;
-          const pendShare = mo.stats.total > 0 ? (mo.stats.saldo / mo.stats.total) * 100 : 0;
-          const pendColor = isPast ? '#c43c50' : '#c59600';
-          const pendLbl = isPast ? 'Vencido' : 'Pendiente';
+          const pendShare = mo.stats.total > 0 ? (mo.stats.pendiente / mo.stats.total) * 100 : 0;
+          const overShare = mo.stats.total > 0 ? (mo.stats.vencido / mo.stats.total) * 100 : 0;
+          const pendLbl = mo.stats.vencido > 0.0001 ? `Vencido: ${m(mo.stats.vencido)}` : `Pendiente: ${m(mo.stats.pendiente)}`;
           return `
           <div class="bar">
             <label>${esc(mo.short)}</label>
             <div class="track"><div style="display:flex;height:100%;width:${totalW}%;">
               ${paidShare > 0 ? `<div style="width:${paidShare}%;height:100%;background:#2f8f76;"></div>` : ''}
-              ${pendShare > 0 ? `<div style="width:${pendShare}%;height:100%;background:${pendColor};"></div>` : ''}
+              ${pendShare > 0 ? `<div style="width:${pendShare}%;height:100%;background:#c59600;"></div>` : ''}
+              ${overShare > 0 ? `<div style="width:${overShare}%;height:100%;background:#c43c50;"></div>` : ''}
             </div></div>
             <b>${m(mo.stats.total)}</b>
           </div>
-          <div class="bar-sub">${pendLbl}: ${m(mo.stats.saldo)} · ${mo.stats.n} facturas (${mo.stats.clientes} clientes)</div>`;
+          <div class="bar-sub">${pendLbl} · ${mo.stats.n} facturas (${mo.stats.clientes} clientes)</div>`;
         }).join('')
         : '<div class="bar-sub" style="margin-left:0;">Sin datos en el período</div>';
 
@@ -2548,7 +2919,7 @@
             <td>${esc(dateText(item.fechavence))}</td>
             <td><b>${esc(item.cliente || 'Cliente Sin Registro')}</b></td>
             <td>${esc(item.codigo)}</td>
-            <td class="c">${esc(item.linea_negocio || '-')}</td>
+            <td class="c">${esc(normalizeBusinessLine(item.linea_negocio) || '-')}</td>
             <td class="r">${m(rowTotal(item, currentCurrency))}</td>
             <td class="r" style="color:${sColor};"><b>${m(Math.max(rowSaldo(item, currentCurrency), 0))}</b></td>
             <td class="c"><span class="badge ${bClass}">${bText}</span></td>
@@ -2669,9 +3040,9 @@
         <h3>Fondos facturados vs. cobrados</h3>
         <div class="sit">
           <svg width="130" height="130" viewBox="0 0 100 100">
-            <g transform="rotate(-90 50 50)">${donut}</g>
-            <text x="50" y="52" text-anchor="middle" font-size="15" font-weight="800" fill="#151821">${cobradoPct}%</text>
-            <text x="50" y="62" text-anchor="middle" font-size="6" fill="#8b909e">cobrado</text>
+            ${donut}
+            <text x="50" y="51" text-anchor="middle" font-size="14" font-weight="800" fill="#151821">${cobradoPct}%</text>
+            <text x="50" y="61" text-anchor="middle" font-size="6" fill="#8b909e">cobrado</text>
           </svg>
           <ul>
             <li><span class="dot" style="background:#2f8f76;"></span>Pagado al corte: <b>${m(st.pagado)}</b> (${pctOf(st.pagado)}%)</li>
@@ -2741,10 +3112,11 @@
       currentCountry = target.getAttribute('data-op');
 
       // Sincronizar automáticamente líneas según la regla:
-      // SV: DATARED, INFRA, RADIO
-      // GT: RED
-      // ALL: todas
+      // SV: DATARED, INFRA, Red PTT
+      // GT: Red PTT
+      // ALL: DATARED, INFRA, Red PTT
       selectedLines = [...(BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL)];
+      chartDrillFilter = null;
       updateSvIssuedCardState();
       renderChecklistCols();
       fetchInvoices();
@@ -2772,17 +3144,30 @@
     const toEl = $('dateTo');
     const resetPeriod = $('btnResetPeriod');
 
-    if (fromEl) fromEl.addEventListener('change', () => render());
-    if (toEl) toEl.addEventListener('change', () => render());
+    if (fromEl) fromEl.addEventListener('change', () => { chartDrillFilter = null; render(); });
+    if (toEl) toEl.addEventListener('change', () => { chartDrillFilter = null; render(); });
 
     if (resetPeriod) {
       resetPeriod.addEventListener('click', () => {
         const range = currentMonthRange();
         if (fromEl) fromEl.value = range.from;
         if (toEl) toEl.value = range.to;
+        chartDrillFilter = null;
         render();
       });
     }
+
+    const btnClearDrill = $('btnClearChartDrill');
+    if (btnClearDrill) {
+      btnClearDrill.addEventListener('click', clearChartDrillFilter);
+    }
+
+    document.querySelectorAll('.bill-donut-side-row.is-clickable').forEach(rowEl => {
+      rowEl.addEventListener('click', () => {
+        const st = rowEl.getAttribute('data-drill-status');
+        if (st) openChartDrillDown('ALL', 'Todos los meses del filtro', st);
+      });
+    });
 
     // 4. Panel Desplegable (.xf-panel)
     const btnToggle = $('btnToggleFilters');
@@ -2821,6 +3206,7 @@
         selectedFacturas = FACTURA_OPTIONS.map(f => f.value);
         searchLineasText = '';
         searchFacturasText = '';
+        chartDrillFilter = null;
         renderChecklistCols();
         fetchInvoices();
       });
@@ -2830,6 +3216,7 @@
       btnApply.addEventListener('click', () => {
         if (xfPanel) xfPanel.classList.add('hidden');
         if (btnToggle) btnToggle.classList.remove('open');
+        chartDrillFilter = null;
         fetchInvoices();
       });
     }

@@ -181,49 +181,77 @@
       <!-- KPI SLA GLOBAL (GT + SV) Y ETAPAS POR PAÍS -->
       <section class="sla-countries-stage" id="countrySlaDashboardsContainer" aria-label="KPI SLA Global y por etapa"></section>
 
-      <!-- 4 CUADRITOS UNIFICADOS: RADICACIONES + RADIOS -->
-      <section class="kpi-row-exact" aria-label="Resumen de radicaciones y radios">
-        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'todos', sla: 'todos' })" title="Clic para ver todas las radicaciones en la tabla">
+      <!-- 4 CUADRITOS UNIFICADOS: CLIENTES RADICADOS + ALTAS + EQUIPOS -->
+      <section class="kpi-row-exact" aria-label="Resumen de clientes radicados, altas y equipos">
+        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'todos', sla: 'todos' })" title="Clic para ver todos los clientes radicados en la tabla">
           <div class="kpi-main-block">
-            <div class="kpi-label">Total de radicaciones</div>
+            <div class="kpi-label">Total clientes radicados</div>
             <div class="kpi-number" id="kpiTotalExact">—</div>
           </div>
-          <div class="kpi-paired-radios">
-            <span class="kpi-paired-label">Radios totales</span>
-            <span class="kpi-paired-val" id="kpiTotalRadios">—</span>
+          <div class="kpi-paired-list">
+            <div class="kpi-paired-row" title="Total de anexos temporales (incluye consolas y radios)">
+              <span class="kpi-paired-label">Total altas</span>
+              <span class="kpi-paired-val" id="kpiTotalAltas">—</span>
+            </div>
+            <div class="kpi-paired-row" title="Anexos que llevan al menos un radio">
+              <span class="kpi-paired-label">Altas con equipo <small style="font-weight:500;color:#6c7384;text-transform:none;">(≥1 radio)</small></span>
+              <span class="kpi-paired-val" style="color: #7fb0f0;" id="kpiAltasConEquipo">—</span>
+            </div>
+            <div class="kpi-paired-row is-highlight" title="Suma total de todos los radios encontrados">
+              <span class="kpi-paired-label" style="color:#cbd5e1;">Equipos</span>
+              <span class="kpi-paired-val" style="color: #ffffff;" id="kpiTotalRadios">—</span>
+            </div>
           </div>
         </div>
 
-        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'en_proceso', sla: 'todos' })" title="Clic para ver las radicaciones en proceso">
+        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'en_proceso', sla: 'todos' })" title="Clic para ver los procesos activos en la tabla">
           <div class="kpi-main-block">
             <div class="kpi-label" style="color: #7fb0f0;">En proceso</div>
             <div class="kpi-number" style="color: #4f8fd8;" id="kpiActiveExact">—</div>
           </div>
-          <div class="kpi-paired-radios">
-            <span class="kpi-paired-label">Radios en proceso</span>
-            <span class="kpi-paired-val" style="color: #7fb0f0;" id="kpiRadiosEnProceso">—</span>
+          <div class="kpi-paired-list">
+            <div class="kpi-paired-row">
+              <span class="kpi-paired-label">Altas en proceso</span>
+              <span class="kpi-paired-val" style="color: #9dc2f5;" id="kpiAltasEnProceso">—</span>
+            </div>
+            <div class="kpi-paired-row is-highlight">
+              <span class="kpi-paired-label">Radios en proceso</span>
+              <span class="kpi-paired-val" style="color: #7fb0f0;" id="kpiRadiosEnProceso">—</span>
+            </div>
           </div>
         </div>
 
-        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'finalizada', sla: 'todos' })" title="Clic para ver las radicaciones finalizadas">
+        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'finalizada', sla: 'todos' })" title="Clic para ver los procesos finalizados en la tabla">
           <div class="kpi-main-block">
             <div class="kpi-label" style="color: #3fb898;">Finalizadas</div>
             <div class="kpi-number" style="color: #2f8f76;" id="kpiDoneExact">—</div>
           </div>
-          <div class="kpi-paired-radios">
-            <span class="kpi-paired-label">Radios entregados</span>
-            <span class="kpi-paired-val" style="color: #3fb898;" id="kpiRadiosEntregados">—</span>
+          <div class="kpi-paired-list">
+            <div class="kpi-paired-row">
+              <span class="kpi-paired-label">Altas finalizadas</span>
+              <span class="kpi-paired-val" style="color: #6fd3b8;" id="kpiAltasFinalizadas">—</span>
+            </div>
+            <div class="kpi-paired-row is-highlight">
+              <span class="kpi-paired-label">Radios entregados</span>
+              <span class="kpi-paired-val" style="color: #3fb898;" id="kpiRadiosEntregados">—</span>
+            </div>
           </div>
         </div>
 
-        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'cancelada', sla: 'todos' })" title="Clic para ver las radicaciones canceladas">
+        <div class="kpi-card-exact is-clickable" onclick="navigateToEtapasFilter({ estado: 'cancelada', sla: 'todos' })" title="Clic para ver los procesos cancelados en la tabla">
           <div class="kpi-main-block">
             <div class="kpi-label" style="color: #d95f6e;">Canceladas</div>
             <div class="kpi-number" style="color: #c43c50;" id="kpiCancelledExact">—</div>
           </div>
-          <div class="kpi-paired-radios">
-            <span class="kpi-paired-label">Radios cancelados</span>
-            <span class="kpi-paired-val" style="color: #d95f6e;" id="kpiRadiosCancelados">—</span>
+          <div class="kpi-paired-list">
+            <div class="kpi-paired-row">
+              <span class="kpi-paired-label">Altas canceladas</span>
+              <span class="kpi-paired-val" style="color: #e68c97;" id="kpiAltasCanceladas">—</span>
+            </div>
+            <div class="kpi-paired-row is-highlight">
+              <span class="kpi-paired-label">Radios cancelados</span>
+              <span class="kpi-paired-val" style="color: #d95f6e;" id="kpiRadiosCancelados">—</span>
+            </div>
           </div>
         </div>
       </section>
@@ -243,17 +271,17 @@
             <div class="anexos-kpi-val" style="color: #7fb0f0;" id="kpiTotalEquipos">—</div>
           </div>
 
-          <div class="anexos-kpi-card tone-green is-clickable" onclick="navigateToCategoriasCond('NUEVO')" title="Radios en estado Nuevo">
+          <div class="anexos-kpi-card tone-green is-clickable" onclick="openInvConditionModal('NUEVO')" title="Clic para ver ofertas y radios en estado Nuevo">
             <div class="anexos-kpi-label" style="color: #3fb898;">Nuevo</div>
             <div class="anexos-kpi-val" style="color: #3fb898;" id="kpiInvNuevoCount">—</div>
           </div>
 
-          <div class="anexos-kpi-card tone-yellow is-clickable" onclick="navigateToCategoriasCond('USADO')" title="Radios en estado Usado">
+          <div class="anexos-kpi-card tone-yellow is-clickable" onclick="openInvConditionModal('USADO')" title="Clic para ver ofertas y radios en estado Usado">
             <div class="anexos-kpi-label" style="color: #e2b422;">Usado</div>
             <div class="anexos-kpi-val" style="color: #e2b422;" id="kpiInvUsadoCount">—</div>
           </div>
 
-          <div class="anexos-kpi-card tone-purple is-clickable" onclick="navigateToCategoriasCond('REFURBISHED')" title="Radios en estado Refurbished">
+          <div class="anexos-kpi-card tone-purple is-clickable" onclick="openInvConditionModal('REFURBISHED')" title="Clic para ver ofertas y radios en estado Refurbished">
             <div class="anexos-kpi-label" style="color: #a78bfa;">Refurbished</div>
             <div class="anexos-kpi-val" style="color: #a78bfa;" id="kpiInvRefurbCount">—</div>
           </div>
@@ -473,10 +501,10 @@
         <div style="margin-top: 24px;">
           <div class="panel-header" style="margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
             <div>
-              <div class="hero-eyebrow" style="color: #4f8fd8;">INVENTARIO REAL EN ANEXOS TEMPORALES</div>
+              <div class="hero-eyebrow" style="color: #4f8fd8;">INVENTARIO REAL EN OFERTAS SAN</div>
               <div class="panel-title">Condición de Inventario (Nuevo · Usado · Refurbished)</div>
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                Clasificación calculada por código de estado en anexos temporales (1 Nuevo · 2 Usado · 3 Refurbished) y separación de Radios y SIM Cards.
+                Clasificación obtenida desde Ofertas SAN según la descripción del equipo (sin considerar SIM Cards). Haz clic en una tarjeta para ver el detalle.
               </div>
             </div>
             <div class="pill-group" id="invCondQuickFilter">
@@ -491,13 +519,13 @@
           </div>
         </div>
 
-        <!-- DESGLOSE DE RADIOS Y SIM CARDS POR MODELO -->
+        <!-- DESGLOSE DE RADIOS POR MODELO -->
         <div class="inv-breakdown-split">
           <div class="inv-panel-box">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
               <div>
                 <div class="hero-eyebrow" style="color: #3fb898; margin-bottom: 2px;">MODELOS EN ANEXOS Y DETALLE</div>
-                <div class="panel-title">Radios y SIM Cards por Modelo</div>
+                <div class="panel-title">Radios por Modelo</div>
               </div>
               <span id="equipModelsSummaryBadge" style="font-size: 11px; font-family: var(--font-mono); color: #9ba3b4;">—</span>
             </div>
@@ -538,7 +566,7 @@
                   <th>Vendedor Encargado</th>
                   <th style="text-align: center; width: 60px;">País</th>
                   <th style="text-align: center; width: 110px;">Línea Negocio</th>
-                  <th style="text-align: center; width: 235px;">Inventario (Radios · SIM Cards)</th>
+                  <th style="text-align: center; width: 235px;">Inventario (Altas · Radios)</th>
                   <th style="text-align: center; width: 130px;">Radios Entregados</th>
                   <th style="text-align: center; width: 90px;">Radicaciones</th>
                 </tr>
@@ -550,14 +578,14 @@
           </div>
         </div>
 
-        <!-- AUDITORÍA DE INVENTARIO, ANEXOS Y DETALLE COMERCIAL POR RADICACIÓN -->
+        <!-- AUDITORÍA DE INVENTARIO Y ANEXOS POR RADICACIÓN -->
         <div style="margin-top: 24px;">
           <div class="panel-header" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
             <div>
               <div class="hero-eyebrow" style="color: #2f8f76;">AUDITORÍA DE ANEXOS Y RADIOS</div>
-              <div class="panel-title">Detalle de Inventario, Anexos (Radios / SIM Cards) y Precios por Pre-Oferta</div>
+              <div class="panel-title">Detalle de Inventario y Anexos (Altas / Radios) por Pre-Oferta</div>
               <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                Relación individual de anexos temporales, condición de inventario (Nuevo/Usado/Refurbished), tecnología, proveedor y valores unitarios
+                Relación individual de anexos temporales, condición de inventario (Nuevo/Usado/Refurbished), tecnología y proveedor
               </div>
             </div>
             <span id="inventoryDetailCountBadge" style="font-size: 11px; font-family: var(--font-mono); color: #7fb0f0;">—</span>
@@ -567,14 +595,13 @@
             <table class="custom-table" id="inventoryDetailTable">
               <thead>
                 <tr>
-                  <th style="width: 9%;">Pre-Oferta</th>
-                  <th style="width: 19%;">Cliente / Razón Social</th>
-                  <th style="width: 5%; text-align: center;">País</th>
-                  <th style="width: 9%; text-align: center;">Negocio</th>
-                  <th style="width: 11%; text-align: center;">Inventario</th>
-                  <th style="width: 15%; text-align: center;">Anexos (Radios / SIM Cards)</th>
+                  <th style="width: 10%;">Pre-Oferta</th>
+                  <th style="width: 22%;">Cliente / Razón Social</th>
+                  <th style="width: 6%; text-align: center;">País</th>
+                  <th style="width: 10%; text-align: center;">Negocio</th>
+                  <th style="width: 12%; text-align: center;">Inventario</th>
+                  <th style="width: 16%; text-align: center;">Anexos (Altas / Radios)</th>
                   <th style="width: 14%;">Radio · Tec. / Prov.</th>
-                  <th style="width: 8%; text-align: right;">Valor Ref.</th>
                   <th style="width: 10%; text-align: center;">Acción</th>
                 </tr>
               </thead>
@@ -678,7 +705,7 @@
             <strong id="actInformeRadiosEnProceso" style="color: #4f8fd8; margin-left: 6px; font-family: var(--font-mono, monospace);">0</strong>
           </div>
           <div class="informe-total-pill" style="background: rgba(255,255,255,0.04); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); font-size: 12px;">
-            <span style="color: #8b909e;">Anexos (Radios · SIM Cards):</span>
+            <span style="color: #8b909e;">Altas / Anexos (Radios):</span>
             <strong id="actInformeAnexosSummary" style="color: #e8eaf0; margin-left: 6px; font-family: var(--font-mono, monospace);">0</strong>
           </div>
           <div class="informe-total-pill" style="background: rgba(47,143,118,0.08); padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(47,143,118,0.25); font-size: 12px;">
@@ -799,19 +826,28 @@
           </div>
         </div>
 
-        <!-- Detalle Comercial y Técnico (detalle[]) -->
+        <!-- Detalle Técnico (detalle[]) -->
         <div class="det-section-card" id="detDetalleSection">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-            <div style="font-size: 13px; font-weight: 800; color: #fff;">Detalle Técnico y Tarifario</div>
+            <div style="font-size: 13px; font-weight: 800; color: #fff;">Detalle Técnico</div>
             <span id="detDetalleSummary" style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">—</span>
           </div>
           <div id="detDetalleContainer"></div>
         </div>
 
-        <!-- Anexos Temporales y Radios (R / S) -->
+        <!-- Oferta SAN vinculada (consultaofertassan) -->
+        <div class="det-section-card" id="detSanOfferSection">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+            <div style="font-size: 13px; font-weight: 800; color: #fff;">Condición de Equipos en Oferta SAN</div>
+            <span id="detSanOfferSummary" style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">—</span>
+          </div>
+          <div id="detSanOfferContainer"></div>
+        </div>
+
+        <!-- Anexos Temporales y Radios -->
         <div class="det-section-card" id="detAnexosSection">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-            <div style="font-size: 13px; font-weight: 800; color: #fff;">Anexos Temporales y Desglose de Radios y SIM Cards</div>
+            <div style="font-size: 13px; font-weight: 800; color: #fff;">Anexos Temporales y Desglose de Radios</div>
             <span id="detAnexosSummary" style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">—</span>
           </div>
           <div id="detAnexosContainer"></div>
@@ -822,6 +858,59 @@
         <div id="detStagesTimeline" style="display: flex; flex-direction: column; gap: 8px;">
           <!-- Dynamically populated -->
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: DETALLE DE RADIOS POR CONDICIÓN (NUEVO / USADO / REFURBISHED) ================= -->
+  <div class="modal-backdrop" id="invCondModalBackdrop">
+    <div class="modal-content" style="max-width: 1180px; width: 96%; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; background: #151821; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; box-shadow: 0 25px 70px rgba(0,0,0,0.85);">
+      <div class="modal-header" style="background: rgba(15, 17, 23, 0.98); padding: 18px 26px; border-bottom: 1px solid var(--border-color); flex-shrink: 0;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap;">
+            <span id="invCondModalBadge" class="inv-cond-badge is-nuevo">NUEVO</span>
+            <span id="invCondModalScope" style="font-size: 11px; font-weight: 700; color: #9ba3b4; font-family: var(--font-mono);">GT + SV · Período seleccionado</span>
+          </div>
+          <div style="font-size: 20px; font-weight: 900; color: #fff; letter-spacing: -0.02em;" id="invCondModalTitle">Detalle de Radios en Estado Nuevo</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 3px;">
+            Radicaciones y ofertas SAN vinculadas con modelos de radio y condición de inventario (sin SIM Cards).
+          </div>
+        </div>
+        <button type="button" class="close-btn" id="btnCloseInvCondModal" title="Cerrar detalle de condición" onclick="closeInvConditionModal()">✕</button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px 24px; background: rgba(15, 17, 23, 0.85); border-bottom: 1px solid var(--border-color);">
+        <div style="background: rgba(79,143,216, 0.1); border: 1px solid rgba(79,143,216, 0.25); border-radius: 10px; padding: 8px 12px;">
+          <div style="font-size: 10px; font-weight: 800; color: #7fb0f0; text-transform: uppercase;">Radicaciones / Ofertas</div>
+          <div style="font-size: 20px; font-weight: 900; color: #fff; font-family: var(--font-mono);" id="invCondModalOffersCount">0</div>
+        </div>
+        <div style="background: rgba(47, 143, 118, 0.1); border: 1px solid rgba(47, 143, 118, 0.25); border-radius: 10px; padding: 8px 12px;">
+          <div style="font-size: 10px; font-weight: 800; color: #3fb898; text-transform: uppercase;">Total Radios</div>
+          <div style="font-size: 20px; font-weight: 900; color: #fff; font-family: var(--font-mono);" id="invCondModalRadiosCount">0</div>
+        </div>
+        <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 8px 12px;">
+          <div style="font-size: 10px; font-weight: 800; color: #9ba3b4; text-transform: uppercase;">Altas (Anexos)</div>
+          <div style="font-size: 20px; font-weight: 900; color: #fff; font-family: var(--font-mono);" id="invCondModalAltasCount">0</div>
+        </div>
+        <div style="background: rgba(167, 139, 250, 0.1); border: 1px solid rgba(167, 139, 250, 0.25); border-radius: 10px; padding: 8px 12px;">
+          <div style="font-size: 10px; font-weight: 800; color: #a78bfa; text-transform: uppercase;">Modelos Distintos</div>
+          <div style="font-size: 20px; font-weight: 900; color: #fff; font-family: var(--font-mono);" id="invCondModalModelsCount">0</div>
+        </div>
+      </div>
+
+      <div style="padding: 10px 24px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: rgba(15, 17, 23, 0.7);">
+        <div class="pill-group" id="invCondModalPills">
+          <button type="button" class="pill-btn" data-condmodal="NUEVO" style="color: #3fb898;">Nuevo</button>
+          <button type="button" class="pill-btn" data-condmodal="USADO" style="color: #e2b422;">Usado</button>
+          <button type="button" class="pill-btn" data-condmodal="REFURBISHED" style="color: #a78bfa;">Refurbished</button>
+        </div>
+        <div style="position: relative; flex: 1 1 260px; max-width: 360px;">
+          <input type="text" id="invCondModalSearchInput" placeholder="Buscar radicación, oferta SAN, cliente o modelo..." style="width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 12px; outline: none;">
+        </div>
+      </div>
+
+      <div id="invCondModalBody" style="padding: 18px 24px 28px; overflow-y: auto; flex: 1 1 auto; min-height: 0;">
+        <!-- Dynamically rendered -->
       </div>
     </div>
   </div>
@@ -1238,31 +1327,92 @@
     return raw || "SIN ESPECIFICAR";
   }
 
-  function getConditionFromEquipment(eq) {
-    if (!eq || typeof eq !== "object") return "sin_estado";
-    const code = eq.estado_codigo != null ? String(eq.estado_codigo).trim() : "";
-    if (code === "1") return "nuevo";
-    if (code === "2") return "usado";
-    if (code === "3") return "refurbished";
+  let sanOffersList = [];
+  let sanOffersState = { loading: false, loaded: false, error: "" };
+  let sanMatchByItem = new WeakMap();
+  const ACT_SAN_OFFERS_CACHE_KEY = "act_ofertas_san_cache_v1";
+  const ACT_SAN_OFFERS_TTL_MS = 5 * 60 * 1000;
 
-    const txt = String(eq.estado_equipo || "").trim().toLowerCase();
-    if (txt === "nuevo") return "nuevo";
-    if (txt === "usado") return "usado";
-    if (txt === "refurbished") return "refurbished";
+  function normalizeMatchText(str) {
+    return String(str == null ? "" : str)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, " ")
+      .trim();
+  }
 
-    const nameUpper = String((eq.eqpnm ?? eq.eqpnam) || "").trim().toUpperCase();
-    if (nameUpper.includes("REFURB")) return "refurbished";
-    if (nameUpper === "EQUIPO TSP2-V1 3G SC (AF)" || (nameUpper.includes("TSP2-V1") && nameUpper.includes("(AF)"))) return "refurbished";
-    if (nameUpper.includes("USAD")) return "usado";
-    if (nameUpper.includes("NUEV")) return "nuevo";
-    return "sin_estado";
+  function tokenizeCompanyForMatch(normStr) {
+    const stop = new Set(["SA", "S", "A", "DE", "CV", "C", "V", "LTDA", "LIMITADA", "INC", "CORP", "EL", "LA", "LOS", "LAS", "Y"]);
+    return normStr.split(/\s+/).filter(t => t.length >= 2 && !stop.has(t));
+  }
+
+  function computeNameMatchScore(itemNames, sanNames) {
+    let best = 0;
+    for (const a of itemNames) {
+      if (!a) continue;
+      for (const b of sanNames) {
+        if (!b) continue;
+        if (a === b) return 1400;
+        if (a.length >= 5 && b.length >= 5 && (a.includes(b) || b.includes(a))) {
+          best = Math.max(best, 850);
+          continue;
+        }
+        const tokA = tokenizeCompanyForMatch(a);
+        const tokB = tokenizeCompanyForMatch(b);
+        if (tokA.length > 0 && tokB.length > 0) {
+          const setB = new Set(tokB);
+          const shared = tokA.filter(t => setB.has(t)).length;
+          const minLen = Math.min(tokA.length, tokB.length);
+          const ratio = shared / minLen;
+          if (shared >= 2 && ratio >= 0.75) {
+            best = Math.max(best, Math.round(500 + ratio * 250));
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  function isSanEquipoDescription(desc) {
+    const upper = String(desc || "").trim().toUpperCase();
+    if (!upper.startsWith("EQUIPO")) return false;
+    if (/\bCONSOLAS?\b/i.test(upper) && !/\bradios?\b/i.test(upper)) return false;
+    return true;
+  }
+
+  function getConditionFromSanDescription(desc) {
+    const text = String(desc || "").trim();
+    if (!text) return "nuevo";
+    const matches = [...text.matchAll(/\(([^)]+)\)/g)];
+    const frags = matches.map(m => m[1].trim().toUpperCase()).reverse();
+    for (const frag of frags) {
+      if (/USAD/i.test(frag)) return "usado";
+      if (/REFURB|RECUPERAD/i.test(frag)) return "refurbished";
+      if (/NUEV/i.test(frag)) return "nuevo";
+    }
+    const upper = text.toUpperCase();
+    if (/\bUSAD[OA]?S?\b/i.test(upper)) return "usado";
+    if (/REFURB|RECUPERAD/i.test(upper)) return "refurbished";
+    if (/\bNUEV[OA]?S?\b/i.test(upper)) return "nuevo";
+    return "nuevo";
+  }
+
+  function parseSanOfferDateIso(rawDate) {
+    const val = String(rawDate || "").trim();
+    if (!val) return "";
+    const iso = val.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    const dmy = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (!dmy) return "";
+    return `${dmy[3]}-${String(Number(dmy[2])).padStart(2, "0")}-${String(Number(dmy[1])).padStart(2, "0")}`;
   }
 
   function getConditionLabel(condKey) {
     if (condKey === "nuevo") return "Nuevo";
     if (condKey === "usado") return "Usado";
     if (condKey === "refurbished") return "Refurbished";
-    return "Sin estado";
+    return "Sin oferta SAN";
   }
 
   function isConsoleText(str) {
@@ -1275,90 +1425,17 @@
     return Boolean(eqName && isConsoleText(eqName) && !/\bradios?\b/i.test(eqName));
   }
 
-  function getItemInventoryData(item) {
-    const currencySymbol = String((item && item.pais) || "GT").trim().toUpperCase() === "SV" ? "$" : "Q";
-    if (!item || typeof item !== "object") {
-      return {
-        isRenovacion: false,
-        hasAnexosField: false,
-        annexCount: 0,
-        annexValidated: 0,
-        annexPending: 0,
-        equiposE: 0,
-        consoleUnitsExcluded: 0,
-        pendingAnnexCount: 0,
-        simsS: 0,
-        totalDevices: 0,
-        eCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
-        sCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
-        allCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
-        condition: "SIN ANEXOS",
-        eModels: [],
-        sModels: [],
-        annexList: [],
-        detalleRows: [],
-        detalleModels: [],
-        tecnologias: [],
-        proveedores: [],
-        planesSim: [],
-        licencias: [],
-        unitEquipoAvg: null,
-        unitPlanAvg: null,
-        currencySymbol: "$"
-      };
-    }
-
-    const cached = itemInventoryCache.get(item);
-    if (cached) return cached;
-
-    if (isRenovacionItem(item)) {
-      const omitted = {
-        isRenovacion: true,
-        hasAnexosField: false,
-        annexCount: 0,
-        annexValidated: 0,
-        annexPending: 0,
-        equiposE: 0,
-        consoleUnitsExcluded: 0,
-        pendingAnnexCount: 0,
-        simsS: 0,
-        totalDevices: 0,
-        eCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
-        sCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
-        allCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
-        condition: "NO APLICA",
-        eModels: [],
-        sModels: [],
-        annexList: [],
-        detalleRows: [],
-        detalleModels: [],
-        tecnologias: [],
-        proveedores: [],
-        planesSim: [],
-        licencias: [],
-        unitEquipoAvg: null,
-        unitPlanAvg: null,
-        currencySymbol
-      };
-      itemInventoryCache.set(item, omitted);
-      return omitted;
-    }
-
+  function getItemWorkflowMetrics(item) {
     const hasAnexosField = Array.isArray(item.anexosTemporales);
     const rawAnexos = hasAnexosField ? item.anexosTemporales : [];
     const rawDetalle = Array.isArray(item.detalle) ? item.detalle : [];
 
-    const eCond = { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 };
-    const sCond = { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 };
-    const allCond = { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 };
-    const eModelMap = new Map();
-    const sModelMap = new Map();
-
     let annexValidated = 0;
     let annexPending = 0;
+    let annexWithRadioCount = 0;
     let equiposE = 0;
-    let simsS = 0;
     let explicitConsoleAnxUnits = 0;
+    const eModelMap = new Map();
 
     const annexList = rawAnexos.map(anx => {
       const validado = Boolean(anx && anx.validado);
@@ -1370,47 +1447,30 @@
       const rawEquipos = Array.isArray(anx && anx.equipos) ? anx.equipos : [];
 
       let aE = 0;
-      let aS = 0;
-      const aECond = { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 };
-      const aSCond = { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 };
-
       const equipos = [];
       rawEquipos.forEach(eq => {
         const tipo = String((eq && eq.tipo_equipo) || "").trim().toUpperCase() === "S" ? "S" : "E";
+        if (tipo === "S") return;
+
         const rawEqpName = eq ? (eq.eqpnm ?? eq.eqpnam) : null;
         const eqpnm = rawEqpName != null ? String(rawEqpName).trim() : "";
-
-        // Excluir consolas explícitas para que todo el conteo de equipos sea únicamente radios
-        if (tipo !== "S" && isConsoleText(eqpnm) && !/\bradios?\b/i.test(eqpnm)) {
+        if (isConsoleText(eqpnm) && !/\bradios?\b/i.test(eqpnm)) {
           explicitConsoleAnxUnits += 1;
           return;
         }
 
-        const condKey = getConditionFromEquipment(eq);
         const eqpcod = eq && eq.eqpcod != null ? String(eq.eqpcod).trim() : "";
         const imei = eq && eq.imei != null ? String(eq.imei).trim() : "";
-        const estadoCodigo = eq && eq.estado_codigo != null ? String(eq.estado_codigo).trim() : "";
         const estadoEquipo = eq && eq.estado_equipo != null ? String(eq.estado_equipo).trim() : "";
 
-        allCond[condKey] = (allCond[condKey] || 0) + 1;
-        if (tipo === "S") {
-          simsS++;
-          aS++;
-          sCond[condKey] = (sCond[condKey] || 0) + 1;
-          aSCond[condKey] = (aSCond[condKey] || 0) + 1;
-          if (eqpnm) sModelMap.set(eqpnm, (sModelMap.get(eqpnm) || 0) + 1);
-        } else {
-          equiposE++;
-          aE++;
-          eCond[condKey] = (eCond[condKey] || 0) + 1;
-          aECond[condKey] = (aECond[condKey] || 0) + 1;
-          if (eqpnm) eModelMap.set(eqpnm, (eModelMap.get(eqpnm) || 0) + 1);
-        }
-
-        equipos.push({ tipo, condKey, eqpcod, eqpnm, imei, estadoCodigo, estadoEquipo });
+        equiposE++;
+        aE++;
+        if (eqpnm) eModelMap.set(eqpnm, (eModelMap.get(eqpnm) || 0) + 1);
+        equipos.push({ tipo: "E", eqpcod, eqpnm, imei, estadoEquipo });
       });
 
-      return { folcod, folncc, validado, eCount: aE, sCount: aS, eCond: aECond, sCond: aSCond, equipos };
+      if (aE > 0) annexWithRadioCount++;
+      return { folcod, folncc, validado, eCount: aE, equipos };
     });
 
     const tecSet = new Set();
@@ -1418,11 +1478,6 @@
     const planSet = new Set();
     const licSet = new Set();
     const detModelSet = new Set();
-    const detCondSet = new Set();
-    let eqPriceSum = 0;
-    let eqPriceCount = 0;
-    let planPriceSum = 0;
-    let planPriceCount = 0;
     let detalleConsoleUnits = 0;
     let detalleRadioUnits = 0;
     let hasDetalleQty = false;
@@ -1442,71 +1497,17 @@
       const equipo = d && d.equipo != null ? String(d.equipo).trim() : "";
       const tecnologia = d && d.tecnologia != null ? String(d.tecnologia).trim() : "";
       const proveedor = d && d.proveedor != null ? String(d.proveedor).trim() : "";
-      const planSim = d && d.plan_sim != null ? String(d.plan_sim).trim() : "";
+      const planServicio = d && d.plan_sim != null ? String(d.plan_sim).trim() : "";
       const licencia = d && d.licencia != null ? String(d.licencia).trim() : "";
-      const valorEquipoNum = d && d.valor_equipo != null && d.valor_equipo !== "" ? parseFloat(d.valor_equipo) : NaN;
-      const valorPlanNum = d && d.valor_plan != null && d.valor_plan !== "" ? parseFloat(d.valor_plan) : NaN;
 
-      if (equipo) {
-        detModelSet.add(equipo);
-        const eqUpper = equipo.toUpperCase();
-        if (eqUpper.includes("REFURBISHED")) detCondSet.add("REFURBISHED");
-        else if (eqUpper.includes("USADO")) detCondSet.add("USADO");
-        else if (eqUpper.includes("NUEVO")) detCondSet.add("NUEVO");
-      }
+      if (equipo) detModelSet.add(equipo);
       if (tecnologia) tecSet.add(tecnologia);
       if (proveedor) provSet.add(proveedor);
-      if (planSim) planSet.add(planSim);
+      if (planServicio) planSet.add(planServicio);
       if (licencia) licSet.add(licencia);
 
-      if (!isNaN(valorEquipoNum)) { eqPriceSum += valorEquipoNum; eqPriceCount++; }
-      if (!isNaN(valorPlanNum)) { planPriceSum += valorPlanNum; planPriceCount++; }
-
-      detalleRows.push({
-        equipo,
-        tecnologia,
-        proveedor,
-        planSim,
-        licencia,
-        valorEquipo: !isNaN(valorEquipoNum) ? valorEquipoNum : null,
-        valorPlan: !isNaN(valorPlanNum) ? valorPlanNum : null
-      });
+      detalleRows.push({ equipo, tecnologia, proveedor, planServicio, licencia });
     });
-
-    const eKnown = [];
-    if (eCond.nuevo > 0) eKnown.push("NUEVO");
-    if (eCond.usado > 0) eKnown.push("USADO");
-    if (eCond.refurbished > 0) eKnown.push("REFURBISHED");
-
-    const sKnown = [];
-    if (sCond.nuevo > 0) sKnown.push("NUEVO");
-    if (sCond.usado > 0) sKnown.push("USADO");
-    if (sCond.refurbished > 0) sKnown.push("REFURBISHED");
-
-    let condition = "SIN ANEXOS";
-    if (equiposE === 0 && simsS === 0) {
-      if (item.estado === "cancelada") {
-        condition = "SIN ANEXOS";
-      } else if (detCondSet.size === 1) {
-        condition = Array.from(detCondSet)[0];
-      } else if (detCondSet.size > 1) {
-        condition = "MIXTO";
-      } else if (rawAnexos.length > 0 || detalleRows.length > 0) {
-        condition = "PEND. ANEXO";
-      } else {
-        condition = "SIN ANEXOS";
-      }
-    } else if (eKnown.length === 1) {
-      condition = eKnown[0];
-    } else if (eKnown.length > 1) {
-      condition = "MIXTO";
-    } else if (sKnown.length === 1) {
-      condition = sKnown[0];
-    } else if (sKnown.length > 1) {
-      condition = "MIXTO";
-    } else {
-      condition = "SIN ESTADO";
-    }
 
     const rawCantidad = Number(item.cantidad) || 0;
     let consoleUnitsExcluded = 0;
@@ -1518,46 +1519,302 @@
       consoleUnitsExcluded = Math.min(Math.max(0, rawCantidad - equiposE), detalleConsoleUnits);
     }
 
-    const totalRadiosSol = Math.max(equiposE, rawCantidad - consoleUnitsExcluded);
-    const pendingAnnexCount = Math.max(0, totalRadiosSol - equiposE);
+    const totalRadiosCount = Math.max(equiposE, rawCantidad - consoleUnitsExcluded);
+    const pendingAnnexCount = Math.max(0, totalRadiosCount - equiposE);
 
-    const result = {
+    return {
       hasAnexosField,
       annexCount: rawAnexos.length,
+      annexWithRadioCount,
       annexValidated,
       annexPending,
       equiposE,
       consoleUnitsExcluded,
-      totalRadiosCount: totalRadiosSol,
+      totalRadiosCount,
       pendingAnnexCount,
-      simsS,
-      totalDevices: equiposE + simsS,
-      eCond,
-      sCond,
-      allCond,
-      condition,
-      eModels: Array.from(eModelMap.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
-      sModels: Array.from(sModelMap.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+      eModelMap,
       annexList,
       detalleRows,
-      detalleModels: Array.from(detModelSet),
-      tecnologias: Array.from(tecSet),
-      proveedores: Array.from(provSet),
-      planesSim: Array.from(planSet),
-      licencias: Array.from(licSet),
-      unitEquipoAvg: eqPriceCount > 0 ? +(eqPriceSum / eqPriceCount).toFixed(2) : null,
-      unitPlanAvg: planPriceCount > 0 ? +(planPriceSum / planPriceCount).toFixed(2) : null,
-      currencySymbol
+      detModelSet,
+      tecSet,
+      provSet,
+      planSet,
+      licSet
+    };
+  }
+
+  function rebuildSanOfferMatches() {
+    sanMatchByItem = new WeakMap();
+    itemInventoryCache = new WeakMap();
+    if (!Array.isArray(sanOffersList) || sanOffersList.length === 0 || !Array.isArray(allData) || allData.length === 0) {
+      return;
+    }
+
+    const offersWithNorm = sanOffersList.map((offer, idx) => {
+      const equipos = (Array.isArray(offer.equipos) ? offer.equipos : [])
+        .filter(eq => isSanEquipoDescription(eq.descripcion || eq.Descripcion))
+        .map(eq => {
+          const descripcion = String(eq.descripcion || eq.Descripcion || "").trim();
+          const cantidad = Math.max(1, Math.round(Number(eq.cantidad ?? eq.Cantidad) || 1));
+          return {
+            linea: eq.linea ?? eq.Linea ?? null,
+            itemCode: String(eq.itemCode || eq.ItemCode || "").trim(),
+            descripcion,
+            cantidad,
+            condicion: eq.condicion || getConditionFromSanDescription(descripcion),
+            bodega: String(eq.bodega || eq.Bodega || "").trim()
+          };
+        });
+      const fechaIso = offer.fechaIso || parseSanOfferDateIso(offer.ofrftr);
+      return {
+        ...offer,
+        _idx: idx,
+        _clicod: String(offer.clicod || "").trim().toUpperCase(),
+        _clipai: String(offer.clipai || "").trim().toUpperCase(),
+        _fechaIso: fechaIso,
+        _fechaMs: fechaIso ? Date.parse(`${fechaIso}T12:00:00Z`) : NaN,
+        _names: [offer.clinam, offer.ofrcon].map(normalizeMatchText).filter(Boolean),
+        _equipos: equipos,
+        _eqLines: equipos.length,
+        _eqUnits: equipos.reduce((s, eq) => s + eq.cantidad, 0),
+        _totalLineas: Number(offer.totalLineas) || equipos.length
+      };
+    }).filter(o => o._equipos.length > 0);
+
+    const byCode = new Map();
+    offersWithNorm.forEach(o => {
+      if (!o._clicod) return;
+      if (!byCode.has(o._clicod)) byCode.set(o._clicod, []);
+      byCode.get(o._clicod).push(o);
+    });
+
+    const dFrom = currentFilter.dateFrom || "";
+    const dTo = currentFilter.dateTo || "";
+
+    const activeItems = allData
+      .filter(it => it && !isRenovacionItem(it) && it.iniciada !== false && it.estado !== "no_iniciada")
+      .sort((a, b) => {
+        const da = getItemFilterDate(a) || "";
+        const db = getItemFilterDate(b) || "";
+        const aIn = (!dFrom || da >= dFrom) && (!dTo || da <= dTo) ? 0 : 1;
+        const bIn = (!dFrom || db >= dFrom) && (!dTo || db <= dTo) ? 0 : 1;
+        return aIn - bIn;
+      });
+
+    const candidatePairs = [];
+
+    activeItems.forEach((item, itemIdx) => {
+      const itemCode = getClientCode(item);
+      const itemPais = String(item.pais || "").trim().toUpperCase();
+      const itemDate = getItemFilterDate(item);
+      const itemDateMs = itemDate ? Date.parse(`${itemDate}T12:00:00Z`) : NaN;
+      const itemInFilterRange = Boolean(itemDate && (!dFrom || itemDate >= dFrom) && (!dTo || itemDate <= dTo));
+      const itemNames = [
+        getPrimaryCompanyName(item),
+        getContactName(item),
+        item.empresa,
+        item.cliente
+      ].map(normalizeMatchText).filter(Boolean);
+
+      const wf = getItemWorkflowMetrics(item);
+      const annexCount = wf.annexCount;
+      const targetRadios = wf.totalRadiosCount;
+      const targetCount = annexCount > 0 ? annexCount : targetRadios;
+
+      const candidatePool = (itemCode && byCode.has(itemCode)) ? [...byCode.get(itemCode)] : [];
+      if (itemNames.length > 0) {
+        offersWithNorm.forEach(o => {
+          if (itemCode && o._clicod === itemCode) return;
+          if (o._clipai && itemPais && o._clipai !== itemPais) return;
+          if (computeNameMatchScore(itemNames, o._names) > 0) candidatePool.push(o);
+        });
+      }
+
+      candidatePool.forEach(o => {
+        if (o._clipai && itemPais && o._clipai !== itemPais) return;
+        const codeExact = Boolean(itemCode && o._clicod === itemCode);
+        const nameScore = computeNameMatchScore(itemNames, o._names);
+        if (!codeExact && nameScore === 0) return;
+
+        let daysDiff = 0;
+        if (Number.isFinite(itemDateMs) && Number.isFinite(o._fechaMs)) {
+          daysDiff = Math.abs(itemDateMs - o._fechaMs) / 86400000;
+          if (daysDiff > 45) return;
+        }
+
+        const offerInRange = Boolean(o._fechaIso && (!dFrom || o._fechaIso >= dFrom) && (!dTo || o._fechaIso <= dTo));
+        if (itemInFilterRange && (dFrom || dTo) && o._fechaIso && !offerInRange && daysDiff > 15) {
+          return;
+        }
+
+        let score = (codeExact ? 2200 : 0) + nameScore;
+
+        if (annexCount > 0) {
+          if (o._eqUnits === annexCount || o._eqLines === annexCount) {
+            score += 10000;
+          } else if (o._totalLineas === annexCount) {
+            score += 8500;
+          } else if (targetRadios > 0 && (o._eqUnits === targetRadios || o._eqLines === targetRadios)) {
+            score += 6500;
+          }
+        } else if (targetRadios > 0) {
+          if (o._eqUnits === targetRadios || o._eqLines === targetRadios) {
+            score += 7500;
+          }
+        }
+
+        if (targetCount > 0) {
+          score -= Math.abs(o._eqUnits - targetCount) * 60;
+        }
+        if (offerInRange && (dFrom || dTo)) score += 2500;
+        score -= Math.min(45, daysDiff) * 25;
+
+        candidatePairs.push({ itemIdx, offerIdx: o._idx, item, offer: o, score });
+      });
+    });
+
+    candidatePairs.sort((a, b) => b.score - a.score);
+    const usedItems = new Set();
+    const usedOffers = new Set();
+
+    candidatePairs.forEach(p => {
+      if (usedItems.has(p.itemIdx) || usedOffers.has(p.offerIdx)) return;
+      usedItems.add(p.itemIdx);
+      usedOffers.add(p.offerIdx);
+      sanMatchByItem.set(p.item, p.offer);
+    });
+  }
+
+  function getItemInventoryData(item) {
+    if (!item || typeof item !== "object") {
+      return {
+        isRenovacion: false,
+        hasAnexosField: false,
+        annexCount: 0,
+        annexWithRadioCount: 0,
+        annexValidated: 0,
+        annexPending: 0,
+        equiposE: 0,
+        consoleUnitsExcluded: 0,
+        pendingAnnexCount: 0,
+        totalDevices: 0,
+        eCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
+        condition: "SIN OFERTA SAN",
+        sanMatch: null,
+        sanEquipos: [],
+        eModels: [],
+        annexList: [],
+        detalleRows: [],
+        detalleModels: [],
+        tecnologias: [],
+        proveedores: [],
+        planes: [],
+        licencias: []
+      };
+    }
+
+    const cached = itemInventoryCache.get(item);
+    if (cached) return cached;
+
+    if (isRenovacionItem(item)) {
+      const hasAnexosField = Array.isArray(item.anexosTemporales);
+      const rawAnexos = hasAnexosField ? item.anexosTemporales : [];
+      let annexWithRadioCount = 0;
+      let annexValidated = 0;
+      let annexPending = 0;
+      rawAnexos.forEach(anx => {
+        if (anx && anx.validado) annexValidated++;
+        else annexPending++;
+        const rawEquipos = Array.isArray(anx && anx.equipos) ? anx.equipos : [];
+        const hasRadio = rawEquipos.some(eq => {
+          const tipo = String((eq && eq.tipo_equipo) || "").trim().toUpperCase() === "S" ? "S" : "E";
+          if (tipo === "S") return false;
+          const rawEqpName = eq ? (eq.eqpnm ?? eq.eqpnam) : null;
+          const eqpnm = rawEqpName != null ? String(rawEqpName).trim() : "";
+          return !(isConsoleText(eqpnm) && !/\bradios?\b/i.test(eqpnm));
+        });
+        if (hasRadio) annexWithRadioCount++;
+      });
+
+      const omitted = {
+        isRenovacion: true,
+        hasAnexosField,
+        annexCount: rawAnexos.length,
+        annexWithRadioCount,
+        annexValidated,
+        annexPending,
+        equiposE: 0,
+        consoleUnitsExcluded: 0,
+        pendingAnnexCount: 0,
+        totalDevices: 0,
+        eCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
+        condition: "NO APLICA",
+        sanMatch: null,
+        sanEquipos: [],
+        eModels: [],
+        annexList: [],
+        detalleRows: [],
+        detalleModels: [],
+        tecnologias: [],
+        proveedores: [],
+        planes: [],
+        licencias: []
+      };
+      itemInventoryCache.set(item, omitted);
+      return omitted;
+    }
+
+    const wf = getItemWorkflowMetrics(item);
+    const sanMatch = sanMatchByItem.get(item) || null;
+    const sanEquipos = sanMatch ? sanMatch._equipos : [];
+
+    const eCond = { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 };
+    sanEquipos.forEach(eq => {
+      const c = eq.condicion === "usado" ? "usado" : (eq.condicion === "refurbished" ? "refurbished" : "nuevo");
+      eCond[c] += eq.cantidad;
+    });
+
+    const eKnown = [];
+    if (eCond.nuevo > 0) eKnown.push("NUEVO");
+    if (eCond.usado > 0) eKnown.push("USADO");
+    if (eCond.refurbished > 0) eKnown.push("REFURBISHED");
+
+    let condition = sanOffersState.loading && !sanOffersState.loaded ? "CARGANDO SAN" : "SIN OFERTA SAN";
+    if (sanMatch) {
+      if (eKnown.length === 1) condition = eKnown[0];
+      else if (eKnown.length > 1) condition = "MIXTO";
+      else condition = "NUEVO";
+    }
+
+    const result = {
+      hasAnexosField: wf.hasAnexosField,
+      annexCount: wf.annexCount,
+      annexWithRadioCount: wf.annexWithRadioCount,
+      annexValidated: wf.annexValidated,
+      annexPending: wf.annexPending,
+      equiposE: wf.equiposE,
+      consoleUnitsExcluded: wf.consoleUnitsExcluded,
+      totalRadiosCount: wf.totalRadiosCount,
+      pendingAnnexCount: wf.pendingAnnexCount,
+      totalDevices: wf.equiposE,
+      eCond,
+      condition,
+      sanMatch,
+      sanEquipos,
+      eModels: sanEquipos.length > 0
+        ? sanEquipos.map(eq => ({ name: eq.descripcion, count: eq.cantidad, condicion: eq.condicion, itemCode: eq.itemCode }))
+        : Array.from(wf.eModelMap.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+      annexList: wf.annexList,
+      detalleRows: wf.detalleRows,
+      detalleModels: Array.from(wf.detModelSet),
+      tecnologias: Array.from(wf.tecSet),
+      proveedores: Array.from(wf.provSet),
+      planes: Array.from(wf.planSet),
+      licencias: Array.from(wf.licSet)
     };
 
     itemInventoryCache.set(item, result);
     return result;
-  }
-
-  function formatMoney(val, pais) {
-    if (val == null || isNaN(Number(val))) return "-";
-    const sym = String(pais || "GT").trim().toUpperCase() === "SV" ? "$" : "Q";
-    return `${sym}${Number(val).toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
   function getInventoryType(item) {
@@ -1626,15 +1883,15 @@
   }
 
   function getInventoryBadgeHtml(condition) {
-    const t = String(condition || "SIN ANEXOS").toUpperCase();
+    const t = String(condition || "SIN OFERTA SAN").toUpperCase();
     let cls = "is-sin-anexos";
     if (t === "NUEVO") cls = "is-nuevo";
     else if (t === "USADO") cls = "is-usado";
     else if (t === "REFURBISHED") cls = "is-refurbished";
     else if (t === "MIXTO") cls = "is-mixto";
     else if (t === "SIN ESTADO") cls = "is-sin-estado";
-    else if (t === "PEND. ANEXO") cls = "is-pend-anexo";
-    else if (t === "NO APLICA" || t === "OMITIDO") cls = "is-sin-anexos";
+    else if (t === "PEND. ANEXO" || t === "CARGANDO SAN") cls = "is-pend-anexo";
+    else if (t === "NO APLICA" || t === "OMITIDO" || t === "SIN OFERTA SAN") cls = "is-sin-anexos";
     return `<span class="inv-cond-badge ${cls}">${escapeHtml(t)}</span>`;
   }
 
@@ -1651,13 +1908,16 @@
     const techProv = [inv.tecnologias[0], inv.proveedores[0]].filter(Boolean).join(" · ");
     let countsLine = "Sin anexos temporales";
     if (inv.annexCount > 0) {
-      countsLine = (inv.equiposE > 0 || inv.simsS > 0)
-        ? `${inv.annexCount} anx · ${inv.equiposE} Radios · ${inv.simsS} SIM Cards`
-        : `${inv.annexCount} anx · Sin desglose de dispositivos en SAN`;
+      countsLine = inv.equiposE > 0
+        ? `${inv.annexCount} altas · ${inv.equiposE} Radios`
+        : `${inv.annexCount} altas · 0 Radios`;
     } else if (item.estado === "cancelada") {
       countsLine = "Cancelada · sin anexos";
     } else if (inv.detalleRows.length > 0) {
       countsLine = "Pendiente anexo SAN";
+    }
+    if (inv.sanMatch && inv.sanMatch.ofrcor) {
+      countsLine = `SAN #${escapeHtml(inv.sanMatch.ofrcor)} · ${countsLine}`;
     }
     const detailSub = techProv ? `${model} · ${escapeHtml(techProv)}` : model;
     return `
@@ -1912,11 +2172,97 @@
     }
   }
 
+  function readSessionSanOffersCache() {
+    try {
+      const raw = sessionStorage.getItem(ACT_SAN_OFFERS_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.data)) return null;
+      const age = Date.now() - Number(parsed.savedAt || 0);
+      if (age < 0 || age > ACT_SAN_OFFERS_TTL_MS) return null;
+      return { data: parsed.data, age };
+    } catch {
+      return null;
+    }
+  }
+
+  function writeSessionSanOffersCache(items) {
+    try {
+      sessionStorage.setItem(ACT_SAN_OFFERS_CACHE_KEY, JSON.stringify({
+        savedAt: Date.now(),
+        data: items
+      }));
+    } catch {
+      // sessionStorage lleno o deshabilitado
+    }
+  }
+
+  let activeSanFetchSeq = 0;
+
+  async function loadSanOffersFromApi(forceRefresh = false) {
+    const seq = ++activeSanFetchSeq;
+    if (!forceRefresh && !sanOffersState.loaded) {
+      const cached = readSessionSanOffersCache();
+      if (cached) {
+        sanOffersList = cached.data;
+        sanOffersState = { loading: false, loaded: true, error: "" };
+        if (hasLoadedOnce) {
+          renderApp();
+          if (typeof renderInvConditionModal === "function" && document.getElementById("invCondModalBackdrop")?.classList.contains("is-open")) {
+            renderInvConditionModal();
+          }
+        }
+        if (cached.age < 90 * 1000) return;
+      }
+    }
+
+    sanOffersState = { ...sanOffersState, loading: true, error: "" };
+    const url = `/api/ventas/ofertas-san${forceRefresh ? `?refresh=1&_t=${Date.now()}` : ""}`;
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 48000) : null;
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      if (seq !== activeSanFetchSeq) return;
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg = (json && json.error) || `Ofertas SAN respondió HTTP ${res.status}.`;
+        sanOffersState = { loading: false, loaded: sanOffersState.loaded, error: msg };
+      } else {
+        const rows = Array.isArray(json) ? json : (json && Array.isArray(json.data) ? json.data : []);
+        sanOffersList = rows;
+        sanOffersState = { loading: false, loaded: true, error: "" };
+        writeSessionSanOffersCache(rows);
+      }
+    } catch (err) {
+      if (seq !== activeSanFetchSeq) return;
+      sanOffersState = {
+        loading: false,
+        loaded: sanOffersState.loaded,
+        error: err?.name === "AbortError" ? "Ofertas SAN tardó demasiado en responder." : "No fue posible consultar Ofertas SAN."
+      };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+
+    if (hasLoadedOnce) {
+      renderApp();
+      if (typeof renderInvConditionModal === "function" && document.getElementById("invCondModalBackdrop")?.classList.contains("is-open")) {
+        renderInvConditionModal();
+      }
+    }
+  }
+
   async function loadDataFromApi(silent = false, forceRefresh = false) {
     const seq = ++activeFetchSeq;
     const errBanner = document.getElementById("apiErrorBanner");
     const errText = document.getElementById("apiErrorText");
     if (errBanner && !silent) errBanner.style.display = "none";
+
+    loadSanOffersFromApi(forceRefresh);
 
     // Caché instantánea de sesión al volver entre módulos (sin forzar recarga)
     if (!forceRefresh && !hasLoadedOnce) {
@@ -2053,6 +2399,7 @@
   function renderApp() {
     activeRenderNowMs = Date.now();
     itemSlaCache = new WeakMap();
+    rebuildSanOfferMatches();
     filteredData = allData.filter(item => {
       // 0. Excluir no iniciadas (todo menos las no iniciadas)
       if (item.iniciada === false || item.estado === "no_iniciada" || item.estado === "no iniciada") return false;
@@ -2725,13 +3072,30 @@
   function renderResumenKPIs() {
       renderCountrySlaBlocks();
 
-      // KPIs unificados de Radicaciones + Radios sobre el mismo conjunto filteredData
+      // KPIs unificados de Clientes Radicados + Altas + Radios sobre el mismo conjunto filteredData
       const totalRadios = filteredData.reduce((sum, i) => sum + getTotalRadiosCount(i), 0);
       const radiosEnProceso = filteredData.reduce((sum, i) => sum + getRadiosEnProcesoCount(i), 0);
       const radiosEntregados = filteredData.reduce((sum, i) => sum + getRadiosEntregadosCount(i), 0);
       const radiosCancelados = filteredData
         .filter(i => i.estado === "cancelada")
         .reduce((sum, i) => sum + getTotalRadiosCount(i), 0);
+
+      let totalAltas = 0;
+      let altasConEquipo = 0;
+      let altasEnProceso = 0;
+      let altasFinalizadas = 0;
+      let altasCanceladas = 0;
+
+      filteredData.forEach(item => {
+        const inv = getItemInventoryData(item);
+        const anx = inv.annexCount || 0;
+        const anxRadio = inv.annexWithRadioCount || 0;
+        totalAltas += anx;
+        altasConEquipo += anxRadio;
+        if (item.estado === "en_proceso") altasEnProceso += anx;
+        else if (item.estado === "finalizada") altasFinalizadas += anx;
+        else if (item.estado === "cancelada") altasCanceladas += anx;
+      });
 
       const total = filteredData.length;
       const enProceso = filteredData.filter(i => i.estado === "en_proceso").length;
@@ -2744,12 +3108,17 @@
       };
 
       setElText("kpiTotalExact", total.toLocaleString("es-GT"));
+      setElText("kpiTotalAltas", totalAltas.toLocaleString("es-GT"));
+      setElText("kpiAltasConEquipo", altasConEquipo.toLocaleString("es-GT"));
       setElText("kpiTotalRadios", totalRadios.toLocaleString("es-GT"));
       setElText("kpiActiveExact", enProceso.toLocaleString("es-GT"));
+      setElText("kpiAltasEnProceso", altasEnProceso.toLocaleString("es-GT"));
       setElText("kpiRadiosEnProceso", radiosEnProceso.toLocaleString("es-GT"));
       setElText("kpiDoneExact", finalizadas.toLocaleString("es-GT"));
+      setElText("kpiAltasFinalizadas", altasFinalizadas.toLocaleString("es-GT"));
       setElText("kpiRadiosEntregados", radiosEntregados.toLocaleString("es-GT"));
       setElText("kpiCancelledExact", canceladas.toLocaleString("es-GT"));
+      setElText("kpiAltasCanceladas", altasCanceladas.toLocaleString("es-GT"));
       setElText("kpiRadiosCancelados", radiosCancelados.toLocaleString("es-GT"));
 
       // KPIs de Radios únicamente (sin consolas): Total Radios + Condición (Nuevo / Usado / Refurbished)
@@ -2768,9 +3137,10 @@
       });
 
       setElText("kpiTotalEquipos", totalRadios.toLocaleString("es-GT"));
-      setElText("kpiInvNuevoCount", eqNuevo.toLocaleString("es-GT"));
-      setElText("kpiInvUsadoCount", eqUsado.toLocaleString("es-GT"));
-      setElText("kpiInvRefurbCount", eqRefurb.toLocaleString("es-GT"));
+      const sanPendingPlaceholder = sanOffersState.loading && !sanOffersState.loaded;
+      setElText("kpiInvNuevoCount", sanPendingPlaceholder ? "…" : eqNuevo.toLocaleString("es-GT"));
+      setElText("kpiInvUsadoCount", sanPendingPlaceholder ? "…" : eqUsado.toLocaleString("es-GT"));
+      setElText("kpiInvRefurbCount", sanPendingPlaceholder ? "…" : eqRefurb.toLocaleString("es-GT"));
 
       const eqSubNote = document.getElementById("kpiEquiposSubNote");
       if (eqSubNote) {
@@ -4322,24 +4692,25 @@
         const enProc = catItems.filter(i => i.estado === "en_proceso").length;
         const fin = catItems.filter(i => i.estado === "finalizada").length;
 
-        let eN = 0, eU = 0, eR = 0, catE = 0, catS = 0;
+        let eN = 0, eU = 0, eR = 0, catE = 0, catAltas = 0;
         catItems.forEach(i => {
           const inv = getItemInventoryData(i);
           eN += inv.eCond.nuevo;
           eU += inv.eCond.usado;
           eR += inv.eCond.refurbished;
           catE += inv.equiposE;
-          catS += inv.simsS;
+          catAltas += inv.annexCount || 0;
         });
 
         const isRenovCat = cat === "RENOVACION";
+        const catEquipos = isRenovCat ? catE : totalRadios;
         const condChips = isRenovCat
           ? `<span style="font-size:10px; color:var(--text-muted);">Omitida en consulta de radios</span>`
           : ([
               eN > 0 ? `<span class="inv-cond-badge is-nuevo">Nuevo: ${eN}</span>` : "",
               eU > 0 ? `<span class="inv-cond-badge is-usado">Usado: ${eU}</span>` : "",
               eR > 0 ? `<span class="inv-cond-badge is-refurbished">Ref.: ${eR}</span>` : ""
-            ].filter(Boolean).join(" ") || `<span style="font-size:10px; color:var(--text-muted);">Sin anexos E clasif.</span>`);
+            ].filter(Boolean).join(" ") || `<span style="font-size:10px; color:var(--text-muted);">Sin anexos de radios clasif.</span>`);
 
         const isSelected = currentFilter.catQuickFilter === cat;
 
@@ -4357,12 +4728,12 @@
 
             <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px;">
               <div style="background: rgba(255,255,255,0.03); padding: 9px; border-radius: 8px;">
-                <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase;">Total Radios</div>
-                <div style="font-size: 20px; font-weight: 900; color: ${isRenovCat ? '#8b909e' : '#fff'}; font-family: var(--font-mono);">${isRenovCat ? '—' : totalRadios}</div>
+                <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase;">Equipos</div>
+                <div style="font-size: 20px; font-weight: 900; color: ${isRenovCat ? '#8b909e' : '#fff'}; font-family: var(--font-mono);">${isRenovCat ? '0' : totalRadios}</div>
               </div>
               <div style="background: rgba(47,143,118,0.08); border: 1px solid rgba(47,143,118,0.2); padding: 9px; border-radius: 8px;">
                 <div style="font-size: 9px; color: #3f9c85; text-transform: uppercase;">Entregados</div>
-                <div style="font-size: 20px; font-weight: 900; color: ${isRenovCat ? '#8b909e' : '#2f8f76'}; font-family: var(--font-mono);">${isRenovCat ? '—' : deliveredRadios}</div>
+                <div style="font-size: 20px; font-weight: 900; color: ${isRenovCat ? '#8b909e' : '#2f8f76'}; font-family: var(--font-mono);">${isRenovCat ? '0' : deliveredRadios}</div>
               </div>
               <div style="background: rgba(255,255,255,0.03); padding: 9px; border-radius: 8px;">
                 <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase;">Radicaciones</div>
@@ -4376,7 +4747,7 @@
 
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 8px; gap: 6px; flex-wrap: wrap;">
               <span>En proceso: <strong style="color: #7fb0f0;">${enProc}</strong> · Fin.: <strong style="color: #3f9c85;">${fin}</strong></span>
-              <span style="font-family: var(--font-mono); color: ${isRenovCat ? '#8b909e' : '#cbd5e1'};">${isRenovCat ? 'Omitida en radios' : `${catE} Radios · ${catS} SIM Cards`}</span>
+              <span style="font-family: var(--font-mono); color: #cbd5e1;">Altas: <strong style="color:#7fb0f0;">${catAltas}</strong> · Equipos: <strong style="color:#fff;">${catEquipos}</strong></span>
             </div>
           </div>
         `;
@@ -4393,21 +4764,19 @@
       if (invGrid) {
         const invMap = {};
         condOrder.forEach(({ condition }) => {
-          invMap[condition] = { condition, radicaciones: 0, anexos: 0, validados: 0, eCount: 0, sCount: 0, radios: 0 };
+          invMap[condition] = { condition, radicaciones: 0, anexos: 0, validados: 0, eCount: 0, radios: 0 };
         });
 
         filteredData.forEach(item => {
           const inv = getItemInventoryData(item);
           condOrder.forEach(({ condition, key }) => {
             const eQty = inv.eCond[key] || 0;
-            const sQty = inv.sCond[key] || 0;
-            if (eQty > 0 || (inv.equiposE === 0 && sQty > 0)) {
+            if (eQty > 0) {
               const bucket = invMap[condition];
               bucket.radicaciones += 1;
               bucket.anexos += inv.annexCount;
               bucket.validados += inv.annexValidated;
               bucket.eCount += eQty;
-              bucket.sCount += sQty;
               bucket.radios += getTotalRadiosCount(item);
             }
           });
@@ -4418,27 +4787,28 @@
         if (filteredData.length === 0) {
           invGrid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--text-muted);">Sin inventario registrado en el período seleccionado.</div>`;
         } else {
+          const sanPending = sanOffersState.loading && !sanOffersState.loaded;
           invGrid.innerHTML = activeBuckets.map(b => {
             const isSel = currentFilter.invCondFilter === b.condition;
             return `
-              <div class="inv-cond-card ${isSel ? 'is-active' : ''}" onclick="selectInvCondFilter('${b.condition}')" title="Clic para filtrar la auditoría inferior por ${b.condition}">
+              <div class="inv-cond-card ${isSel ? 'is-active' : ''}" onclick="openInvConditionModal('${b.condition}')" title="Clic para abrir el detalle de ofertas y modelos en estado ${b.condition}">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                   ${getInventoryBadgeHtml(b.condition)}
-                  <span style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">${b.radicaciones} rad.</span>
+                  <span style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">${sanPending ? "…" : `${b.radicaciones} rad.`}</span>
                 </div>
                 <div style="display: flex; align-items: baseline; justify-content: space-between; margin-top: 6px; gap: 10px;">
                   <div>
-                    <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Radios / SIM Cards</div>
-                    <div style="font-size: 15px; font-weight: 900; color: #fff; font-family: var(--font-mono); line-height: 1.25;">${b.eCount} Radios <span style="font-size: 12px; color: #3fb898; font-weight: 700;">· ${b.sCount} SIM Cards</span></div>
+                    <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Radios</div>
+                    <div style="font-size: 16px; font-weight: 900; color: #fff; font-family: var(--font-mono); line-height: 1.25;">${sanPending ? "…" : `${b.eCount} Radios`}</div>
                   </div>
                   <div style="text-align: right; flex-shrink: 0;">
-                    <div style="font-size: 10px; color: var(--text-muted);">Anexos</div>
-                    <div style="font-size: 14px; font-weight: 800; color: #7fb0f0; font-family: var(--font-mono);">${b.anexos}</div>
+                    <div style="font-size: 10px; color: var(--text-muted);">Altas</div>
+                    <div style="font-size: 14px; font-weight: 800; color: #7fb0f0; font-family: var(--font-mono);">${sanPending ? "…" : b.anexos}</div>
                   </div>
                 </div>
-                <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 6px; display: flex; justify-content: space-between;">
-                  <span>Radios en radicaciones</span>
-                  <strong style="color: #fff; font-family: var(--font-mono);">${b.radios}</strong>
+                <div style="font-size: 10px; color: var(--text-muted); margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 6px; display: flex; justify-content: space-between; align-items: center;">
+                  <span>Radios en rad.: <strong style="color: #fff; font-family: var(--font-mono);">${sanPending ? "…" : b.radios}</strong></span>
+                  <span style="color: #7fb0f0; font-weight: 700;">Ver detalle ↗</span>
                 </div>
               </div>
             `;
@@ -4446,44 +4816,64 @@
         }
       }
 
-      // Render Tabla de Modelos (Radios y SIM Cards)
+      // Render Tabla de Modelos (prioriza Ofertas SAN con su condición; respaldo anexos)
       const modelStats = new Map();
-      let sumE = 0, sumS = 0;
+      let sumE = 0;
 
       filteredData.forEach(item => {
+        if (isRenovacionItem(item)) return;
         const inv = getItemInventoryData(item);
-        sumE += inv.equiposE;
-        sumS += inv.simsS;
 
-        const seenModelInOffer = new Set();
-        inv.annexList.forEach(anx => {
-          anx.equipos.forEach(eq => {
-            const label = eq.eqpnm || (eq.tipo === "S" ? "SIM CARD SIN NOMBRE" : "RADIO SIN NOMBRE");
-            const key = `${eq.tipo}|${label}`;
+        if (inv.sanEquipos && inv.sanEquipos.length > 0) {
+          const seenModelInOffer = new Set();
+          inv.sanEquipos.forEach(eq => {
+            const label = eq.descripcion || "RADIO SIN NOMBRE";
+            const condKey = (eq.condicion || "nuevo").toUpperCase();
+            const key = `SAN|${label}|${condKey}`;
+            sumE += eq.cantidad;
             if (!modelStats.has(key)) {
-              modelStats.set(key, { tipo: eq.tipo, name: label, count: 0, offers: 0 });
+              modelStats.set(key, { name: label, cond: condKey, count: 0, offers: 0 });
             }
             const entry = modelStats.get(key);
-            entry.count += 1;
+            entry.count += eq.cantidad;
             if (!seenModelInOffer.has(key)) {
               seenModelInOffer.add(key);
               entry.offers += 1;
             }
           });
-        });
+        } else {
+          sumE += inv.equiposE;
+          const seenModelInOffer = new Set();
+          inv.annexList.forEach(anx => {
+            anx.equipos.forEach(eq => {
+              if (eq.tipo === "S") return;
+              const label = eq.eqpnm || "RADIO SIN NOMBRE";
+              const key = `E|${label}`;
+              if (!modelStats.has(key)) {
+                modelStats.set(key, { name: label, cond: "SIN OFERTA SAN", count: 0, offers: 0 });
+              }
+              const entry = modelStats.get(key);
+              entry.count += 1;
+              if (!seenModelInOffer.has(key)) {
+                seenModelInOffer.add(key);
+                entry.offers += 1;
+              }
+            });
+          });
+        }
       });
 
       const equipBadge = document.getElementById("equipModelsSummaryBadge");
-      if (equipBadge) equipBadge.textContent = `${sumE} Radios · ${sumS} SIM Cards`;
+      if (equipBadge) equipBadge.textContent = `${sumE} Radios`;
 
       if (equipTbody) {
         const rowsList = Array.from(modelStats.values()).sort((a, b) => b.count - a.count);
         if (rowsList.length === 0) {
-          equipTbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:22px; color:var(--text-muted);">Sin radios ni SIM Cards en anexos temporales para el período seleccionado.</td></tr>`;
+          equipTbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:22px; color:var(--text-muted);">Sin radios registrados para el período seleccionado.</td></tr>`;
         } else {
           equipTbody.innerHTML = rowsList.map(m => `
             <tr>
-              <td style="text-align: center;"><span class="tipo-eq-pill ${m.tipo === 'S' ? 'is-s' : 'is-e'}">${m.tipo === 'S' ? 'SIM Card' : 'Radio'}</span></td>
+              <td style="text-align: center;">${getInventoryBadgeHtml(m.cond)}</td>
               <td><strong style="color: #fff; font-size: 11.5px;">${escapeHtml(m.name)}</strong></td>
               <td style="text-align: center; font-family: var(--font-mono); font-weight: 800; color: #fff;">${m.count}</td>
               <td style="text-align: center; font-family: var(--font-mono); color: #9ba3b4;">${m.offers}</td>
@@ -4492,7 +4882,7 @@
         }
       }
 
-      // Top 10 Clientes usando filteredData (con Condición de Inventario y Radios / SIM)
+      // Top 10 Clientes usando filteredData (con Condición de Inventario, Altas y Radios)
       if (tbody) {
         const clientMap = {};
         filteredData.forEach(item => {
@@ -4506,7 +4896,6 @@
               negocios: new Set(),
               conditions: new Set(),
               eCount: 0,
-              sCount: 0,
               anexos: 0,
               radios: 0,
               entregados: 0,
@@ -4516,7 +4905,6 @@
           if (item.negocio) clientMap[client].negocios.add(item.negocio);
           clientMap[client].conditions.add(inv.condition);
           clientMap[client].eCount += inv.equiposE;
-          clientMap[client].sCount += inv.simsS;
           clientMap[client].anexos += inv.annexCount;
           clientMap[client].radios += getTotalRadiosCount(item);
           clientMap[client].entregados += getRadiosEntregadosCount(item);
@@ -4551,7 +4939,7 @@
                 <td style="text-align: center;"><span style="font-size: 10px; font-weight: 800; color: #e8eaf0;">${escapeHtml(negLabel)}</span></td>
                 <td style="text-align: center;">
                   <div style="display: flex; flex-wrap: wrap; gap: 4px; justify-content: center;">${invBadges}</div>
-                  <div class="inv-submeta">${c.anexos} anx · ${c.eCount} Radios · ${c.sCount} SIM Cards</div>
+                  <div class="inv-submeta">${c.anexos} altas · ${c.eCount} Radios</div>
                 </td>
                 <td style="text-align: center;">
                   <strong style="color: #2f8f76; font-family: var(--font-mono); font-size: 14px;">${c.entregados}</strong>
@@ -4565,7 +4953,7 @@
         }
       }
 
-      // Tabla de Detalle de Inventario, Anexos y Valores por Pre-Oferta (omitiendo renovaciones)
+      // Tabla de Detalle de Inventario y Anexos por Pre-Oferta (omitiendo renovaciones)
       if (detailTbody) {
         const nonRenovData = filteredData.filter(item => !isRenovacionItem(item));
         const detailList = currentFilter.invCondFilter === "ALL"
@@ -4574,7 +4962,7 @@
               const inv = getItemInventoryData(item);
               const k = String(currentFilter.invCondFilter || "").toLowerCase();
               if (k === "nuevo" || k === "usado" || k === "refurbished") {
-                return (inv.eCond[k] || 0) > 0 || (inv.equiposE === 0 && (inv.sCond[k] || 0) > 0);
+                return (inv.eCond[k] || 0) > 0;
               }
               return inv.condition === currentFilter.invCondFilter;
             });
@@ -4589,7 +4977,7 @@
         if (detailList.length === 0) {
           detailTbody.innerHTML = `
             <tr>
-              <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 24px;">
+              <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">
                 No se encontraron radicaciones para el filtro de condición seleccionado.
               </td>
             </tr>
@@ -4602,16 +4990,18 @@
             const pre = escapeHtml(item.preOferta || "S/N");
             const tecProv = [inv.tecnologias.join("/"), inv.proveedores.join("/")].filter(Boolean).join(" · ") || "Sin detalle";
             const anexSummary = inv.annexCount > 0
-              ? `<strong style="color:#fff; font-family:var(--font-mono);">${inv.annexCount} anx</strong><div class="inv-submeta">${inv.equiposE} Radios · ${inv.simsS} SIM Cards</div>`
+              ? `<strong style="color:#fff; font-family:var(--font-mono);">${inv.annexCount} altas</strong><div class="inv-submeta">${inv.equiposE} Radios</div>`
               : `<span style="color:var(--text-muted); font-size:11px;">${inv.detalleRows.length > 0 ? "Pendiente anexo SAN" : "Sin anexos"}</span>`;
-            const valRefHtml = (inv.unitEquipoAvg != null || inv.unitPlanAvg != null)
-              ? `<div style="font-family:var(--font-mono); font-size:11px; color:#fff;">${inv.unitEquipoAvg != null ? formatMoney(inv.unitEquipoAvg, item.pais) : "—"}</div><div class="inv-submeta">${inv.unitPlanAvg != null ? "Plan " + formatMoney(inv.unitPlanAvg, item.pais) : "Sin plan"}</div>`
-              : `<span style="color:var(--text-muted); font-size:11px;">—</span>`;
+
+            const sanTag = inv.sanMatch && inv.sanMatch.ofrcor
+              ? `<div style="font-size: 10px; color: #7fb0f0; font-family: var(--font-mono);">SAN #${escapeHtml(inv.sanMatch.ofrcor)}</div>`
+              : "";
 
             return `
               <tr>
                 <td>
                   <strong style="color: #fff; font-family: var(--font-mono); font-size: 12px;">#${pre}</strong>
+                  ${sanTag}
                   <div style="font-size: 10px; color: var(--text-muted);">${formatDateDisplay(item.fecha)}</div>
                 </td>
                 <td>
@@ -4629,7 +5019,6 @@
                   <div style="font-size: 11px; font-weight: 600; color: #e8eaf0;">${modelo}</div>
                   <div class="inv-submeta">${escapeHtml(tecProv)}</div>
                 </td>
-                <td style="text-align: right;">${valRefHtml}</td>
                 <td style="text-align: center;">
                   <button type="button" class="action-btn" onclick="openDetailModal('${pre}')" style="padding: 4px 8px; font-size: 11px;">Ver Anexos ↗</button>
                 </td>
@@ -4667,6 +5056,10 @@
     }
 
     function navigateToCategoriasCond(cond) {
+      if (cond === "NUEVO" || cond === "USADO" || cond === "REFURBISHED") {
+        openInvConditionModal(cond);
+        return;
+      }
       currentFilter.invCondFilter = cond || "ALL";
       updatePillActive("#invCondQuickFilter", currentFilter.invCondFilter, "data-invcond");
       switchTab("categorias");
@@ -4676,6 +5069,181 @@
           invSection.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 80);
       }
+    }
+
+    let currentInvCondModal = "NUEVO";
+    let invCondModalSearchText = "";
+
+    function openInvConditionModal(cond) {
+      const target = String(cond || "NUEVO").toUpperCase();
+      currentInvCondModal = ["NUEVO", "USADO", "REFURBISHED"].includes(target) ? target : "NUEVO";
+      invCondModalSearchText = "";
+      const searchEl = document.getElementById("invCondModalSearchInput");
+      if (searchEl) searchEl.value = "";
+      updatePillActive("#invCondModalPills", currentInvCondModal, "data-condmodal");
+
+      const modal = document.getElementById("invCondModalBackdrop");
+      if (!modal) return;
+      renderInvConditionModal();
+      modal.classList.add("is-open");
+    }
+
+    function closeInvConditionModal() {
+      const modal = document.getElementById("invCondModalBackdrop");
+      if (modal) modal.classList.remove("is-open");
+    }
+
+    function renderInvConditionModal() {
+      const condUpper = currentInvCondModal;
+      const condKey = condUpper.toLowerCase();
+      const condLabel = condUpper === "NUEVO" ? "Nuevo" : (condUpper === "USADO" ? "Usado" : "Refurbished");
+      const badgeClass = condUpper === "NUEVO" ? "is-nuevo" : (condUpper === "USADO" ? "is-usado" : "is-refurbished");
+
+      const badgeEl = document.getElementById("invCondModalBadge");
+      if (badgeEl) {
+        badgeEl.className = `inv-cond-badge ${badgeClass}`;
+        badgeEl.textContent = condUpper;
+      }
+
+      const titleEl = document.getElementById("invCondModalTitle");
+      if (titleEl) titleEl.textContent = `Detalle de Radios en Estado ${condLabel}`;
+
+      const scopeEl = document.getElementById("invCondModalScope");
+      if (scopeEl) {
+        const paisLbl = currentFilter.pais === "todos" ? "GT + SV" : currentFilter.pais;
+        const fromLbl = currentFilter.dateFrom || "inicio";
+        const toLbl = currentFilter.dateTo || "hoy";
+        scopeEl.textContent = `${paisLbl} · ${fromLbl} a ${toLbl}`;
+      }
+
+      const bodyEl = document.getElementById("invCondModalBody");
+      if (!bodyEl) return;
+
+      const q = invCondModalSearchText.trim().toLowerCase();
+      const matchingRows = [];
+      const uniqueOffers = new Set();
+      const uniqueModels = new Set();
+      let totalRadios = 0;
+      let totalAltas = 0;
+      const seenItemForAltas = new Set();
+
+      filteredData.forEach(item => {
+        if (isRenovacionItem(item)) return;
+        const inv = getItemInventoryData(item);
+        const lines = (inv.sanEquipos || []).filter(eq => eq.condicion === condKey);
+        if (lines.length === 0) return;
+
+        const pre = String(item.preOferta || "S/N");
+        const clientName = getCompanyName(item) || "SIN NOMBRE";
+        const clientCode = getClientCode(item) || (inv.sanMatch && inv.sanMatch.clicod) || "-";
+        const sanCor = inv.sanMatch && inv.sanMatch.ofrcor ? String(inv.sanMatch.ofrcor) : "";
+        const sapNum = inv.sanMatch && inv.sanMatch.sapnum != null ? String(inv.sanMatch.sapnum) : "";
+
+        lines.forEach(eq => {
+          if (q) {
+            const haystack = `${pre} ${sanCor} ${sapNum} ${clientName} ${clientCode} ${eq.descripcion} ${eq.itemCode}`.toLowerCase();
+            if (!haystack.includes(q)) return;
+          }
+          uniqueOffers.add(pre);
+          uniqueModels.add(eq.descripcion);
+          totalRadios += eq.cantidad;
+          if (!seenItemForAltas.has(pre)) {
+            seenItemForAltas.add(pre);
+            totalAltas += inv.annexCount || 0;
+          }
+          matchingRows.push({
+            item,
+            inv,
+            pre,
+            clientName,
+            clientCode,
+            sanCor,
+            sapNum,
+            sanDate: (inv.sanMatch && inv.sanMatch.ofrftr) || "",
+            eq
+          });
+        });
+      });
+
+      const setText = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = v;
+      };
+      setText("invCondModalOffersCount", uniqueOffers.size.toLocaleString("es-GT"));
+      setText("invCondModalRadiosCount", totalRadios.toLocaleString("es-GT"));
+      setText("invCondModalAltasCount", totalAltas.toLocaleString("es-GT"));
+      setText("invCondModalModelsCount", uniqueModels.size.toLocaleString("es-GT"));
+
+      if (sanOffersState.loading && !sanOffersState.loaded) {
+        bodyEl.innerHTML = `<div style="text-align:center; padding:36px; color:#9ba3b4; font-size:13px;">Consultando ofertas SAN (consultaofertassan)…</div>`;
+        return;
+      }
+
+      if (sanOffersState.error && !sanOffersState.loaded) {
+        bodyEl.innerHTML = `<div style="text-align:center; padding:32px; color:#d95f6e; font-size:13px;">${escapeHtml(sanOffersState.error)}</div>`;
+        return;
+      }
+
+      if (matchingRows.length === 0) {
+        bodyEl.innerHTML = `
+          <div style="text-align:center; padding:34px; color:var(--text-muted); font-size:13px;">
+            No se encontraron radicaciones ni ofertas SAN con radios en estado <strong>${escapeHtml(condLabel)}</strong> para los filtros actuales.
+          </div>
+        `;
+        return;
+      }
+
+      bodyEl.innerHTML = `
+        <div class="stage-table-scroll" style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden;">
+          <table class="custom-table" style="width: 100%;">
+            <thead>
+              <tr>
+                <th>Radicación / Oferta SAN</th>
+                <th>Cliente / Código</th>
+                <th style="text-align: center;">País</th>
+                <th>Modelo del Radio (Descripción SAN)</th>
+                <th style="text-align: center;">Condición</th>
+                <th style="text-align: center;">Cant. Radios</th>
+                <th style="text-align: right;">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${matchingRows.map(r => `
+                <tr>
+                  <td>
+                    <strong style="color: #fff; font-family: var(--font-mono); font-size: 12px;">#${escapeHtml(r.pre)}</strong>
+                    <div style="font-size: 10px; color: #7fb0f0; font-family: var(--font-mono);">
+                      ${r.sanCor ? `SAN #${escapeHtml(r.sanCor)}` : "SAN"}${r.sapNum ? ` · SAP #${escapeHtml(r.sapNum)}` : ""}
+                    </div>
+                    <div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(r.sanDate || formatDateDisplay(r.item.fecha))}</div>
+                  </td>
+                  <td>
+                    <div style="font-weight: 700; color: #fff;">${escapeHtml(r.clientName)}</div>
+                    <div style="font-size: 10px; color: var(--text-muted);">${escapeHtml(r.clientCode)} · ${escapeHtml(r.item.negocio || "-")}</div>
+                  </td>
+                  <td style="text-align: center;">
+                    <span class="badge badge-${(r.item.pais || "GT").toLowerCase()}">${escapeHtml(r.item.pais || "GT")}</span>
+                  </td>
+                  <td>
+                    <div style="font-weight: 700; color: #fff; font-size: 12px;">${escapeHtml(r.eq.descripcion)}</div>
+                    <div style="font-size: 10px; color: var(--text-muted); font-family: var(--font-mono);">
+                      ${r.eq.itemCode ? `Cód. ${escapeHtml(r.eq.itemCode)}` : "Sin código"}${r.eq.bodega ? ` · Bod. ${escapeHtml(r.eq.bodega)}` : ""}
+                    </div>
+                  </td>
+                  <td style="text-align: center;">${getInventoryBadgeHtml(condUpper)}</td>
+                  <td style="text-align: center;">
+                    <strong style="font-size: 14px; font-weight: 900; color: #fff; font-family: var(--font-mono);">${r.eq.cantidad}</strong>
+                    <div style="font-size: 10px; color: var(--text-muted);">${r.inv.annexCount} altas</div>
+                  </td>
+                  <td style="text-align: right;">
+                    <button type="button" class="action-btn" onclick="openDetailModal('${escapeHtml(r.pre)}')" style="padding: 4px 10px; font-size: 11px;">Ver Ficha ↗</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     // -------------------------------------------------------------
@@ -4872,6 +5440,7 @@
 
       const modal = document.getElementById("detailModalBackdrop");
       if (!modal) return;
+      modal.style.zIndex = "10060";
 
       const setEl = (id, val) => {
         const el = document.getElementById(id);
@@ -4898,7 +5467,7 @@
       const totalH = getProcessTotalHours(item);
       setEl("detHoursText", `${formatHours(totalH)} computadas (Lunes a Viernes 8am-6pm)`);
 
-      // Detalle técnico y tarifario (item.detalle[])
+      // Detalle técnico (item.detalle[])
       const detSummary = document.getElementById("detDetalleSummary");
       const detContainer = document.getElementById("detDetalleContainer");
       if (detSummary) {
@@ -4912,7 +5481,7 @@
         if (isRenovacionItem(item)) {
           detContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">Las renovaciones se omiten en la consulta de radios.</div>`;
         } else if (inv.detalleRows.length === 0) {
-          detContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">Esta pre-oferta no reporta desglose comercial en <code>detalle</code>.</div>`;
+          detContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">Esta pre-oferta no reporta desglose técnico en <code>detalle</code>.</div>`;
         } else {
           detContainer.innerHTML = `
             <div style="overflow-x: auto;">
@@ -4922,10 +5491,8 @@
                     <th>Radio</th>
                     <th>Tecnología</th>
                     <th>Proveedor</th>
-                    <th>Plan SIM</th>
+                    <th>Plan</th>
                     <th>Licencia</th>
-                    <th style="text-align:right;">Valor Radio</th>
-                    <th style="text-align:right;">Valor Plan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -4934,10 +5501,8 @@
                       <td><strong>${escapeHtml(d.equipo || "—")}</strong></td>
                       <td>${escapeHtml(d.tecnologia || "—")}</td>
                       <td>${escapeHtml(d.proveedor || "—")}</td>
-                      <td>${escapeHtml(d.planSim || "—")}</td>
+                      <td>${escapeHtml(d.planServicio || "—")}</td>
                       <td>${escapeHtml(d.licencia || "—")}</td>
-                      <td style="text-align:right; font-family:var(--font-mono);">${formatMoney(d.valorEquipo, item.pais)}</td>
-                      <td style="text-align:right; font-family:var(--font-mono); color:#3fb898;">${formatMoney(d.valorPlan, item.pais)}</td>
                     </tr>
                   `).join("")}
                 </tbody>
@@ -4947,14 +5512,69 @@
         }
       }
 
-      // Anexos temporales y desglose por dispositivo (Radios / SIM Cards)
+      // Oferta SAN vinculada (consultaofertassan)
+      const sanSummary = document.getElementById("detSanOfferSummary");
+      const sanContainer = document.getElementById("detSanOfferContainer");
+      if (sanSummary) {
+        sanSummary.textContent = isRenovacionItem(item)
+          ? "Omitido (Renovación)"
+          : (inv.sanMatch
+            ? `Oferta SAN #${inv.sanMatch.ofrcor || "—"} · SAP #${inv.sanMatch.sapnum ?? "—"} · ${inv.sanMatch.ofrftr || ""}`
+            : "Sin coincidencia en Ofertas SAN");
+      }
+      if (sanContainer) {
+        if (isRenovacionItem(item)) {
+          sanContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">Las renovaciones se omiten en la consulta de radios.</div>`;
+        } else if (!inv.sanMatch) {
+          const msg = sanOffersState.loading && !sanOffersState.loaded
+            ? "Consultando ofertas SAN (consultaofertassan)…"
+            : (sanOffersState.error && !sanOffersState.loaded
+              ? escapeHtml(sanOffersState.error)
+              : "No se encontró una oferta coincidente en consultaofertassan para este cliente y rango de fechas.");
+          sanContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">${msg}</div>`;
+        } else {
+          sanContainer.innerHTML = `
+            <div style="font-size: 11px; color: #9ba3b4; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 12px;">
+              <span>Cliente SAN: <strong style="color:#fff;">${escapeHtml(inv.sanMatch.clinam || inv.sanMatch.ofrcon || "—")}</strong></span>
+              <span>Código: <strong style="color:#fff; font-family:var(--font-mono);">${escapeHtml(inv.sanMatch.clicod || "—")}</strong></span>
+              <span>Vendedor SAN: <strong style="color:#fff;">${escapeHtml(inv.sanMatch.ofrusr || "—")}</strong></span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="det-mini-table">
+                <thead>
+                  <tr>
+                    <th>ItemCode</th>
+                    <th>Descripción (Modelo)</th>
+                    <th style="text-align: center;">Bodega</th>
+                    <th style="text-align: center;">Cantidad</th>
+                    <th style="text-align: center;">Condición</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${inv.sanEquipos.map(eq => `
+                    <tr>
+                      <td style="font-family:var(--font-mono); color:#9ba3b4;">${escapeHtml(eq.itemCode || "—")}</td>
+                      <td><strong>${escapeHtml(eq.descripcion)}</strong></td>
+                      <td style="text-align: center; font-family:var(--font-mono);">${escapeHtml(eq.bodega || "—")}</td>
+                      <td style="text-align: center; font-family:var(--font-mono); font-weight: 800; color:#fff;">${eq.cantidad}</td>
+                      <td style="text-align: center;">${getInventoryBadgeHtml((eq.condicion || "nuevo").toUpperCase())}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+
+      // Anexos temporales y desglose por dispositivo (solo Radios)
       const anxSummary = document.getElementById("detAnexosSummary");
       const anxContainer = document.getElementById("detAnexosContainer");
       if (anxSummary) {
         anxSummary.textContent = isRenovacionItem(item)
           ? "Omitido (Renovación)"
           : (inv.annexCount > 0
-            ? `${inv.annexCount} anexo(s) · ${inv.equiposE} Radios · ${inv.simsS} SIM Cards`
+            ? `${inv.annexCount} anexo(s) · ${inv.equiposE} Radios`
             : "0 anexos temporales");
       }
       if (anxContainer) {
@@ -4969,8 +5589,9 @@
           anxContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">${emptyMsg}</div>`;
         } else {
           anxContainer.innerHTML = inv.annexList.map(anx => {
-            const eqRowsHtml = anx.equipos.length === 0
-              ? `<div style="padding: 10px 14px; font-size: 11px; color: var(--text-muted);">Anexo sin dispositivos devueltos por SAN.</div>`
+            const radiosOnly = anx.equipos.filter(eq => eq.tipo !== 'S');
+            const eqRowsHtml = radiosOnly.length === 0
+              ? `<div style="padding: 10px 14px; font-size: 11px; color: var(--text-muted);">Anexo sin radios registrados en SAN.</div>`
               : `
                 <div style="overflow-x: auto;">
                   <table class="det-mini-table">
@@ -4978,22 +5599,20 @@
                       <tr>
                         <th style="width: 96px;">Tipo</th>
                         <th>Código</th>
-                        <th>Radio / SIM Card</th>
+                        <th>Radio / Equipo</th>
                         <th>IMEI / Serie</th>
-                        <th>Estado</th>
+                        <th>Condición</th>
                       </tr>
                     </thead>
                     <tbody>
-                      ${anx.equipos.map(eq => {
-                        const condBadgeKey = eq.condKey === "sin_estado" ? "SIN ESTADO" : eq.condKey.toUpperCase();
-                        const codeTag = eq.estadoCodigo ? `Cód. ${escapeHtml(eq.estadoCodigo)}` : "Sin cód.";
+                      ${radiosOnly.map(eq => {
                         return `
                           <tr>
-                            <td><span class="tipo-eq-pill ${eq.tipo === 'S' ? 'is-s' : 'is-e'}">${eq.tipo === 'S' ? 'SIM Card' : 'Radio'}</span></td>
+                            <td><span class="tipo-eq-pill is-e">Radio</span></td>
                             <td style="font-family:var(--font-mono); color:#9ba3b4;">${escapeHtml(eq.eqpcod || "—")}</td>
                             <td><strong>${escapeHtml(eq.eqpnm || "—")}</strong></td>
                             <td style="font-family:var(--font-mono); font-size:10.5px;">${escapeHtml(eq.imei || "—")}</td>
-                            <td>${getInventoryBadgeHtml(condBadgeKey)} <span style="font-size:10px; color:var(--text-muted); margin-left:4px;">${codeTag}</span></td>
+                            <td>${getInventoryBadgeHtml(inv.condition)}</td>
                           </tr>
                         `;
                       }).join("")}
@@ -5010,7 +5629,7 @@
                     ${anx.folncc ? `<span style="font-size:11px; color:#9ba3b4;">${escapeHtml(anx.folncc)}</span>` : ""}
                   </div>
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span style="font-family:var(--font-mono); font-size:11px; color:#cbd5e1;">${anx.eCount} Radios · ${anx.sCount} SIM Cards</span>
+                    <span style="font-family:var(--font-mono); font-size:11px; color:#cbd5e1;">${anx.eCount} Radios</span>
                   </div>
                 </div>
                 ${eqRowsHtml}
@@ -5135,12 +5754,11 @@
     const totalEnTiempo = list.filter(r => getItemSlaCondition(r) === 'en_tiempo').length;
     const totalVencidas = list.filter(r => ['vencidas_etapa', 'vencidas_global'].includes(getItemSlaCondition(r))).length;
 
-    let infAnexos = 0, infE = 0, infS = 0, infN = 0, infU = 0, infR = 0;
+    let infAnexos = 0, infE = 0, infN = 0, infU = 0, infR = 0;
     list.forEach(r => {
       const inv = getItemInventoryData(r);
       infAnexos += inv.annexCount;
       infE += inv.equiposE;
-      infS += inv.simsS;
       infN += inv.eCond.nuevo;
       infU += inv.eCond.usado;
       infR += inv.eCond.refurbished;
@@ -5151,7 +5769,7 @@
     setT("actInformeTotalRadios", totalRadios);
     setT("actInformeRadiosEntregados", radiosEntregados);
     setT("actInformeRadiosEnProceso", radiosEnProceso);
-    setT("actInformeAnexosSummary", `${infAnexos} (${infE} Radios · ${infS} SIM Cards)`);
+    setT("actInformeAnexosSummary", `${infAnexos} altas (${infE} Radios)`);
     setT("actInformeConditionSummary", `${infN} / ${infU} / ${infR}`);
     setT("actInformeTotalEnTiempo", totalEnTiempo);
     setT("actInformeTotalVencidas", totalVencidas);
@@ -5316,8 +5934,8 @@
       { header: 'Línea de Negocio', width: 16 }, { header: 'Contratación', width: 16 },
       { header: 'Condición Inventario', width: 20 }, { header: 'Modelo / Radio', width: 28 },
       { header: 'Tecnología', width: 14 }, { header: 'Proveedor', width: 14 },
-      { header: 'Anexos', width: 10 }, { header: 'Radios Anexados', width: 14 },
-      { header: 'SIM Cards', width: 12 }, { header: 'Radios Totales', width: 14 },
+      { header: 'Altas (Anexos)', width: 14 }, { header: 'Radios Anexados', width: 14 },
+      { header: 'Radios Totales', width: 14 },
       { header: 'Radios Entregados', width: 16 }, { header: 'Etapa Actual', width: 32 },
       { header: 'Estado', width: 14 }, { header: 'Condición SLA', width: 22 }
     ];
@@ -5325,7 +5943,7 @@
     const lastCol = cols.length;
     ws.mergeCells(1, 1, 1, lastCol);
     const t = ws.getCell(1, 1);
-    t.value = 'INFORME DETALLADO DE RADICACIONES, ANEXOS E INVENTARIO';
+    t.value = 'INFORME DETALLADO DE CLIENTES RADICADOS, ALTAS Y RADIOS';
     t.font = { name: 'Calibri', size: 16, bold: true, color: { argb: WHITE } };
     t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
     t.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -5350,7 +5968,7 @@
       cell.value = c.header;
       cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: WHITE } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-      const center = ['#', 'Fecha', 'País', 'Pre-Oferta', 'Contratación', 'Condición Inventario', 'Anexos', 'Radios Anexados', 'SIM Cards', 'Radios Totales', 'Radios Entregados', 'Estado', 'Condición SLA'].includes(c.header);
+      const center = ['#', 'Fecha', 'País', 'Pre-Oferta', 'Contratación', 'Condición Inventario', 'Altas (Anexos)', 'Radios Anexados', 'Radios Totales', 'Radios Entregados', 'Estado', 'Condición SLA'].includes(c.header);
       cell.alignment = { vertical: 'middle', horizontal: center ? 'center' : 'left', indent: center ? 0 : 1 };
     });
     hr.height = 26;
@@ -5371,7 +5989,7 @@
         getCompanyName(item), item.codigo || '', item.vendedor || '', item.negocio || '',
         getContractType(item), inv.condition, getRadioModel(item),
         inv.tecnologias.join(' / '), inv.proveedores.join(' / '),
-        inv.annexCount, inv.equiposE, inv.simsS,
+        inv.annexCount, inv.equiposE,
         getTotalRadiosCount(item), getRadiosEntregadosCount(item),
         etapa, estadoTxt(item.estado), slaTxt(cond)
       ];
@@ -5384,16 +6002,16 @@
         cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
         if (zebra) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
       }
-      [1, 2, 3, 4, 9, 10, 14, 15, 16, 17, 18, 20, 21].forEach(c => { row.getCell(c).alignment = { vertical: 'middle', horizontal: 'center' }; });
+      [1, 2, 3, 4, 9, 10, 14, 15, 16, 17, 19, 20].forEach(c => { row.getCell(c).alignment = { vertical: 'middle', horizontal: 'center' }; });
       row.getCell(1).font = { name: 'Calibri', size: 11, color: { argb: 'FF64748B' } };
       row.getCell(2).numFmt = 'dd/mm/yyyy';
       row.getCell(2).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1E293B' } };
       row.getCell(3).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF047857' } };
       row.getCell(4).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1E293B' } };
-      row.getCell(17).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1E293B' } };
-      row.getCell(18).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF15803D' } };
-      row.getCell(20).font = { name: 'Calibri', size: 11, bold: true, color: { argb: estadoColor(item.estado) } };
-      row.getCell(21).font = { name: 'Calibri', size: 11, bold: true, color: { argb: slaColor(cond) } };
+      row.getCell(16).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1E293B' } };
+      row.getCell(17).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF15803D' } };
+      row.getCell(19).font = { name: 'Calibri', size: 11, bold: true, color: { argb: estadoColor(item.estado) } };
+      row.getCell(20).font = { name: 'Calibri', size: 11, bold: true, color: { argb: slaColor(cond) } };
     });
 
     const ws2 = wb.addWorksheet('Resumen por negocio', {
@@ -5401,8 +6019,8 @@
     });
     const cols2 = [
       { header: 'Línea de Negocio', width: 22 }, { header: 'Radicaciones', width: 15 },
-      { header: 'Radios', width: 12 }, { header: 'Anexos', width: 12 },
-      { header: 'Radios Anexados', width: 15 }, { header: 'SIM Cards', width: 12 },
+      { header: 'Equipos (Radios)', width: 16 }, { header: 'Altas (Anexos)', width: 15 },
+      { header: 'Altas con Equipo', width: 16 }, { header: 'Radios Anexados', width: 15 },
       { header: 'En proceso', width: 13 }, { header: 'Finalizadas', width: 13 },
       { header: 'Canceladas', width: 13 }, { header: 'En tiempo SLA', width: 15 },
       { header: 'Vencidas SLA', width: 15 }
@@ -5450,8 +6068,8 @@
         items.length,
         items.reduce((s, i) => s + getTotalRadiosCount(i), 0),
         items.reduce((s, i) => s + getItemInventoryData(i).annexCount, 0),
+        items.reduce((s, i) => s + (getItemInventoryData(i).annexWithRadioCount || 0), 0),
         items.reduce((s, i) => s + getItemInventoryData(i).equiposE, 0),
-        items.reduce((s, i) => s + getItemInventoryData(i).simsS, 0),
         items.filter(i => i.estado === 'en_proceso').length,
         items.filter(i => i.estado === 'finalizada').length,
         items.filter(i => i.estado === 'cancelada').length,
@@ -5481,7 +6099,7 @@
       cell.alignment = { vertical: 'middle', horizontal: c === 1 ? 'left' : 'center', indent: c === 1 ? 1 : 0 };
     }
 
-    // Hoja 3: Desglose de Anexos Temporales, Radios y SIM Cards
+    // Hoja 3: Desglose de Anexos Temporales y Radios
     const ws3 = wb.addWorksheet('Anexos y Radios', {
       views: [{ state: 'frozen', ySplit: 2, showGridLines: false }]
     });
@@ -5490,13 +6108,13 @@
       { header: 'Cliente', width: 38 }, { header: 'FolCod', width: 12 },
       { header: 'FolNCC', width: 22 }, { header: 'Tipo', width: 14 },
       { header: 'Código Radio', width: 16 }, { header: 'Descripción Radio', width: 30 },
-      { header: 'IMEI', width: 22 }, { header: 'Estado Cód.', width: 12 },
+      { header: 'IMEI', width: 22 }, { header: 'Oferta SAN', width: 14 },
       { header: 'Estado Inventario', width: 18 }
     ];
     ws3.columns = cols3.map(c => ({ width: c.width }));
     ws3.mergeCells(1, 1, 1, cols3.length);
     const t3 = ws3.getCell(1, 1);
-    t3.value = `DESGLOSE DE ANEXOS TEMPORALES, RADIOS Y SIM CARDS · ${regionLabel}`;
+    t3.value = `DESGLOSE DE ANEXOS TEMPORALES Y RADIOS · ${regionLabel}`;
     t3.font = { name: 'Calibri', size: 14, bold: true, color: { argb: WHITE } };
     t3.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
     ws3.getRow(1).height = 28;
@@ -5513,17 +6131,19 @@
     list.forEach(item => {
       const inv = getItemInventoryData(item);
       const client = getCompanyName(item);
+      const sanRef = inv.sanMatch && inv.sanMatch.ofrcor ? `#${inv.sanMatch.ofrcor}` : '-';
       inv.annexList.forEach(anx => {
-        if (anx.equipos.length === 0) {
+        const radiosOnly = anx.equipos.filter(eq => eq.tipo !== 'S');
+        if (radiosOnly.length === 0) {
           const row = ws3.getRow(r3++);
-          row.values = [item.preOferta || '', item.pais || 'GT', client, anx.folcod, anx.folncc, '-', '-', 'Sin radios', '-', '-', '-'];
+          row.values = [item.preOferta || '', item.pais || 'GT', client, anx.folcod, anx.folncc, '-', '-', 'Sin radios', '-', sanRef, inv.condition || '-'];
         } else {
-          anx.equipos.forEach(eq => {
+          radiosOnly.forEach(eq => {
             const row = ws3.getRow(r3++);
             row.values = [
               item.preOferta || '', item.pais || 'GT', client, anx.folcod, anx.folncc,
-              eq.tipo === 'S' ? 'SIM Card' : 'Radio', eq.eqpcod, eq.eqpnm, eq.imei,
-              eq.estadoCodigo || '-', getConditionLabel(eq.condKey).toUpperCase()
+              'Radio', eq.eqpcod, eq.eqpnm, eq.imei,
+              sanRef, inv.condition || '-'
             ];
           });
         }
@@ -5557,7 +6177,7 @@
     }
 
     let csv = '\uFEFF';
-    csv += 'Pre-Oferta;Fecha Radicación;Cliente / Razón Social;Código Cliente;Vendedor;País;Línea Negocio;Contratación;Condición Inventario;Modelo / Radio;Tecnología;Proveedor;Anexos;Radios Anexados;SIM Cards;Radios Totales;Radios Entregados;Etapa Actual;Fase Número;Estado;Condición SLA\r\n';
+    csv += 'Pre-Oferta;Fecha Radicación;Cliente / Razón Social;Código Cliente;Vendedor;País;Línea Negocio;Contratación;Condición Inventario;Modelo / Radio;Tecnología;Proveedor;Altas (Anexos);Radios Anexados;Radios Totales;Radios Entregados;Etapa Actual;Fase Número;Estado;Condición SLA\r\n';
     list.forEach(item => {
       const inv = getItemInventoryData(item);
       const slaCond = getItemSlaCondition(item);
@@ -5570,7 +6190,7 @@
         `"${(item.vendedor || '').replace(/"/g, '""')}"`, `"${item.pais || 'GT'}"`,
         `"${item.negocio || ''}"`, `"${getContractType(item)}"`, `"${inv.condition}"`,
         `"${getRadioModel(item).replace(/"/g, '""')}"`, `"${inv.tecnologias.join(' / ')}"`, `"${inv.proveedores.join(' / ')}"`,
-        `"${inv.annexCount}"`, `"${inv.equiposE}"`, `"${inv.simsS}"`,
+        `"${inv.annexCount}"`, `"${inv.equiposE}"`,
         `"${getTotalRadiosCount(item)}"`, `"${getRadiosEntregadosCount(item)}"`, `"${stageName}"`,
         `"${stageNum}"`, `"${item.estado || ''}"`, `"${slaDesc}"`
       ];
@@ -5598,6 +6218,8 @@
 
     const total = list.length;
     const totalRadios = list.reduce((s, r) => s + getTotalRadiosCount(r), 0);
+    const totalAltas = list.reduce((s, r) => s + (getItemInventoryData(r).annexCount || 0), 0);
+    const altasConEquipo = list.reduce((s, r) => s + (getItemInventoryData(r).annexWithRadioCount || 0), 0);
     const enProceso = list.filter(r => r.estado === 'en_proceso').length;
     const finalizadas = list.filter(r => r.estado === 'finalizada').length;
     const canceladas = list.filter(r => r.estado === 'cancelada').length;
@@ -5625,15 +6247,17 @@
       const items = list.filter(r => String(r.negocio || '').trim().toUpperCase() === n);
       if (n === 'BACKUP' && !items.length) return '';
       const radios = items.reduce((s, r) => s + getTotalRadiosCount(r), 0);
-      return `<div><b>${n}:</b> ${items.length} radicaciones | <b>${n === 'RENOVACION' ? 'Omitido' : radios}</b>${n === 'RENOVACION' ? '' : ' radios'}</div>`;
+      const altas = items.reduce((s, r) => s + (getItemInventoryData(r).annexCount || 0), 0);
+      return `<div><b>${n}:</b> ${items.length} clientes · <b>${altas}</b> altas · <b>${n === 'RENOVACION' ? '0' : radios}</b> equipos</div>`;
     }).join('');
     const categoryRows = negocios.map(negocio => {
       const items = list.filter(item => String(item.negocio || '').trim().toUpperCase() === negocio);
       if (!items.length) return '';
       const radios = items.reduce((sum, item) => sum + getTotalRadiosCount(item), 0);
+      const altas = items.reduce((sum, item) => sum + (getItemInventoryData(item).annexCount || 0), 0);
       const gt = items.filter(item => item.pais === 'GT').length;
       const sv = items.filter(item => item.pais === 'SV').length;
-      return `<tr><td><b>${esc(negocio)}</b></td><td class="c">${items.length}</td><td class="c">${negocio === 'RENOVACION' ? 'Omitido' : radios}</td><td class="c">${gt}</td><td class="c">${sv}</td></tr>`;
+      return `<tr><td><b>${esc(negocio)}</b></td><td class="c">${items.length}</td><td class="c">${altas}</td><td class="c">${negocio === 'RENOVACION' ? '0' : radios}</td><td class="c">${gt}</td><td class="c">${sv}</td></tr>`;
     }).join('');
     const circ = 2 * Math.PI * 38;
     let off = 0;
@@ -5677,7 +6301,7 @@
       if (item.proceso && item.proceso.etapaActual) {
         stage = `Fase ${item.proceso.etapaActual.numero}: ${esc(item.proceso.etapaActual.nombre)}`;
       }
-      const invCell = `${esc(inv.condition)} (${inv.annexCount} anx · ${inv.equiposE}E/${inv.simsS}S)`;
+      const invCell = `${esc(inv.condition)} (${inv.annexCount} altas · ${inv.equiposE} radios)`;
       return `<tr><td><b>#${esc(item.preOferta || 'S/N')}</b></td><td><b>${esc(getCompanyName(item))}</b></td>
         <td class="c">${esc(item.pais || 'GT')}</td><td class="c">${esc(item.negocio || '-')}</td>
         <td class="c">${invCell}</td><td class="c">${getRadiosEntregadosCount(item)} / ${getTotalRadiosCount(item)}</td><td>${stage}</td><td class="c">${esc(item.estado || '')}</td>
@@ -5773,8 +6397,8 @@
   <section data-pdf-module="resumen">
   <h2>1. Indicadores del período (Período: ${esc(periodo)})</h2>
   <div class="period-kpis">
-    <div class="period-kpi" style="border-top-color:#151821;"><div class="lbl">Total radicaciones</div><div class="num">${total}</div><div class="sub">Registros en el período</div></div>
-    <div class="period-kpi" style="border-top-color:#4f8fd8;"><div class="lbl">Total radios</div><div class="num" style="color:#4f8fd8;">${totalRadios}</div><div class="sub">Unidades solicitadas</div></div>
+    <div class="period-kpi" style="border-top-color:#151821;"><div class="lbl">Total clientes radicados</div><div class="num">${total}</div><div class="sub">${totalAltas} altas · ${altasConEquipo} con equipo</div></div>
+    <div class="period-kpi" style="border-top-color:#4f8fd8;"><div class="lbl">Equipos (Radios)</div><div class="num" style="color:#4f8fd8;">${totalRadios}</div><div class="sub">Total radios encontrados</div></div>
     <div class="period-kpi" style="border-top-color:#b45309;"><div class="lbl">En proceso</div><div class="num" style="color:#b45309;">${enProceso}</div><div class="sub">Radicaciones activas</div></div>
     <div class="period-kpi" style="border-top-color:#2f8f76;"><div class="lbl">Finalizadas</div><div class="num" style="color:#2f8f76;">${finalizadas}</div><div class="sub">Procesos completados</div></div>
     <div class="period-kpi" style="border-top-color:#c43c50;"><div class="lbl">Canceladas</div><div class="num" style="color:#c43c50;">${canceladas}</div><div class="sub">Procesos cancelados</div></div>
@@ -5801,7 +6425,7 @@
   </section>
   <section data-pdf-module="categorias">
   <h2>4. Categorías por línea de negocio</h2>
-  <table><thead><tr><th>Negocio</th><th class="c">Radicaciones</th><th class="c">Radios</th><th class="c">GT</th><th class="c">SV</th></tr></thead><tbody>${categoryRows}</tbody></table>
+  <table><thead><tr><th>Negocio</th><th class="c">Clientes</th><th class="c">Altas</th><th class="c">Equipos</th><th class="c">GT</th><th class="c">SV</th></tr></thead><tbody>${categoryRows}</tbody></table>
   </section>
   <section data-pdf-module="informe">
   <h2>5. Detalle completo de radicaciones (${total} registros)</h2>
@@ -5972,7 +6596,7 @@
       });
     }
 
-    // Cerrar modales al hacer clic fuera del contenido
+    // Cerrar modales al hacer clic fuera del contenido o con Escape
     const stageModalBd = document.getElementById("stageModalBackdrop");
     if (stageModalBd) {
       stageModalBd.addEventListener("click", (e) => {
@@ -5985,6 +6609,37 @@
         if (e.target === detailModalBd) closeDetailModal();
       });
     }
+    const invCondModalBd = document.getElementById("invCondModalBackdrop");
+    if (invCondModalBd) {
+      invCondModalBd.addEventListener("click", (e) => {
+        if (e.target === invCondModalBd) closeInvConditionModal();
+      });
+    }
+    document.querySelectorAll("#invCondModalPills [data-condmodal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const c = btn.getAttribute("data-condmodal") || "NUEVO";
+        currentInvCondModal = c;
+        updatePillActive("#invCondModalPills", currentInvCondModal, "data-condmodal");
+        renderInvConditionModal();
+      });
+    });
+    const invCondSearch = document.getElementById("invCondModalSearchInput");
+    if (invCondSearch) {
+      invCondSearch.addEventListener("input", (e) => {
+        invCondModalSearchText = e.target.value || "";
+        renderInvConditionModal();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (detailModalBd?.classList.contains("is-open")) {
+        closeDetailModal();
+      } else if (invCondModalBd?.classList.contains("is-open")) {
+        closeInvConditionModal();
+      } else if (stageModalBd?.classList.contains("is-open")) {
+        closeStageModal();
+      }
+    });
 
     // 9. Botones Exportar en Activaciones
     const btnActExExcel = document.getElementById("btnActExportExcel");
