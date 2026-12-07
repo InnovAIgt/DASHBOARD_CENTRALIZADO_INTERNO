@@ -11,6 +11,8 @@
 <script src="../../assets/js/estandar.js?v=20261019graficas"></script>
 <script src="../../assets/js/reporte-pdf.js"></script>
 <script src="../../assets/js/ultima-actualizacion.js"></script>
+<!-- Cálculo de días hábiles de vacaciones, feriados y regla de tiempo (horas + días × 8) -->
+<script src="../../assets/js/rrhh-duracion.js?v=20261207"></script>
 <link rel="stylesheet" href="../../assets/css/pdfx-modal.css?v=20261021tokens">
 <style>
 .apx-pie-layout{display:grid;grid-template-columns:170px 1fr;gap:22px;align-items:center}
@@ -197,6 +199,17 @@ table.apx-table .apx-num{text-align:right;font-variant-numeric:tabular-nums}
 .apx-dur-linea strong{color:var(--ink);font-weight:700}
 .apx-dur-nota{margin:4px 0 0;font-size:11px;color:var(--muted)}
 .apx-dur-nota[hidden]{display:none}
+.apx-aviso-feriados{margin:10px 2px 14px;color:#facc15}
+/* Expediente por empleado: la cantidad lleva debajo el tiempo total (horas + días × 8) */
+#chartSolicitantes .apx-solic-row{grid-template-columns:18px 116px 1fr 56px}
+.apx-barcount .apx-bartiempo{display:block;font-size:9px;font-weight:600;white-space:nowrap;color:#8e95a5 !important;-webkit-text-fill-color:#8e95a5 !important}
+/* Resultado final por jefe */
+.apx-card.card-resultado-jefe{grid-column:span 12}
+.card-resultado-jefe .rj-lnk{background:none;border:0;padding:0;font:inherit;color:#7fb0f0;text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left}
+.card-resultado-jefe .rj-lnk:hover{color:#a8d0ff}
+.card-resultado-jefe tr.rj-tot td{font-weight:800;color:#fff;border-top:1px solid rgba(232,234,240,.25)}
+.card-resultado-jefe .rj-nota{margin:8px 2px 0;font-size:11px;color:var(--muted)}
+.card-resultado-jefe .rj-nota[hidden]{display:none}
 .apx-chip.apx-chip-sm{min-width:0;margin-left:8px;padding:3px 8px;font-size:9px}
 .apx-pill-dur{margin-left:8px;white-space:nowrap}
 .apx-solo-dur{white-space:nowrap}
@@ -513,6 +526,17 @@ html body .emp-n.emp-off,html body .emp-n.emp-off *:not(.emp-dot){color:#8e95a5 
 
     </div>
     <!-- FIN DE LOS RANKINGS -->
+    <!-- RESULTADO FINAL POR JEFE: una fila por jefe inmediato con el resultado de sus solicitudes -->
+    <div class="card apx-card card-resultado-jefe">
+      <div class="apx-card-head">
+        <div>
+          <h2 class="card-title">Resultado final por jefe</h2>
+          <p class="card-caption">Cómo terminaron las solicitudes de cada jefe inmediato. Haz clic en un jefe para ver sus solicitudes.</p>
+        </div>
+        <span class="apx-insight" id="insightResultadoJefe">—</span>
+      </div>
+      <div id="tablaResultadoJefe"></div>
+    </div>
 <div class="card apx-card card-area">
       <div class="apx-card-head">
         <div><h2 class="card-title">Por área</h2><p class="card-caption">Peso relativo de las áreas dentro del período filtrado.</p></div>
@@ -562,6 +586,8 @@ html body .emp-n.emp-off,html body .emp-n.emp-off *:not(.emp-dot){color:#8e95a5 
   </div>
   <div class="apx-tabpanel" role="tabpanel" id="panelDuracion" aria-labelledby="tabDuracion" hidden>
     <div class="apx-summaryrow" id="durKpiRow"></div>
+    <!-- Aviso: el texto viene de rrhh-duracion.js (AVISO_VACACIONES) -->
+    <p class="apx-dur-nota apx-aviso-feriados" id="durAvisoFeriados"></p>
     <div id="durgGraf"></div>
     <div class="card apx-table-wrap">
       <div class="apx-table-header">
@@ -793,6 +819,18 @@ function buildRecordsFromSupabaseRows(dataRows) {
     var pais = PAIS_OVERRIDES[idStr] || textOrNull(row.pais) || 'No especificado';
     var horas = textOrNull(row.horas_detectadas);
     var diasVac = textOrNull(row.dias_vacaciones);
+    // Vacaciones anuales: los días se cuentan como días hábiles a partir de las fechas de inicio y fin
+    // (ver rrhh-duracion.js). Así el mismo valor llega a la tabla, tarjetas, gráficas, ventanas, PDF y Excel.
+    var vacacion = null;
+    if (textOrNull(row.tipo) === 'Vacaciones anuales') {
+      // Si el ID está en CORRECCIONES_FECHAS (rrhh-duracion.js), se usan las fechas corregidas antes de contar
+      vacacion = RrhhDuracion.diasVacaciones({
+        id: idStr, diasTexto: diasVac, diasOrigen: textOrNull(row.dias_origen),
+        inicio: row.inicio_vacaciones, fin: row.fin_vacaciones,
+        pais: pais, justificacion: row.justificacion
+      });
+      diasVac = vacacion.dias === null ? null : String(vacacion.dias);
+    }
     var diasComp = textOrNull(row.dias_compensatorios);
     var diasIncap = textOrNull(row.dias_incapacidad);
     var diasPerm = textOrNull(row.dias_permiso);
@@ -840,7 +878,13 @@ function buildRecordsFromSupabaseRows(dataRows) {
       horasRegistradas: horas !== null,
       horasDb: horasDbNum > 0 || horasDbNum < 0 ? horasDbNum : null,
       diasDb: isNaN(diasDbNum) ? null : diasDbNum,
-      diasTxt: isNaN(diasDbNum) ? null : diasTxt
+      diasTxt: isNaN(diasDbNum) ? null : diasTxt,
+      // De dónde salieron los días de vacaciones: formulario, prima, medio día, fechas, texto o sin dato
+      diasOrigen: vacacion ? vacacion.origen : null,
+      // Fechas de inicio y fin de vacaciones ya corregidas (CORRECCIONES_FECHAS), en fecha local
+      inicioVacaciones: vacacion ? vacacion.inicio : null,
+      finVacaciones: vacacion ? vacacion.fin : null,
+      fechasCorregidas: vacacion ? vacacion.corregida : false
     });
   });
   return out;
@@ -988,6 +1032,8 @@ syncPeriodInputs();
       ') pero no se pudieron mostrar: ' + (e.message || e), 'error');
   }
 }
+// Aviso de la pestaña Duración (cómo se cuentan los días de vacaciones y que los feriados están por confirmar)
+document.getElementById('durAvisoFeriados').textContent = '⚠ ' + RrhhDuracion.AVISO_VACACIONES;
 loadFromSupabase();
 const STATUS_META = {
   'Ingresada': { label: 'Pendiente 1.er aprobador', color: '#facc15' },
@@ -1051,6 +1097,8 @@ var XF_DEFS = [
 ];
 var DUR_FILTRO_OPCIONES = ['Con duración', 'Solo con horas', 'Solo con días', 'Sin duración'];
 function durCategorias(r) {
+  // Las renuncias no llevan duración: no entran ni en «Con duración» ni en «Sin duración»
+  if (durNoAplica(r)) return [];
   if (!durTiene(r)) return ['Sin duración'];
   var c = ['Con duración'];
   if (r.horasDb !== null) c.push('Solo con horas');
@@ -1525,6 +1573,12 @@ var DESC_TIPOS = [];
 var DESC_COLOR = {};
 function esDescanso(r) { return r.tipo !== DUR_TIPO_NO_AUSENCIA && ((r.horas || 0) > 0 || (r.dias || 0) > 0); }
 function esTiempoExtra(r) { return r.tipo === DUR_TIPO_NO_AUSENCIA && (r.horas || 0) > 0; }
+// Tiempo de descanso de una solicitud, en horas (horas + días × 8). El tiempo extra (pre-aprobados) no cuenta.
+function tiempoDescanso(r) { return esDescanso(r) ? RrhhDuracion.tiempoEnHoras(r.horas, r.dias) : 0; }
+// Tiempo en horas para mostrar: «24 h», «4.5 h»
+function fmtTiempo(h) { return Number(h).toLocaleString('es-GT', { maximumFractionDigits: 1 }) + ' h'; }
+// Orden común: más tiempo primero; si empatan, más solicitudes; luego por nombre. Sin tiempo quedan al final.
+function ordenPorTiempo(a, b) { return (b.tiempo - a.tiempo) || (b.n - a.n) || String(a.nombre).localeCompare(String(b.nombre), 'es'); }
 function esPendienteAprobacion(r) { return r.estado === 'Ingresada' || r.estado === 'Aval Jefe' || r.estado === 'Pendiente Segundo'; }
 function descansosPorArea(filtered) {
   var map = {};
@@ -1612,8 +1666,9 @@ function abrirDetalleArea(i, usarMes) {
   var kpi = function(v, l, accent) { return '<div class="expx-kpi" style="--kpi-accent:' + (accent || areaColor) + '"><b>' + v + '</b><span>' + l + '</span></div>'; };
   var pers = Object.keys(o.personas).map(function(s) {
     var u = shortUser(s);
-    return { nombre: nombreCompletoEmpleado(u) || u, u: u, p: o.personas[s] };
-  }).sort(function(a, b) { return (b.p.n - a.p.n) || a.nombre.localeCompare(b.nombre, 'es'); });
+    var p = o.personas[s];
+    return { nombre: nombreCompletoEmpleado(u) || u, u: u, p: p, n: p.n, tiempo: RrhhDuracion.tiempoEnHoras(p.horas, p.dias) };
+  }).sort(ordenPorTiempo); // de mayor a menor tiempo (horas + días × 8)
   var kpis = '<div class="expx-kpis" style="grid-template-columns:repeat(3,1fr)">' +
     kpi(o.n, 'Total de acciones') + kpi(fmtNum(o.horas) + ' h', 'Horas registradas') + kpi(fmtNum(o.dias) + ' d', 'Días registrados') +
     kpi(o.pendN ? o.pendN + ' · ' + dscHD(o.pendHoras, o.pendDias) : '0', 'Pendientes de aprobar') +
@@ -2202,7 +2257,14 @@ document.getElementById('chartSolicitantes').addEventListener('keydown', functio
 });
 function renderSolicitantesChart(filtered) {
   var el = document.getElementById('chartSolicitantes');
-  var top = uniqueCounts(filtered, 'solicitante');
+  // Ordenado por tiempo de mayor a menor (horas + días × 8); si empatan, por cantidad y luego por nombre
+  var tiempoDe = {};
+  filtered.forEach(function(r) { tiempoDe[r.solicitante] = (tiempoDe[r.solicitante] || 0) + tiempoDescanso(r); });
+  var top = uniqueCounts(filtered, 'solicitante').map(function(d) {
+    var u = shortUser(d.value);
+    d.n = d.count; d.tiempo = tiempoDe[d.value] || 0; d.nombre = nombreCompletoEmpleado(u) || u;
+    return d;
+  }).sort(ordenPorTiempo);
   SOLIC_FILTERED = filtered; SOLIC_TOP = top;
   if (!top.length) { el.innerHTML = '<div class="apx-empty">Sin datos</div>'; return; }
   var max = Math.max.apply(null, top.map(function(d){return d.count;}).concat([1]));
@@ -2235,7 +2297,7 @@ function renderSolicitantesChart(filtered) {
     }).join('');
     return '<div class="apx-solic-item"><div class="apx-solic-row">' +
       '<span class="apx-solic-arrow" aria-hidden="true"></span><span class="apx-barlabel" title="' + escapeHtml(name) + '">' + (idx+1) + '. ' + empNombreHtml(d.value, name) + '</span>' +
-      '<div class="sx-trackwrap"><div class="sx-nums" style="display:block;height:10px;width:' + pct + '%">' + nums + '</div><div class="apx-bartrack apx-bartrack-click" role="button" tabindex="0" onclick="abrirExpedienteSolicitante(event,' + idx + ')" title="Ver expediente de ' + escapeHtml(name) + '"><div class="apx-barfill gx-bar-h" style="display:flex;background:none;width:' + pct + '%;--gx-i:' + idx + '">' + segs + '</div></div></div><span class="apx-barcount">' + d.count + '</span></div></div>';
+      '<div class="sx-trackwrap"><div class="sx-nums" style="display:block;height:10px;width:' + pct + '%">' + nums + '</div><div class="apx-bartrack apx-bartrack-click" role="button" tabindex="0" onclick="abrirExpedienteSolicitante(event,' + idx + ')" title="Ver expediente de ' + escapeHtml(name) + '"><div class="apx-barfill gx-bar-h" style="display:flex;background:none;width:' + pct + '%;--gx-i:' + idx + '">' + segs + '</div></div></div><span class="apx-barcount" title="' + d.count + (d.count === 1 ? ' solicitud' : ' solicitudes') + ' · ' + fmtTiempo(d.tiempo) + ' de tiempo (horas + días × ' + RrhhDuracion.HORAS_POR_DIA + ')">' + d.count + '<small class="apx-bartiempo">' + (d.tiempo ? fmtTiempo(d.tiempo) : '—') + '</small></span></div></div>';
   }).join('');
 }
 
@@ -2288,10 +2350,17 @@ function renderMonthChart(filtered) {
     el.addEventListener('keydown', function(ev) { var t = ev.target; if ((ev.key === 'Enter' || ev.key === ' ') && t.getAttribute && t.getAttribute('data-mes')) { ev.preventDefault(); MES_FOCO = t; abrirRegistrosMes(t.getAttribute('data-mes')); } });
   }
 }
-function abrirRegistrosMes(ym, rowsExt, subExt) {
+// porDuracion = true (embudo de la Gráfica de Duraciones): ordena por duración de mayor a menor (horas + días × 8);
+// si empatan, la más reciente primero y luego por nombre. Si no, de la más reciente a la más antigua.
+function abrirRegistrosMes(ym, rowsExt, subExt, porDuracion) {
   var rows = (rowsExt || MES_ROWS).filter(function(r) { return yearMonth(r.fechaSolicitud) === ym; });
   function nom(r) { var u = shortUser(r.solicitante); return nombreCompletoEmpleado(u) || u; }
-  rows.sort(function(a, b) { return String(b.fechaSolicitud || '').localeCompare(String(a.fechaSolicitud || '')) || String(nom(a)).localeCompare(String(nom(b)), 'es'); });
+  function dur(r) { return RrhhDuracion.tiempoEnHoras(r.horas, r.dias); }
+  rows.sort(function(a, b) {
+    return (porDuracion ? dur(b) - dur(a) : 0) ||
+      String(b.fechaSolicitud || '').localeCompare(String(a.fechaSolicitud || '')) || String(nom(a)).localeCompare(String(nom(b)), 'es');
+  });
+  var ordenTxt = porDuracion ? 'de mayor a menor duración (si empatan, la más reciente primero)' : 'de la más reciente a la más antigua';
   var empleados = {};
   rows.forEach(function(r) { empleados[shortUser(r.solicitante)] = 1; });
   var nEmp = Object.keys(empleados).length, mes = fmtMonthLabel(ym);
@@ -2311,7 +2380,7 @@ function abrirRegistrosMes(ym, rowsExt, subExt) {
     return '<tr class="mesx-fila"' + SOL_ATTR + ' style="background:' + col + '26;box-shadow:inset 3px 0 0 ' + col + '"><td>' + empNombreHtml(u, nombreCompletoEmpleado(u) || u) + ' <span class="expx-mono">' + escapeHtml(u) + '</span></td><td>' + escapeHtml(r.tipo) + '</td><td>' + escapeHtml(dur) + '</td>' +
       '<td><span class="expx-pill"><i class="expx-dot" style="background:' + col + '"></i>' + escapeHtml(etiquetaEstadoAPS(r)) + '</span>' + cuentaHtml(r) + '</td><td class="expx-mono">' + fmtDate(r.fechaSolicitud) + '</td></tr>' + msgSolicitudHtml(r, 5);
   }).join('');
-  document.getElementById('mesxCuerpo').innerHTML = '<div class="expx-sec"><h4>Registro de solicitudes<small>de la más reciente a la más antigua</small></h4>' + (leyenda ? '<div class="mesx-leyenda">' + leyenda + '</div>' : '') +
+  document.getElementById('mesxCuerpo').innerHTML = '<div class="expx-sec"><h4>Registro de solicitudes<small>' + ordenTxt + '</small></h4>' + (leyenda ? '<div class="mesx-leyenda">' + leyenda + '</div>' : '') +
     (rows.length ? '<div class="expx-tabla-wrap" style="max-height:none"><table class="expx-tabla"><thead><tr><th>Empleado</th><th>Tipo de solicitud</th><th>Duración</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>' + filas + '</tbody></table></div>' : '<div class="expx-vacio">Sin solicitudes en este mes.</div>') + '</div>';
   var bg = document.getElementById('mesxBg');
   bg.classList.add('open');
@@ -2369,7 +2438,8 @@ function renderTable(filtered) {
         'Ninguna de las ' + base.length + ' solicitudes ' + (soloDur ? 'con duración' : 'filtradas') + ' contiene «' + escapeHtml(qRaw) + '».</div>'
       : soloDur && filtered.length
         ? '<div class="apx-empty"><div class="apx-empty-title">Sin duración</div>' +
-          'Ninguna de las ' + filtered.length + ' solicitudes filtradas tiene horas ni días. Desmarca «Solo con duración» para verlas.</div>'
+          // Las renuncias no se cuentan: no llevan duración
+          'Ninguna de las ' + filtered.filter(function(r) { return !durNoAplica(r); }).length + ' solicitudes filtradas (sin contar renuncias) tiene horas ni días. Desmarca «Solo con duración» para verlas.</div>'
         : '<div class="apx-empty"><div class="apx-empty-title">Sin coincidencias</div>' +
           'No hay expedientes que coincidan con estos filtros. Ajusta los filtros o límpialos para ver resultados.</div>';
     return;
@@ -2396,6 +2466,10 @@ function durTiene(r) { return r.horasDb !== null || r.diasDb !== null; }
 function durErrorCarga(r) { return DUR_TIPOS_EN_DIAS.indexOf(r.tipo) !== -1 && r.horasRegistradas; }
 function durAtipica(r) { return r.horasDb !== null && r.horasDb > DUR_HORAS_ATIPICAS; }
 function durVacacionesSinDias(r) { return r.tipo === 'Vacaciones anuales' && r.diasDb === 0; }
+// Vacaciones en 0 días cuyo texto habla de prima vacacional: es un pago, no días de descanso
+function durEsPrima(r) { return durVacacionesSinDias(r) && RrhhDuracion.mencionaPrima(r.justificacion); }
+// Tipos que no llevan duración (renuncias): no se cuentan ni se marcan como «sin duración»
+function durNoAplica(r) { return RrhhDuracion.tipoSinDuracion(r.tipo); }
 function durNum(n) { return Number(n).toLocaleString('es-GT', { maximumFractionDigits: 1 }); }
 function durMarca(texto, color, titulo) {
   return '<span class="apx-chip apx-chip-sm" style="color:' + color + '" title="' + escapeHtml(titulo) + '">' + texto + '</span>';
@@ -2405,7 +2479,8 @@ function durMarcas(r) {
   return '<span class="pill pill-muted apx-pill-dur">Con duración</span>' +
     (durErrorCarga(r) ? durMarca('Error de carga', '#c59600', 'Horas en un tipo que se mide en días: error conocido del proceso de carga') : '') +
     (durAtipica(r) ? durMarca('Atípico', '#c43c50', 'Más de ' + DUR_HORAS_ATIPICAS + ' horas') : '') +
-    (durVacacionesSinDias(r) ? durMarca('0 días', '#4f8fd8', 'Vacaciones con 0 días: revisar las fechas') : '');
+    (durEsPrima(r) ? durMarca('Prima vacacional', '#4f8fd8', 'Prima vacacional: es un pago, no días de descanso')
+      : durVacacionesSinDias(r) ? durMarca('0 días', '#4f8fd8', 'Vacaciones con 0 días: revisar las fechas') : '');
 }
 function durTotales(rows) {
   var con = rows.filter(durTiene);
@@ -2742,6 +2817,85 @@ function rrhhPdfResumenArea(rows){
       };
     })
     .sort(function(a,b){ return b.total - a.total || a.area.localeCompare(b.area); });
+}
+
+// ===== Resultado final por jefe (pestaña Resumen) =====
+// Usa el mismo conteo del PDF (rrhhPdfEstadoCounts) para que Aprobadas, Rechazadas y Pendientes coincidan,
+// y le suma las Caducadas (el PDF no las muestra en su resumen por área).
+var RJ_FILAS = [];
+function resultadoFinal(rows) {
+  var e = rrhhPdfEstadoCounts(rows), c = conteoEstados(rows);
+  var horas = 0, dias = 0;
+  // Tiempo aprobado: horas y días SOLO de las aprobadas por RRHH (el tiempo extra no cuenta)
+  rows.forEach(function(r) {
+    if (r.estado === 'Aprobacion RRHH' && esDescanso(r)) { horas += r.horas || 0; dias += r.dias || 0; }
+  });
+  return {
+    total: rows.length,
+    aprobadas: e.rrhh,                                         // aprobadas al final por RRHH (2.º aprobador)
+    rechazadas: e.rechazadas,                                  // rechazadas por el jefe o por RRHH
+    caducadas: (c[ESTADO_CAD1] || 0) + (c[ESTADO_CAD2] || 0),  // caducadas en 1.º o 2.º aprobador
+    pendientes: e.ingresadas + e.aval + e.pendienteSegundo,   // siguen en proceso dentro de las 24 h
+    sinEstado: e.sinEstado,
+    horas: horas, dias: dias
+  };
+}
+// Área del jefe: la que más se repite entre sus solicitudes
+function areaPrincipal(rows) {
+  var c = {};
+  rows.forEach(function(r) { if (r.area && !esSinArea(r.area)) c[r.area] = (c[r.area] || 0) + 1; });
+  var areas = Object.keys(c).sort(function(a, b) { return (c[b] - c[a]) || a.localeCompare(b, 'es'); });
+  return areas[0] || 'Sin área asignada';
+}
+function fmtTiempoAprobado(h, d) {
+  if (!h && !d) return '—';
+  return durNum(h) + ' h · ' + durNum(d) + (d === 1 ? ' día' : ' días');
+}
+function renderResultadoJefe(filtered) {
+  var el = document.getElementById('tablaResultadoJefe');
+  if (!el) return;
+  var grupos = new Map();
+  filtered.forEach(function(r) {
+    var jefe = r.jefeInmediato || 'Sin jefe identificado';
+    if (!grupos.has(jefe)) grupos.set(jefe, []);
+    grupos.get(jefe).push(r);
+  });
+  RJ_FILAS = Array.from(grupos.entries()).map(function(g) {
+    var x = resultadoFinal(g[1]);
+    x.jefe = g[0]; x.area = areaPrincipal(g[1]); x.rows = g[1];
+    return x;
+  }).sort(function(a, b) { return (b.total - a.total) || a.jefe.localeCompare(b.jefe, 'es'); }); // más solicitudes primero
+  document.getElementById('insightResultadoJefe').textContent = RJ_FILAS.length + (RJ_FILAS.length === 1 ? ' jefe' : ' jefes');
+  if (!RJ_FILAS.length) { el.innerHTML = '<div class="apx-empty">Sin datos</div>'; return; }
+  var t = resultadoFinal(filtered);
+  // Revisión: en cada fila Aprobadas + Rechazadas + Caducadas + Pendientes debe ser igual a Solicitudes
+  var sinCuadrar = RJ_FILAS.filter(function(x) { return x.aprobadas + x.rechazadas + x.caducadas + x.pendientes !== x.total; });
+  var num = function(v, color) { return '<td class="apx-num"' + (color && v ? ' style="color:' + color + '"' : '') + '>' + v + '</td>'; };
+  var colAprob = ESTADO_COLOR_GRAFICA['Aprobacion RRHH'], colRech = ESTADO_COLOR_GRAFICA['Rechazo RRHH'],
+      colCad = ESTADO_COLOR_GRAFICA['Caducada Primero'], colPend = ESTADO_COLOR_GRAFICA['Aval Jefe'];
+  var filas = RJ_FILAS.map(function(x, i) {
+    return '<tr><td><button type="button" class="rj-lnk" data-rj="' + i + '" title="Ver las solicitudes de este jefe">' + empNombreHtml(x.jefe, x.jefe) + '</button></td>' +
+      '<td>' + escapeHtml(x.area) + '</td>' + num(x.total) + num(x.aprobadas, colAprob) + num(x.rechazadas, colRech) +
+      num(x.caducadas, colCad) + num(x.pendientes, colPend) + '<td class="apx-num">' + fmtTiempoAprobado(x.horas, x.dias) + '</td></tr>';
+  }).join('');
+  el.innerHTML = '<div class="apx-table-scroll"><table class="apx-table"><thead><tr>' +
+    '<th>Jefe</th><th>Área</th><th class="apx-num">Solicitudes</th><th class="apx-num">Aprobadas</th><th class="apx-num">Rechazadas</th>' +
+    '<th class="apx-num">Caducadas</th><th class="apx-num">Pendientes</th><th class="apx-num">Tiempo aprobado</th></tr></thead><tbody>' + filas +
+    '<tr class="rj-tot"><td>Total</td><td></td>' + num(t.total) + num(t.aprobadas) + num(t.rechazadas) + num(t.caducadas) + num(t.pendientes) +
+    '<td class="apx-num">' + fmtTiempoAprobado(t.horas, t.dias) + '</td></tr></tbody></table></div>' +
+    '<p class="rj-nota">Aprobadas = aprobadas por RRHH (2.º aprobador) · Rechazadas = por el jefe o por RRHH · Caducadas = sin respuesta en 24 h · ' +
+    'Pendientes = siguen en proceso dentro del plazo · Tiempo aprobado = horas y días solo de las aprobadas.</p>' +
+    '<p class="rj-nota"' + (sinCuadrar.length ? '' : ' hidden') + '>' + sinCuadrar.length + (sinCuadrar.length === 1 ? ' jefe tiene' : ' jefes tienen') +
+    ' solicitudes sin estado reconocido: por eso sus columnas no suman el total.</p>';
+  if (!el.dataset.rjBound) {
+    el.dataset.rjBound = '1';
+    // Clic en un jefe: abre la ventana de detalle que ya usa el dashboard, con sus solicitudes
+    el.addEventListener('click', function(ev) {
+      var b = ev.target.closest('[data-rj]');
+      var x = b && RJ_FILAS[Number(b.getAttribute('data-rj'))];
+      if (x) abrirDetalleGrafica({ cejilla: 'Jefe inmediato', titulo: x.jefe, estados: null, rows: x.rows, primero: false }, b);
+    });
+  }
 }
 
 function rrhhPdfDetalle(rows){
@@ -3133,7 +3287,7 @@ function renderDurgGrafica() {
     var abrir = function(t) {
       var ym = t.getAttribute('data-durg-mes');
       MES_FOCO = t;
-      abrirRegistrosMes(ym, durgFilas(DURG_KEY).filter(function(r) { return yearMonth(r.fechaSolicitud) === ym; }), DURG_DEF[DURG_KEY].t);
+      abrirRegistrosMes(ym, durgFilas(DURG_KEY).filter(function(r) { return yearMonth(r.fechaSolicitud) === ym; }), DURG_DEF[DURG_KEY].t, true);
     };
     cont.addEventListener('click', function(ev) { var t = ev.target.closest('[data-durg-mes]'); if (t) abrir(t); });
     cont.addEventListener('keydown', function(ev) {
@@ -3287,6 +3441,7 @@ function render() {
   var jefesData = uniqueCounts(filtered.filter(function(r){return r.jefeInmediato;}), 'jefeInmediato').map(function(d){return {name:d.value,count:d.count,items:filtered.filter(function(r){ return r.jefeInmediato === d.value; })};});
   renderRanking('chartJefe', jefesData, 10);
   if (jefesData.length) document.getElementById('insightJefe').textContent = jefesData[0].name + ' · ' + jefesData[0].count;
+  renderResultadoJefe(filtered); // tabla «Resultado final por jefe»
 
   var tipoData = uniqueCounts(filtered, 'tipo').map(function(d){return {name:d.value,count:d.count};});
   renderVerticalBars('chartTipo', tipoData);
