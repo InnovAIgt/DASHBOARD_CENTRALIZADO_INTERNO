@@ -186,6 +186,12 @@
         <div class="kpi-sub" id="clientsSub">Total clientes únicos</div>
       </div>
 
+      <div class="kpi is-portfolio-clickable" id="kpiActivePortfolioCard" role="button" tabindex="0" title="Clic para ver el detalle de clientes activos sin facturar">
+        <div class="kpi-label">Clientes activos</div>
+        <div class="kpi-value is-info" id="activeClientsCount">0</div>
+        <div class="kpi-sub" id="activeClientsSub">GT + SV · Consultando cartera...</div>
+      </div>
+
       <div class="kpi">
         <div class="kpi-label">Monto facturado</div>
         <div class="kpi-value is-info" id="totalAmount">$0.00</div>
@@ -918,9 +924,82 @@
   let billFetchSeq = 0;
   let assignedFetchSeq = 0;
 
+  function normalizeAssignedClientRow(raw, paisFallback = '') {
+    if (!raw || typeof raw !== 'object') return null;
+    const pick = (keys) => {
+      for (const k of keys) {
+        if (raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== '') {
+          return String(raw[k]).trim();
+        }
+      }
+      return '';
+    };
+    const est = pick(['estado', 'Estado', 'status', 'Status', 'Estatus', 'frozenFor']).toUpperCase();
+    const act = pick(['activo', 'Activo', 'active', 'Active']).toUpperCase();
+    if (['INACTIVO', 'I', 'CANCELADO', 'SUSPENDIDO', 'Y'].includes(est)) return null;
+    if (['N', 'NO', 'FALSE', '0'].includes(act)) return null;
+
+    const pRaw = pick(['pais', 'Pais', 'var_pais', 'clipai', 'Clipai', 'Country', 'U_Pais']).toUpperCase();
+    const pais = (pRaw === 'GT' || pRaw === 'GUATEMALA') ? 'GT' : ((pRaw === 'SV' || pRaw === 'EL SALVADOR') ? 'SV' : paisFallback);
+    const codigo = pick(['codigo', 'Codigo', 'clicod', 'CliCod', 'CardCode', 'cardcode', 'cod_cliente', 'CodigoCliente']).toUpperCase();
+    const cliente = pick(['cliente', 'Cliente', 'clinam', 'CliNam', 'CardName', 'cardname', 'nombre', 'Nombre', 'NombreCliente']);
+    if (!codigo && !cliente) return null;
+
+    const lineaRaw = pick(['linea_negocio', 'LineaNegocio', 'lineanegocio', 'linea', 'Linea', 'segmento', 'Segmento', 'U_Linea', 'GroupName']);
+    const vendedor = pick(['vendedor', 'Vendedor', 'SlpName', 'slpname', 'ejecutivo', 'Ejecutivo', 'gestor', 'Gestor', 'gestorcomercial', 'GestorComercial', 'cobrador', 'Cobrador', 'codigocobros', 'CodigoCobros', 'usuario', 'Usuario']);
+    const estado = pick(['estado', 'Estado', 'status', 'Status', 'activo', 'Activo']) || 'Activo';
+    const fechaAsignacion = pick(['fecha', 'Fecha', 'fecha_asignacion', 'FechaAsignacion', 'CreateDate']);
+    return {
+      pais,
+      codigo,
+      cliente: cliente || codigo,
+      lineaRaw,
+      linea: normalizeBusinessLine(lineaRaw),
+      vendedor,
+      estado,
+      fechaAsignacion
+    };
+  }
+
+  function dedupeAssignedList(list) {
+    const seen = new Map();
+    list.forEach((item) => {
+      if (!item) return;
+      const key = `${item.pais}::${item.codigo || String(item.cliente || '').toUpperCase()}::${item.linea || ''}`;
+      if (!seen.has(key)) seen.set(key, item);
+    });
+    return Array.from(seen.values());
+  }
+
+  async function fetchAssignedFromDirectSap(targetPais) {
+    const countries = targetPais === 'COMBINED' ? ['SV', 'GT'] : [targetPais];
+    const bust = Date.now();
+    const results = await Promise.all(countries.map(async (p) => {
+      const url = `https://sapapi.red.com.sv/api/Cliente/clienteasignadocobros?var_pais=${encodeURIComponent(p)}&_=${bust}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error(`SAP (${p}) HTTP ${res.status}`);
+      const json = await res.json();
+      const arr = Array.isArray(json) ? json : (json?.data || json?.clientes || json?.result || []);
+      return arr.map((row) => normalizeAssignedClientRow(row, p)).filter(Boolean);
+    }));
+    return dedupeAssignedList(results.flat());
+  }
+
   async function fetchAssignedClients(forceReload = false) {
     const reqSeq = ++assignedFetchSeq;
     const targetPais = currentCountry === 'ALL' ? 'COMBINED' : currentCountry;
+    if (forceReload) {
+      delete assignedClientsState.byCountry[targetPais];
+      if (targetPais === 'COMBINED') {
+        delete assignedClientsState.byCountry.SV;
+        delete assignedClientsState.byCountry.GT;
+      }
+    }
+
     if (!forceReload && assignedClientsState.byCountry[targetPais]) {
       assignedClientsState.loading = false;
       assignedClientsState.loaded = true;
@@ -934,22 +1013,37 @@
     renderUnbilledClientsSection();
 
     try {
-      const qs = new URLSearchParams({ pais: targetPais, _: String(Date.now()) });
-      if (forceReload) qs.set('refresh', '1');
-      const res = await fetch(`${CLIENTES_ASIGNADOS_ENDPOINT}?${qs.toString()}`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-        cache: 'no-store'
-      });
-      const body = await res.json().catch(() => null);
-      if (reqSeq !== assignedFetchSeq) return;
-      if (!res.ok) {
-        throw new Error((body && body.error) || `HTTP ${res.status}`);
+      let list = null;
+      let warningMsg = '';
+      try {
+        const qs = new URLSearchParams({ pais: targetPais, _: String(Date.now()) });
+        if (forceReload) qs.set('refresh', '1');
+        const res = await fetch(`${CLIENTES_ASIGNADOS_ENDPOINT}?${qs.toString()}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-store'
+        });
+        const body = await res.json().catch(() => null);
+        if (res.ok) {
+          list = Array.isArray(body?.data) ? body.data : (Array.isArray(body) ? body : []);
+          warningMsg = body?.meta?.advertencia || '';
+        }
+      } catch {
+        // Reintenta directo con SAP si el proxy local no responde o no tiene SAP_API_KEY
       }
-      const list = Array.isArray(body?.data) ? body.data : (Array.isArray(body) ? body : []);
+
+      if (!Array.isArray(list)) {
+        list = await fetchAssignedFromDirectSap(targetPais);
+      }
+      if (reqSeq !== assignedFetchSeq) return;
+
       assignedClientsState.byCountry[targetPais] = list;
+      if (targetPais === 'COMBINED') {
+        assignedClientsState.byCountry.SV = list.filter((c) => c.pais === 'SV');
+        assignedClientsState.byCountry.GT = list.filter((c) => c.pais === 'GT');
+      }
       assignedClientsState.loaded = true;
-      assignedClientsState.error = body?.meta?.advertencia || '';
+      assignedClientsState.error = warningMsg;
     } catch (err) {
       if (reqSeq !== assignedFetchSeq) return;
       assignedClientsState.error = err && err.message ? err.message : 'No se pudo consultar clientes asignados.';
@@ -1616,11 +1710,20 @@
 
   function computeUnbilledCrossRef() {
     const targetPais = currentCountry === 'ALL' ? 'COMBINED' : currentCountry;
-    const rawAssigned = assignedClientsState.byCountry[targetPais] || [];
+    const rawAssigned = assignedClientsState.byCountry[targetPais]
+      || (currentCountry !== 'ALL' ? assignedClientsState.byCountry.COMBINED : null)
+      || [];
     const activeAssigned = rawAssigned.filter(c => {
       if (currentCountry !== 'ALL' && c.pais && c.pais !== currentCountry) return false;
       if (c.linea && selectedLines.length && !selectedLines.includes(c.linea)) return false;
       return true;
+    });
+
+    let gtActivos = 0;
+    let svActivos = 0;
+    activeAssigned.forEach(c => {
+      if (c.pais === 'GT') gtActivos++;
+      else if (c.pais === 'SV') svActivos++;
     });
 
     // Para identificar qué clientes SÍ se facturaron en el período y líneas seleccionadas
@@ -1658,6 +1761,8 @@
 
     return {
       totalActivos: activeAssigned.length,
+      gtActivos,
+      svActivos,
       totalFacturados: billedMatches,
       unbilled,
       coberturaPct: activeAssigned.length > 0 ? Math.round((billedMatches / activeAssigned.length) * 100) : 0
@@ -1675,6 +1780,29 @@
     safeText('unbilledMissingCount', cross.unbilled.length.toLocaleString('es-SV'));
     safeText('unbilledCoveragePct', `${cross.coberturaPct}%`);
     safeText('unbilledScopeNote', `${currentCountry === 'ALL' ? 'GT + SV' : currentCountry} · ${selectedLines.join(', ') || 'Sin líneas'}`);
+
+    // Actualizar KPI superior de Clientes Activos (Cartera GT + SV o país seleccionado)
+    safeText('activeClientsCount', cross.totalActivos.toLocaleString('es-SV'));
+    if (assignedClientsState.loading && cross.totalActivos === 0) {
+      safeText(
+        'activeClientsSub',
+        currentCountry === 'ALL'
+          ? 'GT + SV · Consultando cartera...'
+          : `Cartera ${currentCountry} · Consultando...`
+      );
+    } else if (assignedClientsState.error && cross.totalActivos === 0) {
+      safeText('activeClientsSub', 'Cartera no disponible · Clic para revisar');
+    } else if (currentCountry === 'ALL') {
+      safeText(
+        'activeClientsSub',
+        `GT: ${cross.gtActivos.toLocaleString('es-SV')} · SV: ${cross.svActivos.toLocaleString('es-SV')} · ${cross.unbilled.length.toLocaleString('es-SV')} sin facturar`
+      );
+    } else {
+      safeText(
+        'activeClientsSub',
+        `Cartera ${currentCountry} · ${cross.unbilled.length.toLocaleString('es-SV')} sin facturar`
+      );
+    }
 
     if (noticeEl) {
       if (assignedClientsState.loading && !assignedClientsState.loaded) {
@@ -1871,13 +1999,13 @@
                   <div class="fl-sum-card is-line">
                     <div class="fl-sum-card-top">${escapeHTML(k)}</div>
                     <div class="fl-sum-main">${lineMap[k].clients.size}<span class="fl-unit">clientes</span></div>
-                    <div class="fl-sum-sub">${lineMap[k].invoices.toLocaleString('es-SV')} fact. · ${formatMoney(lineMap[k].total)}</div>
+                    <div class="fl-sum-sub"><span class="fl-fact-qty">${lineMap[k].invoices.toLocaleString('es-SV')} fact.</span> · ${formatMoney(lineMap[k].total)}</div>
                   </div>
                 `).join('')}
                 <div class="fl-sum-card is-total">
                   <div class="fl-sum-card-top">Total consolidado</div>
                   <div class="fl-sum-main">${allUniqueClients.size}<span class="fl-unit">clientes</span></div>
-                  <div class="fl-sum-sub">${list.length.toLocaleString('es-SV')} fact. · ${formatMoney(total)}</div>
+                  <div class="fl-sum-sub"><span class="fl-fact-qty">${list.length.toLocaleString('es-SV')} fact.</span> · ${formatMoney(total)}</div>
                 </div>
               </div>
             </div>
@@ -1893,7 +2021,7 @@
                     <span class="fl-sum-pct">${cicPct}%</span>
                   </div>
                   <div class="fl-sum-main">${formatMoney(typeSummary.CICLICA.total)}</div>
-                  <div class="fl-sum-sub">${typeSummary.CICLICA.count.toLocaleString('es-SV')} facturas</div>
+                  <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.CICLICA.count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
                 <div class="fl-sum-card is-manual">
                   <div class="fl-sum-card-top">
@@ -1901,7 +2029,7 @@
                     <span class="fl-sum-pct">${manPct}%</span>
                   </div>
                   <div class="fl-sum-main">${formatMoney(typeSummary['CICLICA MANUAL'].total)}</div>
-                  <div class="fl-sum-sub">${typeSummary['CICLICA MANUAL'].count.toLocaleString('es-SV')} facturas</div>
+                  <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary['CICLICA MANUAL'].count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
                 <div class="fl-sum-card is-refact">
                   <div class="fl-sum-card-top">
@@ -1909,7 +2037,7 @@
                     <span class="fl-sum-pct">${refPct}%</span>
                   </div>
                   <div class="fl-sum-main">${formatMoney(typeSummary.REFACTURACION.total)}</div>
-                  <div class="fl-sum-sub">${typeSummary.REFACTURACION.count.toLocaleString('es-SV')} facturas</div>
+                  <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.REFACTURACION.count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
               </div>
             </div>
@@ -4007,6 +4135,22 @@
         if (currentCountry === 'SV' && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           openSvDteModal();
+        }
+      });
+    }
+
+    // 8b. Clic en KPI Clientes activos -> bajar al cruce de cartera no facturada
+    const kpiPortfolio = $('kpiActivePortfolioCard');
+    if (kpiPortfolio) {
+      const goToUnbilled = () => {
+        const sec = $('unbilledClientsSection');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      kpiPortfolio.addEventListener('click', goToUnbilled);
+      kpiPortfolio.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          goToUnbilled();
         }
       });
     }

@@ -39,6 +39,21 @@ test('normalizarClienteAsignado mapea campos de SAP y omite inactivos explícito
     fechaAsignacion: '',
   })
 
+  const realShape = normalizarClienteAsignado(
+    { Codigo: 'cl000100', Nombre: 'EMPRESA EJEMPLO', gestorcomercial: 'MGOMEZ', codigocobros: 'COB-01' },
+    'GT',
+  )
+  assert.deepEqual(realShape, {
+    pais: 'GT',
+    codigo: 'CL000100',
+    cliente: 'EMPRESA EJEMPLO',
+    lineaRaw: '',
+    linea: '',
+    vendedor: 'MGOMEZ',
+    estado: 'Activo',
+    fechaAsignacion: '',
+  })
+
   const inactivo = normalizarClienteAsignado(
     { CardCode: 'CL000999', CardName: 'INACTIVO SA', Activo: 'N' },
     'GT',

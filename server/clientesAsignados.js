@@ -139,8 +139,12 @@ export function normalizarClienteAsignado(raw, paisFallback = '') {
     'Ejecutivo',
     'gestor',
     'Gestor',
+    'gestorcomercial',
+    'GestorComercial',
     'cobrador',
     'Cobrador',
+    'codigocobros',
+    'CodigoCobros',
     'usuario',
     'Usuario',
   ])
