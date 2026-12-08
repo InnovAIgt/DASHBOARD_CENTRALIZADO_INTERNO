@@ -339,12 +339,36 @@
           return `<div><dt>${text(label)}</dt><dd>${text(display)}</dd></div>`;
         }).join('')}</dl>`;
       }
+      const orderDetailCache=new Map();
+      async function loadOrderArticles(item,container,force=false){
+        const key=item.country+':'+item.sap;
+        container.innerHTML='<h3>Artículos comprados</h3><p class="operation-note" role="status">Consultando detalle de la orden '+text(item.sap)+'…</p>';
+        try{
+          let payload=force?undefined:orderDetailCache.get(key);
+          if(payload===undefined){
+            const params=new URLSearchParams({docnum:item.sap,var_pais:item.country});
+            const response=await fetch('https://sapapi.red.com.sv/api/Procesos/numerodeorden?'+params,{headers:{Accept:'application/json',[API_KEY_HEADER]:API_KEY},signal:AbortSignal.timeout(25000)});
+            if(!response.ok)throw new Error('HTTP '+response.status);
+            payload=await response.json();orderDetailCache.set(key,payload);
+          }
+          const body=payload?.data??payload?.result??payload;
+          const lines=Array.isArray(body)?body:[body?.Articulos,body?.articulos,body?.DocumentLines,body?.items,body?.detalle].find(Array.isArray);
+          if(!lines) {container.innerHTML='<h3>Artículos comprados</h3><p class="operation-note">La consulta respondió, pero todavía no se identifican líneas de artículos en su respuesta. Se requiere confirmar la estructura de esta API.</p>';return;}
+          if(!lines.length){container.innerHTML='<h3>Artículos comprados</h3><p class="operation-note">La consulta no devolvió líneas de artículos para esta orden.</p>';return;}
+          const descriptionKeys=['ItemDescription','Dscription','descripcion','Descripcion','descripcionArticulo','nombrearticulo','NombreArticulo','nombre'];
+          if(!lines.some(line=>line&&descriptionKeys.some(key=>line[key]!=null))){container.innerHTML='<h3>Artículos comprados</h3><p class="operation-note">Detalle recibido; falta confirmar los campos de descripción y cantidad con el proveedor de la API.</p>';return;}
+          container.innerHTML=renderPurchasedArticles({raw:{Articulos:lines}});
+        }catch(error){
+          container.innerHTML='<h3>Artículos comprados</h3><p class="operation-note" role="status">No se pudo consultar el detalle de esta orden ('+text(error.name==='TimeoutError'?'tiempo de espera agotado':error.message)+'). Los datos generales de la orden siguen disponibles.</p><button type="button" class="oc-btn" data-order-articles-retry>Reintentar consulta</button>';
+          container.querySelector('[data-order-articles-retry]').addEventListener('click',()=>loadOrderArticles(item,container,true));
+        }
+      }
       function renderPurchasedArticles(item) {
         const raw=item.raw||{};
         const lines=[raw.Articulos,raw.articulos,raw.DocumentLines,raw.detalle,raw.items].find(Array.isArray);
         if(!lines?.length)return '<div class="oc-purchased-articles"><h3>Artículos comprados</h3><p class="operation-note">El detalle de artículos aún no se recibe en esta consulta. No es posible identificar qué se compró con los datos actuales.</p></div>';
         const value=(line,keys)=>keys.map(key=>line[key]).find(value=>value!==null&&value!==undefined&&value!=='');
-        return '<div class="oc-purchased-articles"><h3>Artículos comprados</h3><div class="oc-table-wrap"><table class="oc-table"><thead><tr><th>Código</th><th>Artículo</th><th>Cantidad</th></tr></thead><tbody>'+lines.map(line=>'<tr><td>'+text(value(line,['ItemCode','codigo','CodigoArticulo'])??'Sin código informado')+'</td><td>'+text(value(line,['ItemDescription','descripcion','Descripcion','nombre'])??'Descripción sin informar')+'</td><td>'+text(value(line,['Quantity','cantidad','Cantidad'])??'Cantidad sin informar')+'</td></tr>').join('')+'</tbody></table></div></div>';
+        return '<div class="oc-purchased-articles"><h3>Artículos comprados</h3><div class="oc-table-wrap"><table class="oc-table"><thead><tr><th>Código</th><th>Artículo</th><th>Cantidad</th></tr></thead><tbody>'+lines.map(line=>'<tr><td>'+text(value(line,['ItemCode','itemcode','codigo','CodigoArticulo','codigoArticulo'])??'Sin código informado')+'</td><td>'+text(value(line,['ItemDescription','Dscription','descripcion','Descripcion','descripcionArticulo','nombrearticulo','NombreArticulo','nombre'])??'Descripción sin informar')+'</td><td>'+text(value(line,['Quantity','cantidad','Cantidad'])??'Cantidad sin informar')+'</td></tr>').join('')+'</tbody></table></div></div>';
       }
       function renderOrderDetails(item) {
         const raw = item.details || item.raw || {};
@@ -713,8 +737,9 @@
           ['Pago efectuado', raw.pagoEfectuado], ['Fecha de pago', raw.fechaPago ? dateLabel(raw.fechaPago) : ''],
           ['Estado del pago', raw.EstadoPago], ['Monto a pagar · total de la orden', getMoneyEntries(item.raw).length ? (item.country === 'SV' ? moneyUSD(item.total) : moneyGTQ(item.total)) : 'Monto sin informar'], ['Comentario', item.comment]
         ];
-        detail.lastElementChild.innerHTML = `${renderPurchasedArticles(item)}${renderDetailGrid(fields)}<p class="operation-note">El monto corresponde al total de la orden; el saldo pendiente después de pagos no está informado en esta consulta.</p>`;
+        detail.lastElementChild.innerHTML = `<div class="oc-order-articles"></div>${renderDetailGrid(fields)}<p class="operation-note">El monto corresponde al total de la orden; el saldo pendiente después de pagos no está informado en esta consulta.</p>`;
         detail.dataset.loaded = 'true';
+        loadOrderArticles(item,detail.querySelector('.oc-order-articles'));
       }, true);
       document.querySelectorAll('#ocCountry,#ocStart,#ocEnd,#ocSap').forEach(element => element.addEventListener(element.tagName === 'SELECT' ? 'change' : 'input', () => { state.page = 1; if (element.id === 'ocCountry') loadOrdenesDeCompra(); else render(); })); document.querySelectorAll('.oc-table th[data-sort]').forEach(header => header.addEventListener('click', () => { const key = header.dataset.sort; state.direction = state.sort === key ? -state.direction : 1; state.sort = key; render(); })); $('ocReportExport').addEventListener('click', exportReportToExcel);  ocRangoPeriodo(); loadOrdenesDeCompra(); setInterval(loadOrdenesDeCompra, 300000);
       setInterval(() => { if (ocCutoff !== months.today()) { ocRangoPeriodo(); syncPeriodLimits(); render(); } }, 60000);
