@@ -44,42 +44,76 @@ export function esDescripcionEquipoValida(descripcion) {
   return true
 }
 
-/** Determina si la línea de detalle corresponde a una SIM Card (y no a un equipo o consola). */
-export function esDescripcionSimValida(descripcion) {
+/** Determina si la línea de detalle corresponde a una SIM (incluye carrier/4G como TIGO 4G o códigos 730xxx) excluyendo equipos, consolas y accesorios. */
+export function esDescripcionSimValida(descripcion, itemCode = '') {
   const texto = String(descripcion ?? '').trim()
-  if (!texto) return false
+  const code = String(itemCode ?? '').trim().toUpperCase()
+  if (!texto && !code) return false
   if (esDescripcionEquipoValida(texto)) return false
   const upper = texto.toUpperCase()
   if (/\bCONSOLAS?\b/i.test(upper)) return false
-  return /\bSIMS?\b|SIM\s*CARD|\bIMSI\b/i.test(upper)
+  if (/\b(CARGADOR|BATERIA|ANTENA|MICROFONO|CABLE|FUENTE|CLIP|HOLSTER|ESTUCHE|BASE|MANOS\s*LIBRES|AURICULAR|DIADEMA|CUNA|SOPORTE|INSTALACION|FLETE|ENVIO|MANTENIMIENTO)\b/i.test(upper)) {
+    return false
+  }
+  if (/\bSIMS?\b|SIM\s*CARD|\bIMSI\b|\bCHIP\b|\bESIM\b|\bFLEXI\s*POOL\b/i.test(upper)) return true
+  if (/(?:^|[-_])73\d{3,}/i.test(code) || /(?:^|[-_])SIM/i.test(code)) return true
+  if (/\b(TIGO|CLARO|MOVISTAR|DIGICEL|TELEFONICA)\b/i.test(upper)) return true
+  if (/^(?:DATOS|PLAN|INTERNET)\b/i.test(upper) && /\b([345]G|LTE|MB|GB|TB|M2M)\b/i.test(upper)) return true
+  return false
+}
+
+function resolverTextoCondicion(texto) {
+  const upper = String(texto ?? '').trim().toUpperCase()
+  if (!upper || upper === 'NO DEFINIDO' || upper === 'N/A' || upper === 'NULL') return ''
+  if (/USAD/i.test(upper)) return 'usado'
+  if (/REFURB|RECUPERAD/i.test(upper)) return 'refurbished'
+  if (/NUEV/i.test(upper)) return 'nuevo'
+  return ''
 }
 
 /**
- * Clasifica Nuevo / Usado / Refurbished según el texto entre paréntesis al final de Descripcion.
- * Si no especifica condición en paréntesis, clasifica como "nuevo".
+ * Clasifica Nuevo / Usado / Refurbished alternando entre:
+ * 1) Paréntesis al final de Descripcion: (USADO), (REFURBISHED), (NUEVO)
+ * 2) Campo EstadoArticulo (ignorando "No definido")
+ * 3) Palabra clave libre en Descripcion
+ * 4) Prefijo de ItemCode (1-/N- => nuevo, 2-/U- => usado, 3-/R- => refurbished)
+ * Si ninguna señal indica condición, clasifica como "nuevo".
  */
-export function clasificarCondicionDescripcion(descripcion) {
+export function clasificarCondicionArticulo({ descripcion = '', estadoArticulo = '', itemCode = '' } = {}) {
   const texto = String(descripcion ?? '').trim()
-  if (!texto) return 'nuevo'
-
-  const matches = [...texto.matchAll(/\(([^)]+)\)/g)]
-  const fragmentos = matches.map((m) => m[1].trim().toUpperCase()).reverse()
-
-  for (const frag of fragmentos) {
-    if (/USAD/i.test(frag)) return 'usado'
-    if (/REFURB|RECUPERAD/i.test(frag)) return 'refurbished'
-    if (/NUEV/i.test(frag)) return 'nuevo'
+  if (texto) {
+    const matches = [...texto.matchAll(/\(([^)]+)\)/g)]
+    const fragmentos = matches.map((m) => m[1].trim()).reverse()
+    for (const frag of fragmentos) {
+      const c = resolverTextoCondicion(frag)
+      if (c) return c
+    }
   }
 
-  const upper = texto.toUpperCase()
-  if (/\bUSAD[OA]?S?\b/i.test(upper)) return 'usado'
-  if (/REFURB|RECUPERAD/i.test(upper)) return 'refurbished'
-  if (/\bNUEV[OA]?S?\b/i.test(upper)) return 'nuevo'
+  const porEstado = resolverTextoCondicion(estadoArticulo)
+  if (porEstado) return porEstado
+
+  if (texto) {
+    const upper = texto.toUpperCase()
+    if (/\bUSAD[OA]?S?\b/i.test(upper)) return 'usado'
+    if (/REFURB|RECUPERAD/i.test(upper)) return 'refurbished'
+    if (/\bNUEV[OA]?S?\b/i.test(upper)) return 'nuevo'
+  }
+
+  const code = String(itemCode ?? '').trim().toUpperCase()
+  if (/^(?:2|U)[-_]/.test(code)) return 'usado'
+  if (/^(?:3|R)[-_]/.test(code)) return 'refurbished'
+  if (/^(?:1|N)[-_]/.test(code)) return 'nuevo'
 
   return 'nuevo'
 }
 
-/** Compacta una oferta de SAN conservando líneas válidas de EQUIPO y las líneas de SIM Card asociadas. */
+/** Alias compatible con llamadas previas por descripción únicamente. */
+export function clasificarCondicionDescripcion(descripcion) {
+  return clasificarCondicionArticulo({ descripcion })
+}
+
+/** Compacta una oferta de SAN conservando líneas válidas de EQUIPO y las líneas de SIM asociadas. */
 export function compactarOfertaSan(raw) {
   if (!raw || typeof raw !== 'object') return null
   const rawDetalle = Array.isArray(raw.detalle) ? raw.detalle : []
@@ -88,26 +122,29 @@ export function compactarOfertaSan(raw) {
 
   for (const d of rawDetalle) {
     if (!d || typeof d !== 'object') continue
+    const itemCode = String(d.ItemCode ?? d.itemCode ?? '').trim()
     const descripcion = String(d.Descripcion ?? d.descripcion ?? '').trim()
+    const estadoArticulo = String(d.EstadoArticulo ?? d.estadoArticulo ?? '').trim()
     const cantidadRaw = Number(d.Cantidad ?? d.cantidad ?? 0)
     const cantidad = Number.isFinite(cantidadRaw) && cantidadRaw > 0 ? Math.round(cantidadRaw) : 1
     const baseItem = {
       linea: d.Linea ?? d.linea ?? null,
-      itemCode: String(d.ItemCode ?? d.itemCode ?? '').trim(),
+      itemCode,
       descripcion,
+      estadoArticulo,
       cantidad,
-      condicion: clasificarCondicionDescripcion(descripcion),
+      condicion: clasificarCondicionArticulo({ descripcion, estadoArticulo, itemCode }),
       bodega: String(d.Bodega ?? d.bodega ?? '').trim(),
     }
 
     if (esDescripcionEquipoValida(descripcion)) {
       equipos.push(baseItem)
-    } else if (esDescripcionSimValida(descripcion)) {
+    } else if (esDescripcionSimValida(descripcion, itemCode)) {
       sims.push(baseItem)
     }
   }
 
-  if (equipos.length === 0) return null
+  if (equipos.length === 0 && sims.length === 0) return null
 
   const cantidadEquipos = equipos.reduce((acc, eq) => acc + eq.cantidad, 0)
   const cantidadSims = sims.reduce((acc, sim) => acc + sim.cantidad, 0)

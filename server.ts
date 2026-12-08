@@ -15,6 +15,7 @@ import { responderRedes } from './server/redes/rutas.js';
 import { responderLeadsRedes } from './server/redes/leads.js';
 import { responderFlash } from './server/ventasFlash.js';
 import { obtenerDteNoEntregados } from './server/facturacionDte.js';
+import { obtenerClientesAsignados } from './server/clientesAsignados.js';
 
 // Lee primero .env.local (llaves locales, nunca se suben) y luego .env.
 dotenv.config({ path: ['.env.local', '.env'] });
@@ -141,6 +142,16 @@ app.all('/api/facturacion/dte-no-entregados', async (req, res) => {
   const resultado = await obtenerDteNoEntregados({ method: req.method });
   for (const [clave, valor] of Object.entries(resultado.headers)) res.setHeader(clave, valor);
   res.status(resultado.status).send(resultado.body);
+});
+
+// Facturación por línea · Clientes activos asignados a cobros (SV / GT) vía X-API-KEY de servidor.
+// En Vercel esta misma ruta la atiende api/facturacion/clientes-asignados.js.
+app.all('/api/facturacion/clientes-asignados', async (req, res) => {
+  const pais = typeof req.query.pais === 'string' ? req.query.pais : 'COMBINED';
+  const refresh = req.query.refresh === '1' || req.query.refresh === 'true';
+  const resultado = await obtenerClientesAsignados({ method: req.method, pais, refresh });
+  for (const [clave, valor] of Object.entries(resultado.headers || {})) res.setHeader(clave, valor);
+  res.status(resultado.status).json(resultado.body);
 });
 
 // Health Check Endpoint

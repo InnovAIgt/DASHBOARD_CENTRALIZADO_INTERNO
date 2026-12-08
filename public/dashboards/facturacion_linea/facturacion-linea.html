@@ -144,6 +144,24 @@
           </svg>
         </button>
       </div>
+
+      <!-- FILTRO RÁPIDO DE ESTADO DE COBRO (TODAS / PAGADAS / PENDIENTES / VENCIDAS) -->
+      <div class="bill-pay-filter-bar">
+        <div class="bill-pay-filter-group" id="paymentStatusFilterGroup" role="group" aria-label="Filtrar por estado de pago">
+          <span class="bill-pay-filter-label">Estado de pago:</span>
+          <button type="button" class="bill-pay-pill active" data-pay-status="ALL">Todas</button>
+          <button type="button" class="bill-pay-pill" data-pay-status="pagada">
+            <span class="bill-pay-dot" style="background:#2f8f76;"></span>Pagadas
+          </button>
+          <button type="button" class="bill-pay-pill" data-pay-status="pendiente">
+            <span class="bill-pay-dot" style="background:#c59600;"></span>Pendientes
+          </button>
+          <button type="button" class="bill-pay-pill" data-pay-status="vencida">
+            <span class="bill-pay-dot" style="background:#c43c50;"></span>Vencidas
+          </button>
+        </div>
+        <span class="bill-live-note" id="livePaymentSyncNote">Saldos actualizados en vivo según pagos aplicados en SAP</span>
+      </div>
     </div>
   </section>
 
@@ -262,6 +280,88 @@
         <span class="caption">Monto emitido y saldo por período</span>
         <div class="bill-bars" id="monthBars"></div>
       </article>
+    </section>
+
+    <!-- GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (MES A MES SIN FILTRAR LÍNEA POR LÍNEA) -->
+    <section class="bill-card bill-panel bill-line-monthly-card">
+      <div class="bill-line-monthly-head">
+        <div>
+          <p class="bill-eyebrow">DESGLOSE MENSUAL POR LÍNEA DE NEGOCIO</p>
+          <h2>Facturación mensual por línea de negocio</h2>
+          <span class="caption">Comparativa mes a mes de DATARED, INFRA y Red PTT · pasa el mouse o haz clic en una barra para ver el detalle</span>
+        </div>
+        <div class="bill-line-monthly-legend" id="monthlyLineLegend">
+          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#4f8fd8;"></span>DATARED</span>
+          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c59600;"></span>INFRA</span>
+          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#2f8f76;"></span>Red PTT</span>
+        </div>
+      </div>
+      <div class="bill-line-monthly-scroll">
+        <div class="bill-line-monthly-grid" id="monthlyLineChart"></div>
+      </div>
+    </section>
+
+    <!-- CRUCE DE CLIENTES ACTIVOS VS FACTURADOS (CLIENTES NO FACTURADOS) -->
+    <section class="bill-card bill-panel bill-unbilled-card" id="unbilledClientsSection">
+      <div class="bill-unbilled-head">
+        <div>
+          <p class="bill-eyebrow">CRUCE DE CARTERA ACTIVA</p>
+          <h2>Clientes activos no facturados en el período</h2>
+          <span class="caption" id="unbilledSubtitle">Comparación entre clientes asignados a cobros y facturas emitidas del período y líneas activas</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="bill-pay-pill" id="btnRefreshAssigned" title="Consultar nuevamente clientes asignados en SAP">Actualizar cartera</button>
+        </div>
+      </div>
+
+      <div class="bill-unbilled-kpis">
+        <div class="bill-unbilled-kpi">
+          <div class="lbl">Clientes activos asignados</div>
+          <div class="val" id="unbilledActivosCount">0</div>
+          <div class="sub" id="unbilledActivosSub">Fuente: Cobros SAP</div>
+        </div>
+        <div class="bill-unbilled-kpi">
+          <div class="lbl">Facturados en período</div>
+          <div class="val" style="color:#42b998;" id="unbilledBilledCount">0</div>
+          <div class="sub">Con al menos 1 factura</div>
+        </div>
+        <div class="bill-unbilled-kpi">
+          <div class="lbl">Activos no facturados</div>
+          <div class="val" style="color:#f07b8a;" id="unbilledMissingCount">0</div>
+          <div class="sub">Pendientes de emitir / revisar</div>
+        </div>
+        <div class="bill-unbilled-kpi">
+          <div class="lbl">Cobertura de facturación</div>
+          <div class="val" style="color:#7fb0f0;" id="unbilledCoveragePct">0%</div>
+          <div class="sub" id="unbilledScopeNote">País y líneas filtradas</div>
+        </div>
+      </div>
+
+      <div class="bill-unbilled-notice" id="unbilledStatusNotice" hidden></div>
+
+      <div class="bill-unbilled-tools">
+        <input class="bill-query" id="unbilledQuery" type="search" placeholder="Buscar cliente no facturado por código, nombre, línea o vendedor..." />
+        <span class="caption" id="unbilledTableSummary">0 clientes sin facturar</span>
+      </div>
+
+      <div class="bill-table-wrap" style="max-height: 360px; overflow-y: auto;">
+        <table id="tableUnbilledClients">
+          <thead>
+            <tr>
+              <th style="width: 12%;">Código</th>
+              <th style="width: 30%;">Cliente / Razón Social</th>
+              <th style="width: 8%;">País</th>
+              <th style="width: 14%;">Línea de negocio</th>
+              <th style="width: 16%;">Vendedor / Cobrador</th>
+              <th style="width: 10%;">Estado</th>
+              <th style="width: 10%;">Asignado</th>
+            </tr>
+          </thead>
+          <tbody id="unbilledRows">
+            <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Consultando cartera de clientes activos...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- HERRAMIENTA DE BÚSQUEDA -->
@@ -563,7 +663,8 @@
   let currentCurrency = 'USD'; // 'USD' | 'GTQ'
   let selectedLines = [...BUSINESS_CONFIG.ALL];
   let selectedFacturas = ['CICLICA', 'CICLICA MANUAL', 'REFACTURACION'];
-  let chartDrillFilter = null; // null | { monthKey: string, monthLabel: string, status: 'pagada' | 'pendiente' | 'vencida' | 'ALL' }
+  let paymentStatusFilter = 'ALL'; // 'ALL' | 'pagada' | 'pendiente' | 'vencida'
+  let chartDrillFilter = null; // null | { monthKey: string, monthLabel: string, status: 'pagada' | 'pendiente' | 'vencida' | 'ALL', line?: string }
   
   let searchLineasText = '';
   let searchFacturasText = '';
@@ -572,6 +673,16 @@
   const invoiceSearchIndex = new WeakMap();
   const invoiceDateIndex = new WeakMap();
   const invoiceDueDateIndex = new WeakMap();
+  const invoicePaymentDateIndex = new WeakMap();
+
+  const CLIENTES_ASIGNADOS_ENDPOINT = '/api/facturacion/clientes-asignados';
+  const assignedClientsState = {
+    loading: false,
+    loaded: false,
+    error: '',
+    byCountry: {},
+    search: ''
+  };
 
   const $ = (id) => document.getElementById(id);
   const invoiceDateFormatter = new Intl.DateTimeFormat('es-SV', { dateStyle: 'medium' });
@@ -647,6 +758,16 @@
       invoiceDueDateIndex.set(row, due || null);
     }
     return due;
+  }
+
+  function getInvoicePaymentDate(row) {
+    let pDate = invoicePaymentDateIndex.get(row);
+    if (pDate === undefined) {
+      const rawPay = row?.fechapago || row?.fecha_pago || row?.FechaPago || row?.fecpago || row?.ultimo_pago || row?.fecha_cobro || '';
+      pDate = isoDate(rawPay);
+      invoicePaymentDateIndex.set(row, pDate || '');
+    }
+    return pDate;
   }
 
   function getGuatemalaTodayInfo() {
@@ -776,6 +897,7 @@
     let activeFilters = 0;
     if (selectedLines.length < allowedLines.length) activeFilters++;
     if (selectedFacturas.length < FACTURA_OPTIONS.length) activeFilters++;
+    if (paymentStatusFilter !== 'ALL') activeFilters++;
     if (activeFilters > 0) {
       badge.textContent = String(activeFilters);
       badge.style.display = 'inline-flex';
@@ -801,6 +923,52 @@
 
   // CONSULTA A LA API REAL DE SAP
   let cachedMasterRecords = null;
+  let cachedMasterAt = 0;
+  let billFetchSeq = 0;
+  let assignedFetchSeq = 0;
+
+  async function fetchAssignedClients(forceReload = false) {
+    const reqSeq = ++assignedFetchSeq;
+    const targetPais = currentCountry === 'ALL' ? 'COMBINED' : currentCountry;
+    if (!forceReload && assignedClientsState.byCountry[targetPais]) {
+      assignedClientsState.loading = false;
+      assignedClientsState.loaded = true;
+      assignedClientsState.error = '';
+      renderUnbilledClientsSection();
+      return;
+    }
+
+    assignedClientsState.loading = true;
+    assignedClientsState.error = '';
+    renderUnbilledClientsSection();
+
+    try {
+      const qs = new URLSearchParams({ pais: targetPais, _: String(Date.now()) });
+      if (forceReload) qs.set('refresh', '1');
+      const res = await fetch(`${CLIENTES_ASIGNADOS_ENDPOINT}?${qs.toString()}`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+        cache: 'no-store'
+      });
+      const body = await res.json().catch(() => null);
+      if (reqSeq !== assignedFetchSeq) return;
+      if (!res.ok) {
+        throw new Error((body && body.error) || `HTTP ${res.status}`);
+      }
+      const list = Array.isArray(body?.data) ? body.data : (Array.isArray(body) ? body : []);
+      assignedClientsState.byCountry[targetPais] = list;
+      assignedClientsState.loaded = true;
+      assignedClientsState.error = body?.meta?.advertencia || '';
+    } catch (err) {
+      if (reqSeq !== assignedFetchSeq) return;
+      assignedClientsState.error = err && err.message ? err.message : 'No se pudo consultar clientes asignados.';
+    } finally {
+      if (reqSeq === assignedFetchSeq) {
+        assignedClientsState.loading = false;
+        renderUnbilledClientsSection();
+      }
+    }
+  }
 
   async function fetchInvoices(forceReload = false) {
     syncCountryLines();
@@ -809,15 +977,19 @@
     const content = $('content');
     const errorEl = $('error');
 
-    if (cachedMasterRecords && cachedMasterRecords.length > 0 && !forceReload) {
+    const cacheValido = cachedMasterRecords && cachedMasterRecords.length > 0 && (Date.now() - cachedMasterAt < 60 * 1000);
+    if (cacheValido && !forceReload) {
       rawRecords = cachedMasterRecords;
       render();
+      fetchAssignedClients(false);
       return;
     }
 
+    const reqSeq = ++billFetchSeq;
+    const isInitial = rawRecords.length === 0;
     updateLastRefreshTime();
-    if (loading) loading.style.display = 'block';
-    if (content) content.hidden = true;
+    if (loading && isInitial) loading.style.display = 'block';
+    if (content && isInitial) content.hidden = true;
     if (errorEl) errorEl.style.display = 'none';
 
     try {
@@ -827,10 +999,11 @@
         { line: 'RADIO', pais: 'SV' },
         { line: 'RED', pais: 'GT' }
       ];
+      const bust = Date.now();
 
       const fetchPromises = linesToFetch.map(({ line, pais }) => {
-        const directUrl = `https://sapapi.red.com.sv/api/procesos/facturasemitidas?lineanegocio=${encodeURIComponent(line)}&var_pais=${encodeURIComponent(pais)}`;
-        const proxyUrl = `/api/procesos/facturasemitidas?lineanegocio=${encodeURIComponent(line)}&var_pais=${encodeURIComponent(pais)}`;
+        const directUrl = `https://sapapi.red.com.sv/api/procesos/facturasemitidas?lineanegocio=${encodeURIComponent(line)}&var_pais=${encodeURIComponent(pais)}&_=${bust}`;
+        const proxyUrl = `/api/procesos/facturasemitidas?lineanegocio=${encodeURIComponent(line)}&var_pais=${encodeURIComponent(pais)}&_=${bust}`;
 
         return fetch(directUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' })
           .then(r => r.ok ? r.json() : Promise.reject(new Error('Status ' + r.status)))
@@ -844,14 +1017,22 @@
           .catch(() => ({ ok: false, line: normalizeBusinessLine(line), items: [] }));
       });
 
-      const results = await Promise.all(fetchPromises);
+      const [results] = await Promise.all([
+        Promise.all(fetchPromises),
+        fetchAssignedClients(forceReload)
+      ]);
+      if (reqSeq !== billFetchSeq) return;
+
       const allSucceeded = results.every(r => r.ok);
       const failedLines = results.filter(r => !r.ok).map(r => r.line);
       const fetched = results.flatMap(r => r.items);
 
       if (fetched.length > 0) {
         rawRecords = fetched;
-        if (allSucceeded) cachedMasterRecords = fetched;
+        if (allSucceeded) {
+          cachedMasterRecords = fetched;
+          cachedMasterAt = Date.now();
+        }
         if (!allSucceeded && errorEl) {
           errorEl.style.display = 'block';
           errorEl.textContent = `Advertencia: No se pudieron consultar algunas líneas (${failedLines.join(', ')}). Presiona actualizar para reintentar.`;
@@ -866,6 +1047,7 @@
 
       render();
     } catch (err) {
+      if (reqSeq !== billFetchSeq) return;
       console.error('Error al consultar SAP API:', err);
       rawRecords = [];
       if (errorEl) {
@@ -873,9 +1055,22 @@
         errorEl.textContent = 'Error al consultar SAP API: ' + err.message;
       }
     } finally {
-      if (loading) loading.style.display = 'none';
-      if (content) content.hidden = false;
+      if (reqSeq === billFetchSeq) {
+        if (loading) loading.style.display = 'none';
+        if (content) content.hidden = false;
+      }
     }
+  }
+
+  function rowMatchesDateRange(row, from, to) {
+    const rowDate = getInvoiceDate(row);
+    const payDate = getInvoicePaymentDate(row);
+    if (!from && !to) return true;
+    const inIssued = Boolean(rowDate && (!from || rowDate >= from) && (!to || rowDate <= to));
+    if (inIssued) return true;
+    // Si la API trae fecha explícita de pago aplicado en el rango para una factura saldada/abonada
+    if (payDate && (!from || payDate >= from) && (!to || payDate <= to)) return true;
+    return false;
   }
 
   function baseFilteredWithoutFactura() {
@@ -888,11 +1083,7 @@
     return rawRecords.filter((row) => {
       if (currentCountry !== 'ALL' && row.pais !== currentCountry) return false;
       if (!selectedLines.includes(row.linea_negocio)) return false;
-
-      const rowDate = getInvoiceDate(row);
-      if ((from || to) && !rowDate) return false;
-      if (from && rowDate < from) return false;
-      if (to && rowDate > to) return false;
+      if (!rowMatchesDateRange(row, from, to)) return false;
 
       if (query) {
         let searchIndex = invoiceSearchIndex.get(row);
@@ -907,14 +1098,20 @@
     });
   }
 
-  // FILTRADO REACTIVO
+  // FILTRADO REACTIVO (INCLUYE TIPO DE FACTURA Y ESTADO DE PAGO: PAGADAS / PENDIENTES / VENCIDAS)
   function filtered() {
     if (selectedLines.length === 0 || selectedFacturas.length === 0) {
       return [];
     }
+    const todayStart = getGuatemalaTodayInfo().todayStart;
 
     return baseFilteredWithoutFactura().filter((row) => {
-      return selectedFacturas.includes(getInvoiceCategory(row));
+      if (!selectedFacturas.includes(getInvoiceCategory(row))) return false;
+      if (paymentStatusFilter !== 'ALL') {
+        const st = billStatus(row, todayStart);
+        if (st !== paymentStatusFilter) return false;
+      }
+      return true;
     });
   }
 
@@ -1257,6 +1454,295 @@
     });
   }
 
+  // GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (MES A MES SIN FILTRAR LÍNEA POR LÍNEA)
+  const BILL_LINE_COLORS = {
+    DATARED: '#4f8fd8',
+    INFRA: '#c59600',
+    'Red PTT': '#2f8f76'
+  };
+
+  function renderMonthlyLineChart(list) {
+    const container = $('monthlyLineChart');
+    const legendEl = $('monthlyLineLegend');
+    if (!container) return;
+
+    const activeLines = BILL_LINE_ORDER.filter(l => selectedLines.includes(l));
+    if (legendEl) {
+      legendEl.innerHTML = activeLines.map(l => `
+        <span class="bill-line-legend-item">
+          <span class="bill-line-legend-swatch" style="background:${BILL_LINE_COLORS[l] || '#8b909e'};"></span>
+          ${escapeHTML(l)}
+        </span>
+      `).join('');
+    }
+
+    if (!list || list.length === 0 || activeLines.length === 0) {
+      container.innerHTML = '<span style="color:var(--text-muted);font-size:12px;margin:auto;">Sin facturas para graficar por línea en el período.</span>';
+      return;
+    }
+
+    const monthMap = new Map();
+    list.forEach(row => {
+      const date = parseDate(row.fecha);
+      if (!date || Number.isNaN(date.getTime())) return;
+      const y = date.getFullYear();
+      const m = date.getMonth();
+      const sortKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+      if (!monthMap.has(sortKey)) {
+        const shortName = invoiceMonthFormatter.format(date).replace('.', '').toUpperCase();
+        const fullName = new Intl.DateTimeFormat('es-SV', { month: 'long' }).format(date);
+        monthMap.set(sortKey, {
+          sortKey,
+          year: y,
+          label: shortName,
+          fullLabel: `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`,
+          total: 0,
+          lines: {
+            DATARED: { total: 0, saldo: 0, docs: 0 },
+            INFRA: { total: 0, saldo: 0, docs: 0 },
+            'Red PTT': { total: 0, saldo: 0, docs: 0 }
+          }
+        });
+      }
+      const entry = monthMap.get(sortKey);
+      const lineKey = normalizeBusinessLine(row.linea_negocio);
+      if (!entry.lines[lineKey]) entry.lines[lineKey] = { total: 0, saldo: 0, docs: 0 };
+      const rTot = rowTotal(row);
+      const rSal = Math.max(rowSaldo(row), 0);
+      entry.total += rTot;
+      entry.lines[lineKey].total += rTot;
+      entry.lines[lineKey].saldo += rSal;
+      entry.lines[lineKey].docs += 1;
+    });
+
+    const months = Array.from(monthMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    if (!months.length) {
+      container.innerHTML = '<span style="color:var(--text-muted);font-size:12px;margin:auto;">Sin facturas para graficar por línea en el período.</span>';
+      return;
+    }
+
+    const multiYear = new Set(months.map(m => m.year)).size > 1;
+    let maxBarVal = 1;
+    months.forEach(mo => {
+      activeLines.forEach(l => {
+        const v = mo.lines[l]?.total || 0;
+        if (v > maxBarVal) maxBarVal = v;
+      });
+    });
+
+    const fmtCompact = (val) => {
+      if (val <= 0) return '';
+      const sym = currentCurrency === 'GTQ' ? 'Q' : '$';
+      if (val >= 1000000) return `${sym}${(val / 1000000).toFixed(1)}M`;
+      if (val >= 1000) return `${sym}${(val / 1000).toFixed(1)}k`;
+      return `${sym}${Math.round(val)}`;
+    };
+
+    container.innerHTML = months.map(mo => {
+      const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
+      return `
+        <div class="bill-lm-col">
+          <div class="bill-lm-bars">
+            ${activeLines.map(lineName => {
+              const info = mo.lines[lineName] || { total: 0, saldo: 0, docs: 0 };
+              const pctH = info.total > 0 ? Math.max((info.total / maxBarVal) * 100, 4) : 2;
+              const sharePct = mo.total > 0 ? ((info.total / mo.total) * 100).toFixed(1) : '0.0';
+              const col = BILL_LINE_COLORS[lineName] || '#4f8fd8';
+              return `
+                <div
+                  class="bill-lm-bar"
+                  data-lm-month="${escapeHTML(mo.sortKey)}"
+                  data-lm-label="${escapeHTML(mo.fullLabel)}"
+                  data-lm-line="${escapeHTML(lineName)}"
+                  data-lm-total="${info.total}"
+                  data-lm-saldo="${info.saldo}"
+                  data-lm-docs="${info.docs}"
+                  data-lm-share="${sharePct}"
+                  style="height:${pctH.toFixed(1)}%;background:${col};opacity:${info.total > 0 ? '1' : '0.18'};"
+                  title="${escapeHTML(lineName)} · ${escapeHTML(mo.fullLabel)}: ${formatMoney(info.total)}"
+                >
+                  ${info.total > 0 ? `<span class="bill-lm-bar-val">${escapeHTML(fmtCompact(info.total))}</span>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="bill-lm-month">${escapeHTML(moTag)}</div>
+          <div class="bill-lm-total">${formatMoney(mo.total)}</div>
+        </div>
+      `;
+    }).join('');
+
+    const tip = getOrCreateBarTip();
+    container.querySelectorAll('.bill-lm-bar').forEach(barEl => {
+      barEl.addEventListener('mouseenter', (e) => {
+        const lineName = barEl.getAttribute('data-lm-line');
+        const ml = barEl.getAttribute('data-lm-label');
+        const amt = Number(barEl.getAttribute('data-lm-total')) || 0;
+        const sal = Number(barEl.getAttribute('data-lm-saldo')) || 0;
+        const docs = barEl.getAttribute('data-lm-docs') || '0';
+        const share = barEl.getAttribute('data-lm-share') || '0.0';
+        const color = BILL_LINE_COLORS[lineName] || '#7fb0f0';
+        tip.innerHTML = `
+          <div class="bill-donut-tip-head">
+            <span>${escapeHTML(ml)}</span>
+            <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.1);color:${color};font-weight:800;">${escapeHTML(lineName)}</span>
+          </div>
+          <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+          <div class="bill-donut-tip-sub">${share}% del mes · Saldo: ${formatMoney(sal)} · ${docs} fact.</div>
+        `;
+        tip.style.display = 'block';
+        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 230)}px`;
+        tip.style.top = `${Math.max(e.clientY - 74, 12)}px`;
+      });
+      barEl.addEventListener('mousemove', (e) => {
+        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 230)}px`;
+        tip.style.top = `${Math.max(e.clientY - 74, 12)}px`;
+      });
+      barEl.addEventListener('mouseleave', () => {
+        tip.style.display = 'none';
+      });
+      barEl.addEventListener('click', () => {
+        tip.style.display = 'none';
+        const mk = barEl.getAttribute('data-lm-month');
+        const ml = barEl.getAttribute('data-lm-label');
+        const lineName = barEl.getAttribute('data-lm-line');
+        openChartDrillDown(mk, ml, paymentStatusFilter, lineName);
+      });
+    });
+  }
+
+  // CRUCE DE CLIENTES ACTIVOS VS FACTURADOS (CLIENTES NO FACTURADOS)
+  function normalizeClientNameMatch(name) {
+    return String(name || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/\b(S\.?A\.?\s*DE\s*C\.?V\.?|S\.?A\.?|LTDA\.?|DE\s*C\.?V\.?|SOCIEDAD\s+ANONIMA|LIMITADA)\b/g, ' ')
+      .replace(/[^A-Z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function computeUnbilledCrossRef() {
+    const targetPais = currentCountry === 'ALL' ? 'COMBINED' : currentCountry;
+    const rawAssigned = assignedClientsState.byCountry[targetPais] || [];
+    const activeAssigned = rawAssigned.filter(c => {
+      if (currentCountry !== 'ALL' && c.pais && c.pais !== currentCountry) return false;
+      if (c.linea && selectedLines.length && !selectedLines.includes(c.linea)) return false;
+      return true;
+    });
+
+    // Para identificar qué clientes SÍ se facturaron en el período y líneas seleccionadas
+    // (sin ocultar a clientes ya saldados cuando se filtra por Pagadas/Pendientes/Vencidas)
+    const periodInvoices = baseFilteredWithoutFactura();
+    const billedCountryCodes = new Set();
+    const billedCodesOnly = new Set();
+    const billedNames = new Set();
+
+    periodInvoices.forEach(inv => {
+      const pais = String(inv.pais || '').trim().toUpperCase();
+      const cod = String(inv.codigo || '').trim().toUpperCase();
+      const nom = normalizeClientNameMatch(inv.cliente);
+      if (cod) {
+        billedCodesOnly.add(cod);
+        if (pais) billedCountryCodes.add(`${pais}:${cod}`);
+      }
+      if (nom) billedNames.add(nom);
+    });
+
+    const unbilled = [];
+    let billedMatches = 0;
+
+    activeAssigned.forEach(c => {
+      const pais = String(c.pais || '').trim().toUpperCase();
+      const cod = String(c.codigo || '').trim().toUpperCase();
+      const nom = normalizeClientNameMatch(c.cliente);
+      const isBilled = Boolean(
+        (cod && ((pais && billedCountryCodes.has(`${pais}:${cod}`)) || billedCodesOnly.has(cod))) ||
+        (nom && billedNames.has(nom))
+      );
+      if (isBilled) billedMatches++;
+      else unbilled.push(c);
+    });
+
+    return {
+      totalActivos: activeAssigned.length,
+      totalFacturados: billedMatches,
+      unbilled,
+      coberturaPct: activeAssigned.length > 0 ? Math.round((billedMatches / activeAssigned.length) * 100) : 0
+    };
+  }
+
+  function renderUnbilledClientsSection() {
+    const safeText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
+    const noticeEl = $('unbilledStatusNotice');
+    const tbody = $('unbilledRows');
+    const cross = computeUnbilledCrossRef();
+
+    safeText('unbilledActivosCount', cross.totalActivos.toLocaleString('es-SV'));
+    safeText('unbilledBilledCount', cross.totalFacturados.toLocaleString('es-SV'));
+    safeText('unbilledMissingCount', cross.unbilled.length.toLocaleString('es-SV'));
+    safeText('unbilledCoveragePct', `${cross.coberturaPct}%`);
+    safeText('unbilledScopeNote', `${currentCountry === 'ALL' ? 'GT + SV' : currentCountry} · ${selectedLines.join(', ') || 'Sin líneas'}`);
+
+    if (noticeEl) {
+      if (assignedClientsState.loading && !assignedClientsState.loaded) {
+        noticeEl.hidden = false;
+        noticeEl.classList.remove('is-warn');
+        noticeEl.textContent = 'Consultando cartera de clientes activos asignados en SAP...';
+      } else if (assignedClientsState.error) {
+        noticeEl.hidden = false;
+        noticeEl.classList.add('is-warn');
+        noticeEl.textContent = `Aviso cartera asignada: ${assignedClientsState.error}`;
+      } else {
+        noticeEl.hidden = true;
+      }
+    }
+
+    const q = assignedClientsState.search.trim().toLowerCase();
+    const visible = q
+      ? cross.unbilled.filter(c =>
+          String(c.codigo || '').toLowerCase().includes(q) ||
+          String(c.cliente || '').toLowerCase().includes(q) ||
+          String(c.linea || c.lineaRaw || '').toLowerCase().includes(q) ||
+          String(c.vendedor || '').toLowerCase().includes(q) ||
+          String(c.pais || '').toLowerCase().includes(q)
+        )
+      : cross.unbilled;
+
+    safeText(
+      'unbilledTableSummary',
+      q
+        ? `${visible.length.toLocaleString('es-SV')} de ${cross.unbilled.length.toLocaleString('es-SV')} clientes sin facturar`
+        : `${cross.unbilled.length.toLocaleString('es-SV')} clientes activos sin facturar`
+    );
+
+    if (!tbody) return;
+    if (assignedClientsState.loading && cross.totalActivos === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Consultando cartera de clientes activos asignados...</td></tr>';
+      return;
+    }
+    if (cross.totalActivos === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">${escapeHTML(assignedClientsState.error || 'No se encontraron clientes asignados para el país o líneas seleccionadas.')}</td></tr>`;
+      return;
+    }
+    if (visible.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#42b998;">Todos los clientes activos asignados en este filtro tienen facturación registrada en el período.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = visible.map(c => `
+      <tr>
+        <td class="code-text">${escapeHTML(c.codigo || '—')}</td>
+        <td><strong style="color:#ffffff;">${escapeHTML(c.cliente || '—')}</strong></td>
+        <td><span class="bill-status" style="background:rgba(79,143,216,0.16);color:#7fb0f0;">${escapeHTML(c.pais || '—')}</span></td>
+        <td>${escapeHTML(c.linea || c.lineaRaw || 'Sin línea')}</td>
+        <td>${escapeHTML(c.vendedor || '—')}</td>
+        <td><span class="bill-status pending">${escapeHTML(c.estado || 'Activo')}</span></td>
+        <td style="color:var(--text-muted);font-size:12px;">${escapeHTML(c.fechaAsignacion ? dateText(c.fechaAsignacion) : '—')}</td>
+      </tr>
+    `).join('');
+  }
+
   // RENDER GENERAL DEL DASHBOARD
   function render() {
     updateFilterBadge();
@@ -1504,6 +1990,8 @@
     const monthlySorted = Array.from(monthlyMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     renderMonthlyStatusDonut(monthlySorted, total, list.length);
     renderMonthBars(monthlySorted);
+    renderMonthlyLineChart(list);
+    renderUnbilledClientsSection();
     if (currentModule === 'informe') renderInformeDetallado();
 
     // Tabla de documentos
@@ -1822,7 +2310,10 @@
       chkAll.indeterminate = !allChecked && someChecked;
       chkAll.addEventListener('change', (e) => {
         selectedLines = e.target.checked ? [...allowed] : [];
+        chartDrillFilter = null;
         renderColLineas();
+        updateFilterBadge();
+        render();
       });
     }
 
@@ -1844,7 +2335,10 @@
         } else {
           selectedLines = selectedLines.filter(x => x !== val);
         }
+        chartDrillFilter = null;
         renderColLineas();
+        updateFilterBadge();
+        render();
       });
     });
   }
@@ -1902,8 +2396,10 @@
       chkAll.indeterminate = !allChecked && someChecked;
       chkAll.addEventListener('change', (e) => {
         selectedFacturas = e.target.checked ? allowed.map(a => a.value) : [];
+        chartDrillFilter = null;
         renderColFacturas();
         updateFilterBadge();
+        render();
       });
     }
 
@@ -1925,8 +2421,10 @@
         } else {
           selectedFacturas = selectedFacturas.filter(x => x !== val);
         }
+        chartDrillFilter = null;
         renderColFacturas();
         updateFilterBadge();
+        render();
       });
     });
   }
@@ -1979,11 +2477,12 @@
     renderInformeDetallado();
   }
 
-  function openChartDrillDown(monthKey, monthLabel, status = 'ALL') {
+  function openChartDrillDown(monthKey, monthLabel, status = 'ALL', line = '') {
     chartDrillFilter = {
       monthKey: monthKey || 'ALL',
       monthLabel: monthLabel || 'Todos los meses',
-      status: status || 'ALL'
+      status: status || 'ALL',
+      line: line || ''
     };
     informeSubTab = 'facturas';
     switchModule('informe');
@@ -2005,6 +2504,9 @@
     if (chartDrillFilter) {
       const todayStart = getGuatemalaTodayInfo().todayStart;
       baseList = baseList.filter(item => {
+        if (chartDrillFilter.line && normalizeBusinessLine(item.linea_negocio) !== chartDrillFilter.line) {
+          return false;
+        }
         if (chartDrillFilter.monthKey && chartDrillFilter.monthKey !== 'ALL') {
           const dIso = getInvoiceDate(item);
           if (!dIso || !dIso.startsWith(chartDrillFilter.monthKey)) return false;
@@ -2241,7 +2743,8 @@
     if (bannerEl && bannerTxt) {
       if (chartDrillFilter) {
         const meta = BILL_STATUS_META[chartDrillFilter.status] || BILL_STATUS_META.ALL;
-        bannerTxt.innerHTML = `Filtro desde gráfica: <strong>${escapeHTML(chartDrillFilter.monthLabel)}</strong> · <span style="color:${meta.badgeColor};font-weight:800;">${escapeHTML(meta.label)}</span> (${list.length} ${list.length === 1 ? 'factura' : 'facturas'})`;
+        const linePart = chartDrillFilter.line ? ` · Línea: <strong>${escapeHTML(chartDrillFilter.line)}</strong>` : '';
+        bannerTxt.innerHTML = `Filtro desde gráfica: <strong>${escapeHTML(chartDrillFilter.monthLabel)}</strong>${linePart} · <span style="color:${meta.badgeColor};font-weight:800;">${escapeHTML(meta.label)}</span> (${list.length} ${list.length === 1 ? 'factura' : 'facturas'})`;
         bannerEl.style.display = 'flex';
       } else {
         bannerEl.style.display = 'none';
@@ -3139,13 +3642,18 @@
       });
     }
 
-    // 3. Fechas
+    // 3. Fechas (re-render inmediato y refresco si la caché supera 60s para capturar pagos recientes)
     const fromEl = $('dateFrom');
     const toEl = $('dateTo');
     const resetPeriod = $('btnResetPeriod');
 
-    if (fromEl) fromEl.addEventListener('change', () => { chartDrillFilter = null; render(); });
-    if (toEl) toEl.addEventListener('change', () => { chartDrillFilter = null; render(); });
+    const onDateChange = () => {
+      chartDrillFilter = null;
+      if (Date.now() - cachedMasterAt > 60 * 1000) fetchInvoices(false);
+      else render();
+    };
+    if (fromEl) fromEl.addEventListener('change', onDateChange);
+    if (toEl) toEl.addEventListener('change', onDateChange);
 
     if (resetPeriod) {
       resetPeriod.addEventListener('click', () => {
@@ -3155,6 +3663,32 @@
         chartDrillFilter = null;
         render();
       });
+    }
+
+    // 3b. Filtro de Estado de pago (Todas / Pagadas / Pendientes / Vencidas)
+    document.querySelectorAll('#paymentStatusFilterGroup .bill-pay-pill').forEach(pillBtn => {
+      pillBtn.addEventListener('click', () => {
+        paymentStatusFilter = pillBtn.getAttribute('data-pay-status') || 'ALL';
+        document.querySelectorAll('#paymentStatusFilterGroup .bill-pay-pill').forEach(b => {
+          b.classList.toggle('active', b === pillBtn);
+        });
+        chartDrillFilter = null;
+        updateFilterBadge();
+        render();
+      });
+    });
+
+    // 3c. Buscador y refresco de Clientes Activos No Facturados
+    const unbilledQueryEl = $('unbilledQuery');
+    if (unbilledQueryEl) {
+      unbilledQueryEl.addEventListener('input', (e) => {
+        assignedClientsState.search = e.target.value || '';
+        renderUnbilledClientsSection();
+      });
+    }
+    const btnRefreshAssigned = $('btnRefreshAssigned');
+    if (btnRefreshAssigned) {
+      btnRefreshAssigned.addEventListener('click', () => fetchAssignedClients(true));
     }
 
     const btnClearDrill = $('btnClearChartDrill');
@@ -3204,11 +3738,15 @@
         const allowed = BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL;
         selectedLines = [...allowed];
         selectedFacturas = FACTURA_OPTIONS.map(f => f.value);
+        paymentStatusFilter = 'ALL';
+        document.querySelectorAll('#paymentStatusFilterGroup .bill-pay-pill').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-pay-status') === 'ALL');
+        });
         searchLineasText = '';
         searchFacturasText = '';
         chartDrillFilter = null;
         renderChecklistCols();
-        fetchInvoices();
+        render();
       });
     }
 
@@ -3217,7 +3755,7 @@
         if (xfPanel) xfPanel.classList.add('hidden');
         if (btnToggle) btnToggle.classList.remove('open');
         chartDrillFilter = null;
-        fetchInvoices();
+        render();
       });
     }
 
@@ -3365,11 +3903,13 @@
         const invoiceLabels = selectedLabels(FACTURA_OPTIONS, selectedFacturas);
         const from = $('dateFrom') ? $('dateFrom').value : '';
         const to = $('dateTo') ? $('dateTo').value : '';
+        const payLbl = BILL_STATUS_META[paymentStatusFilter]?.label || 'Todos los estados';
         return [
           { label: 'País', value: country },
           { label: 'Período', value: `${dateLabel(from)} – ${dateLabel(to)}` },
           { label: 'Líneas', value: selectedSummary(lineLabels), tooltip: `Líneas: ${lineLabels.join(', ') || 'Ninguna'}` },
           { label: 'Tipo', value: selectedSummary(invoiceLabels), tooltip: `Tipo de factura: ${invoiceLabels.join(', ') || 'Ninguna'}` },
+          { label: 'Estado', value: payLbl },
           { label: 'Moneda', value: currentCurrency },
           { label: 'Facturas', value: `${getInformeData().length}` }
         ];

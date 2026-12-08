@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import {
   OFERTAS_SAN_CACHE_MS,
+  clasificarCondicionArticulo,
   clasificarCondicionDescripcion,
   compactarOfertaSan,
   esDescripcionEquipoValida,
@@ -99,26 +100,47 @@ test('parsearFechaOfertaSan convierte fechas dd/mm/yyyy y ISO correctamente', ()
   assert.equal(parsearFechaOfertaSan(''), '')
 })
 
-test('esDescripcionEquipoValida acepta solo líneas que inician con EQUIPO y excluye SIM Card y consolas', () => {
+test('esDescripcionEquipoValida y esDescripcionSimValida detectan equipos, SIM Card y carrier 4G sin falsos positivos', () => {
   assert.equal(esDescripcionEquipoValida('EQUIPO TCP-3 FULL (USADOS)'), true)
   assert.equal(esDescripcionEquipoValida('  equipo tsp4-v1 (nuevo)'), true)
   assert.equal(esDescripcionEquipoValida('SIM CARD / DUAL IMSI (USADOS)'), false)
   assert.equal(esDescripcionEquipoValida('EQUIPO CONSOLA BASE (NUEVO)'), false)
   assert.equal(esDescripcionSimValida('SIM CARD / DUAL IMSI (USADOS)'), true)
   assert.equal(esDescripcionSimValida('SIM CARD LTE (NUEVO)'), true)
+  assert.equal(esDescripcionSimValida('TIGO 4G', '1-P-730001'), true)
+  assert.equal(esDescripcionSimValida('CLARO LTE', '1-P-730002'), true)
   assert.equal(esDescripcionSimValida('EQUIPO TCP-3 FULL (USADOS)'), false)
+  assert.equal(esDescripcionSimValida('EQUIPO TSP4-V1 4G SC', '1-P-800081'), false)
+  assert.equal(esDescripcionSimValida('ANTENA 4G EXTERNA', '1-P-900010'), false)
 })
 
-test('clasificarCondicionDescripcion clasifica paréntesis y asigna nuevo por defecto si no hay paréntesis', () => {
+test('clasificarCondicionArticulo alterna entre paréntesis, EstadoArticulo y código de ítem', () => {
   assert.equal(clasificarCondicionDescripcion('EQUIPO A (USADOS)'), 'usado')
   assert.equal(clasificarCondicionDescripcion('EQUIPO B (USADO)'), 'usado')
   assert.equal(clasificarCondicionDescripcion('EQUIPO C (REFURBISHED)'), 'refurbished')
   assert.equal(clasificarCondicionDescripcion('EQUIPO D (RECUPERADO)'), 'refurbished')
   assert.equal(clasificarCondicionDescripcion('EQUIPO E (NUEVO)'), 'nuevo')
   assert.equal(clasificarCondicionDescripcion('EQUIPO F SIN PARENTESIS'), 'nuevo')
+
+  assert.equal(
+    clasificarCondicionArticulo({ descripcion: 'EQUIPO TSP4-V1 4G SC', estadoArticulo: 'Usado', itemCode: '1-P-800081' }),
+    'usado',
+  )
+  assert.equal(
+    clasificarCondicionArticulo({ descripcion: 'EQUIPO SIN ESTADO', estadoArticulo: 'No definido', itemCode: '2-P-800010' }),
+    'usado',
+  )
+  assert.equal(
+    clasificarCondicionArticulo({ descripcion: 'EQUIPO SIN ESTADO', estadoArticulo: 'No definido', itemCode: '3-P-800010' }),
+    'refurbished',
+  )
+  assert.equal(
+    clasificarCondicionArticulo({ descripcion: 'EQUIPO X (USADO)', estadoArticulo: 'Nuevo', itemCode: '1-P-800010' }),
+    'usado',
+  )
 })
 
-test('compactarOfertaSan conserva líneas EQUIPO y SIMs, y omite ofertas sin equipos', () => {
+test('compactarOfertaSan conserva líneas EQUIPO y SIMs (incluyendo ofertas solo SIM)', () => {
   const c1 = compactarOfertaSan(MUESTRA_SAN[0])
   assert.equal(c1.equipos.length, 1)
   assert.equal(c1.cantidadEquipos, 4)
@@ -136,7 +158,11 @@ test('compactarOfertaSan conserva líneas EQUIPO y SIMs, y omite ofertas sin equ
   assert.equal(c2.cantidadSims, 0)
 
   const c3 = compactarOfertaSan(MUESTRA_SAN[2])
-  assert.equal(c3, null)
+  assert.equal(c3.ofrcor, '9003')
+  assert.equal(c3.cantidadEquipos, 0)
+  assert.equal(c3.cantidadSims, 3)
+
+  assert.equal(compactarOfertaSan({ ofrcor: '9004', detalle: [{ Descripcion: 'CARGADOR BASE', Cantidad: 1 }] }), null)
 })
 
 test('obtenerOfertasSan requiere SAP_API_KEY, usa caché y soporta filtro de fechas', async () => {
@@ -167,7 +193,7 @@ test('obtenerOfertasSan requiere SAP_API_KEY, usa caché y soporta filtro de fec
     ahoraFn: () => AHORA,
   })
   assert.equal(r1.status, 200)
-  assert.equal(r1.body.data.length, 2)
+  assert.equal(r1.body.data.length, 3)
   assert.equal(r1.body.meta.cached, false)
   assert.equal(llamadas, 1)
 
@@ -180,7 +206,7 @@ test('obtenerOfertasSan requiere SAP_API_KEY, usa caché y soporta filtro de fec
   })
   assert.equal(r2.status, 200)
   assert.equal(r2.body.meta.cached, true)
-  assert.equal(r2.body.data.length, 1)
+  assert.equal(r2.body.data.length, 2)
   assert.equal(r2.body.data[0].ofrcor, '9001')
   assert.equal(llamadas, 1)
 })

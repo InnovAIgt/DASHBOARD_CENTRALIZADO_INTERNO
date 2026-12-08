@@ -3234,4 +3234,292 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   color: #ffffff;
 }
 
+/* ==========================================================================
+   FILTRO DE ESTADO DE COBRO (TODAS / PAGADAS / PENDIENTES / VENCIDAS)
+   ========================================================================== */
+.bill-pay-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bill-pay-filter-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bill-pay-filter-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.bill-pay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.bill-pay-pill:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.bill-pay-pill.active[data-pay-status="ALL"] {
+  background: #c43c50;
+  border-color: #c43c50;
+  color: #ffffff;
+}
+
+.bill-pay-pill.active[data-pay-status="pagada"] {
+  background: rgba(47, 143, 118, 0.24);
+  border-color: #2f8f76;
+  color: #6ee7b7;
+}
+
+.bill-pay-pill.active[data-pay-status="pendiente"] {
+  background: rgba(197, 150, 0, 0.22);
+  border-color: #c59600;
+  color: #fde68a;
+}
+
+.bill-pay-pill.active[data-pay-status="vencida"] {
+  background: rgba(196, 60, 80, 0.24);
+  border-color: #c43c50;
+  color: #fda4af;
+}
+
+.bill-pay-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.bill-live-note {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   GRÁFICA MENSUAL DE FACTURACIÓN POR LÍNEA DE NEGOCIO
+   ========================================================================== */
+.bill-line-monthly-card {
+  margin-top: 18px;
+  margin-bottom: 18px;
+}
+
+.bill-line-monthly-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.bill-line-monthly-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.bill-line-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.bill-line-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.bill-line-monthly-scroll {
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.bill-line-monthly-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  min-height: 220px;
+  padding: 18px 12px 10px;
+  border-radius: 12px;
+  background: rgba(15, 17, 23, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bill-lm-col {
+  flex: 1 0 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.bill-lm-bars {
+  width: 100%;
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bill-lm-bar {
+  flex: 1 1 20px;
+  max-width: 26px;
+  min-height: 3px;
+  border-radius: 5px 5px 0 0;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.bill-lm-bar:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.18);
+}
+
+.bill-lm-bar-val {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bill-lm-month {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: center;
+}
+
+.bill-lm-total {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   CRUCE: CLIENTES ACTIVOS VS FACTURADOS (NO FACTURADOS)
+   ========================================================================== */
+.bill-unbilled-card {
+  margin-top: 18px;
+  margin-bottom: 18px;
+}
+
+.bill-unbilled-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.bill-unbilled-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 900px) {
+  .bill-unbilled-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bill-unbilled-kpi {
+  background: rgba(15, 17, 23, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.bill-unbilled-kpi .lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.bill-unbilled-kpi .val {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 6px;
+}
+
+.bill-unbilled-kpi .sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.bill-unbilled-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.bill-unbilled-notice {
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  margin-bottom: 12px;
+  background: rgba(79, 143, 216, 0.12);
+  border: 1px solid rgba(79, 143, 216, 0.3);
+  color: #cfe3ff;
+}
+
+.bill-unbilled-notice.is-warn {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #fde68a;
+}
+
+
 
