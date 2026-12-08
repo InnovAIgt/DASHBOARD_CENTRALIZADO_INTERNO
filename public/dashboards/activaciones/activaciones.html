@@ -1403,6 +1403,49 @@
     return true;
   }
 
+  function extractModelFamilyTokens(str) {
+    const out = new Set();
+    let upper = String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase()
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/\b(EQUIPO|NUEV[OA]?S?|USAD[OA]?S?|REFURB[A-Z]*|RECUPERAD[A-Z]*|ARRUINAD[A-Z]*|SC|FULL|NFC|GPS|UHF|VHF|AF|4G|3G|2G|5G|LTE|M2M|V\d+|10W|25W|45W|50W)\b/g, " ")
+      .replace(/\s*-\s*/g, "-")
+      .trim();
+    if (!upper) return out;
+
+    const spacedAlphaNum = upper.matchAll(/\b([A-Z]{2,6})\s*[-]?\s*([A-Z]?\d{1,5}[A-Z]?)\b/g);
+    for (const m of spacedAlphaNum) {
+      const prefix = m[1];
+      const suffix = m[2];
+      if (!prefix || !suffix) continue;
+      if (/^(?:19|20)\d{2}$/.test(suffix)) continue;
+      out.add(`${prefix}${suffix}`);
+    }
+
+    upper.split(/[\s,/]+/).forEach(tok => {
+      const clean = tok.replace(/[^A-Z0-9]/g, "");
+      if (clean.length < 3 || /^\d+$/.test(clean)) return;
+      if (/^(?:SYRUS|LYNX|TIOP)$/.test(clean)) out.add(clean);
+    });
+    return out;
+  }
+
+  function areModelTokenSetsCompatible(setA, setB) {
+    if (!setA || !setB || setA.size === 0 || setB.size === 0) return true;
+    for (const a of setA) {
+      for (const b of setB) {
+        if (a === b) return true;
+        const shorter = a.length <= b.length ? a : b;
+        const longer = a.length <= b.length ? b : a;
+        if (/[A-Z]$/.test(shorter) && longer.startsWith(shorter)) return true;
+        if (longer === `${shorter}L` || longer === `${shorter}0`) return true;
+      }
+    }
+    return false;
+  }
+
   function isSanSimDescription(desc, itemCode = "") {
     const text = String(desc || "").trim();
     const code = String(itemCode || "").trim().toUpperCase();
@@ -1625,6 +1668,12 @@
       annexList,
       detalleRows,
       detModelSet,
+      modelTokens: (() => {
+        const s = new Set();
+        rawEquiposEList.forEach(eq => extractModelFamilyTokens(eq.eqpnm).forEach(t => s.add(t)));
+        detModelSet.forEach(name => extractModelFamilyTokens(name).forEach(t => s.add(t)));
+        return s;
+      })(),
       tecSet,
       provSet,
       planSet,
@@ -1641,7 +1690,7 @@
   function indexSanOffersOnce(rawOffers) {
     const byCode = new Map();
     const byToken = new Map();
-    const list = (Array.isArray(rawOffers) ? rawOffers : []).map((offer, idx) => {
+    const rawCompacted = (Array.isArray(rawOffers) ? rawOffers : []).map((offer, idx) => {
       const equipos = (Array.isArray(offer.equipos) ? offer.equipos : [])
         .filter(eq => isSanEquipoDescription(eq.descripcion || eq.Descripcion))
         .map(eq => {
@@ -1681,15 +1730,20 @@
       const names = [offer.clinam, offer.ofrcon].map(normalizeMatchText).filter(Boolean);
       const tokenSet = new Set();
       names.forEach(n => tokenizeCompanyForMatch(n).forEach(t => tokenSet.add(t)));
+      const modelTokens = new Set();
+      equipos.forEach(eq => extractModelFamilyTokens(eq.descripcion).forEach(t => modelTokens.add(t)));
       return {
         ...offer,
         _idx: idx,
         _clicod: String(offer.clicod || "").trim().toUpperCase(),
         _clipai: String(offer.clipai || "").trim().toUpperCase(),
+        _sapnum: offer.sapnum != null && Number(offer.sapnum) > 0 ? Number(offer.sapnum) : 0,
+        _ofrcorNum: Number(String(offer.ofrcor || "").replace(/\D+/g, "")) || 0,
         _fechaIso: fechaIso,
         _fechaMs: fechaIso ? Date.parse(`${fechaIso}T12:00:00Z`) : NaN,
         _names: names,
         _tokens: tokenSet,
+        _modelTokens: modelTokens,
         _equipos: equipos,
         _eqLines: equipos.length,
         _eqUnits: equipos.reduce((s, eq) => s + eq.cantidad, 0),
@@ -1698,6 +1752,29 @@
         _totalLineas: Number(offer.totalLineas) || (equipos.length + sims.length)
       };
     }).filter(o => o._equipos.length > 0 || o._sims.length > 0);
+
+    // Elimina revisiones duplicadas en SAN que apuntan exactamente al mismo SAP (ej. SAN #4239 y #4240 para SAP #4026), conservando la más reciente
+    const bySapDoc = new Map();
+    const list = [];
+    for (const o of rawCompacted) {
+      if (o._clicod && o._sapnum > 0) {
+        const sapKey = `${o._clicod}|${o._sapnum}`;
+        const prev = bySapDoc.get(sapKey);
+        if (!prev) {
+          bySapDoc.set(sapKey, o);
+        } else {
+          const oTs = Number.isFinite(o._fechaMs) ? o._fechaMs : 0;
+          const pTs = Number.isFinite(prev._fechaMs) ? prev._fechaMs : 0;
+          if (o._ofrcorNum > prev._ofrcorNum || (o._ofrcorNum === prev._ofrcorNum && oTs >= pTs)) {
+            bySapDoc.set(sapKey, o);
+          }
+        }
+      } else {
+        list.push(o);
+      }
+    }
+    bySapDoc.forEach(o => list.push(o));
+    list.forEach((o, i) => { o._idx = i; });
 
     list.forEach(o => {
       if (o._clicod) {
@@ -1794,10 +1871,22 @@
           if (daysDiff > maxDays) return;
         }
 
-        const expectedEq = targetRadios > 0 ? targetRadios : annexCount;
-        if (expectedEq > 0 && !codeExact && nameScore < 850) {
-          const exactAnnexMatch = (wf.equiposE > 0 && o._eqUnits === wf.equiposE)
-            || (annexCount > 0 && o._eqUnits === annexCount && daysDiff <= 14);
+        const modelMatch = areModelTokenSetsCompatible(wf.modelTokens, o._modelTokens);
+        if (!modelMatch && (wf.equiposE > 0 || wf.detalleRows.length > 0) && o._equipos.length > 0) {
+          return;
+        }
+
+        const expectedEq = wf.equiposE > 0 ? wf.equiposE : (targetRadios > 0 ? targetRadios : annexCount);
+        if (wf.equiposE > 0 && o._eqUnits > 0) {
+          const exactAnnexMatch = o._eqUnits === wf.equiposE || (annexCount > 0 && o._eqUnits === annexCount && daysDiff <= 14);
+          if (!exactAnnexMatch && o._eqUnits > Math.max(wf.equiposE * 1.5, wf.equiposE + 2)) {
+            return;
+          }
+          if (wf.equiposE >= 4 && o._eqUnits < Math.floor(wf.equiposE * 0.4)) {
+            return;
+          }
+        } else if (expectedEq > 0 && !codeExact && nameScore < 850) {
+          const exactAnnexMatch = annexCount > 0 && o._eqUnits === annexCount && daysDiff <= 14;
           if (!exactAnnexMatch && o._eqUnits > Math.max(expectedEq * 1.5, expectedEq + 2)) {
             return;
           }
@@ -1810,6 +1899,7 @@
         let score = (codeExact ? 2400 : 0) + nameScore;
         if (o._clipai && itemPais && o._clipai === itemPais) score += 1200;
         if (o._equipos.length > 0 && !(wf.simsS > 0 && wf.equiposE === 0)) score += 1500;
+        if (wf.modelTokens.size > 0 && o._modelTokens.size > 0 && modelMatch) score += 4000;
 
         if (wf.equiposE > 0) {
           if (o._eqUnits === wf.equiposE) {
@@ -5383,16 +5473,19 @@
                 <th style="text-align: center;">País</th>
                 <th>Modelo del Equipo (Descripción)</th>
                 <th style="text-align: center;">Condición</th>
-                <th style="text-align: center;">Cant. Equipos</th>
+                <th style="text-align: center;">Cant. (${escapeHtml(condLabel)})</th>
                 <th style="text-align: right;">Acción</th>
               </tr>
             </thead>
             <tbody>
               ${matchingRows.map(r => {
                 const originLine = r.eq.source === "WORKFLOW"
-                  ? "Workflow (sin oferta SAN)"
+                  ? "Workflow (anexo real)"
                   : `${r.sanCor ? `SAN #${escapeHtml(r.sanCor)}` : "SAN"}${r.sapNum ? ` · SAP #${escapeHtml(r.sapNum)}` : ""}`;
                 const originColor = r.eq.source === "WORKFLOW" ? "#9ba3b4" : "#7fb0f0";
+                const extraTotalNote = r.inv.totalRadiosCount > r.eq.cantidad
+                  ? `<div style="font-size: 10px; color: #9ba3b4;">de ${r.inv.totalRadiosCount} equipos totales</div>`
+                  : (r.inv.annexCount > 0 ? `<div style="font-size: 10px; color: var(--text-muted);">${r.inv.annexCount} altas</div>` : "");
                 return `
                 <tr>
                   <td>
@@ -5416,7 +5509,7 @@
                   <td style="text-align: center;">${getInventoryBadgeHtml(condUpper)}</td>
                   <td style="text-align: center;">
                     <strong style="font-size: 14px; font-weight: 900; color: #fff; font-family: var(--font-mono);">${r.eq.cantidad}</strong>
-                    <div style="font-size: 10px; color: var(--text-muted);">${r.inv.annexCount} altas</div>
+                    ${extraTotalNote}
                   </td>
                   <td style="text-align: right;">
                     <button type="button" class="action-btn" onclick="openDetailModal('${escapeHtml(r.pre)}')" style="padding: 4px 10px; font-size: 11px;">Ver Ficha ↗</button>

@@ -114,12 +114,15 @@
 
           <!-- PANEL DESPLEGABLE CON CHECKLIST TIPO EXCEL -->
           <div class="xf-panel hidden" id="xfPanel">
-            <div class="xf-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 520px;">
+            <div class="xf-grid">
               <!-- COLUMNA 1: LÍNEA DE NEGOCIO -->
               <div class="xf-col" id="xfColLineas"></div>
 
               <!-- COLUMNA 2: TIPO DE FACTURA (Cíclica, Manuales, Refacturación) -->
               <div class="xf-col" id="xfColFacturas"></div>
+
+              <!-- COLUMNA 3: ESTADO DE PAGO (Pagadas, Pendientes, Vencidas) -->
+              <div class="xf-col" id="xfColEstadoPago"></div>
             </div>
 
             <!-- PIE DEL PANEL DE FILTROS -->
@@ -143,24 +146,6 @@
             <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"></path>
           </svg>
         </button>
-      </div>
-
-      <!-- FILTRO RÁPIDO DE ESTADO DE COBRO (TODAS / PAGADAS / PENDIENTES / VENCIDAS) -->
-      <div class="bill-pay-filter-bar">
-        <div class="bill-pay-filter-group" id="paymentStatusFilterGroup" role="group" aria-label="Filtrar por estado de pago">
-          <span class="bill-pay-filter-label">Estado de pago:</span>
-          <button type="button" class="bill-pay-pill active" data-pay-status="ALL">Todas</button>
-          <button type="button" class="bill-pay-pill" data-pay-status="pagada">
-            <span class="bill-pay-dot" style="background:#2f8f76;"></span>Pagadas
-          </button>
-          <button type="button" class="bill-pay-pill" data-pay-status="pendiente">
-            <span class="bill-pay-dot" style="background:#c59600;"></span>Pendientes
-          </button>
-          <button type="button" class="bill-pay-pill" data-pay-status="vencida">
-            <span class="bill-pay-dot" style="background:#c43c50;"></span>Vencidas
-          </button>
-        </div>
-        <span class="bill-live-note" id="livePaymentSyncNote">Saldos actualizados en vivo según pagos aplicados en SAP</span>
       </div>
     </div>
   </section>
@@ -663,11 +648,17 @@
   let currentCurrency = 'USD'; // 'USD' | 'GTQ'
   let selectedLines = [...BUSINESS_CONFIG.ALL];
   let selectedFacturas = ['CICLICA', 'CICLICA MANUAL', 'REFACTURACION'];
-  let paymentStatusFilter = 'ALL'; // 'ALL' | 'pagada' | 'pendiente' | 'vencida'
+  const PAY_STATUS_OPTIONS = [
+    { value: 'pagada', label: 'Pagadas', color: '#2f8f76' },
+    { value: 'pendiente', label: 'Pendientes', color: '#c59600' },
+    { value: 'vencida', label: 'Vencidas', color: '#c43c50' }
+  ];
+  let selectedPayStatuses = PAY_STATUS_OPTIONS.map(p => p.value);
   let chartDrillFilter = null; // null | { monthKey: string, monthLabel: string, status: 'pagada' | 'pendiente' | 'vencida' | 'ALL', line?: string }
   
   let searchLineasText = '';
   let searchFacturasText = '';
+  let searchPayStatusText = '';
   
   let rawRecords = [];
   const invoiceSearchIndex = new WeakMap();
@@ -897,7 +888,7 @@
     let activeFilters = 0;
     if (selectedLines.length < allowedLines.length) activeFilters++;
     if (selectedFacturas.length < FACTURA_OPTIONS.length) activeFilters++;
-    if (paymentStatusFilter !== 'ALL') activeFilters++;
+    if (selectedPayStatuses.length < PAY_STATUS_OPTIONS.length) activeFilters++;
     if (activeFilters > 0) {
       badge.textContent = String(activeFilters);
       badge.style.display = 'inline-flex';
@@ -1100,16 +1091,16 @@
 
   // FILTRADO REACTIVO (INCLUYE TIPO DE FACTURA Y ESTADO DE PAGO: PAGADAS / PENDIENTES / VENCIDAS)
   function filtered() {
-    if (selectedLines.length === 0 || selectedFacturas.length === 0) {
+    if (selectedLines.length === 0 || selectedFacturas.length === 0 || selectedPayStatuses.length === 0) {
       return [];
     }
     const todayStart = getGuatemalaTodayInfo().todayStart;
 
     return baseFilteredWithoutFactura().filter((row) => {
       if (!selectedFacturas.includes(getInvoiceCategory(row))) return false;
-      if (paymentStatusFilter !== 'ALL') {
+      if (selectedPayStatuses.length < PAY_STATUS_OPTIONS.length) {
         const st = billStatus(row, todayStart);
-        if (st !== paymentStatusFilter) return false;
+        if (!selectedPayStatuses.includes(st)) return false;
       }
       return true;
     });
@@ -1606,7 +1597,8 @@
         const mk = barEl.getAttribute('data-lm-month');
         const ml = barEl.getAttribute('data-lm-label');
         const lineName = barEl.getAttribute('data-lm-line');
-        openChartDrillDown(mk, ml, paymentStatusFilter, lineName);
+        const singleSt = selectedPayStatuses.length === 1 ? selectedPayStatuses[0] : 'ALL';
+        openChartDrillDown(mk, ml, singleSt, lineName);
       });
     });
   }
@@ -1747,8 +1739,10 @@
   function render() {
     updateFilterBadge();
     const xfPanelEl = $('xfPanel');
-    if (xfPanelEl && !xfPanelEl.classList.contains('hidden') && document.activeElement?.id !== 'searchFacturasInput') {
-      renderColFacturas();
+    if (xfPanelEl && !xfPanelEl.classList.contains('hidden')) {
+      const actId = document.activeElement?.id;
+      if (actId !== 'searchFacturasInput') renderColFacturas();
+      if (actId !== 'searchPayStatusInput') renderColEstadoPago();
     }
     const list = filtered();
     let total = 0;
@@ -2264,6 +2258,7 @@
   function renderChecklistCols() {
     renderColLineas();
     renderColFacturas();
+    renderColEstadoPago();
     updateFilterBadge();
   }
 
@@ -2425,6 +2420,96 @@
         renderColFacturas();
         updateFilterBadge();
         render();
+      });
+    });
+  }
+
+  function renderColEstadoPago() {
+    const col = $('xfColEstadoPago');
+    if (!col) return;
+
+    const todayStart = getGuatemalaTodayInfo().todayStart;
+    const counts = { pagada: 0, pendiente: 0, vencida: 0 };
+    baseFilteredWithoutFactura().forEach(r => {
+      if (selectedFacturas.length && !selectedFacturas.includes(getInvoiceCategory(r))) return;
+      const st = billStatus(r, todayStart);
+      if (counts[st] !== undefined) counts[st] += 1;
+    });
+
+    const allowed = PAY_STATUS_OPTIONS;
+    const filteredOpts = allowed.filter(opt => opt.label.toLowerCase().includes(searchPayStatusText.toLowerCase()));
+    const allChecked = allowed.every(opt => selectedPayStatuses.includes(opt.value));
+    const someChecked = allowed.some(opt => selectedPayStatuses.includes(opt.value));
+
+    col.innerHTML = `
+      <div class="xf-col-head">
+        <span class="xf-col-title">Estado de pago</span>
+        <span class="xf-col-count">${selectedPayStatuses.length}/${allowed.length}</span>
+      </div>
+      <div class="xf-search-box">
+        <svg class="xf-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" class="xf-search-input" id="searchPayStatusInput" placeholder="Buscar..." value="${escapeHTML(searchPayStatusText)}">
+      </div>
+      <div class="xf-list">
+        <label class="xf-item select-all">
+          <input type="checkbox" class="xf-checkbox" id="chkAllPayStatus" ${allChecked ? 'checked' : ''}>
+          <span>(Seleccionar todo)</span>
+        </label>
+        ${filteredOpts.map(opt => {
+          const isChecked = selectedPayStatuses.includes(opt.value);
+          const cnt = counts[opt.value] || 0;
+          return `
+            <label class="xf-item" style="justify-content:space-between;">
+              <span style="display:inline-flex;align-items:center;gap:8px;">
+                <input type="checkbox" class="xf-checkbox chk-pay-status" data-pay="${opt.value}" ${isChecked ? 'checked' : ''}>
+                <span class="bill-pay-dot" style="background:${opt.color};flex-shrink:0;"></span>
+                <span>${opt.label}</span>
+              </span>
+              <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted);">${cnt.toLocaleString('es-SV')}</span>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const chkAll = $('chkAllPayStatus');
+    if (chkAll) {
+      chkAll.indeterminate = !allChecked && someChecked;
+      chkAll.addEventListener('change', (e) => {
+        selectedPayStatuses = e.target.checked ? allowed.map(a => a.value) : [];
+        chartDrillFilter = null;
+        renderColEstadoPago();
+        updateFilterBadge();
+        render();
+        if (typeof window.avisarFiltroActualizado === 'function') window.avisarFiltroActualizado('Filtros actualizados');
+      });
+    }
+
+    const searchInp = $('searchPayStatusInput');
+    if (searchInp) {
+      searchInp.addEventListener('input', (e) => {
+        searchPayStatusText = e.target.value;
+        renderColEstadoPago();
+        const ref = $('searchPayStatusInput');
+        if (ref) { ref.focus(); ref.setSelectionRange(ref.value.length, ref.value.length); }
+      });
+    }
+
+    col.querySelectorAll('.chk-pay-status').forEach(chk => {
+      chk.addEventListener('change', (e) => {
+        const val = e.target.getAttribute('data-pay');
+        if (e.target.checked) {
+          if (!selectedPayStatuses.includes(val)) selectedPayStatuses.push(val);
+        } else {
+          selectedPayStatuses = selectedPayStatuses.filter(x => x !== val);
+        }
+        chartDrillFilter = null;
+        renderColEstadoPago();
+        updateFilterBadge();
+        render();
+        if (typeof window.avisarFiltroActualizado === 'function') window.avisarFiltroActualizado('Filtros actualizados');
       });
     });
   }
@@ -3665,19 +3750,6 @@
       });
     }
 
-    // 3b. Filtro de Estado de pago (Todas / Pagadas / Pendientes / Vencidas)
-    document.querySelectorAll('#paymentStatusFilterGroup .bill-pay-pill').forEach(pillBtn => {
-      pillBtn.addEventListener('click', () => {
-        paymentStatusFilter = pillBtn.getAttribute('data-pay-status') || 'ALL';
-        document.querySelectorAll('#paymentStatusFilterGroup .bill-pay-pill').forEach(b => {
-          b.classList.toggle('active', b === pillBtn);
-        });
-        chartDrillFilter = null;
-        updateFilterBadge();
-        render();
-      });
-    });
-
     // 3c. Buscador y refresco de Clientes Activos No Facturados
     const unbilledQueryEl = $('unbilledQuery');
     if (unbilledQueryEl) {
@@ -3738,12 +3810,10 @@
         const allowed = BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL;
         selectedLines = [...allowed];
         selectedFacturas = FACTURA_OPTIONS.map(f => f.value);
-        paymentStatusFilter = 'ALL';
-        document.querySelectorAll('#paymentStatusFilterGroup .bill-pay-pill').forEach(b => {
-          b.classList.toggle('active', b.getAttribute('data-pay-status') === 'ALL');
-        });
+        selectedPayStatuses = PAY_STATUS_OPTIONS.map(p => p.value);
         searchLineasText = '';
         searchFacturasText = '';
+        searchPayStatusText = '';
         chartDrillFilter = null;
         renderChecklistCols();
         render();
@@ -3903,13 +3973,16 @@
         const invoiceLabels = selectedLabels(FACTURA_OPTIONS, selectedFacturas);
         const from = $('dateFrom') ? $('dateFrom').value : '';
         const to = $('dateTo') ? $('dateTo').value : '';
-        const payLbl = BILL_STATUS_META[paymentStatusFilter]?.label || 'Todos los estados';
+        const payLabels = selectedLabels(PAY_STATUS_OPTIONS, selectedPayStatuses);
+        const paySummary = selectedPayStatuses.length === PAY_STATUS_OPTIONS.length
+          ? 'Todos los estados'
+          : selectedSummary(payLabels);
         return [
           { label: 'País', value: country },
           { label: 'Período', value: `${dateLabel(from)} – ${dateLabel(to)}` },
           { label: 'Líneas', value: selectedSummary(lineLabels), tooltip: `Líneas: ${lineLabels.join(', ') || 'Ninguna'}` },
           { label: 'Tipo', value: selectedSummary(invoiceLabels), tooltip: `Tipo de factura: ${invoiceLabels.join(', ') || 'Ninguna'}` },
-          { label: 'Estado', value: payLbl },
+          { label: 'Estado', value: paySummary, tooltip: `Estado de pago: ${payLabels.join(', ') || 'Ninguno'}` },
           { label: 'Moneda', value: currentCurrency },
           { label: 'Facturas', value: `${getInformeData().length}` }
         ];
