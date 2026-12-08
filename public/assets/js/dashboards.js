@@ -32,7 +32,7 @@ const DASHBOARDS = [
 
   // ── MARKETING ───────────────────────────────────────────────────
   { id: 'publicaciones-redes',archivo: null, estado: 'pendiente' },
-  { id: 'flujo-ventas',  archivo: 'dashboards/marketing/flujo-ventas.html', estado: 'activo' },
+  { id: 'flujo-ventas',  archivo: 'https://dashboardleads.onrender.com', estado: 'activo' },
 
   // leads-semanales / leads-calificados / leads-calificados-semanales
   // están construidos inline en el dashboard central (PAGES renderer).

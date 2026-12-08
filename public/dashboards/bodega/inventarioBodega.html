@@ -17,7 +17,9 @@
   <script src="../../assets/js/filtros-guia.js?v=20261021tokens"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="../../assets/js/bodega-excel-export.js?v=20261021tokens"></script>
-<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261120">
+<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261208type">
+<script src="../../assets/js/bodega-venta.js?v=20261208status"></script>
+<script src="../../assets/js/bodega-avances.js?v=20261208monthly"></script>
 </head>
 
 <body>
@@ -34,8 +36,8 @@
     <!-- ENCABEZADO -->
     <div class="page-header">
       <div class="page-eyebrow">Bodega</div>
-      <h1 class="page-title">Inventario mínimo</h1>
-      <p class="page-sub">Productos que requieren revisión o reposición.</p>
+      <h1 class="page-title">Inventario mínimo y venta</h1>
+      <p class="page-sub">Existencias y reposición de B16 en Guatemala y El Salvador. Equipos 4G, accesorios relacionados y SIMs.</p>
     </div>
     <div class="inventory-toolbar">
       <div class="inventory-toolbar-actions">
@@ -43,40 +45,48 @@
             aria-hidden="true">&#8635;</span> Actualizar datos</button>
       </div>
     </div>
-    <p class="page-sub" id="inventoryLoadStatus" role="status">Iniciando consulta de inventario…</p>
+    <p class="page-sub" id="inventoryLoadStatus" role="status" hidden>Iniciando consulta de inventario…</p>
     <div class="inventory-error" id="inventoryError" role="alert" hidden></div>
 
     <section class="warehouse-redesign" aria-label="Resumen operativo de bodega">
-      <div class="warehouse-section-head">
-        <div>
-          <span class="warehouse-kicker">Centro operativo</span>
-          <h2>Resumen de inventario</h2>
-          <p>Existencias reales agrupadas por condición y código de bodega.</p>
-        </div>
-        <div class="warehouse-scope" role="group" aria-label="País">
-          <button type="button" class="warehouse-country active" data-inventory-country="GT+SV">GT + SV</button>
-          <button type="button" class="warehouse-country" data-inventory-country="GT">GT</button>
-          <button type="button" class="warehouse-country" data-inventory-country="SV">SV</button>
-          <button type="button" class="warehouse-refresh" id="inventoryRefreshDashboard">Actualizar</button>
-        </div>
-      </div>
-
-      <section class="operation-overview" aria-label="Abastecimiento operativo"><div class="operation-heading"><span>Abastecimiento</span><h2>Ventas, renovaciones y servicio al cliente</h2><p>Seguimiento de unidades y reposición para cada operación.</p></div><div class="operation-grid"><article class="operation-card"><h3>Ventas</h3><span class="api-pending">API pendiente</span><p>Disponibilidad operativa y consumo por período. Falta la asignación de artículos y bodegas a esta operación.</p></article><article class="operation-card"><h3>Renovaciones</h3><span class="api-pending">API pendiente</span><p>Disponibilidad operativa y consumo por período. Falta la asignación de artículos y bodegas a esta operación.</p></article><article class="operation-card"><h3>Servicio al cliente</h3><span class="api-pending">API pendiente</span><p>Disponibilidad operativa y consumo por período. Falta la asignación de artículos y bodegas a esta operación.</p></article></div><div class="operation-heading"><h3>Equipos, accesorios y SIMs</h3></div><div class="operation-grid"><article class="operation-card"><h3>Equipos</h3><span class="api-pending">API pendiente</span><p>Unidades por modelo, condición y bodega. Clasificación oficial de artículos pendiente.</p></article><article class="operation-card"><h3>Accesorios</h3><span class="api-pending">API pendiente</span><p>Consumo y reposición por artículo y bodega. Clasificación oficial pendiente.</p></article><article class="operation-card"><h3>SIMs</h3><span class="api-pending">API pendiente</span><p>Unidades por operador, activación y condición. Catálogo y estado pendientes.</p></article></div><div class="operation-heading"><h3>Evolución mensual y consumo</h3></div><div class="operation-grid"><article class="operation-card"><h3>Unidades mes a mes</h3><span class="api-pending">API pendiente</span><p>Comparación entre el cierre anterior y el período seleccionado.</p></article><article class="operation-card"><h3>Productos de mayor consumo</h3><span class="api-pending">API pendiente</span><p>Ranking de salidas reales en el período, separado por tipo de inventario.</p></article><article class="operation-card"><h3>Entradas, salidas y traslados</h3><span class="api-pending">API pendiente</span><p>Movimientos por artículo, fecha, origen y destino.</p></article></div><p class="operation-note">La consulta actual muestra existencias al momento de actualización. El historial mensual se habilitará al integrar la API.</p></section><div class="operation-heading"><h3>Existencias actuales</h3><p>Incluyen todas las condiciones y ubicaciones; no equivalen a inventario disponible para venta.</p></div><div class="warehouse-kpis" aria-live="polite">
-        <article class="warehouse-kpi"><span>Total de unidades</span><strong id="warehouseTotalUnits">—</strong><small>Σ existencia</small></article>
+      <section class="warehouse-card sale-inventory" aria-labelledby="saleTitle">
+        <div class="sale-heading"><div><span class="warehouse-kicker">Disponibilidad comercial</span><h2 id="saleTitle">Inventario para venta</h2><p class="operation-note">B16 de GT y SV. Mínimo configurado: 100 unidades por artículo y país.</p></div><button class="btn" id="saleExport" type="button">Exportar vista</button></div>
+        <div class="inventory-rank-filters" role="group" aria-label="Tipo de inventario para venta"><button type="button" data-sale-category="Equipos" aria-pressed="true">Equipos</button><button type="button" data-sale-category="Accesorios" aria-pressed="false">Accesorios</button><button type="button" data-sale-category="SIMs" aria-pressed="false">SIMs</button></div>
+        <div class="sale-controls"><label>Buscar artículo o modelo<input type="search" id="saleSearch" placeholder="Código o descripción"></label><label>País<select id="saleCountry"><option value="">GT + SV</option><option>GT</option><option>SV</option></select></label><label>Condición<select id="saleCondition"><option value="">Todas</option><option>Nuevo</option><option>Usado</option><option>Refurbished</option></select></label><label>Estado<select id="saleStatus"><option value="">Todos</option><option value="empty">Sin existencias</option><option value="low">Existencias insuficientes</option><option value="near">Cerca del mínimo</option><option value="sufficient">Stock suficiente</option></select></label></div>
+        <p id="saleScope" class="operation-note" role="status">Cargando inventario B16…</p><p id="saleMissing" class="sale-missing" hidden></p>
+        <div class="sale-table-wrap"><table class="warehouse-table"><thead><tr><th>País</th><th>Código</th><th>Producto</th><th>Condición</th><th>Existencia</th><th>Mínimo</th><th>Faltante</th><th>Estado</th></tr></thead><tbody id="saleRows"><tr><td colspan="8">Esperando la consulta de B16.</td></tr></tbody></table></div>
+        <div class="minimum-pagination"><span id="salePageInfo"></span><button type="button" class="btn" id="salePrev">Anterior</button><button type="button" class="btn" id="saleNext">Siguiente</button></div>
+        <p class="operation-note" id="saleCategoryNote"></p><p class="operation-note" id="saleExportStatus" role="status"></p>
+      </section>
+      <div class="operation-heading"><h3>Existencias actuales</h3><p>Existencias registradas en B16. Se excluyen 3G, arruinados y taller; no se descuenta inventario reservado porque la consulta no informa reservas.</p></div><div class="warehouse-kpis" aria-live="polite">
         <article class="warehouse-kpi"><span>Bodegas detectadas</span><strong id="warehouseWarehouseCount">—</strong><small>códigos Bbodega</small></article>
-        <article class="warehouse-kpi is-green"><span>Inventario clasificado como nuevo</span><strong id="warehouseNew">—</strong><small>inventarioclasificado: NUEVO</small></article>
-        <article class="warehouse-kpi is-blue"><span>Inventario reacondicionado</span><strong id="warehouseRefurbished">—</strong><small>REFURBISHED</small></article>
-        <article class="warehouse-kpi is-violet"><span>Inventario usado</span><strong id="warehouseUsed">—</strong><small>USADO</small></article>
-        <article class="warehouse-kpi is-amber"><span>Gestión Taller</span><strong id="warehouseWorkshop">—</strong><small>control operativo</small></article>
-        <article class="warehouse-kpi is-red"><span>Arruinados</span><strong id="warehouseRuined">—</strong><small>control operativo</small></article>
+        <button type="button" class="warehouse-kpi condition-card is-green" data-condition="NUEVO" data-condition-title="Nuevos" aria-haspopup="dialog"><span>Inventario clasificado como nuevo</span><strong id="warehouseNew">—</strong><small>Código con prefijo 1</small><small class="condition-card-hint">Ver artículos →</small></button>
+        <button type="button" class="warehouse-kpi condition-card is-blue" data-condition="REFURBISHED" data-condition-title="Reacondicionados" aria-haspopup="dialog"><span>Inventario reacondicionado</span><strong id="warehouseRefurbished">—</strong><small>Código con prefijo 3</small><small class="condition-card-hint">Ver artículos →</small></button>
+        <button type="button" class="warehouse-kpi condition-card is-violet" data-condition="USADO" data-condition-title="Usados" aria-haspopup="dialog"><span>Inventario usado</span><strong id="warehouseUsed">—</strong><small>Código con prefijo 2</small><small class="condition-card-hint">Ver artículos →</small></button>
         <article class="warehouse-kpi is-alert"><span>Productos bajo mínimo</span><strong id="warehouseBelowMinimum">—</strong><small>existencia &lt; stockminimo</small></article>
-        <article class="warehouse-kpi"><span>Órdenes pendientes</span><strong id="warehousePendingOrders">—</strong><small>disponible en módulo de OC</small></article>
       </div>
-
-      <article class="warehouse-card" id="warehouseOperationPanel" hidden><div class="warehouse-card-head"><div><span class="warehouse-kicker">Operación de bodegas · GT y SV</span><h3>Ubicación y función del inventario</h3></div></div><p class="warehouse-note">Existencias actuales por función operativa. Cada país muestra sus unidades y porcentajes por separado. Las bodegas puente son ubicaciones de tránsito; estas cifras no representan movimientos ni disponibilidad para venta.</p><div id="warehouseOperationSummary" class="warehouse-condition-list"></div><p class="warehouse-note">B14 es general y contiene usados sin taller. B15 contiene usados después de taller. B90–B97 identifica equipos con clientes. La condición de los artículos se conserva según SAP.</p></article>
+      <section class="operation-secondary"><p class="operation-note">Ranking de existencias actuales. El consumo y las ventas requieren la API de movimientos.</p><div class="inventory-content">
+        <div class="card inventory-chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Existencias por producto y bodega <span class="info-tip" tabindex="0"
+                  data-tip="¿Qué es? Top 10 visual. ¿Qué hace? Cambie arriba entre Más stock y Críticos.">?</span></div>
+              <div class="card-caption" id="inventoryChartSub">Top 10 con mayor stock — pase el mouse para ver detalle
+              </div>
+            </div>
+            <div class="inventory-chart-toggle" role="group" aria-label="Modo de gráfica">
+              <button type="button" class="is-active" data-chart-mode="top" aria-pressed="true">Más stock</button>
+              <button type="button" data-chart-mode="critical" aria-pressed="false">Menos stock</button>
+            </div>
+          </div>
+          <div class="inventory-rank-filters" role="group" aria-label="Filtrar gráfica por tipo de artículo"><button type="button" data-stock-category="" aria-pressed="true">Todos</button><button type="button" data-stock-category="ACCESORIOS" aria-pressed="false">Accesorios</button><button type="button" data-stock-category="SIMS" aria-pressed="false">SIMs</button><button type="button" data-stock-category="EQUIPOS" aria-pressed="false">Equipos</button></div><p class="inventory-rank-filter-note">Categorías orientativas según la descripción y el grupo del artículo. Clasificación oficial: API pendiente.</p>
+          <div class="chart-wrap"><div id="inventoryChart" class="inventory-native-ranking" aria-live="polite"></div></div>
+        </div>
+      </div>
+      </section>
       <article class="warehouse-card warehouse-minimum-card">
-        <div class="warehouse-card-head"><div><span class="warehouse-kicker">Abastecimiento</span><h3>Productos que necesitan revisión</h3><p class="warehouse-note">Elegí una prioridad y revisá los productos de la tabla. Las cifras cuentan registros de artículo y bodega, no unidades.</p></div><span class="warehouse-caption">Prioridad: sin existencias y bajo mínimo</span></div>
-        <div id="minimumIndicators" class="minimum-indicators"></div><details class="minimum-extra"><summary>Datos pendientes de configurar y validaciones</summary><div id="minimumQuality" class="minimum-indicators"></div></details><p class="warehouse-note">Mínimos recibidos de SAP. Su aplicación por bodega está pendiente de confirmar: el mismo mínimo puede repetirse en varias bodegas de un artículo.</p><div class="warehouse-minimum-filters">
+        <div class="warehouse-card-head"><div><span class="warehouse-kicker">Abastecimiento</span><h3>Productos que necesitan revisión</h3><p class="warehouse-note">Elegí una prioridad para revisar sus productos en la tabla.</p></div><span class="warehouse-caption">Prioridad: sin existencias y bajo mínimo</span></div>
+        <div id="minimumIndicators" class="minimum-indicators"></div><p class="warehouse-note">Mínimo configurado en el dashboard: 100 unidades por artículo y bodega. Los faltantes y estados se calculan con este valor.</p><div class="warehouse-minimum-filters">
 <label><span>Buscar producto o código</span><input id="minimumSearch" type="search" placeholder="Nombre o código"></label>
 <label><span>País</span><select id="minimumCountry"><option value="">Todos</option><option>GT</option><option>SV</option></select></label>
 
@@ -88,17 +98,14 @@
         </div>
         <div class="warehouse-table-wrap">
           <table class="warehouse-table">
-            <thead><tr><th>Bodega</th><th>Producto</th><th>Condición</th><th>Disponibles</th><th>Mínimo SAP</th><th>Faltan</th><th>Variación neta</th><th>Estado</th></tr></thead>
+            <thead><tr><th>Bodega</th><th>Producto</th><th>Condición</th><th>Disponibles</th><th>Mínimo configurado</th><th>Faltan</th><th>Variación neta</th><th>Estado</th></tr></thead>
             <tbody id="warehouseMinimumRows"><tr><td colspan="9" class="warehouse-empty">Esperando datos de SAP...</td></tr></tbody>
           </table>
         </div>
-        <div class="minimum-pagination"><span id="minimumCount" role="status"></span><label>Filas <select id="minimumPageSize"><option>10</option><option selected>25</option></select></label><button type="button" class="btn" id="minimumPrev">Anterior</button><button type="button" class="btn" id="minimumNext">Siguiente</button><button type="button" class="btn" id="minimumExport">Exportar lista a Excel</button></div><p id="minimumExportStatus" role="status"></p><p class="warehouse-note">Semáforo pendiente de aprobación: amarillo usa un umbral provisional del 10% por encima del mínimo; no sustituye una regla de negocio oficial.</p>
+        <div class="minimum-pagination"><span id="minimumCount" role="status"></span><label>Filas <select id="minimumPageSize"><option>10</option><option selected>25</option></select></label><button type="button" class="btn" id="minimumPrev">Anterior</button><button type="button" class="btn" id="minimumNext">Siguiente</button><button type="button" class="btn" id="minimumExport">Exportar lista a Excel</button></div><p id="minimumExportStatus" role="status"></p><p class="warehouse-note">Semáforo activo · Rojo: menos de 100 unidades · Amarillo: de 100 a menos de 110 · Verde: 110 unidades o más.</p>
       </article>
 
-      <article class="warehouse-card warehouse-future-card">
-        <div><span class="warehouse-kicker">Próxima integración</span><h3>Movimientos de bodega · API pendiente</h3><p>El historial por bodega requiere el origen, el destino y la cantidad de cada movimiento. Consultá las recepciones en Órdenes de compra y los artículos facturados en Control de despachos.</p></div>
-        <div class="warehouse-future-items"><span>Entradas</span><span>Salidas</span><span>Traslados</span><span>Saldo</span></div>
-      </article>
+      
     </section>
 
     <!-- MÓDULOS -->
@@ -176,82 +183,18 @@
           <div class="kpi-sub">Artículos con stock suficiente</div>
         </div>
       </div>
-      <section class="operation-secondary"><p class="operation-note">Ranking de existencias actuales. El consumo y las ventas requieren la API de movimientos.</p><div class="inventory-content">
-        <div class="card inventory-chart-card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Existencia por producto <span class="info-tip" tabindex="0"
-                  data-tip="¿Qué es? Top 10 visual. ¿Qué hace? Cambie arriba entre Más stock y Críticos.">?</span></div>
-              <div class="card-caption" id="inventoryChartSub">Top 10 con mayor stock — pase el mouse para ver detalle
-              </div>
-            </div>
-            <div class="inventory-chart-toggle" role="group" aria-label="Modo de gráfica">
-              <button type="button" class="is-active" data-chart-mode="top" aria-pressed="true">Más stock</button>
-              <button type="button" data-chart-mode="critical" aria-pressed="false">Menos stock</button>
-            </div>
-          </div>
-          <div class="chart-wrap"><div id="inventoryChart" class="inventory-native-ranking" aria-live="polite"></div></div>
-        </div>
-      </div>
-      </section>
-      <div class="card inventory-table-card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Detalle de inventario <span class="info-tip" tabindex="0"
-                data-tip="¿Qué es? La lista completa filtrada. ¿Qué hace? Ordene haciendo click en el encabezado, pagíne abajo y vea la recomendación de reposición.">?</span>
-            </div>
-            <div class="card-caption" id="inventoryCount">0 productos visibles</div>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table" id="inventoryTable">
-            <thead>
-              <tr>
-                <th data-sort="codigo" title="¿Qué es? Código SAP único. ¿Para qué? Búsquelo aquí para ubicar rápido.">
-                  Código</th>
-                <th data-sort="producto" title="¿Qué es? Nombre del artículo. ¿Para qué? Identifique qué producto es.">
-                  Producto</th>
-                <th data-sort="grupoContable"
-                  title="¿Qué es? Familia contable SAP. ¿Para qué? Separe accesorios de equipos.">Grupo contable</th>
-                <th data-sort="inventarioClasificado"
-                  title="¿Qué es? Condición: Nuevo/Usado/Refurbished. ¿Para qué? Priorice lo vendible.">Clasificación
-                </th>
-                <th data-sort="simcard" title="¿Qué es? Indica si es chip. ¿Para qué? Filtre solo SIMs.">SIM card</th>
-                <th class="text-right" data-sort="existencia"
-                  title="¿Qué es? Piezas reales en bodega. ¿Para qué? Sabe cuánto tiene.">Disponible</th>
-                <th class="text-right" data-sort="stockMinimo"
-                  title="¿Qué es? Mínimo antes de alerta. ¿Para qué? Su umbral de seguridad.">Stock mínimo</th>
-                <th class="text-right" data-sort="diferencia"
-                  title="¿Qué es? Disponible − mínimo. Negativo = le faltan. ¿Para qué? Ve cuánto reponer.">Diferencia
-                </th>
-                <th data-sort="estado" title="¿Qué es? Rojo = pedir ya, Verde = OK.">Estado</th>
-                <th title="¿Qué es? Cantidad sugerida a reponer.">Recomendación</th>
-              </tr>
-              <tr class="inventory-column-filters">
-                <th><select data-inventory-column="0" aria-label="Filtrar por código"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="1" aria-label="Filtrar por producto"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="2" aria-label="Filtrar por grupo contable"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="3" aria-label="Filtrar por clasificación"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="4" aria-label="Filtrar por sim card"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="5" aria-label="Filtrar por disponible"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="6" aria-label="Filtrar por stock mínimo"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="7" aria-label="Filtrar por diferencia"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="8" aria-label="Filtrar por estado"><option value="">Todos</option></select></th>
-                <th><select data-inventory-column="9" aria-label="Filtrar por recomendación"><option value="">Todos</option></select></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colspan="10" class="text-center text-muted inventory-empty">Sin datos cargados.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="inventory-pagination"><span id="inventoryPageInfo">Página 0 de 0</span><button
-            class="btn inventory-page-button" id="inventoryPrev" type="button">Anterior</button><button
-            class="btn inventory-page-button" id="inventoryNext" type="button">Siguiente</button></div>
-      </div>
+      
+
     </div>
+<section class="operation-overview advance-visible monthly-b16" data-keep-visible aria-label="Comparativo mensual B16">
+<div class="operation-heading"><span>Historial de existencias</span><h2>B16 mes a mes</h2><p>Compará los cortes de inventario guardados con las consultas realizadas. Equipos 4G, accesorios relacionados y SIMs.</p></div>
+<div class="advance-tabs" role="group" aria-label="Tipo de inventario mensual"><button type="button" data-inventory-category="Equipos" aria-pressed="true">Equipos</button><button type="button" data-inventory-category="Accesorios" aria-pressed="false">Accesorios</button><button type="button" data-inventory-category="SIMs" aria-pressed="false">SIMs</button></div>
+<div class="advance-controls"><label>Mes a revisar<select id="inventoryReviewMonth"></select></label><label>Comparar con<select id="inventoryCompareMonth"></select></label><label>País<select id="inventoryMonthlyCountry"><option value="">GT + SV</option><option>GT</option><option>SV</option></select></label></div>
+<p id="inventoryMonthScope" class="operation-note" role="status"></p>
+<div class="advance-comparison"><article class="operation-card"><span id="inventoryReviewLabel"></span><h3>Existencias registradas</h3><strong id="inventoryReviewValue"></strong><p id="inventoryReviewDate" class="operation-note"></p></article><article class="operation-card"><span id="inventoryCompareLabel"></span><h3>Existencias registradas</h3><strong id="inventoryCompareValue"></strong><p id="inventoryCompareDate" class="operation-note"></p></article><article class="operation-card"><span>Mes a revisar menos mes de comparación</span><h3>Variación de existencias</h3><strong id="inventoryMonthDelta"></strong><p class="operation-note">Se calcula solo si existen ambos cortes.</p></article></div>
+<div class="warehouse-table-wrap"><table class="warehouse-table"><thead><tr><th>Mes</th><th>Unidades registradas</th><th>Fecha del corte</th><th>Existencias</th></tr></thead><tbody id="inventoryMonthlyRows"></tbody></table></div>
+<p class="operation-note">El historial se guarda en este navegador cuando consultás o actualizás inventario. No reconstruye meses anteriores ni mide consumo, entradas o salidas. Si borrás los datos del navegador o usás otro equipo, estos cortes no estarán disponibles.</p>
+</section>
     <section class="card inventory-report" id="inventoryReport" aria-labelledby="inventoryReportTitle" hidden>
       <div class="inventory-report-header">
         <h2 class="card-title" id="inventoryReportTitle">Informe detallado</h2>
@@ -307,6 +250,15 @@
     </section>
   </div>
 
+
+<dialog id="inventoryConditionDialog" class="condition-dialog" aria-labelledby="conditionDialogTitle">
+<header class="condition-dialog-head"><div><span class="warehouse-kicker">Detalle de existencias</span><h2 id="conditionDialogTitle">Artículos</h2></div><button type="button" class="condition-close" id="conditionDialogClose" aria-label="Cerrar detalle"><span>Cerrar</span><span aria-hidden="true">×</span></button></header>
+<div class="inventory-rank-filters" role="group" aria-label="Tipo de artículo"><button type="button" data-condition-category="" aria-pressed="true">Todos</button><button type="button" data-condition-category="ACCESORIOS" aria-pressed="false">Accesorios</button><button type="button" data-condition-category="EQUIPOS" aria-pressed="false">Equipos</button><button type="button" data-condition-category="SIMS" aria-pressed="false">SIMs</button></div>
+<label class="condition-search">Buscar artículo o bodega<input type="search" id="conditionDialogSearch" placeholder="Código, nombre o bodega"></label>
+<p id="conditionDialogSummary" class="operation-note" role="status"></p>
+<div class="condition-table-wrap"><table class="warehouse-table"><thead><tr><th>Artículo</th><th>Tipo</th><th>País y bodega</th><th>Unidades</th></tr></thead><tbody id="conditionDialogRows"></tbody></table></div>
+<div class="minimum-pagination"><span id="conditionDialogPage"></span><button type="button" class="btn" id="conditionDialogPrev">Anterior</button><button type="button" class="btn" id="conditionDialogNext">Siguiente</button></div><p class="operation-note">Categorías orientativas por descripción y grupo. Las unidades incluyen las ubicaciones y países de la consulta actual.</p>
+</dialog>
   <script>
     (function () {
       // En var_pais, valor debe ser SV (El Salvador) o GT (Guatemala).
@@ -328,6 +280,7 @@
       const inventoryPayloadCache = new Map();
       let inventoryChart = null;
       let inventoryChartMode = 'top';
+      let inventoryChartCategory = ''; 
       let inventorySortKey = 'existencia';
       let inventorySortDirection = -1;
       let inventoryPage = 1;
@@ -413,7 +366,7 @@
         return 'SIMs';
       }
       function savedMinimums() { if (inventoryMinimumCache) return inventoryMinimumCache; try { inventoryMinimumCache = JSON.parse(localStorage.getItem(INVENTORY_MINIMUMS_KEY) || '{}'); } catch (error) { inventoryMinimumCache = {}; } return inventoryMinimumCache; }
-      function minimumFor(item) { return item.stockMinimo > 0 ? item.stockMinimo : Number(savedMinimums()[item.codigo]) || 0; }
+      function minimumFor(item) { return 100; }
       function isCritical(item) { return item.existencia < minimumFor(item); }
       function ensureChartJs() {
         if (window.Chart) return Promise.resolve();
@@ -427,7 +380,7 @@
       }
       function normalizeRecords(payload, countryCode) {
         if (!Array.isArray(payload)) throw new TypeError('La API de inventario no devolvió un arreglo de registros');
-        return payload.map((item, index) => ({
+        return window.BodegaVenta.prepare(payload.map((item, index) => ({
           pais: countryCode,
           bodega: String(item.Bbodega ?? item.bodega ?? item.warehouseCode ?? ''),
           codigo: String(item.codigo ?? item.code ?? item.sku ?? `ITEM-${countryCode}-${String(index + 1).padStart(3, '0')}`),
@@ -437,12 +390,13 @@
           grupo: String(item.grupo ?? ''),
           grupoInventario: classifyInventoryGroup(item),
           grupoContable: String(item.grupoContable ?? item.grupocontable ?? item.grupo_contable ?? item.accountingGroup ?? item.accounting_group ?? item.grupo ?? 'Sin grupo'),
-          inventarioClasificado: normalizeClassification(item.inventarioclasificado ?? item.inventarioClasificado ?? item.inventoryClassification),
+          condicionOriginal: String(item.inventarioclasificado??item.inventarioClasificado??''),
+          inventarioClasificado: window.BodegaVenta.condition(item),
           simcard: normalizeSimcard(item.simcard ?? item.simCard ?? item.sim_card),
           existencia: parseInventoryNumber(item.existencia ?? item.stock ?? item.quantity ?? item.cantidad ?? 0),
           stockMinimo: parseInventoryNumber(item.stockMinimo ?? item.stockminimo ?? item.stock_minimo ?? item.minimumStock ?? item.minimo ?? 0),
           cantidadReorden: parseInventoryNumber(item.cantidadreorden ?? item.cantidadReorden ?? item.reorderQuantity ?? 0)
-        }));
+        })));
       }
       function normalizeReportRow(item, country) {
         const row = {
@@ -454,7 +408,7 @@
           existencia: parseInventoryNumber(item.existencia ?? item.stock ?? item.quantity ?? item.cantidad ?? 0),
           stockMinimo: parseInventoryNumber(item.stockminimo ?? item.stockMinimo ?? item.stock_minimo ?? item.minimumStock ?? item.minimo ?? 0),
           cantidadReorden: parseInventoryNumber(item.cantidadreorden ?? item.cantidadReorden ?? item.reorderQuantity ?? 0),
-          inventarioClasificado: normalizeClassification(item.inventarioclasificado ?? item.inventarioClasificado),
+          inventarioClasificado: window.BodegaVenta.condition(item),
           simcard: normalizeSimcard(item.simcard ?? item.simCard ?? item.sim_card)
         };
         // Texto de búsqueda general: valores crudos del API + números formateados + etiquetas visibles.
@@ -542,22 +496,6 @@
         const search = (document.getElementById('inventorySearch').value || '').toLowerCase().trim();
         const f = inventoryFilters;
         return inventoryRecords.filter(item => inSel(f.grupoInventario, item.grupoInventario) && (!search || `${item.codigo} ${item.producto}`.toLowerCase().includes(search)) && inSel(f.grupoContable, item.grupoContable) && inSel(f.estado, isCritical(item) ? 'critical' : 'available') && inSel(f.inventarioClasificado, item.inventarioClasificado) && inSel(f.simcard, item.simcard)).sort((a, b) => { const first = inventorySortKey === 'diferencia' ? a.existencia - minimumFor(a) : inventorySortKey === 'estado' ? (isCritical(a) ? 0 : 1) - (isCritical(b) ? 0 : 1) : a[inventorySortKey]; const second = inventorySortKey === 'diferencia' ? b.existencia - minimumFor(b) : inventorySortKey === 'estado' ? (isCritical(b) ? 0 : 1) - (isCritical(a) ? 0 : 1) : b[inventorySortKey]; return (typeof first === 'number' ? first - second : String(first).localeCompare(String(second), 'es')) * inventorySortDirection; });
-      }
-      async function loadWarehousePendingOrders(countries) {
-        try {
-          const responses = await Promise.all(countries.map(country => fetch(`${ORDERS_API_URL}${encodeURIComponent(country)}`, { headers: { Accept: 'application/json', 'X-API-KEY': INVENTORY_API_KEY } }).then(response => {
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return response.json();
-          })));
-          const orders = responses.flatMap(payload => Array.isArray(payload) ? payload : payload?.data || payload?.items || payload?.records || []);
-          const pending = orders.filter(item => !['C', 'CERRADO', 'CERRADA'].includes(String(item.estado ?? '').trim().toUpperCase())).length;
-          const target = document.getElementById('warehousePendingOrders');
-          if (target) target.textContent = formatValue(pending);
-        } catch (error) {
-          const target = document.getElementById('warehousePendingOrders');
-          if (target) target.textContent = '—';
-          console.error('[Inventario] No se pudo obtener el KPI de órdenes pendientes:', error);
-        }
       }
       const warehouseNames = {
         GT: {
@@ -656,43 +594,6 @@
         if (/^B9[0-7]$/.test(code)) return 'Fuera de bodega · equipos con clientes';
         return '';
       }
-      function renderWarehouseOperations() {
-        const records = inventoryRecords;
-        document.getElementById('warehouseOperationPanel').hidden = !records.length;
-        const groups = [
-          ['Generales · B13, B14 y B16', c => ['B13','B14','B16'].includes(c)],
-          ['Puente y taller · B03, B06 y B09', c => ['B03','B06','B09'].includes(c)],
-          ['Usados después de taller · B15', c => c === 'B15'],
-          ['Puente hacia clientes · B80–B87', c => /^B8[0-7]$/.test(c)],
-          ['Equipos con clientes · B90–B97', c => /^B9[0-7]$/.test(c)],
-          ['Otras bodegas', c => !['B03','B06','B09','B13','B14','B15','B16'].includes(c) && !/^B[89][0-7]$/.test(c)]
-        ];
-        document.getElementById('warehouseOperationSummary').innerHTML = ['GT','SV'].filter(country => records.some(item=>item.pais===country)).map(country => {
-        const countryRecords=records.filter(item=>item.pais===country);
-        const total = countryRecords.reduce((sum, item) => sum + item.existencia, 0);
-        const groupContent = groups.map(([label, match]) => {
-          const units = countryRecords.filter(item => match(warehouseCode(item))).reduce((sum, item) => sum + item.existencia, 0);
-          const share = total ? (units / total * 100).toLocaleString('es-GT', { maximumFractionDigits: 1 }) : '0';
-          const byWarehouse = new Map();
-          countryRecords.filter(item => match(warehouseCode(item))).forEach(item => {
-            const code = warehouseCode(item);
-            const key = item.pais + ':' + code;
-            const warehouse = byWarehouse.get(key) || { code, pais: item.pais, units: 0, conditions: new Map() };
-            warehouse.units += item.existencia;
-            warehouse.conditions.set(item.inventarioClasificado, (warehouse.conditions.get(item.inventarioClasificado) || 0) + item.existencia);
-            byWarehouse.set(key, warehouse);
-          });
-          const details = [...byWarehouse.values()].sort((a,b) => b.units - a.units).map(warehouse => {
-            const item = { pais: warehouse.pais, bodega: warehouse.code };
-            const percentage = total ? (warehouse.units / total * 100).toLocaleString('es-GT', { maximumFractionDigits: 1 }) : '0';
-            const conditions = [...warehouse.conditions].filter(([, count]) => count !== 0).map(([name, count]) => `${escapeValue(name)}: ${formatValue(count)}`).join(' · ');
-            return `<div class="warehouse-operation-detail"><strong>${escapeValue(warehouseLabel(item))}</strong><p>${formatValue(warehouse.units)} unidades · ${percentage}% del inventario de ${country}</p><div class="warehouse-bar-track"><i style="width:${Math.max(0, Math.min(100, total ? warehouse.units / total * 100 : 0))}%"></i></div><p>${escapeValue(warehouseOperation(item) || 'Función operativa pendiente de confirmar')}</p><small>${conditions}</small><details class="warehouse-inline-products" data-inline-warehouse="${escapeValue(warehouseKey(item))}"><summary>Ver productos</summary><div class="warehouse-inline-content"></div></details></div>`;
-          }).join('');
-          return `<details class="warehouse-operation-group"><summary class="warehouse-condition"><span>${escapeValue(label)} · ver bodegas</span><strong>${formatValue(units)}</strong><small>unidades · ${share}% de ${country}</small></summary>${details || '<p class="warehouse-note">Sin registros de inventario en este grupo.</p>'}</details>`;
-        }).join('');
-        return `<section class="warehouse-country-operation"><h3>${country==='GT'?'<img class="country-flag" src="../../assets/flags/gt.svg" alt=""> Guatemala':'<img class="country-flag" src="../../assets/flags/sv.svg" alt=""> El Salvador'}</h3><p class="operation-note">${formatValue(total)} unidades · porcentajes sobre el total de ${country}</p>${groupContent}</section>`;
-        }).join('');
-      }
       const warehouseKey = item => item.pais + " · " + warehouseCode(item);
 
       const inventoryChangeKey = item => [item.pais,warehouseCode(item),item.codigo].join('|');
@@ -711,8 +612,57 @@
         const key=details.dataset.inlineWarehouse,rows=inlineWarehouseRows(key,query),pages=Math.max(1,Math.ceil(rows.length/10));page=Math.max(1,Math.min(page,pages));
         details.dataset.page=page;
         const content=details.querySelector('.warehouse-inline-content');
-        content.innerHTML='<div class="minimum-pagination"><label>Buscar producto <input type="search" class="inline-product-search" value="'+escapeValue(query)+'" placeholder="Código o descripción"></label><button class="btn" type="button" data-inline-export>Exportar productos</button></div><p class="operation-note">'+formatValue(rows.length)+' registros · mínimo 0 o vacío significa sin mínimo definido.</p><div class="warehouse-table-wrap"><table class="warehouse-table"><thead><tr><th>Producto</th><th>Condición</th><th>Existencia</th><th>Mínimo SAP</th><th>Faltante</th></tr></thead><tbody>'+rows.slice((page-1)*10,page*10).map(i=>'<tr><td>'+escapeValue(i.producto)+'<small class="warehouse-shortfall">'+escapeValue(i.codigo)+'</small></td><td>'+escapeValue(i.inventarioClasificado)+'</td><td>'+formatValue(i.existencia)+'</td><td>'+(minimumFor(i)>0?formatValue(minimumFor(i)):'Sin mínimo definido')+'</td><td>'+(minimumFor(i)>0?formatValue(Math.max(0,minimumFor(i)-i.existencia)):'No aplica')+'</td></tr>').join('')+'</tbody></table></div><div class="minimum-pagination"><span>Página '+(rows.length?page:0)+' de '+(rows.length?pages:0)+'</span><button type="button" class="btn" data-inline-page="'+(page-1)+'" '+(page<=1?'disabled':'')+'>Anterior</button><button type="button" class="btn" data-inline-page="'+(page+1)+'" '+(page>=pages?'disabled':'')+'>Siguiente</button></div><p class="inline-export-status" role="status"></p>';
+        content.innerHTML='<div class="minimum-pagination"><label>Buscar producto <input type="search" class="inline-product-search" value="'+escapeValue(query)+'" placeholder="Código o descripción"></label><button class="btn" type="button" data-inline-export>Exportar productos</button></div><p class="operation-note">'+formatValue(rows.length)+' registros · mínimo configurado: 100 unidades por artículo.</p><div class="warehouse-table-wrap"><table class="warehouse-table"><thead><tr><th>Producto</th><th>Condición</th><th>Existencia</th><th>Mínimo configurado</th><th>Faltante</th></tr></thead><tbody>'+rows.slice((page-1)*10,page*10).map(i=>'<tr><td>'+escapeValue(i.producto)+'<small class="warehouse-shortfall">'+escapeValue(i.codigo)+'</small></td><td>'+escapeValue(i.inventarioClasificado)+'</td><td>'+formatValue(i.existencia)+'</td><td>'+(minimumFor(i)>0?formatValue(minimumFor(i)):'Sin mínimo definido')+'</td><td>'+(minimumFor(i)>0?formatValue(Math.max(0,minimumFor(i)-i.existencia)):'No aplica')+'</td></tr>').join('')+'</tbody></table></div><div class="minimum-pagination"><span>Página '+(rows.length?page:0)+' de '+(rows.length?pages:0)+'</span><button type="button" class="btn" data-inline-page="'+(page-1)+'" '+(page<=1?'disabled':'')+'>Anterior</button><button type="button" class="btn" data-inline-page="'+(page+1)+'" '+(page>=pages?'disabled':'')+'>Siguiente</button></div><p class="inline-export-status" role="status"></p>';
       }
+      let conditionDetailKey='',conditionDetailCategory='',conditionDetailPage=1;
+      function conditionDetailRows(records,key,category,query){
+        const q=query.trim().toLocaleLowerCase('es');
+        return records.filter(item=>{
+          const classification=item.inventarioClasificado.toUpperCase();
+          return (classification===key||(key==='GESTION TALLER'&&classification==='TALLER DE GARANTÍA'))&&(!category||item.categoria===category)&&(!q||(item.codigo+' '+item.producto+' '+warehouseLabel(item)).toLocaleLowerCase('es').includes(q));
+        }).sort((a,b)=>b.existencia-a.existencia||a.producto.localeCompare(b.producto));
+      }
+      function renderConditionDetail(){
+        const rows=conditionDetailRows(inventoryRecords,conditionDetailKey,conditionDetailCategory,document.getElementById('conditionDialogSearch').value);
+        const pages=Math.max(1,Math.ceil(rows.length/25));conditionDetailPage=Math.max(1,Math.min(conditionDetailPage,pages));
+        document.getElementById('conditionDialogSummary').textContent=formatValue(rows.reduce((sum,item)=>sum+item.existencia,0))+' unidades · '+formatValue(rows.length)+' registros de artículo y bodega';
+        document.getElementById('conditionDialogRows').innerHTML=rows.slice((conditionDetailPage-1)*25,conditionDetailPage*25).map(item=>'<tr><td><strong>'+escapeValue(item.producto)+'</strong><small class="warehouse-shortfall">'+escapeValue(item.codigo)+'</small></td><td>'+escapeValue(item.categoria)+'</td><td>'+escapeValue(warehouseLabel(item))+'</td><td>'+formatValue(item.existencia)+'</td></tr>').join('')||'<tr><td colspan="4">No hay artículos con estos filtros.</td></tr>';
+        document.getElementById('conditionDialogPage').textContent='Página '+(rows.length?conditionDetailPage:0)+' de '+(rows.length?pages:0);
+        document.getElementById('conditionDialogPrev').disabled=conditionDetailPage<=1;document.getElementById('conditionDialogNext').disabled=conditionDetailPage>=pages;
+        document.querySelectorAll('[data-condition-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.conditionCategory===conditionDetailCategory)));
+      }
+      document.querySelectorAll('[data-condition]').forEach(button=>button.addEventListener('click',()=>{
+        conditionDetailKey=button.dataset.condition;conditionDetailCategory='';conditionDetailPage=1;
+        document.getElementById('conditionDialogTitle').textContent=button.dataset.conditionTitle;
+        document.getElementById('conditionDialogSearch').value='';renderConditionDetail();document.getElementById('inventoryConditionDialog').showModal();
+      }));
+      document.getElementById('conditionDialogClose').addEventListener('click',()=>document.getElementById('inventoryConditionDialog').close());
+      document.querySelectorAll('[data-condition-category]').forEach(button=>button.addEventListener('click',()=>{conditionDetailCategory=button.dataset.conditionCategory;conditionDetailPage=1;renderConditionDetail();}));
+      document.getElementById('conditionDialogSearch').addEventListener('input',()=>{conditionDetailPage=1;renderConditionDetail();});
+      document.getElementById('conditionDialogPrev').addEventListener('click',()=>{conditionDetailPage--;renderConditionDetail();});
+      document.getElementById('conditionDialogNext').addEventListener('click',()=>{conditionDetailPage++;renderConditionDetail();});
+
+      let saleCategory='Equipos',salePage=1,saleVisibleRows=[];
+      function renderSaleInventory(){
+        if(!inventoryRecords.length&&inventoryLoading){document.getElementById('saleScope').textContent='Consultando inventario B16 de los países seleccionados…';document.getElementById('saleRows').innerHTML='<tr><td colspan="8">Cargando artículos de B16…</td></tr>';document.getElementById('saleMissing').hidden=true;return;}
+        const query={category:saleCategory,country:document.getElementById('saleCountry').value,condition:document.getElementById('saleCondition').value,status:document.getElementById('saleStatus').value,search:document.getElementById('saleSearch').value};
+        const rows=window.BodegaVenta.select(inventoryRecords,query);saleVisibleRows=rows;
+        const pages=Math.max(1,Math.ceil(rows.length/50));salePage=Math.max(1,Math.min(salePage,pages));
+        document.getElementById('saleScope').textContent=formatValue(rows.length)+' registros · '+formatValue(rows.reduce((sum,item)=>sum+item.existencia,0))+' unidades en B16 · '+(saleCategory==='Equipos'?'Los equipos priorizados aparecen primero, incluso con existencia cero.':saleCategory==='Accesorios'?'Accesorios relacionados por modelo con los equipos priorizados.':'SIMs identificadas por descripción o indicador del artículo.');
+        document.querySelectorAll('[data-sale-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.saleCategory===saleCategory)));
+        const status=item=>{const state=window.BodegaVenta.status(item);return [state.label,state.color];};
+        document.getElementById('saleRows').innerHTML=rows.slice((salePage-1)*50,salePage*50).map(item=>{const [label,color]=status(item);return '<tr'+(item.salePriority>=0?' class="sale-priority-row"':'')+'><td>'+escapeValue(item.pais)+'</td><td><strong>'+escapeValue(item.codigo)+'</strong></td><td>'+escapeValue(item.producto)+(item.saleModels.length?'<small class="warehouse-shortfall">'+escapeValue(item.saleModels.join(', '))+'</small>':'')+'</td><td>'+escapeValue(item.inventarioClasificado)+'</td><td>'+formatValue(item.existencia)+'</td><td>100</td><td>'+formatValue(Math.max(0,100-item.existencia))+'</td><td><span class="warehouse-status '+color+'">'+label+'</span></td></tr>';}).join('')||'<tr><td colspan="8">Sin artículos para estos filtros en B16.</td></tr>';
+        document.getElementById('salePageInfo').textContent='Página '+(rows.length?salePage:0)+' de '+(rows.length?pages:0);
+        document.getElementById('salePrev').disabled=salePage<=1;document.getElementById('saleNext').disabled=salePage>=pages;
+        const countries=[...new Set(inventoryRecords.map(item=>item.pais))].filter(country=>!query.country||query.country===country);
+        const missing=saleCategory==='Equipos'?countries.flatMap(country=>window.BodegaVenta.priorityCodes.filter(code=>!inventoryRecords.some(item=>item.pais===country&&item.codigo===code)).map(code=>country+' '+code)):[];
+        document.getElementById('saleMissing').hidden=!missing.length;document.getElementById('saleMissing').textContent='Sin registro recibido en B16: '+missing.join(', ')+'. No se considera existencia cero.';
+        document.getElementById('saleCategoryNote').textContent=saleCategory==='Accesorios'?'Relación por nombre de modelo; la compatibilidad 4G de accesorios sin tecnología explícita debe confirmarse. Se excluyen descripciones 3G.':saleCategory==='Equipos'?'Condición: prefijo 1 nuevo, 2 usado y 3 refurbished. Las dos referencias de la lista descritas como 3G quedan excluidas.':'El operador y estado de activación de las SIMs requieren datos adicionales de la API.';
+      }
+      document.querySelectorAll('[data-sale-category]').forEach(button=>button.addEventListener('click',()=>{saleCategory=button.dataset.saleCategory;salePage=1;renderSaleInventory();}));
+      ['saleSearch','saleCountry','saleCondition','saleStatus'].forEach(id=>document.getElementById(id).addEventListener(id==='saleSearch'?'input':'change',()=>{salePage=1;renderSaleInventory();}));
+      document.getElementById('salePrev').addEventListener('click',()=>{salePage--;renderSaleInventory();});document.getElementById('saleNext').addEventListener('click',()=>{salePage++;renderSaleInventory();});
+      document.getElementById('saleExport').addEventListener('click',()=>{try{window.BodegaExcelExport.exportTable({headers:['País','Bodega','Código','Producto','Condición','Existencia','Mínimo configurado','Faltante','Estado','Modelos relacionados'],rows:saleVisibleRows.map(item=>[item.pais,'B16',item.codigo,item.producto,item.inventarioClasificado,item.existencia,100,Math.max(0,100-item.existencia),window.BodegaVenta.status(item).label,item.saleModels.join(', ')]),numericColumns:[5,6,7],sheetName:'Venta B16',filename:'inventario-venta-b16.xlsx',title:'Inventario para venta',subtitle:'B16 GT y SV. Solo registros recibidos; excluye 3G.'});document.getElementById('saleExportStatus').textContent='Vista exportada.';}catch(error){document.getElementById('saleExportStatus').textContent=error.message;}});
       function renderWarehouseDashboard(summaryOnly = false) {
         const hasInventory = inventoryLoadedCountry === document.getElementById('inventoryCountry').value;
         const total = inventoryRecords.reduce((sum, item) => sum + item.existencia, 0);
@@ -733,7 +683,6 @@
         });
         const warehouses = [...warehouseMap.values()].sort((a, b) => b.total - a.total);
         const setText = (id, value) => { const element = document.getElementById(id); if (element) element.textContent = hasInventory ? formatValue(value) : '—'; };
-        setText('warehouseTotalUnits', total);
         setText('warehouseWarehouseCount', warehouses.filter(item => item.code !== 'Sin código').length);
         setText('warehouseNew', sumCondition('NUEVO'));
         setText('warehouseRefurbished', sumCondition('REFURBISHED'));
@@ -741,8 +690,9 @@
         setText('warehouseWorkshop', sumCondition('GESTION TALLER'));
         setText('warehouseRuined', sumCondition('ARRUINADO'));
         setText('warehouseBelowMinimum', underMinimum.length);
+        renderSaleInventory();
         if (summaryOnly === true) return;
-        renderWarehouseOperations();
+        renderSaleInventory();
 
         const warehouseList = document.getElementById('warehouseWarehouseList');
         if (warehouseList) warehouseList.innerHTML = warehouses.length ? warehouses.map(item => {
@@ -764,7 +714,7 @@
         if (min <= 0) return {label:'Sin mínimo definido',key:'is-neutral',rank:4};
         if (item.existencia <= 0) return {label:'Sin existencias',key:'is-red',rank:0};
         if (item.existencia < min) return {label:'Bajo mínimo',key:'is-red',rank:1};
-        if (item.existencia < min * (1 + WARNING_THRESHOLD_PERCENT)) return {label:'Cerca del mínimo',key:'is-amber',rank:2};
+        if (item.existencia < min + min * WARNING_THRESHOLD_PERCENT) return {label:'Cerca del mínimo',key:'is-amber',rank:2};
         return {label:'Stock suficiente',key:'is-green',rank:3};
       };
       function minimumRole(item) {
@@ -807,9 +757,8 @@
         condition.value = selected;
         const {scope,rows} = minimumFilteredRows();
         minimumExportRows = rows;
-        const button = (key,label,count,description) => '<button type="button" class="warehouse-kpi" data-minimum-status="'+key+'" aria-pressed="'+(document.getElementById('warehouseStatusFilter').value===key)+'"><span>'+label+'</span><strong>'+formatValue(count)+'</strong><small>'+description+'</small></button>';
-        document.getElementById('minimumIndicators').innerHTML=button('empty','1 · Sin existencias',scope.filter(i=>minimumStatus(i).rank===0).length,'Con mínimo definido y existencia 0 o negativa')+button('low','2 · Existencias insuficientes',scope.filter(i=>minimumStatus(i).rank===1).length,'Tienen unidades, pero no alcanzan el mínimo')+button('is-amber','3 · Cerca del mínimo',scope.filter(i=>minimumStatus(i).rank===2).length,'Entre el mínimo y el margen provisional del 10%');
-        document.getElementById('minimumQuality').innerHTML=button('is-neutral','Sin mínimo definido',scope.filter(i=>minimumFor(i)<=0).length,'No se puede calcular un faltante')+button('unclassified','Sin clasificación',scope.filter(i=>i.inventarioClasificado==='Sin clasificación').length,'SAP no informa la condición')+button('negative','Existencias negativas',scope.filter(i=>i.existencia<0).length,'Revisar el saldo informado por SAP');
+        const button = (key,label) => '<button type="button" class="warehouse-kpi minimum-priority" data-minimum-status="'+key+'" aria-pressed="'+(document.getElementById('warehouseStatusFilter').value===key)+'"><span>'+label+'</span></button>';
+        document.getElementById('minimumIndicators').innerHTML=button('empty','Sin existencias')+button('low','Existencias insuficientes')+button('is-amber','Cerca del mínimo');
         const size=Number(document.getElementById('minimumPageSize').value), pages=Math.max(1,Math.ceil(rows.length/size));
         minimumPage=Math.max(1,Math.min(minimumPage,pages));
         document.getElementById('warehouseMinimumRows').innerHTML = rows.slice((minimumPage-1)*size,minimumPage*size).map(item=>{
@@ -823,7 +772,7 @@
       }
       function inventoryStockRanking(rows, mode) {
         const direction = mode === 'critical' ? 1 : -1;
-        return rows.filter(item => item.existencia >= 1)
+        return rows.filter(item => item.existencia >= 1 && (!inventoryChartCategory || item.categoria === inventoryChartCategory))
           .sort((a, b) => direction * (a.existencia - b.existencia)).slice(0, 10);
       }
       function renderInventory() {
@@ -844,27 +793,16 @@
         document.getElementById('inventoryUnits').textContent = formatValue(rows.reduce((sum, item) => sum + item.existencia, 0));
         document.getElementById('inventoryReplenish').textContent = formatValue(replenish.length);
         document.getElementById('inventoryAboveMinimum').textContent = withMinimum.length ? `${aboveMinimum.toLocaleString('es-GT', { maximumFractionDigits: 1 })}%` : 'API pendiente';
-        document.getElementById('inventoryCount').textContent = `${formatValue(detailRows.length)} productos visibles · mostrando ${formatValue(visibleRows.length)}`;
-        document.getElementById('inventoryPageInfo').textContent = `Página ${totalPages ? inventoryPage : 0} de ${totalPages}`;
-        document.getElementById('inventoryPrev').disabled = inventoryPage <= 1;
-        document.getElementById('inventoryNext').disabled = inventoryPage >= totalPages;
-        document.querySelector('#inventoryTable tbody').innerHTML = visibleRows.map(item => {
-          const criticalItem = isCritical(item);
-          const minimum = minimumFor(item);
-          const difference = item.existencia - minimum;
-          const replenishment = item.cantidadReorden || Math.max(0, -difference);
-          return `<tr><td><strong>${escapeValue(item.codigo)}</strong></td><td>${escapeValue(item.producto)}<span class="inventory-note">${escapeValue(item.categoria)}</span></td><td>${escapeValue(item.grupoContable)}</td><td>${escapeValue(item.inventarioClasificado)}</td><td>${escapeValue(item.simcard)}</td><td class="text-right">${formatValue(item.existencia)}</td><td class="text-right">${formatValue(minimum)}</td><td class="text-right ${difference < 0 ? 'text-accent' : 'text-green'}">${difference > 0 ? '+' : ''}${formatValue(difference)}</td><td><span class="inventory-status ${criticalItem ? 'critical' : 'available'}">${criticalItem ? 'Inventario mínimo' : 'Stock disponible'}</span></td><td><span class="replenishment ${difference >= 0 ? 'ready' : ''}">${replenishment > 0 ? `Reponer ${formatValue(replenishment)}` : 'Sin reposición'}</span></td></tr>`;
-        }).join('') || '<tr><td colspan="10" class="text-center text-muted inventory-empty">No hay productos con estos filtros.</td></tr>';
         renderWarehouseDashboard();
         // Gráfica profesional: 10 más / 10 menos + diseño premium
         const isCriticalMode = inventoryChartMode === 'critical';
         const chartSub = document.getElementById('inventoryChartSub');
-        if (chartSub) chartSub.textContent = isCriticalMode ? '10 productos con menor existencia disponible' : 'Top 10 con mayor stock — pase el mouse para ver detalle';
+        if (chartSub) chartSub.textContent = (isCriticalMode ? '10 registros con menor existencia' : 'Top 10 con mayor existencia') + ' · ' + (inventoryChartCategory || 'Todas las categorías') + ' · unidades por artículo y bodega';
         const chartItems = inventoryStockRanking(rows, inventoryChartMode);
         const maximum = Math.max(1, ...chartItems.map(item => item.existencia));
         document.getElementById('inventoryChart').innerHTML = chartItems.map(item => {
           const description = `${item.producto} · Código ${item.codigo} · ${warehouseLabel(item)} · ${formatValue(item.existencia)} unidades`;
-          return `<div class="inventory-rank-row" title="${escapeValue(description)}"><span class="inventory-rank-name">${escapeValue(item.producto)}</span><div class="inventory-rank-track"><i style="width:${item.existencia / maximum * 100}%"></i></div><strong>${formatValue(item.existencia)}</strong></div>`;
+          return `<div class="inventory-rank-row inventory-rank-warehouse" title="${escapeValue(description)}"><div class="inventory-rank-label"><span class="inventory-rank-name">${escapeValue(item.producto)}</span><small>${escapeValue(item.codigo)}</small><span class="inventory-rank-location">${escapeValue(warehouseLabel(item))}</span></div><div class="inventory-rank-track"><i style="width:${item.existencia / maximum * 100}%"></i></div><strong>${formatValue(item.existencia)}<small>unidades</small></strong></div>`;
         }).join('') || '<p class="warehouse-note">No hay productos con existencia disponible para estos filtros.</p>';
       }
       // La animación de la gráfica (crecer en cascada al entrar en pantalla) la da la capa común de estandar.js
@@ -874,7 +812,7 @@
       function inventoryReportMatches() {
         if (inventoryReportSources) {
           inventoryReportRows = inventoryReportSources.flatMap(({ country, payload }) =>
-            payload.map(item => normalizeReportRow(item, country)))
+            payload.filter(item=>window.BodegaVenta.eligible(item)).map(item => normalizeReportRow(item, country)))
             .sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }) || a.pais.localeCompare(b.pais));
           inventoryReportSources = null;
         }
@@ -923,7 +861,7 @@
           const criticalItem = isCritical(row);
           const minimum = minimumFor(row);
           const adjusted = minimum !== row.stockMinimo;
-          return `<tr><td><strong>${escapeValue(row.codigo || '-')}</strong></td><td class="inventory-report-desc">${escapeValue(row.descripcion || '-')}</td><td>${escapeValue(row.grupo || '-')}</td><td class="text-right">${formatValue(row.existencia)}</td><td class="text-right">${formatValue(minimum)}${adjusted ? `<span class="inventory-note">Umbral dinámico · API ${formatValue(row.stockMinimo)}</span>` : ''}</td><td class="text-right">${formatValue(row.cantidadReorden)}</td><td>${escapeValue(row.inventarioClasificado)}</td><td>${escapeValue(row.simcard)}</td><td>${escapeValue(row.pais)}</td><td><span class="inventory-status ${criticalItem ? 'critical' : 'available'}">${criticalItem ? 'Inventario mínimo' : 'Stock disponible'}</span></td></tr>`;
+          return `<tr><td><strong>${escapeValue(row.codigo || '-')}</strong></td><td class="inventory-report-desc">${escapeValue(row.descripcion || '-')}</td><td>${escapeValue(row.grupo || '-')}</td><td class="text-right">${formatValue(row.existencia)}</td><td class="text-right">${formatValue(minimum)}${adjusted ? `<span class="inventory-note">Mínimo configurado: 100</span>` : ''}</td><td class="text-right">${formatValue(row.cantidadReorden)}</td><td>${escapeValue(row.inventarioClasificado)}</td><td>${escapeValue(row.simcard)}</td><td>${escapeValue(row.pais)}</td><td><span class="warehouse-status ${minimumStatus(row).key}">${minimumStatus(row).label}</span></td></tr>`;
         }).join('');
       }
       function exportInventoryReportToExcel() {
@@ -1034,7 +972,6 @@
       }
       async function loadInventory({ forceRefresh = false } = {}) {
         const refreshButton = document.getElementById('inventoryRefresh');
-        const dashboardRefresh = document.getElementById('inventoryRefreshDashboard');
         const loadStatus = document.getElementById('inventoryLoadStatus');
         const errorBox = document.getElementById('inventoryError');
         const showError = message => { errorBox.textContent = `Error al conectar con la API: ${message}`; errorBox.hidden = false; };
@@ -1060,7 +997,7 @@
           inventoryDuplicateCount = 0;
           inventoryScopeLabel = countryLabel;
         }
-        dashboardRefresh.disabled = refreshButton.disabled = true;
+        refreshButton.disabled = true;
         refreshButton.classList.add('inventory-loading');
         errorBox.hidden = true;
         inventoryLoading = true;
@@ -1084,6 +1021,7 @@
           inventoryReportRows = [];
           inventoryReportSources = sources;
           inventoryLoadedCountry = country;
+          window.BodegaMonthly.capture(normalized.map((records,index)=>({country:countries[index],records,at:results[index].fetchedAt})));
           inventoryScopeLabel = countryLabel;
           renderWarehouseDashboard(true);
           setInventoryUpdatedAt(Math.min(...results.map(result => result.fetchedAt)));
@@ -1139,7 +1077,6 @@
           } finally {
             if (timeout) clearTimeout(timeout);
           }
-          loadWarehousePendingOrders(countries);
           loadStatus.textContent = "";
           renderInventory();
         } catch (error) {
@@ -1165,7 +1102,7 @@
         } finally {
           if (requestId === inventoryLoadSequence) {
             inventoryLoading = false;
-            dashboardRefresh.disabled = refreshButton.disabled = false;
+            refreshButton.disabled = false;
             refreshButton.classList.remove('inventory-loading');
             if (inventoryLoadController === controller) inventoryLoadController = null;
             renderInventoryReport();
@@ -1210,23 +1147,9 @@
       document.getElementById('minimumNext').addEventListener('click',()=>{minimumPage++;renderMinimumInventory();});
       document.getElementById('minimumExport').addEventListener('click',()=>{
         const status=document.getElementById('minimumExportStatus');
-        try { window.BodegaExcelExport.exportTable({headers:['País','Bodega','Código','Producto','Condición','Disponibles','Mínimo SAP','Faltan','Variación neta','Estado'],rows:minimumExportRows.map(i=>[i.pais,warehouseLabel(i,false),i.codigo,i.producto,i.inventarioClasificado,i.existencia,minimumFor(i)||'',minimumFor(i)>0?Math.max(0,minimumFor(i)-i.existencia):'',inventoryNetChanges.get(inventoryChangeKey(i))??'Sin corte previo',minimumStatus(i).label]),sheetName:'Reposición',filename:'reposicion-bodegas.xlsx',numericColumns:[5,6,7],title:'Inventarios mínimos',subtitle:'Lista filtrada completa. Aplicación del mínimo por bodega pendiente de confirmar.'});status.textContent='Lista exportada.'; } catch(error) { status.textContent=error.message; }
+        try { window.BodegaExcelExport.exportTable({headers:['País','Bodega','Código','Producto','Condición','Disponibles','Mínimo configurado','Faltan','Variación neta','Estado'],rows:minimumExportRows.map(i=>[i.pais,warehouseLabel(i,false),i.codigo,i.producto,i.inventarioClasificado,i.existencia,minimumFor(i)||'',minimumFor(i)>0?Math.max(0,minimumFor(i)-i.existencia):'',inventoryNetChanges.get(inventoryChangeKey(i))??'Sin corte previo',minimumStatus(i).label]),sheetName:'Reposición',filename:'reposicion-bodegas.xlsx',numericColumns:[5,6,7],title:'Inventarios mínimos',subtitle:'Lista filtrada completa. Mínimo configurado: 100 unidades por artículo y bodega.'});status.textContent='Lista exportada.'; } catch(error) { status.textContent=error.message; }
       });
-      document.getElementById('warehouseOperationSummary').addEventListener('click', event => {
-        const button = event.target.closest('[data-minimum-warehouse]');
-        if (!button) return;
-        document.getElementById('warehouseMinimumFilter').value = button.dataset.minimumWarehouse;
-        document.getElementById('warehouseStatusFilter').value = '';
-        renderWarehouseDashboard();
-        document.getElementById('warehouseMinimumFilter').focus();
-      });
-
-
-      const operationList=document.getElementById('warehouseOperationSummary');
-      operationList.addEventListener('toggle',event=>{const details=event.target;if(details.matches('.warehouse-inline-products')&&details.open&&!details.querySelector('.warehouse-inline-content').children.length)renderInlineWarehouse(details);},true);
-      operationList.addEventListener('input',event=>{if(!event.target.matches('.inline-product-search'))return;const details=event.target.closest('.warehouse-inline-products'),query=event.target.value,position=event.target.selectionStart;renderInlineWarehouse(details,query);const input=details.querySelector('.inline-product-search');input.focus();input.setSelectionRange(position,position);});
-      operationList.addEventListener('click',event=>{const button=event.target.closest('[data-inline-page],[data-inline-export]');if(!button)return;const details=button.closest('.warehouse-inline-products'),query=details.querySelector('.inline-product-search').value;if(button.hasAttribute('data-inline-page'))return renderInlineWarehouse(details,query,Number(button.dataset.inlinePage));try{window.BodegaExcelExport.exportTable({headers:['Código','Producto','Condición','Existencia','Mínimo SAP','Faltante'],rows:inlineWarehouseRows(details.dataset.inlineWarehouse,query).map(i=>[i.codigo,i.producto,i.inventarioClasificado,i.existencia,minimumFor(i)>0?minimumFor(i):'Sin mínimo definido',minimumFor(i)>0?Math.max(0,minimumFor(i)-i.existencia):'No aplica']),sheetName:'Productos',filename:'productos-bodega.xlsx',numericColumns:[3,4,5]});}catch(error){details.querySelector('.inline-export-status').textContent=error.message;}});
-      ['inventoryRefresh', 'inventoryRefreshDashboard'].forEach(id => {
+      ['inventoryRefresh'].forEach(id => {
         document.getElementById(id).addEventListener('click', () => loadInventory({ forceRefresh: true }));
       });
       document.querySelectorAll('#inventoryTabs .tab-btn').forEach(button => button.addEventListener('click', () => showInventoryView(button.dataset.view)));
@@ -1240,8 +1163,7 @@
       document.getElementById('inventoryReportExport').addEventListener('click', exportInventoryReportToExcel);
       document.getElementById('inventoryReportPrev').addEventListener('click', () => { inventoryReportPage -= 1; renderInventoryReport(); });
       document.getElementById('inventoryReportNext').addEventListener('click', () => { inventoryReportPage += 1; renderInventoryReport(); });
-      document.getElementById('inventoryPrev').addEventListener('click', () => { inventoryPage -= 1; renderInventory(); });
-      document.getElementById('inventoryNext').addEventListener('click', () => { inventoryPage += 1; renderInventory(); });
+      document.querySelectorAll('[data-stock-category]').forEach(button=>button.addEventListener('click',()=>{inventoryChartCategory=button.dataset.stockCategory;document.querySelectorAll('[data-stock-category]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));renderInventory();}));
       const stockModeButtons = document.querySelectorAll('[data-chart-mode]');
       stockModeButtons.forEach(button => button.addEventListener('click', () => {
         if (inventoryChartMode === button.dataset.chartMode) return;
@@ -1371,6 +1293,7 @@
   <!-- Estándar visual (Ingresos / SIMs): va al final para prevalecer sobre los estilos propios -->
   <link rel="stylesheet" href="../../assets/css/estandar.css?v=20261021tokens">
 <script src="../../assets/js/bodega-pending-view.js?v=20261120"></script>
+
 </body>
 
 </html>

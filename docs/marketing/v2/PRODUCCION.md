@@ -37,6 +37,9 @@ van en el repo ni en la conversación. Preparado el 2026-11-23; **todavía sin p
 | `MKT_REDES_VISIBLE` | Opcional. `si` muestra Redes en Production; vacía = «Próximamente» | No ponerla todavía |
 | `PROSPEKT_API_KEY` | Leer los leads calificados de Prospekt IA para Mailing (solo GET, encabezado `X-API-Key`). Aparte de `RED_API_KEY`, aunque pueda tener el mismo valor | **Falta.** Tipo Secret. Sin ella, Mailing funciona y la parte de leads avisa |
 
+**Opcional (Redes):** `TIPO_CAMBIO_GTQ_USD` (quetzales por 1 US$ para la pauta de Guatemala). Si no se pone, se usa 7.64
+(por confirmar con Isma o Contabilidad).
+
 **Ya existen y no cambian:** las de los otros dashboards (`RED_API_KEY`, `SAC_*`, Workflow, SAP, Firebase, etc.).
 
 **Quitar de Vercel** (ya no las lee nadie):
@@ -70,7 +73,7 @@ van en el repo ni en la conversación. Preparado el 2026-11-23; **todavía sin p
 - [ ] Cargo y objetivo: con la clave de Marketing, guardar el cargo de una campaña de **prueba** y luego «Volver a lo
       sugerido» → `MKT_CLAVE_EDICION` y escritura en `mkt_campana_cargo` bien.
 - [ ] PDF de Mailing descarga con los filtros puestos.
-- [ ] **Redes sociales dice «Próximamente»** (no la pantalla de ejemplo). «Otros» dice «Próximamente».
+- [ ] **Redes sociales dice «Próximamente»** (no la pantalla de ejemplo). Solo hay 2 pestañas: Mailing y Redes sociales.
 - [ ] El menú se esconde y se asoma con el mouse, y el dashboard se corre sin quedar tapado.
 - [ ] Los demás dashboards abren igual que antes: Ingresos, Facturación, Flujo de ventas, Flash de altas, SAC, Bodega.
 

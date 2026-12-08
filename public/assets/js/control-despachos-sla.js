@@ -30,6 +30,7 @@ function render() {
   state.filtered=base.filter(doc=>!state.priority||doc.estado===state.priority);
   const values={dsTotal:sla.total,dsUnits:sla.unidades,dsReserves:sla.reservas,dsTransfers:sla.str,dsLate:sla.vencidas,dsSoon:sla.porVencer,dsOnTime:sla.enTiempo};
   Object.entries(values).forEach(([id,value])=>$(id).textContent=available?num(value):'—');
+  $('dsLateRatio').textContent=available?num(sla.vencidas)+' vencidos de '+num(sla.total)+' evaluados'+(sla.total?' · '+pct(sla.vencidas/sla.total*100):''):'Sin consulta válida';
   $('dsSla').textContent=available?pct(sla.porcentaje):'—';
   $('dsFormula').textContent=available?(sla.total?num(sla.dentroDeSla)+' dentro del plazo / '+num(sla.total)+' evaluados'+suffix:'Sin pendientes · 100% por regla del reporte'):'Sin consulta válida para evaluar';
   $('dsTotalSub').textContent='STR + reservas según filtros'+suffix;

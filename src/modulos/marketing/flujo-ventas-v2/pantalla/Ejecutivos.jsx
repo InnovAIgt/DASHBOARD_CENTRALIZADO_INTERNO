@@ -1,11 +1,16 @@
-// Flujo de ventas v2 · pestaña "Ejecutivos": fichas de coaching (DECISIONES D17).
-import { useMemo, useState } from 'react'
-import { formatNumber } from '../utils/analytics.js'
-import { Bandera, Vacio } from './comunes.jsx'
-import { fichaCoaching, pctEntero } from './datos.js'
-import { DetalleAsesor, DetalleLead } from './Ventanas.jsx'
-import { HORIZONTES_FORECAST, PerdidasEquipo, SeguimientoEjecutivo } from './SeguimientoEjecutivo.jsx'
+// Flujo de ventas v2 · ficha de coaching por ejecutivo (DECISIONES D17) y su ventana «Ver coaching» (D26).
+// Rediseño Parte 2: las tarjetas SLA, «Prioridad del equipo», el selector «Vista» y el selector «Equipo» se
+// quitaron del Panel; su contenido quedó en la tabla de ejecutivos (TablaEjecutivos.jsx). La ficha no cambió.
+import { useState } from 'react'
+import { formatNumber, isOpen } from '../utils/analytics.js'
+import { evaluarSlaEtapa, prioridadSla } from '../utils/sla.js'
+import { Bandera } from './comunes.jsx'
+import { pctEntero, recorridoLeads } from './datos.js'
+import { CabezaVentana, DetalleAsesor, DetalleLead, useVentana, Ventana } from './Ventanas.jsx'
+import { SeguimientoEjecutivo } from './SeguimientoEjecutivo.jsx'
 import { CalendarClock, Check, Eye, Phone, TrendingUp, TriangleAlert } from 'lucide-react'
+import { RecorridoLeads } from './RecorridoLeads.jsx'
+import { TablaLeads } from './Tablas.jsx'
 
 const TONOS = {
   apoyo: { etiqueta: 'Necesita apoyo', clase: 'is-apoyo' },
@@ -14,6 +19,7 @@ const TONOS = {
 }
 
 const ICONOS_ACCION = {
+  sla: TriangleAlert,
   vencidos: TriangleAlert,
   mover: CalendarClock,
   reforzar: TrendingUp,
@@ -97,9 +103,13 @@ function Accion({ accion, onFiltro }) {
     : <div className={`fv2-coach-accion is-${accion.tono}`}>{contenido}</div>
 }
 
-function Ficha({ ficha, horizonte, onDetalle, onFiltro, onLead }) {
+export function Ficha({ ficha, horizonte, onDetalle, onFiltro, onLead, compacta = false, textoDetalle = 'Ver ficha completa' }) {
   const estado = TONOS[ficha.estado]
-  return <article className={`fv2-coach-card ${estado.clase}`}>
+  const oportunidades = ficha.leads.filter(isOpen)
+    .map((lead) => ({ lead, sla: evaluarSlaEtapa(lead) }))
+    .sort((a, b) => prioridadSla(a.sla) - prioridadSla(b.sla)
+      || (b.sla?.diasEnEtapa ?? -1) - (a.sla?.diasEnEtapa ?? -1))
+  return <article className={`fv2-coach-card ${estado.clase} ${compacta ? 'is-compacta' : ''}`}>
     <header className="fv2-coach-cabeza">
       <span className="fv2-coach-avatar">{ficha.iniciales}</span>
       <div className="fv2-coach-identidad">
@@ -112,8 +122,10 @@ function Ficha({ ficha, horizonte, onDetalle, onFiltro, onLead }) {
       <div className="fv2-coach-indicadores">
         <div><strong>{formatNumber(ficha.calificados)}</strong><span>calificados recibidos</span></div>
         <div><strong>{formatNumber(ficha.enCamino)}</strong><span>en camino</span></div>
-        <div><strong>{porcentaje(ficha.conversion.ratio)}</strong><span>conversión</span></div>
+        {/* Con un decimal, como la tabla de ejecutivos (solo cómo se muestra). */}
+        <div><strong>{ficha.conversion.ratio == null ? '—' : `${(ficha.conversion.ratio * 100).toFixed(1)} %`}</strong><span>conversión</span></div>
         <div className={ficha.vencidos ? 'is-vencido' : ''}><strong>{formatNumber(ficha.vencidos)}</strong><span>seguimientos vencidos</span></div>
+        <div className={ficha.sla.rojos ? 'is-vencido' : ''}><strong>{porcentaje(ficha.sla.cumplimiento)}</strong><span>etapas cumplidas a tiempo</span></div>
       </div>
       <div className="fv2-coach-ranking">
         <span>{ficha.ranking.estrella ? '★' : '#'}</span>
@@ -121,6 +133,20 @@ function Ficha({ ficha, horizonte, onDetalle, onFiltro, onLead }) {
         <small>de {ficha.ranking.m} en ventas</small>
       </div>
     </header>
+
+    {!compacta && <section className="fv2-coach-prioridad">
+      <header>
+        <div><h4>Mis oportunidades por prioridad</h4><p>Primero rojas, después amarillas y al final las que siguen a tiempo.</p></div>
+        <strong>{formatNumber(oportunidades.length)} abiertas</strong>
+      </header>
+      <TablaLeads
+        className="fv2-tabla-ventana"
+        leads={oportunidades.map(({ lead }) => lead)}
+        columnas={['lead', 'etapa', 'diasEtapa', 'slaEtapa', 'detalle']}
+        vacio="No hay oportunidades abiertas en esta selección."
+        onLead={onLead}
+      />
+    </section>}
 
     <div className="fv2-coach-paneles">
       <section className="fv2-coach-panel">
@@ -146,71 +172,51 @@ function Ficha({ ficha, horizonte, onDetalle, onFiltro, onLead }) {
       </section>
     </div>
 
+    {!compacta && <section className="fv2-coach-pipeline">
+      <div className="fv2-coach-pipeline-cabeza">
+        <h4>Recorrido del ejecutivo por etapa <small>tiempo, SLA y avance</small></h4>
+      </div>
+      <RecorridoLeads recorrido={recorridoLeads(ficha.embudo)} mostrarMejor={false} mostrarLeyendas={false} mostrarResumenSla={false} />
+    </section>}
+
     <SeguimientoEjecutivo leads={ficha.leads} horizonte={horizonte} onLead={onLead} />
 
     <footer className="fv2-coach-pie">
       <span>{formatNumber(ficha.ventas)} ganados calificados · {formatNumber(ficha.unidades)} unidades</span>
-      <button type="button" className="fv2-coach-detalle" onClick={onDetalle}><Eye size={15} aria-hidden="true" /> Ver ficha completa</button>
+      <button type="button" className="fv2-coach-detalle" onClick={onDetalle}><Eye size={15} aria-hidden="true" /> {textoDetalle}</button>
     </footer>
   </article>
 }
 
-export function Ejecutivos({ leads, leadsEquipo, baseEjecutivos }) {
-  const [asesorSel, setAsesorSel] = useState(null)
+/**
+ * Ventana «Ver coaching» (D26). Primero muestra la ficha de coaching corta (la que antes iba suelta en el Panel);
+ * «Ver ficha completa» la cambia por la ficha completa (antes: Vista «Ejecutivo»). Desde la ficha completa,
+ * «Abrir detalle del ejecutivo» abre la ventana del ejecutivo de siempre (DetalleAsesor).
+ * @param leadsDetalle  leads con los filtros activos (los mismos que usaba la ventana del ejecutivo)
+ * @param equipo        { ratio, embudo } del equipo de comparación, para DetalleAsesor
+ */
+export function VentanaCoaching({ ficha, horizonte, leadsDetalle, equipo, onClose }) {
+  const [completa, setCompleta] = useState(false)
+  const [asesorDetalle, setAsesorDetalle] = useState(null) // { filtroInicial }
   const [leadSel, setLeadSel] = useState(null)
-  const [horizonte, setHorizonte] = useState(30)
-  const { fichas, sinLeads, equipo } = useMemo(
-    () => fichaCoaching(leads, leadsEquipo, baseEjecutivos),
-    [leads, leadsEquipo, baseEjecutivos],
-  )
+  useVentana(onClose, asesorDetalle || leadSel, () => { setAsesorDetalle(null); setLeadSel(null) })
 
-  return <div className="fv2-vista"><section className="fv2-panel">
-    <header className="fv2-panel-cabeza">
-      <div>
-        <div className="fv2-panel-titulo">Coaching por ejecutivo</div>
-        <div className="fv2-panel-sub">Qué resultados obtiene cada vendedor, por qué pierde sus leads y dónde enfocar el seguimiento</div>
+  return <>
+    <Ventana capa={0} etiqueta={`Coaching de ${ficha.name}`} ancho="ancha" onCerrar={onClose}>
+      <CabezaVentana eyebrow={completa ? 'Ficha completa del ejecutivo' : 'Ficha de coaching'} titulo={ficha.name}
+        subtitulo="Sus resultados y su avance por etapa, comparados con el equipo del país filtrado." onCerrar={onClose}>
+        {completa && <button type="button" className="fv2n-boton" onClick={() => setCompleta(false)}>Volver al coaching</button>}
+      </CabezaVentana>
+      <div className="fv2-ventana-cuerpo">
+        <Ficha ficha={ficha} horizonte={horizonte} compacta={!completa} onLead={setLeadSel}
+          textoDetalle={completa ? 'Abrir detalle del ejecutivo' : 'Ver ficha completa'}
+          onDetalle={() => (completa ? setAsesorDetalle({ filtroInicial: null }) : setCompleta(true))}
+          onFiltro={(filtroInicial) => setAsesorDetalle({ filtroInicial })} />
       </div>
-      <div className="fv2-seg-horizonte">
-        <span>Horizonte del forecast</span>
-        <div className="fv2-res-segmento" role="group" aria-label="Horizonte del forecast">
-          {HORIZONTES_FORECAST.map((d) => <button key={d} type="button" aria-pressed={horizonte === d}
-            className={horizonte === d ? 'is-activo' : ''} onClick={() => setHorizonte(d)}>{d} días</button>)}
-        </div>
-      </div>
-    </header>
-
-    <p className="fv2-seg-criterio">
-      <b>Forecast</b> = leads abiertos en etapa <b>Seguimiento</b>, con fecha de seguimiento dentro del horizonte y un comentario
-      con señal de cierre (papelería, intención de cierre, firma/contrato o aprobación). Misma regla que el dashboard de leads.
-    </p>
-
-    {fichas.length
-      ? <div className="fv2-coach-lista">
-        {fichas.map((ficha) => <Ficha key={ficha.name} ficha={ficha} horizonte={horizonte} onLead={setLeadSel}
-          onDetalle={() => setAsesorSel({
-            name: ficha.name, country: ficha.country,
-            ranking: ficha.ranking,
-          })}
-          onFiltro={(filtroInicial) => setAsesorSel({
-            name: ficha.name, country: ficha.country,
-            ranking: ficha.ranking, filtroInicial,
-          })} />)}
-      </div>
-      : <Vacio titulo="Sin ejecutivos con los filtros actuales" />}
-
-    {sinLeads.length > 0 && <div className="fv2-coach-sin-leads">
-      <strong>Sin leads en este período</strong>
-      <span>{sinLeads.map((ejecutivo) => `${ejecutivo.name} (${ejecutivo.country})`).join(' · ')}</span>
-    </div>}
-
-    {asesorSel && <DetalleAsesor {...asesorSel} leads={leads} month={null}
-      equipo={{ ratio: equipo.conversion.ratio, embudo: equipo.embudo }}
-      onClose={() => setAsesorSel(null)} />}
-  </section>
-
-    {/* Igual que "¿Por qué se pierden los leads?" de la Vista 2 del dashboard de leads, para todo el equipo. */}
-    <PerdidasEquipo leads={leads} onLead={setLeadSel} />
-
+    </Ventana>
+    {asesorDetalle && <DetalleAsesor name={ficha.name} country={ficha.country} ranking={ficha.ranking} filtroInicial={asesorDetalle.filtroInicial}
+      leads={leadsDetalle} month={null} equipo={equipo} onClose={() => setAsesorDetalle(null)} />}
     {leadSel && <DetalleLead lead={leadSel} onClose={() => setLeadSel(null)} />}
-  </div>
+  </>
 }
+

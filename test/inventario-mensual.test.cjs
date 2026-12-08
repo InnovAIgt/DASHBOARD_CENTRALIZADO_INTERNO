@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const code=fs.readFileSync(require.resolve('../public/assets/js/bodega-avances.js'),'utf8');
+const storage=new Map();const ctx={Intl,Date,localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)}};
+vm.createContext(ctx);vm.runInContext(code,ctx);const api=ctx.BodegaMonthly;
+const at=Date.parse('2026-12-08T16:00:00Z');
+api.capture([{country:'GT',at,records:[{grupoInventario:'Equipos',existencia:10},{grupoInventario:'SIMs',existencia:0}]}]);
+assert.equal(api.getCut('2026-12','','Equipos'),null);
+assert.equal(api.getCut('2026-11','GT','Equipos'),null);
+assert.equal(api.getCut('2026-12','GT','SIMs').units,0);
+api.capture([{country:'SV',at,records:[{grupoInventario:'Equipos',existencia:5}]}]);assert.equal(api.getCut('2026-12','','Equipos').units,15);
+api.capture([{country:'GT',at:at-1000,records:[{grupoInventario:'Equipos',existencia:999}]}]);assert.equal(api.getCut('2026-12','','Equipos').units,15);
+api.capture([{country:'GT',at:Date.parse('2027-01-02T16:00:00Z'),records:[{grupoInventario:'Equipos',existencia:12}]}]);assert.equal(api.getCut('2026-12','GT','Equipos').units,10);assert.equal(api.getCut('2027-01','GT','Equipos').units,12);
+const restored={Intl,Date,localStorage:ctx.localStorage};vm.createContext(restored);vm.runInContext(code,restored);assert.equal(restored.BodegaMonthly.getCut('2026-12','','Equipos').units,15);
+console.log('Cortes por mes/país, datos faltantes vs cero, antigüedad, persistencia y cambio de año verificados.');

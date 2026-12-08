@@ -25,6 +25,7 @@ export function useLeads({ enabled = true } = {}) {
       lastSuccessfulRefresh.current = updatedAt
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === 'AbortError') return
+      setLeads([])
       setError(cause instanceof Error ? cause.message : 'Error desconocido al cargar los leads.')
     } finally {
       requestInFlight.current = false

@@ -7,7 +7,6 @@ import {
   TrendingUp,
   Layers,
   CreditCard,
-  Users,
   LogOut,
   KeyRound,
   X
@@ -30,7 +29,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   onOpenSecretsModal
 }) => {
-  const { currentUser, isMaster, logout } = useAuth();
+  const { currentUser, logout } = useAuth();
 
   const handleNavClick = (view: ViewType) => {
     onSelectView(view);
@@ -90,19 +89,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       ]
     }
-  ];
-
-  const adminItems = [
-    ...(isMaster
-      ? [
-          {
-            id: 'users' as ViewType,
-            label: 'Gestión de Usuarios',
-            icon: Users,
-            description: 'Control de accesos y roles'
-          }
-        ]
-      : [])
   ];
 
   return (
@@ -179,38 +165,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 })}
               </div>
             ))}
-
-            {/* Admin section if applicable */}
-            {adminItems.length > 0 && (
-              <div className="space-y-1">
-                <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                  ADMINISTRACIÓN
-                </span>
-                {adminItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = currentView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleNavClick(item.id)}
-                      className={`w-full flex items-center px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
-                        isActive
-                          ? 'bg-red-50 text-red-700 shadow-xs border border-red-200/80'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-                      }`}
-                    >
-                      <Icon
-                        className={`w-4 h-4 mr-3 flex-shrink-0 ${
-                          isActive ? 'text-red-600' : 'text-slate-400'
-                        }`}
-                      />
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
 
             {/* Quick link to Vercel Secrets */}
             <div className="pt-2">

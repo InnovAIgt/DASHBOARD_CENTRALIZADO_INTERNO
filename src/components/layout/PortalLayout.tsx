@@ -8,9 +8,7 @@ import { ConsolidadoGeneralView } from '../views/ConsolidadoGeneralView';
 import { AccountDetailView } from '../views/AccountDetailView';
 import { GeneratorView } from '../views/GeneratorView';
 import { HistoryView } from '../views/HistoryView';
-import { UsersView } from '../views/UsersView';
 import { RegionStatusBar } from './RegionStatusBar';
-import { FlujoVentasV2 } from '../../modulos/marketing/flujo-ventas-v2/FlujoVentasV2.jsx';
 import { MarketingV2 } from '../../modulos/marketing/marketing-v2/MarketingV2.jsx';
 
 interface NavSectionDef {
@@ -28,7 +26,7 @@ interface NavSectionDef {
 }
 
 export const PortalLayout: React.FC = () => {
-  const { currentUser, logout, isMaster } = useAuth();
+  const { currentUser, logout } = useAuth();
   const { isFirebaseConnected } = useReport();
 
   // Página de inicio: Ingresos acumulados (la primera del menú). Antes era «Campañas de correo», que se retiró.
@@ -44,8 +42,7 @@ export const PortalLayout: React.FC = () => {
       'sac',
       'sims',
       'rrhh',
-      'gps',
-      'admin'
+      'gps'
     ])
   );
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -55,9 +52,86 @@ export const PortalLayout: React.FC = () => {
   // izquierdo, y el dashboard usa todo el ancho. En Canales de marketing, al asomarse el menú el dashboard se corre
   // (mkv2-menu-empuja, marketing-v2.css) para que el menú no tape nada. Solo en esas páginas; los demás no cambian (estilos en flujo-ventas-v2.css).
   const [menuAsomado, setMenuAsomado] = useState(false);
+  const [filterToast, setFilterToast] = useState<{ visible: boolean; status: 'updating' | 'done'; text: string }>({
+    visible: false,
+    status: 'done',
+    text: 'Data cargada',
+  });
 
   useEffect(() => {
     document.documentElement.classList.remove('theme-light');
+  }, []);
+
+  useEffect(() => {
+    let activeFetches = 0;
+    let seq = 0;
+    let settleTimer: number | undefined;
+    let hideTimer: number | undefined;
+
+    const origFetch = window.fetch ? window.fetch.bind(window) : null;
+    if (origFetch) {
+      window.fetch = function (...args) {
+        activeFetches++;
+        return origFetch(...args).finally(() => {
+          activeFetches = Math.max(0, activeFetches - 1);
+        });
+      };
+    }
+
+    const triggerToast = () => {
+      const mySeq = ++seq;
+      const startedAt = Date.now();
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(hideTimer);
+      setFilterToast({ visible: true, status: 'updating', text: 'Cargando filtros…' });
+
+      const checkReady = () => {
+        if (mySeq !== seq) return;
+        const hasPending = activeFetches > 0 || Boolean(document.querySelector('.mkv2-barra .mkv2-cargando, [aria-busy="true"]'));
+        if (hasPending || Date.now() - startedAt < 380) {
+          settleTimer = window.setTimeout(checkReady, 120);
+          return;
+        }
+        requestAnimationFrame(() => {
+          if (mySeq !== seq) return;
+          requestAnimationFrame(() => {
+            if (mySeq !== seq) return;
+            setFilterToast({ visible: true, status: 'done', text: 'Data cargada' });
+            hideTimer = window.setTimeout(() => {
+              if (mySeq !== seq) return;
+              setFilterToast(prev => ({ ...prev, visible: false }));
+            }, 1350);
+          });
+        });
+      };
+
+      settleTimer = window.setTimeout(checkReady, 220);
+    };
+
+    const onChange = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || !target.matches) return;
+      if (target.closest('.mkv2-barra, .mkv2-panel-filtros') && target.matches('input, select')) {
+        triggerToast();
+      }
+    };
+
+    const onClick = (e: Event) => {
+      const target = (e.target as HTMLElement | null)?.closest('.mkv2-chip-pais, .mkv2-boton-icono');
+      if (!target) return;
+      if (target.classList.contains('mkv2-boton-pdf')) return;
+      triggerToast();
+    };
+
+    document.addEventListener('change', onChange, true);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      if (origFetch) window.fetch = origFetch;
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(hideTimer);
+      document.removeEventListener('change', onChange, true);
+      document.removeEventListener('click', onClick, true);
+    };
   }, []);
 
   const toggleSection = (sectionId: string) => {
@@ -130,10 +204,10 @@ export const PortalLayout: React.FC = () => {
       ),
       items: [
         {
-          // Reemplazo del Flujo de ventas anterior. El HTML viejo se conserva como respaldo.
           id: 'flujo-ventas-v2',
           label: 'Flujo de ventas',
-          hasData: true
+          hasData: true,
+          archivo: 'https://dashboardleads.onrender.com'
         },
         {
           // Canales de marketing: módulo src/modulos/marketing/marketing-v2 (docs/marketing/v2/README.md)
@@ -307,15 +381,9 @@ export const PortalLayout: React.FC = () => {
             {bankSubView === 'account-detail' && <AccountDetailView />}
             {bankSubView === 'generator' && <GeneratorView onNavigateToView={(v) => setBankSubView(v)} />}
             {bankSubView === 'history' && <HistoryView onNavigateToView={(v) => setBankSubView(v)} />}
-            {bankSubView === 'users' && <UsersView />}
           </div>
         </div>
       );
-    }
-
-    // Marketing · Flujo de ventas: componente React del módulo src/modulos/marketing/flujo-ventas-v2
-    if (currentItem.id === 'flujo-ventas-v2') {
-      return <FlujoVentasV2 />;
     }
 
     // Marketing · Canales de marketing: componente React del módulo src/modulos/marketing/marketing-v2
@@ -323,7 +391,7 @@ export const PortalLayout: React.FC = () => {
       return <MarketingV2 />;
     }
 
-    // If it has an external dashboard file (HTML en public/dashboards)
+    // If it has an external dashboard file (HTML en public/dashboards o URL externa en iframe)
     if (currentItem.archivo) {
       return (
         <iframe
@@ -345,7 +413,7 @@ export const PortalLayout: React.FC = () => {
     );
   };
 
-  const menuOculto = activePage === 'flujo-ventas-v2' || activePage === 'marketing-v2';
+  const menuOculto = activePage === 'marketing-v2';
 
   return (
     <div className={`portal-app ${menuOculto ? 'fv2-menu-oculto' : ''} ${menuOculto && menuAsomado ? 'is-menu-asomado' : ''} ${activePage === 'marketing-v2' ? 'mkv2-menu-empuja' : ''}`}>
@@ -421,37 +489,6 @@ export const PortalLayout: React.FC = () => {
               </div>
             );
           })}
-
-          {/* Master Admin Section */}
-          {isMaster && (
-            <div className={`nav-section ${expandedSections.has('admin') ? 'expanded' : ''}`}>
-              <div
-                className="nav-section-header"
-                onClick={() => toggleSection('admin')}
-              >
-                <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-                <span className="label">Administración</span>
-                <svg className="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-              </div>
-
-              <div className="nav-items">
-                <div
-                  className={`nav-item ${activePage === 'admin-users' ? 'active' : ''} has-data`}
-                  onClick={() => {
-                    setActivePage('admin-users');
-                    setBankSubView('users');
-                  }}
-                >
-                  <span className="dot" />
-                  <span>Gestión de Usuarios</span>
-                </div>
-              </div>
-            </div>
-          )}
         </nav>
 
         {/* Sidebar Footer */}
@@ -502,6 +539,15 @@ export const PortalLayout: React.FC = () => {
         <main className="portal-content">
           {renderActiveContent()}
         </main>
+      </div>
+
+      <div
+        className={`std-filter-toast ${filterToast.visible ? 'is-visible' : ''} ${filterToast.status === 'updating' ? 'is-updating' : 'is-done'}`}
+        role="status"
+        aria-live="polite"
+      >
+        <span className="std-ft-dot" aria-hidden="true" />
+        <span className="std-ft-text">{filterToast.text}</span>
       </div>
     </div>
   );
