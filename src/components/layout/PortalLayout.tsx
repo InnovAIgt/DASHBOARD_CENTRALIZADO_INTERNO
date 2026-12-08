@@ -52,9 +52,86 @@ export const PortalLayout: React.FC = () => {
   // izquierdo, y el dashboard usa todo el ancho. En Canales de marketing, al asomarse el menú el dashboard se corre
   // (mkv2-menu-empuja, marketing-v2.css) para que el menú no tape nada. Solo en esas páginas; los demás no cambian (estilos en flujo-ventas-v2.css).
   const [menuAsomado, setMenuAsomado] = useState(false);
+  const [filterToast, setFilterToast] = useState<{ visible: boolean; status: 'updating' | 'done'; text: string }>({
+    visible: false,
+    status: 'done',
+    text: 'Data cargada',
+  });
 
   useEffect(() => {
     document.documentElement.classList.remove('theme-light');
+  }, []);
+
+  useEffect(() => {
+    let activeFetches = 0;
+    let seq = 0;
+    let settleTimer: number | undefined;
+    let hideTimer: number | undefined;
+
+    const origFetch = window.fetch ? window.fetch.bind(window) : null;
+    if (origFetch) {
+      window.fetch = function (...args) {
+        activeFetches++;
+        return origFetch(...args).finally(() => {
+          activeFetches = Math.max(0, activeFetches - 1);
+        });
+      };
+    }
+
+    const triggerToast = () => {
+      const mySeq = ++seq;
+      const startedAt = Date.now();
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(hideTimer);
+      setFilterToast({ visible: true, status: 'updating', text: 'Cargando filtros…' });
+
+      const checkReady = () => {
+        if (mySeq !== seq) return;
+        const hasPending = activeFetches > 0 || Boolean(document.querySelector('.mkv2-barra .mkv2-cargando, [aria-busy="true"]'));
+        if (hasPending || Date.now() - startedAt < 380) {
+          settleTimer = window.setTimeout(checkReady, 120);
+          return;
+        }
+        requestAnimationFrame(() => {
+          if (mySeq !== seq) return;
+          requestAnimationFrame(() => {
+            if (mySeq !== seq) return;
+            setFilterToast({ visible: true, status: 'done', text: 'Data cargada' });
+            hideTimer = window.setTimeout(() => {
+              if (mySeq !== seq) return;
+              setFilterToast(prev => ({ ...prev, visible: false }));
+            }, 1350);
+          });
+        });
+      };
+
+      settleTimer = window.setTimeout(checkReady, 220);
+    };
+
+    const onChange = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || !target.matches) return;
+      if (target.closest('.mkv2-barra, .mkv2-panel-filtros') && target.matches('input, select')) {
+        triggerToast();
+      }
+    };
+
+    const onClick = (e: Event) => {
+      const target = (e.target as HTMLElement | null)?.closest('.mkv2-chip-pais, .mkv2-boton-icono');
+      if (!target) return;
+      if (target.classList.contains('mkv2-boton-pdf')) return;
+      triggerToast();
+    };
+
+    document.addEventListener('change', onChange, true);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      if (origFetch) window.fetch = origFetch;
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(hideTimer);
+      document.removeEventListener('change', onChange, true);
+      document.removeEventListener('click', onClick, true);
+    };
   }, []);
 
   const toggleSection = (sectionId: string) => {
@@ -462,6 +539,15 @@ export const PortalLayout: React.FC = () => {
         <main className="portal-content">
           {renderActiveContent()}
         </main>
+      </div>
+
+      <div
+        className={`std-filter-toast ${filterToast.visible ? 'is-visible' : ''} ${filterToast.status === 'updating' ? 'is-updating' : 'is-done'}`}
+        role="status"
+        aria-live="polite"
+      >
+        <span className="std-ft-dot" aria-hidden="true" />
+        <span className="std-ft-text">{filterToast.text}</span>
       </div>
     </div>
   );

@@ -50,11 +50,12 @@
    Los indicadores propios de cada dashboard se ocultan en estandar.css.
    ══════════════════════════════════════════════════════════════════ */
 (function () {
-  if (document.documentElement.dataset.apiStatus === 'manual') return;
+  const ES_MANUAL = document.documentElement.dataset.apiStatus === 'manual';
   const ESTATICO = /\.(css|js|mjs|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|map)(\?|#|$)/i;
   const LIBRERIA = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com/i;
   const PANELES = '.card, .chart-panel, .chart-card, .oc-card, .bill-card, .bill-panel, .apx-card, .pc-chart-card, .rrss-card, .content-panel, .kpi, .kpi-card, .kpi-card-exact, .oc-kpi, .bill-kpi, .stat-box, .apx-kpi, .table-wrap';
-  let activas = 0, huboError = false, mensajeError = '', lentoTimer = null, pill = null, primeraCarga = true, huboConsulta = false;
+  let activas = 0, huboError = false, mensajeError = '', lentoTimer = null, pill = null, primeraCarga = !ES_MANUAL, huboConsulta = false;
+  window.__stdConsultasActivas = 0;
   // En Ingresos solo se monitorea el snapshot bancario de Excel Parser.
   // Firebase y otros servicios del portal no determinan la disponibilidad de estos datos.
   const ES_INGRESOS = /\/dashboards\/ingresos\/ingresos\.html$/i.test(location.pathname);
@@ -73,7 +74,7 @@
 
   // Precarga: hasta que el HTML está listo no se pinta nada. Así ningún KPI, viñeta
   // o gráfica aparece antes que el spinner (antes se veían un instante y luego se ocultaban).
-  document.documentElement.classList.add('std-precarga');
+  if (!ES_MANUAL) document.documentElement.classList.add('std-precarga');
 
   const esDato = url => {
     if (ES_INGRESOS) return esSnapshotIngresos(url);
@@ -147,6 +148,7 @@
     document.dispatchEvent(new Event('std-listo'));
   }
   document.addEventListener('DOMContentLoaded', () => {
+    if (ES_MANUAL) return;
     arrancarCarga();
     document.documentElement.classList.remove('std-precarga');
     // Dashboards que no consultan APIs (cargan archivos): se muestran al terminar de cargar la página
@@ -158,7 +160,8 @@
   function inicio() {
     huboConsulta = true;
     activas++;
-    if (activas !== 1) return;
+    window.__stdConsultasActivas = activas;
+    if (activas !== 1 || ES_MANUAL) return;
     huboError = false;
     mensajeError = '';
     document.documentElement.classList.add('std-consultando');
@@ -194,7 +197,8 @@
       if (detalleError) mensajeError = detalleError;
     }
     activas = Math.max(0, activas - 1);
-    if (activas) return;
+    window.__stdConsultasActivas = activas;
+    if (activas || ES_MANUAL) return;
     clearTimeout(lentoTimer);
     // Pequeña espera: varias consultas seguidas se ven como una sola
     setTimeout(() => {
@@ -638,10 +642,11 @@
      y manteniendo filas de totales o vacías al final.
    ══════════════════════════════════════════════════════════════════ */
 (function () {
-  // ── 1. Aviso visual al cambiar filtros ──
+  // ── 1. Aviso visual centrado al cambiar filtros ──
   let toastEl = null;
   let settleTimer = null;
   let hideTimer = null;
+  let filtroSeq = 0;
 
   function asegurarToast() {
     if (toastEl || !document.body) return toastEl;
@@ -649,7 +654,7 @@
     toastEl.className = 'std-filter-toast';
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
-    toastEl.innerHTML = '<span class="std-ft-dot" aria-hidden="true"></span><span class="std-ft-text">Filtros actualizados</span>';
+    toastEl.innerHTML = '<span class="std-ft-dot" aria-hidden="true"></span><span class="std-ft-text">Data cargada</span>';
     document.body.appendChild(toastEl);
     return toastEl;
   }
@@ -666,44 +671,81 @@
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
       if (toastEl) toastEl.classList.remove('is-visible', 'is-updating', 'is-done');
-    }, ms || 1900);
+    }, ms || 1350);
   }
 
   function dispararAvisoFiltro(mensajeFinal) {
+    const seq = ++filtroSeq;
+    const iniciadoEn = Date.now();
     clearTimeout(settleTimer);
     clearTimeout(hideTimer);
-    mostrarToast('updating', 'Actualizando filtros…');
+    mostrarToast('updating', 'Cargando filtros…');
+
+    const finalizarTrasPintado = () => {
+      if (seq !== filtroSeq) return;
+      requestAnimationFrame(() => {
+        if (seq !== filtroSeq) return;
+        requestAnimationFrame(() => {
+          if (seq !== filtroSeq) return;
+          mostrarToast('done', mensajeFinal || 'Data cargada');
+          ocultarToastPronto(1350);
+        });
+      });
+    };
+
     const esperarConsultas = () => {
-      if (document.documentElement.classList.contains('std-consultando')) {
-        settleTimer = setTimeout(esperarConsultas, 180);
+      if (seq !== filtroSeq) return;
+      const hayRedActiva =
+        document.documentElement.classList.contains('std-consultando') ||
+        (window.__stdConsultasActivas || 0) > 0;
+      const transcurrido = Date.now() - iniciadoEn;
+      if (hayRedActiva || transcurrido < 380) {
+        settleTimer = setTimeout(esperarConsultas, 120);
         return;
       }
-      mostrarToast('done', mensajeFinal || 'Filtros actualizados');
-      ocultarToastPronto(2000);
+      finalizarTrasPintado();
     };
-    settleTimer = setTimeout(esperarConsultas, 240);
+    settleTimer = setTimeout(esperarConsultas, 220);
   }
 
   window.avisarFiltroActualizado = dispararAvisoFiltro;
 
+  const IGNORAR_DENTRO = '.pdfx-bg, .sv-dte-overlay, .print-selection-modal, [id*="pdfModal"], .expx-bg, .mso-modal';
+
   const SELECTOR_FILTRO_CAMBIO = [
     '.filters-bar input',
     '.filters-bar select',
+    '.top-toolbar input',
+    '.top-toolbar select',
     '.sims-fbar input',
     '.sims-fbar select',
     '.inventory-filters-v2 input',
     '.inventory-filters-v2 select',
     '.oc-filters-v2 input',
     '.oc-filters-v2 select',
+    '.oc-redesign-filters input',
+    '.oc-redesign-filters select',
+    '.sale-controls input',
+    '.sale-controls select',
+    '.warehouse-minimum-filters input',
+    '.warehouse-minimum-filters select',
     '.apx-filters input',
     '.apx-filters select',
     '.gps-filter-toolbar input',
     '.gps-filter-toolbar select',
-    '.xf-panel input',
+    '.currency-toggle input',
+    '.currency-switch input',
     '.weekly-range input',
+    '.period-input',
     '#dateFrom',
     '#dateTo',
-    '#searchInput',
+    '#fDesde',
+    '#fHasta',
+    '#periodFrom',
+    '#periodTo',
+    '#fIncludeInactive',
+    '#fSoloDuracion',
+    '#ocPendingOnly',
     'input[type="date"]',
     'input[type="search"]',
     '.xf-checkbox',
@@ -712,35 +754,60 @@
 
   const SELECTOR_FILTRO_CLIC = [
     '.op-btn',
+    '.country-btn',
+    '.oc-redesign-country',
     '.pill-btn',
     '.xf-btn-apply',
     '.xf-btn-clean',
+    '.xf-apply',
+    '.xf-reset',
+    '[data-xf="apply"]',
+    '.period-reset',
     '.period-reset-btn',
+    '.date-reset',
+    '.apx-reset',
+    '.oc-redesign-reset',
+    '.refresh-circle-btn',
+    '#inventoryRefresh',
+    '#btnRefresh',
     '#btnResetPeriod',
     '#btnCleanAllFilters',
     '#btnResetTableFilters',
+    '#resetFilters',
+    '#vehResetFilters',
+    '#ocTimelineReset',
     '.informe-filter-chip',
     '.bill-pay-pill',
-    '.pais-btn',
+    '.filter-chip',
     '[data-pais]',
     '[data-linea]',
     '[data-filter]',
     '[data-status-filter]',
+    '[data-sale-category]',
+    '[data-stock-category]',
+    '[data-oc-country]',
     '.analytics-mode-toggle button',
-    '.inventory-presets button'
+    '.inventory-presets button',
+    '.inventory-chart-toggle button',
+    '.minimum-indicators button'
   ].join(',');
 
   document.addEventListener('change', e => {
     const t = e.target;
     if (!t || !t.matches) return;
-    if (t.matches(SELECTOR_FILTRO_CAMBIO)) dispararAvisoFiltro('Filtros actualizados');
+    if (t.matches('.xf-search, [data-xf-all], #dsPageSize, #minimumPageSize')) return;
+    if (t.closest(IGNORAR_DENTRO)) return;
+    // En filtros tipo Excel de filtros-guia.js, las casillas son borrador hasta pulsar Aplicar
+    if (t.closest('.xf-panel') && !t.classList.contains('xf-checkbox')) return;
+    if (t.matches(SELECTOR_FILTRO_CAMBIO)) dispararAvisoFiltro('Data cargada');
   }, true);
 
   document.addEventListener('click', e => {
     const t = e.target && e.target.closest ? e.target.closest(SELECTOR_FILTRO_CLIC) : null;
     if (!t) return;
-    if (t.closest('.xf-trigger')) return;
-    dispararAvisoFiltro('Filtros actualizados');
+    if (t.closest('.xf-trigger, .xf-toggle') || t.closest(IGNORAR_DENTRO)) return;
+    if (t.id === 'ccMas') return;
+    dispararAvisoFiltro('Data cargada');
   }, true);
 
   // ── 2. Ordenamiento con un clic (mayor a menor) en tablas ──
