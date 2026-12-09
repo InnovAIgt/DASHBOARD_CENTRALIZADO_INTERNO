@@ -2,6 +2,92 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-08 · Tablas que se ordenan de mayor a menor con un clic
+
+- Tarea «Hacer que las columnas de las tablas se puedan ordenar de mayor a menor con un clic». Los 12 dashboards HTML ya
+  lo tenían (`estandar.js`, commit 5d851b0). En Canales de marketing ya lo tenían «Detalle de cada publicación» (Redes) y
+  Cargos, Comparar, Leads y Territorio (Mailing).
+- Agregado (aprobado por Keily, solo las recomendadas): Mailing · Generales (Análisis por cargo, Resultado por campaña y
+  Programadas en Brevo) y Redes · Campañas (Anuncios), Por plataforma y Ubicaciones (ventanas de Plataformas) y Año.
+  Primer clic de mayor a menor, segundo al revés; sin columna elegida, el orden de siempre. La descarga CSV de campañas
+  sigue en su orden. Pieza nueva `pantalla/redes/ordenTabla.jsx` (mismo estilo de flechas).
+- No se ordenan a propósito: tabla por país y marca (agrupada), tabla de semanas (calendario fijo), listas por páginas de
+  Mailing (Detalle por destinatario, Clientes) y Correos pendientes por ejecutivo.
+- Probado con clics reales en los encabezados (noviembre): todas ordenan de mayor a menor y al revés. Pruebas: 246 de 246.
+
+## 2026-12-08 · Redes: «Detalle de cada publicación» como lo pidió el ingeniero
+
+- Columnas en su orden: Vistas (aperturas) · Clics · % clic (clics ÷ vistas; Instagram «—») · Leads calificados (sin la
+  palabra «estimado» en el encabezado, decisión de Keily; la regla queda en el globo) · Alcance e Interacciones al final,
+  tenues. Fila «Total del mes» (leads = los exactos del mes de Prospekt). Igual en el PDF (antes no tenía leads, clics ni
+  vistas). Cálculos nuevos `pctClic` y `totalesDetalle` (`datos/mejorPublicacion.js`). Noviembre: 6,736 vistas, 21 clics,
+  0.4 %, 13 leads. Pruebas: 246 de 246.
+
+## 2026-12-08 · Redes: la tabla por país y marca dice en qué semana se publicó
+
+- Opción A elegida por Keily: la tabla del Resumen tiene una cajita por semana (S1 1–7, S2 8–14, S3 15–21, S4 22–28 y
+  Flotantes) con las hechas y el color de la tabla de semanas (verde cumplió, rojo faltó, ámbar en curso, gris todavía no
+  llega). Globo con el detalle; clic = sus publicaciones. Facebook e Instagram pasan al globo del total. Igual en el PDF
+  (número + ✓ ✗ …).
+- Arreglado de paso: la celda del país («El Salvador») ocupa 3 filas pero era parte de la fila de RED SV; al pasar el
+  mouse a la altura de DATA RED el globo decía «RED Intelfon El Salvador» y un clic abría RED SV. Ahora tiene su propio
+  globo y no abre nada.
+- Noviembre: RED GT 5 · 4 · 0 · 4 · 0 (faltó la semana 3); RED SV 6 · 6 · 0 · 2 · 1 (faltaron la 3 y la 4); DATA RED
+  todo en 0. Pruebas: 244 de 244. Revisado con el mouse real (globos y clics) y en el PDF.
+
+## 2026-12-08 · Redes: la tabla por país y marca del Resumen ahora muestra la meta
+
+- «Publicaciones hechas y programadas · por país y marca» pasa a **«Publicaciones hechas por país y marca · meta 14 al
+  mes»** (pedido de Keily): se quitaron las columnas de programadas y «Instagram no permite ver programadas» (Marketing no
+  programa) y se agregaron «Meta del mes» (X de 14 con barrita; el total del país, X de 14 × marcas) y «Estado» (Al día /
+  Atrasada). Mismo cambio en el PDF.
+- Cálculo nuevo `hechasConMeta` (`datos/publicacionesSemana.js`): reusa los conteos de siempre (`hechasYProgramadas`, sin
+  cambios) y la regla de la tabla de semanas, así las dos siempre coinciden. Noviembre: RED GT 13 de 14 (al día), RED SV
+  15 de 14 (al día), DATA RED 0 de 14 (atrasada). Pruebas: 243 de 243. Revisado en pantalla y en el PDF (noviembre,
+  diciembre y con SV).
+
+## 2026-12-08 · El mes de Redes volvía a diciembre (arreglado)
+
+- **Qué pasaba:** al elegir otro mes en Redes, el menú regresaba a diciembre. Solo en el portal, con mouse o teclado.
+- **Causa:** el aviso «Cargando filtros… / Data cargada» que se agregó al portal en main (commit 5d851b0, 08/12/2026
+  16:04, `PortalLayout.tsx`). Se mostraba en el mismo instante del cambio: el portal se volvía a dibujar antes de que
+  Redes leyera el mes elegido y el menú regresaba a su valor anterior.
+- **Arreglo (`src/components/layout/PortalLayout.tsx`, 2 líneas):** el aviso se muestra un instante después
+  (`setTimeout(…, 0)`), tanto al cambiar un menú como al hacer clic en un botón de filtro. El aviso se ve igual.
+- **Probado en el portal con mouse y teclado:** Redes, mes diciembre → noviembre → octubre y botón GT; Mailing, los
+  menús del panel «Filtros» (también tenían el riesgo). Todo se queda y el aviso sale.
+- **Los otros dashboards:** el aviso del portal de React solo se activa en Canales de marketing (clases `mkv2-barra` y
+  `mkv2-panel-filtros`). Los 12 dashboards HTML usan su propio aviso (`public/assets/js/estandar.js`): es JavaScript
+  sin React, solo cambia su propio recuadro y nunca toca los valores de los filtros, así que no tienen este problema.
+  La tarea «Mostrar mensaje de cargando o filtros actualizados al cambiar un filtro» ya estaba hecha en ese commit.
+
+## 2026-12-08 · Redes: mockup v7 (reunión con el ingeniero y Eduardo)
+
+- **Rama al día:** `feature/marketing-v2` se unió con `origin/main` (69 commits; 9 conflictos resueltos con la versión de
+  main, porque la rama era igual al squash del PR #20). El resultado quedó idéntico a `origin/main`. Pruebas antes:
+  223 de 223.
+- **Parte 1 · ceros:** Meta sí da diciembre (13 publicaciones, alcance de las 6 cuentas, 4 campañas). Las causas fueron
+  tres: (1) la rama no tenía la cuenta de anuncios de GT (PR #21), así que con GT la pauta salía en 0 (se arregló al
+  ponerla al día); (2) Prospekt no tiene leads **calificados** de diciembre (el último, el 30/11), aunque sí recibió 230
+  no calificados de todos sus canales: aviso nuevo en el
+  Resumen; (3) las publicaciones de hoy y ayer todavía no tienen números de Meta: etiqueta «Recién publicada». No eran
+  la caché ni el corte del mes ni el filtro de país. No se cambió ningún cálculo.
+- **Parte 2 · tarjetas por país** arriba del Resumen (Guatemala; El Salvador = RED SV + DATA RED): leads calificados
+  (grande), publicaciones, alcance (el mismo cálculo de la tarjeta Alcance) y clics de las publicaciones.
+- **Parte 3 · publicaciones por semana** (reemplaza el «Calendario del mes» de Publicaciones): meta 3 por marca y semana,
+  2 flotantes, 14 al mes; solo hechas, Facebook e Instagram por separado (decisión de Keily), sin historias.
+- **Parte 4 · ¿qué publicación funcionó mejor?:** #1 del mes, la mejor en cada cosa, barras de leads y «Detalle de cada
+  publicación» (la tabla de siempre, ordenada por impacto).
+- **Parte 5 · lead calificado:** Prospekt trae `fecha_agendada`, `hora_agendada` y `tipo_reunion`. De 262 calificados de
+  Redes, 184 traen fecha y hora y 78 no (noviembre 1 de 13; octubre 17 de 38). El servidor pasa la reunión; aviso «N de
+  M calificados sin reunión agendada», columna «Reunión» en la lista y fila en la ficha. El conteo no cambió.
+- **Revisión a fondo de Prospekt:** el dashboard lee completo y bien (284 calificados, fecha de creación en UTC−6, sin
+  orígenes con otro nombre). Faltan 7 calificados respecto del 24/11 (291 → 284; 6 de Redes de noviembre). El cuadrito
+  «No calificados» ahora muestra los **del mes** (todos los canales: Prospekt no manda el origen): octubre 168,
+  noviembre 363, diciembre 232. El PDF muestra lo mismo.
+- Revisado a la vista (local, 1366 px): Resumen, Publicaciones y Anuncios en diciembre y noviembre, con Todos, GT y SV.
+  Pruebas después: 240 de 240. REDES.md, 7.11.
+
 ## 2026-11-25 · Se quitó la pestaña «Otros»
 
 - Canales de marketing queda con 2 pestañas: Mailing y Redes sociales. Se quitó el botón «Otros» y su aviso

@@ -549,6 +549,74 @@ Antes de junio la cuenta GT no tiene gasto. **Leads por campaña:** noviembre GT
 GT 18 de 18 (SV 20 de 20). **Costo por lead** noviembre: GT US$ 21.13 · SV US$ 12.62 · total US$ 15.60; octubre: GT
 US$ 8.61 · SV US$ 9.81 · total US$ 9.24.
 
+### 7.11 Mockup v7: seguimiento por semana y mejor publicación · 08/12/2026
+
+Salió de la reunión de seguimiento con el ingeniero (Juan Carlos) y Eduardo. Diseño:
+`Descargas\datos-marketing\plantilla\mockup_redes_v7.html` (fuera del repo; datos inventados).
+
+**Ceros de diciembre (conteos del 08/12/2026, solo GET):**
+
+| Qué | Todos | GT | SV |
+|---|---|---|---|
+| Publicaciones que da Meta | 13 | 6 | 7 |
+| Alcance de las cuentas (suma diaria) | 69,830 | 34,248 | 35,582 |
+| Campañas (main) / rama vieja | 4 / 3 | 2 / **0** | 3 / 3 |
+| Leads **calificados** de Prospekt (cualquier origen) | **0** | 0 | 0 |
+| Leads **no calificados** de Prospekt (todos los canales, 1–8 dic) | 230 | — | — |
+
+- Causas: rama sin la cuenta de GT (se arregló al ponerla al día con main), Prospekt sin leads **calificados** de diciembre (el
+  último, 30/11), aunque sí recibió 230 no calificados (todos los canales); además salieron 7 calificados de su lista entre
+  el 24/11 y el 08/12 (291 → 284; 6 de Redes de noviembre, que bajó de 19 a 13) y publicaciones muy recientes (Meta tarda hasta 48 h).
+  No eran la caché (si Meta responde vacío, dura 2 min), el corte del mes (Facebook al día 8, Instagram al 7) ni el filtro
+  de país (las 13 traen país).
+- En pantalla: aviso «Prospekt todavía no tiene leads calificados de Redes en <mes> (el último llegó el …)»
+  (`datos/tarjetasPais.js`, `avisoSinLeads`) y etiqueta «Recién publicada» (`datos/mejorPublicacion.js`).
+- Revisión a fondo (08/12/2026, Prospekt directo): el servidor lee los 284 calificados completos (pide hasta 5,000; con un
+  límite chico Prospekt deja los más nuevos), usa la fecha de creación en UTC pasada a UTC−6 (con UTC o con UTC−6 diciembre
+  da 0) y no hay orígenes «Facebook», «Instagram» ni «Meta Ads». El problema está en Prospekt, no en el dashboard.
+- **No calificados del mes** (decisión de Keily): el cuadrito «No calificados» de «Leads del mes» muestra los del **mes
+  elegido** (antes, el total desde abril). El servidor los lee de 500 en 500 y solo los cuenta por mes en UTC−6
+  (`noCalificados.porMes`); no guarda ni devuelve sus datos. **Son de todos los canales**: Prospekt no manda su origen
+  ni su país (probado: ignora parámetros como `origen` o `validator_source`; el código empieza con «LD» en todos). En la
+  pantalla no se aclara (decisión de Keily); queda anotado aquí. Al 08/12/2026: octubre 168, noviembre 363, diciembre
+  232. El PDF muestra lo mismo (pidió Keily; `datos/pdfRedesExtra.js`).
+
+**Tarjetas por país** (arriba del Resumen; `datos/tarjetasPais.js`): leads calificados de Prospekt (exactos, en grande),
+publicaciones hechas, alcance (el mismo cálculo de la tarjeta Alcance) y clics de las publicaciones (Instagram no da
+clics). Con el filtro de país, solo ese país.
+
+**Tabla del Resumen «Publicaciones hechas por país y marca · meta 14 al mes»** (reemplaza a «hechas y programadas»;
+también en el PDF; `hechasConMeta` en `datos/publicacionesSemana.js`): una cajita por semana (S1 a S4 y Flotantes) con las
+hechas y el color de la tabla de semanas (clic = sus publicaciones; en el PDF, número + ✓ ✗ …), total hechas (Facebook e
+Instagram en el globo; los conteos de siempre), «Meta del mes» (X de 14 con barrita; el total del país, X de 14 ×
+marcas), «Estado» (Al día / Atrasada, con la misma regla de la tabla de semanas) y leads calificados. Sin columnas de
+programadas: Marketing no programa.
+
+**Publicaciones hechas por semana** (Publicaciones; reemplaza el calendario; `datos/publicacionesSemana.js`):
+- `META_PUBLICACIONES_MES = 14`, `META_SEMANAL = 3`, `FLOTANTES = 2`. Semanas 1–7, 8–14, 15–21, 22–28 y flotantes del 29 al
+  fin de mes (febrero de 28 días: «no aplica»).
+- Solo **hechas** (Marketing no programa). **Facebook e Instagram cuentan por separado**; las historias no cuentan.
+- Semana terminada: verde «Cumplió» (3 o más) o rojo «Faltó N». En curso: borde punteado, ámbar «Le falta(n) N esta
+  semana». Futura: gris «Todavía no llega». Flotantes: nunca en rojo.
+- «Atrasada» si el acumulado de la última semana terminada es menor que 3 · 6 · 9 · 12; si no, «Al día».
+- Columna Mes (de 14, con barrita), «N de M marcas atrasadas», «X de 14 × marcas hechas en el mes» y fila «Todas». Clic
+  en una celda = sus publicaciones.
+- Noviembre 2026: RED GT 13 de 14 (al día), RED SV 15 (al día), DATA RED 0 (atrasada); 28 de 42.
+
+**¿Qué publicación funcionó mejor?** (`datos/mejorPublicacion.js`): impacto = más leads → más clics → más alcance.
+#1 del mes con «Trajo X de Y leads calificados de Redes del mes (estimado)»; si el mes no tiene leads, gana por clics y lo
+dice. «La mejor en cada cosa»: más clics, alcance e interacciones; peor resultado = menos leads y, en empate, menos
+alcance (sin las recién publicadas). Barras de leads por publicación. Los leads por publicación son los **estimados** de
+siempre (las publicaciones del mismo día comparten sus leads), así que pueden sumar más que el total del mes.
+«Detalle de cada publicación»: la tabla de Publicaciones, ordenada por impacto, con «Mejor de <marca>» y orden por columna.
+«Aperturas» no existe en redes: se usan vistas.
+
+**Lead calificado y reunión** (`datos/leadsReunion.js`, `server/redes/leads.js` → `lead.reunion`): según el ingeniero,
+calificado = reunión agendada con fecha y hora. Prospekt la manda (`fecha_agendada`, `hora_agendada` en hora local del
+país, `tipo_reunion`). Conteo del 08/12/2026: 184 de 262 calificados de Redes con fecha y hora; 78 sin ella.
+Por mes, por ejemplo: junio 21, octubre 17 y noviembre 1. En `tipo_reunion`, 28 dicen «(sin reunion)». **No cambia cómo se cuentan:** aviso «N de M
+calificados sin reunión agendada», columna «Reunión» en la lista de leads y fila «Reunión agendada» en la ficha.
+
 ## 8. «Plan del mes» (solo si Marketing tiene un plan)
 
 - Pantallita donde **Marketing carga lo programado** del mes: **fecha, marca, red y título** de cada publicación.

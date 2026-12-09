@@ -5,6 +5,7 @@
 import { numero, pct } from './calculos.js'
 import { COLOR_RED, dinero, FORMATOS, MARCAS, nombreCampana, nombreMes, PAISES, REDES, resumenPublicaciones, tituloLimpio } from './redes.js'
 import { costoPorLead, esCerrado, etiquetaEtapa, SIN_DATO_PROSPEKT } from './redesLeads.js'
+import { avisoSinReunion, textoReunion } from './leadsReunion.js'
 
 const ROSA = '#d6589b'
 const fechaCorta = (f) => (f ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}` : '—')
@@ -112,11 +113,11 @@ export function detalleCampana(a, { moneda = a.moneda, objetivo = null, texto = 
 export function detalleListaLeads(leads = [], titulo = 'Leads', publicaciones = []) {
   return {
     etiqueta: 'Leads de Redes', titulo: `${titulo} · ${numero(leads.length)}`,
-    tabla: { columnas: ['Cliente', 'País', 'Etapa', 'Fecha'], vacio: 'Sin leads',
+    tabla: { columnas: ['Cliente', 'País', 'Etapa', 'Reunión', 'Fecha'], vacio: 'Sin leads',
       filas: [...leads].sort((a, b) => String(b.fechaUtc).localeCompare(String(a.fechaUtc))).map((l) => ({
-        celdas: [l.nombre || 'Sin nombre', PAISES[l.pais] ?? l.pais, etiquetaEtapa(l.etapa), fechaCorta(l.fecha)], ir: detalleLead(l, publicaciones),
+        celdas: [l.nombre || 'Sin nombre', PAISES[l.pais] ?? l.pais, etiquetaEtapa(l.etapa), textoReunion(l), fechaCorta(l.fecha)], ir: detalleLead(l, publicaciones),
       })) },
-    nota: 'Clic en un cliente para ver su ficha. Empresa: Prospekt no la envía.',
+    nota: ['Clic en un cliente para ver su ficha. Empresa: Prospekt no la envía.', avisoSinReunion(leads) ? `${avisoSinReunion(leads)}: según el ingeniero, «calificado» = reunión agendada con fecha y hora (se siguen contando).` : ''].filter(Boolean).join(' · '),
   }
 }
 
@@ -125,13 +126,14 @@ export function detalleLead(l, publicaciones = []) {
   const pubs = l.estimada ? publicaciones.filter((p) => l.estimada.ids.includes(p.id)) : []
   return {
     etiqueta: 'Ficha del cliente', titulo: l.nombre || 'Sin nombre',
-    chips: [PAISES[l.pais] ?? l.pais, etiquetaEtapa(l.etapa), esCerrado(l) ? 'Cerrado (ganado o perdido)' : null],
+    chips: [PAISES[l.pais] ?? l.pais, etiquetaEtapa(l.etapa), esCerrado(l) ? 'Cerrado (ganado o perdido)' : null, textoReunion(l) === 'Sin reunión agendada' ? 'Calificado sin reunión' : null],
     bloques: [
       { t: 'Datos del cliente', filas: [
         { l: 'Empresa', v: SIN_DATO_PROSPEKT }, { l: 'Teléfono', v: l.telefono || '—' }, { l: 'Correo', v: l.correo || '—' }, { l: 'Código', v: l.codigo },
       ] },
       { t: 'Seguimiento comercial', filas: [
         { l: 'Asesor', v: l.asesor || '—' }, { l: 'Etapa', v: etiquetaEtapa(l.etapa) }, { l: 'Estado', v: l.status || '—' }, { l: 'Llegó', v: `${fechaCorta(l.fecha)} ${l.hora ?? ''}` },
+        { l: 'Reunión agendada', v: textoReunion(l), tip: 'Fecha y hora en la hora local del país (Prospekt)' },
       ] },
       { t: `Historial de gestiones · ${numero(l.gestiones?.length ?? 0)}`, vacio: 'Sin gestiones registradas', filas: (l.gestiones ?? []).map((g) => ({
         l: `${fechaCorta(String(g.fecha ?? '').slice(0, 10))} · ${g.tipo || 'Gestión'}${g.etapa ? ` · etapa ${g.etapa}` : ''}`, tip: g.notas || '', v: g.por || '',

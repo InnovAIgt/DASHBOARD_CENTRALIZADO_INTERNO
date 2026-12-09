@@ -11,6 +11,7 @@ import { dinero as dineroDe, MARCAS, nombreMes } from '../../datos/redes.js'
 import { ChartPie } from 'lucide-react'
 import { listaPlataformasCompacta } from '../../datos/anunciosCompacto.js'
 import { DonaRedes, PildoraCosto, TarjetaCompacta } from './piezasRedes.jsx'
+import { ThOrden, useOrden } from './ordenTabla.jsx'
 
 export const COLOR_PLATAFORMA = { facebook: '#3987e5', instagram: '#d6589b', whatsapp: '#18935f', otras: '#5b6b84', resto: '#2bbf7c' }
 const VISTAS = { mensajes: 'Mensajes', impresiones: 'Impresiones', inversion: 'Inversión' }
@@ -61,19 +62,7 @@ function ventanaRepartoPlataformas({ plataformas, moneda, meta, mes }) {
   const lectura = lecturaPlataformas(plataformas, d)
   const cuerpo = ({ ir }) => <div className="mkv2-sd">
     <Seccion titulo="Por plataforma">
-      <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-plat-ubic">
-        <thead><tr><th>Plataforma</th><th className="num">Impresiones</th><th className="num">CTR</th><th className="num">Inversión</th><th className="num">Mensajes</th><th className="num">Costo c/u</th></tr></thead>
-        <tbody>{filas.map((p) => <tr key={p.k} className={`mkv2-redes-clic ${p.pocos ? 'is-tenue' : ''}`} tabIndex={0} data-tip={`Clic para ver las ubicaciones de ${p.nombre}`}
-          onClick={() => ir(ventanaPlataforma({ p: plataformas.find((x) => x.k === p.k), plataformas, moneda, meta, mes }))}
-          onKeyDown={(e) => { if (e.key === 'Enter') ir(ventanaPlataforma({ p: plataformas.find((x) => x.k === p.k), plataformas, moneda, meta, mes })) }}>
-          <td><i className="mkv2-plat-cuadro" style={{ background: COLOR_PLATAFORMA[p.k] }} /><b>{p.nombre}</b></td>
-          <td className="num">{numero(p.impresiones)} <small className="mkv2-tenue">{Math.round(p.pctImpresiones)} %</small></td>
-          <td className="num">{p.ctr === null ? '—' : pct(p.ctr)}</td>
-          <td className="num">{d(p.gastado)} <small className="mkv2-tenue">{Math.round(p.pctInversion)} %</small></td>
-          <td className="num"><b>{numero(p.mensajes)}</b> <small className="mkv2-tenue">{Math.round(p.pctMensajes)} %</small></td>
-          <td className="num"><PildoraCosto costo={p.costo} mensajes={p.mensajes} pocos={p.pocos} meta={meta} formato={d} /></td>
-        </tr>)}</tbody>
-      </table></div>
+      <TablaPorPlataforma filas={filas} plataformas={plataformas} moneda={moneda} meta={meta} mes={mes} d={d} ir={ir} />
     </Seccion>
     <Seccion titulo="¿Lo que se vio trajo mensajes?">
       <div className="mkv2-pres-dinero">
@@ -115,15 +104,7 @@ export function ventanaPlataforma({ p, plataformas, moneda, meta, mes }) {
     </Seccion>
 
     <Seccion titulo={`Ubicaciones dentro de ${p.nombre}`}>
-      <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-plat-ubic">
-        <thead><tr><th>Ubicación</th><th>Qué es</th><th className="num">Impres.</th><th className="num">CTR</th><th className="num">Mensajes</th><th className="num">Costo c/u</th></tr></thead>
-        <tbody>{ubic.map((u) => <tr key={u.clave} className={u.pocos ? 'is-tenue' : ''}>
-          <td><b>{u.lugar}</b></td><td className="mkv2-tenue">{u.queEs ?? '—'}</td>
-          <td className="num">{numero(u.impresiones)}</td><td className="num">{u.ctr === null ? '—' : pct(u.ctr)}</td>
-          <td className="num">{numero(u.mensajes)}</td><td className="num"><PildoraCosto costo={u.costo} mensajes={u.mensajes} pocos={u.pocos} meta={meta} formato={d} /></td>
-        </tr>)}
-        {!ubic.length && <tr><td colSpan={6} className="fv2-tabla-vacia">Meta no dio las ubicaciones de esta plataforma</td></tr>}</tbody>
-      </table></div>
+      <TablaUbicaciones ubic={ubic} meta={meta} d={d} />
       <p className="mkv2-redes-det-nota">Costo en verde = en meta; en ámbar = sobre la meta (por confirmar). «Pocos datos» = menos de {MIN_MENSAJES} mensajes.</p>
     </Seccion>
 
@@ -140,4 +121,38 @@ export function ventanaPlataforma({ p, plataformas, moneda, meta, mes }) {
     cuerpo,
     pie: 'Fuente: Meta (pauta por plataforma y ubicación) · sin reclutamiento',
   }
+}
+
+// Orden por columna (08/12/2026, «ordenar de mayor a menor con un clic»): las dos tablas de estas ventanas, sacadas tal cual.
+const VALORES_PLAT = { nombre: (p) => p.nombre, impresiones: (p) => p.impresiones, ctr: (p) => p.ctr, gastado: (p) => p.gastado, mensajes: (p) => p.mensajes, costo: (p) => p.costo }
+const VALORES_UBIC = { lugar: (u) => u.lugar, impresiones: (u) => u.impresiones, ctr: (u) => u.ctr, mensajes: (u) => u.mensajes, costo: (u) => u.costo }
+
+function TablaPorPlataforma({ filas, plataformas, moneda, meta, mes, d, ir }) {
+  const o = useOrden()
+  return <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-plat-ubic">
+        <thead><tr><ThOrden id="nombre" o={o}>Plataforma</ThOrden><ThOrden id="impresiones" o={o} className="num">Impresiones</ThOrden><ThOrden id="ctr" o={o} className="num">CTR</ThOrden><ThOrden id="gastado" o={o} className="num">Inversión</ThOrden><ThOrden id="mensajes" o={o} className="num">Mensajes</ThOrden><ThOrden id="costo" o={o} className="num">Costo c/u</ThOrden></tr></thead>
+        <tbody>{o.ordenar(filas, VALORES_PLAT).map((p) => <tr key={p.k} className={`mkv2-redes-clic ${p.pocos ? 'is-tenue' : ''}`} tabIndex={0} data-tip={`Clic para ver las ubicaciones de ${p.nombre}`}
+          onClick={() => ir(ventanaPlataforma({ p: plataformas.find((x) => x.k === p.k), plataformas, moneda, meta, mes }))}
+          onKeyDown={(e) => { if (e.key === 'Enter') ir(ventanaPlataforma({ p: plataformas.find((x) => x.k === p.k), plataformas, moneda, meta, mes })) }}>
+          <td><i className="mkv2-plat-cuadro" style={{ background: COLOR_PLATAFORMA[p.k] }} /><b>{p.nombre}</b></td>
+          <td className="num">{numero(p.impresiones)} <small className="mkv2-tenue">{Math.round(p.pctImpresiones)} %</small></td>
+          <td className="num">{p.ctr === null ? '—' : pct(p.ctr)}</td>
+          <td className="num">{d(p.gastado)} <small className="mkv2-tenue">{Math.round(p.pctInversion)} %</small></td>
+          <td className="num"><b>{numero(p.mensajes)}</b> <small className="mkv2-tenue">{Math.round(p.pctMensajes)} %</small></td>
+          <td className="num"><PildoraCosto costo={p.costo} mensajes={p.mensajes} pocos={p.pocos} meta={meta} formato={d} /></td>
+        </tr>)}</tbody>
+      </table></div>
+}
+
+function TablaUbicaciones({ ubic, meta, d }) {
+  const o = useOrden()
+  return <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-plat-ubic">
+        <thead><tr><ThOrden id="lugar" o={o}>Ubicación</ThOrden><th>Qué es</th><ThOrden id="impresiones" o={o} className="num">Impres.</ThOrden><ThOrden id="ctr" o={o} className="num">CTR</ThOrden><ThOrden id="mensajes" o={o} className="num">Mensajes</ThOrden><ThOrden id="costo" o={o} className="num">Costo c/u</ThOrden></tr></thead>
+        <tbody>{o.ordenar(ubic, VALORES_UBIC).map((u) => <tr key={u.clave} className={u.pocos ? 'is-tenue' : ''}>
+          <td><b>{u.lugar}</b></td><td className="mkv2-tenue">{u.queEs ?? '—'}</td>
+          <td className="num">{numero(u.impresiones)}</td><td className="num">{u.ctr === null ? '—' : pct(u.ctr)}</td>
+          <td className="num">{numero(u.mensajes)}</td><td className="num"><PildoraCosto costo={u.costo} mensajes={u.mensajes} pocos={u.pocos} meta={meta} formato={d} /></td>
+        </tr>)}
+        {!ubic.length && <tr><td colSpan={6} className="fv2-tabla-vacia">Meta no dio las ubicaciones de esta plataforma</td></tr>}</tbody>
+      </table></div>
 }

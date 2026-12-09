@@ -1543,3 +1543,158 @@
 
 /* Monto original en quetzales (cuenta de Guatemala) debajo del monto en US$. */
 .mkv2 .mkv2-redes-original { display: block; font-size: 10px; font-weight: 500; color: var(--fv2-tenue); }
+
+/* ---------- Redes · mockup_redes_v7 (08/12/2026): tarjetas por país, publicaciones por semana, mejor publicación y
+   detalle. Solo clases nuevas mkv2-v7-…; colores tomados del mockup (verde, rojo, ámbar, oro, rosa de leads). ---------- */
+.mkv2 .mkv2-v7-paises { display: grid; gap: 16px; margin-bottom: 14px; }
+.mkv2 .mkv2-v7-pais { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; background: var(--fv2-panel); border: 1px solid var(--fv2-borde); border-radius: 14px; box-shadow: 0 6px 22px rgba(0, 0, 0, .25); }
+.mkv2 .mkv2-v7-pais-cabeza { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.mkv2 .mkv2-v7-pais-cabeza small { font-size: 12px; font-weight: 400; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-pais-punto { width: 10px; height: 10px; border-radius: 999px; }
+.mkv2 .mkv2-v7-pais-cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px; }
+.mkv2 .mkv2-v7-pais-cifras > div { display: flex; flex-direction: column; gap: 2px; }
+.mkv2 .mkv2-v7-pais-cifras span { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-pais-cifras b { font-size: 22px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-pais-cifras b.mkv2-v7-pais-leads { font-size: 40px; font-weight: 800; line-height: 1; color: #d95f6e; }
+.mkv2 .mkv2-v7-pais-cifras b.mkv2-v7-pais-leads .mkv2-redes-por-conectar { font-size: 13px; }
+.mkv2 .mkv2-v7-aviso { margin: -4px 0 14px; padding: 8px 12px; font-size: 12px; color: #e3c25a; background: rgba(197, 150, 0, .08); border: 1px dashed rgba(197, 150, 0, .45); border-radius: 8px; }
+.mkv2 .mkv2-v7-aviso.is-reunion { margin: 12px 0 0; }
+@media (max-width: 760px) { .mkv2 .mkv2-v7-paises { grid-template-columns: 1fr !important; } }
+
+/* Publicaciones hechas por semana */
+.mkv2 .mkv2-v7-resumen { display: flex; flex-wrap: wrap; gap: 10px; }
+.mkv2 .mkv2-v7-caja { display: flex; flex-direction: column; padding: 8px 14px; background: #1f2230; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; }
+.mkv2 .mkv2-v7-caja b { font-size: 22px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-caja b small { font-size: 13px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-caja span { font-size: 12px; color: #c3c7d3; }
+.mkv2 .mkv2-v7-caja.is-rojo { background: rgba(196, 60, 80, .16); border-color: rgba(196, 60, 80, .5); }
+.mkv2 .mkv2-v7-caja.is-rojo b { color: #ff8a99; }
+.mkv2 .mkv2-v7-scroll { overflow-x: auto; }
+.mkv2 .mkv2-v7-semanas { min-width: 1040px; table-layout: fixed; }
+.mkv2 .mkv2-v7-semanas thead th { vertical-align: bottom; }
+.mkv2 .mkv2-v7-semanas thead th:first-child { width: 12%; }
+.mkv2 .mkv2-v7-semanas thead th:last-child { width: 18%; }
+.mkv2 .mkv2-v7-semanas thead th span, .mkv2 .mkv2-v7-semanas thead th small { display: block; }
+.mkv2 .mkv2-v7-semanas thead th small { margin-top: 2px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.mkv2 .mkv2-v7-semanas thead th.is-hoy { color: #7fb0f0; }
+.mkv2 .mkv2-v7-semanas td, .mkv2 .mkv2-v7-semanas tbody th { vertical-align: middle; }
+.mkv2 .mkv2-v7-marca { display: flex; flex-direction: column; gap: 3px; text-align: left; text-transform: none; letter-spacing: 0; }
+.mkv2 .mkv2-v7-marca b { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: var(--fv2-texto); }
+.mkv2 .mkv2-v7-marca small { font-size: 11px; font-weight: 400; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-marca em { align-self: flex-start; padding: 2px 8px; font-size: 11px; font-style: normal; font-weight: 800; border-radius: 999px; }
+.mkv2 .mkv2-v7-marca em.is-verde { color: #6fd3b4; background: rgba(47, 143, 118, .16); }
+.mkv2 .mkv2-v7-marca em.is-rojo { color: #ff8a99; background: rgba(196, 60, 80, .16); }
+.mkv2 .mkv2-v7-celda { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 10px; font: inherit; color: inherit; text-align: left; background: rgba(255, 255, 255, .03); border: 1px solid transparent; border-radius: 10px; }
+.mkv2 button.mkv2-v7-celda { cursor: pointer; transition: filter .15s; }
+.mkv2 button.mkv2-v7-celda:hover, .mkv2 button.mkv2-v7-celda:focus-visible { filter: brightness(1.25); }
+.mkv2 .mkv2-v7-celda-num { display: flex; align-items: baseline; gap: 4px; }
+.mkv2 .mkv2-v7-celda-num strong { font-size: 26px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-celda-num span, .mkv2 .mkv2-v7-celda small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-celda-num span { font-size: 12px; }
+.mkv2 .mkv2-v7-celda-estado { font-size: 12px; font-weight: 800; }
+.mkv2 .mkv2-v7-celda.is-cumplio { background: rgba(47, 143, 118, .16); }
+.mkv2 .mkv2-v7-celda.is-cumplio .mkv2-v7-celda-estado { color: #6fd3b4; }
+.mkv2 .mkv2-v7-celda.is-falto { background: rgba(196, 60, 80, .16); }
+.mkv2 .mkv2-v7-celda.is-falto .mkv2-v7-celda-estado { color: #ff8a99; }
+.mkv2 .mkv2-v7-celda.is-curso { background: rgba(197, 150, 0, .12); border: 1px dashed #7fb0f0; }
+.mkv2 .mkv2-v7-celda.is-curso .mkv2-v7-celda-estado { color: #e3c25a; }
+.mkv2 .mkv2-v7-celda.is-neutra .mkv2-v7-celda-estado { font-weight: 600; color: #c3c7d3; }
+.mkv2 .mkv2-v7-celda.is-futura strong { color: #4a4f5e; }
+.mkv2 .mkv2-v7-celda.is-futura .mkv2-v7-celda-num span, .mkv2 .mkv2-v7-celda.is-futura .mkv2-v7-celda-estado, .mkv2 .mkv2-v7-celda.is-futura small { font-weight: 400; color: #5d6272; }
+.mkv2 .mkv2-v7-mes { display: flex; flex-direction: column; gap: 4px; text-align: right; }
+.mkv2 .mkv2-v7-mes b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-mes b small { font-size: 13px; font-weight: 600; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-mes > small { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-barra { display: block; height: 6px; overflow: hidden; background: #242837; border-radius: 999px; }
+.mkv2 .mkv2-v7-barra i { display: block; height: 100%; background: #2f8f76; border-radius: 999px; }
+.mkv2 .mkv2-v7-barra i.is-rojo { background: #ff8a99; }
+.mkv2 .mkv2-v7-barra i.is-leads { background: #d95f6e; }
+.mkv2 .mkv2-v7-barra.is-chica { width: 56px; }
+.mkv2 .mkv2-v7-semanas tfoot td { font-weight: 700; border-top: 1px solid rgba(255, 255, 255, .16); }
+.mkv2 .mkv2-v7-semanas tfoot td.mkv2-v7-total { font-size: 12px; color: #c3c7d3; }
+
+/* ¿Qué publicación funcionó mejor? */
+.mkv2 .mkv2-v7-mejor { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 900px) { .mkv2 .mkv2-v7-mejor { grid-template-columns: 1fr; } }
+.mkv2 .mkv2-v7-uno { display: flex; flex-direction: column; gap: 12px; padding: 18px; background: #26241c; border: 1px solid rgba(197, 150, 0, .45); border-radius: 12px; }
+.mkv2 .mkv2-v7-medalla { align-self: flex-start; padding: 3px 10px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #0f1117; background: #c59600; border-radius: 999px; }
+.mkv2 .mkv2-v7-uno-titulo { display: -webkit-box; overflow: hidden; font-size: 18px; font-weight: 800; line-height: 1.3; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mkv2 .mkv2-v7-uno-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-uno-cifras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px; }
+.mkv2 .mkv2-v7-uno-cifras > div { display: flex; flex-direction: column; }
+.mkv2 .mkv2-v7-uno-cifras strong { font-size: 44px; font-weight: 800; line-height: 1; color: #d95f6e; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-uno-cifras b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-uno-cifras small { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-uno-frase { font-size: 13px; color: #e3c25a; }
+.mkv2 .mkv2-v7-cosas { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mkv2 .mkv2-v7-etiqueta { display: block; margin-bottom: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-cosas .mkv2-v7-etiqueta { margin-bottom: 0; }
+.mkv2 .mkv2-v7-cosa { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: #1f2230; border-radius: 10px; }
+.mkv2 .mkv2-v7-cosa > span { display: flex; flex-direction: column; min-width: 0; }
+.mkv2 .mkv2-v7-cosa small { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-cosa b { overflow: hidden; font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.mkv2 .mkv2-v7-cosa strong { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-cosa strong.is-rojo { color: #ff8a99; }
+.mkv2 .mkv2-v7-barras { display: flex; flex-direction: column; gap: 10px; }
+.mkv2 .mkv2-v7-barra-fila { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.2fr) 40px; align-items: center; gap: 12px; padding: 2px 0; border-radius: 8px; }
+.mkv2 .mkv2-v7-pos { font-size: 13px; font-weight: 800; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-pos.is-oro { color: #e3c25a; }
+.mkv2 .mkv2-v7-barra-t { display: flex; flex-direction: column; min-width: 0; }
+.mkv2 .mkv2-v7-barra-t b { overflow: hidden; font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.mkv2 .mkv2-v7-barra-t small { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-barra-g { display: block; height: 14px; overflow: hidden; background: #242837; border-radius: 999px; }
+.mkv2 .mkv2-v7-barra-g i { display: block; height: 100%; background: rgba(217, 95, 110, .55); border-radius: 999px; }
+.mkv2 .mkv2-v7-barra-g i.is-fuerte { background: #d95f6e; }
+.mkv2 .mkv2-v7-barra-v { font-size: 15px; font-weight: 800; text-align: right; color: #d95f6e; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-barra-v.is-cero { color: #6b7080; }
+.mkv2 .mkv2-v7-red { padding: 1px 5px; font-size: 10px; font-weight: 800; color: #fff; background: #2f6fd8; border-radius: 4px; }
+.mkv2 .mkv2-v7-red.is-ig { background: #c13584; }
+
+/* Detalle de cada publicación */
+.mkv2 .mkv2-v7-cuenta { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-detalle { min-width: 760px; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-detalle .num { font-family: inherit; }
+.mkv2 .mkv2-v7-detalle th:first-child { width: 5%; }
+.mkv2 .mkv2-v7-detalle .mkv2-v7-th-leads, .mkv2 .mkv2-v7-detalle .mkv2-v7-th-leads .mkv2-orden { color: #d95f6e; }
+.mkv2 .mkv2-v7-pos-circulo { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; font-size: 12px; font-weight: 800; color: var(--fv2-texto); background: #242837; border-radius: 999px; }
+.mkv2 .mkv2-v7-pos-circulo.is-oro { color: #0f1117; background: #c59600; }
+.mkv2 .mkv2-v7-pub { max-width: 0; width: 47%; }
+.mkv2 .mkv2-v7-pub > b { display: block; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.mkv2 .mkv2-v7-pub-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-pub-meta > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
+.mkv2 .mkv2-v7-mejor-de, .mkv2 .mkv2-v7-recien { padding: 1px 7px; font-size: 11px; font-style: normal; font-weight: 700; border-radius: 999px; }
+.mkv2 .mkv2-v7-mejor-de { color: #e3c25a; background: rgba(197, 150, 0, .16); }
+.mkv2 .mkv2-v7-recien { color: #7fb0f0; background: rgba(127, 176, 240, .12); }
+.mkv2 .mkv2-v7-leads { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.mkv2 .mkv2-v7-leads b { min-width: 16px; font-size: 16px; font-weight: 800; text-align: right; color: #d95f6e; }
+.mkv2 .mkv2-v7-leads b.is-cero { color: #6b7080; }
+/* La columna «Mes» y la fila «Todas» usan la misma letra que el resto (sin la monoespaciada de .num). */
+.mkv2 .mkv2-v7-semanas .num, .mkv2 .mkv2-v7-semanas .num * { font-family: inherit; }
+/* Tabla del Resumen «Publicaciones hechas por país y marca · meta 14 al mes»: meta con barrita y estado. */
+.mkv2 .mkv2-v7-hechas-meta .num, .mkv2 .mkv2-v7-hechas-meta .num * { font-family: inherit; }
+.mkv2 .mkv2-v7-meta-celda { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 110px; }
+.mkv2 .mkv2-v7-meta-celda b { font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-v7-meta-celda b small { font-weight: 600; color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-meta-celda .mkv2-v7-barra { width: 100%; }
+.mkv2 .mkv2-v7-estado { display: inline-block; padding: 2px 8px; font-size: 11px; font-style: normal; font-weight: 800; border-radius: 999px; }
+.mkv2 .mkv2-v7-estado.is-verde { color: #6fd3b4; background: rgba(47, 143, 118, .16); }
+.mkv2 .mkv2-v7-estado.is-rojo { color: #ff8a99; background: rgba(196, 60, 80, .16); }
+/* Semanas dentro de la tabla del Resumen: una cajita por semana con el número de hechas y el color del resultado (igual
+   que la tabla de semanas de Publicaciones: verde cumplió, rojo faltó, ámbar en curso, gris todavía no llega). */
+.mkv2 .mkv2-v7-hechas-meta th.mkv2-v7-sem-th { text-align: center; white-space: nowrap; }
+.mkv2 .mkv2-v7-hechas-meta th.mkv2-v7-sem-th span, .mkv2 .mkv2-v7-hechas-meta th.mkv2-v7-sem-th small { display: block; }
+.mkv2 .mkv2-v7-hechas-meta th.mkv2-v7-sem-th small { margin-top: 1px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.mkv2 .mkv2-v7-hechas-meta th.mkv2-v7-sem-th.is-hoy { color: #7fb0f0; }
+.mkv2 .mkv2-v7-sem-td { text-align: center; }
+.mkv2 .mkv2-v7-sem { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 26px; padding: 0 6px; font: inherit; font-weight: 800; font-variant-numeric: tabular-nums; color: #c3c7d3; background: rgba(255, 255, 255, .04); border: 1px solid transparent; border-radius: 8px; }
+.mkv2 button.mkv2-v7-sem { cursor: pointer; transition: filter .15s; }
+.mkv2 button.mkv2-v7-sem:hover, .mkv2 button.mkv2-v7-sem:focus-visible { filter: brightness(1.3); }
+.mkv2 .mkv2-v7-sem.is-cumplio { color: #6fd3b4; background: rgba(47, 143, 118, .18); }
+.mkv2 .mkv2-v7-sem.is-falto { color: #ff8a99; background: rgba(196, 60, 80, .18); }
+.mkv2 .mkv2-v7-sem.is-en_curso { color: #e3c25a; background: rgba(197, 150, 0, .12); border: 1px dashed #7fb0f0; }
+.mkv2 .mkv2-v7-sem.is-futura { color: #4a4f5e; }
+.mkv2 .mkv2-v7-sem.is-opcional, .mkv2 .mkv2-v7-sem.is-total { color: #c3c7d3; }
+/* «Detalle de cada publicación»: alcance e interacciones más tenues (no son lo que pidió el ingeniero) y fila de total. */
+.mkv2 .mkv2-v7-detalle .mkv2-v7-tenue, .mkv2 .mkv2-v7-detalle .mkv2-v7-tenue .mkv2-orden { color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-detalle tfoot td { font-weight: 700; border-top: 1px solid rgba(255, 255, 255, .16); }
+.mkv2 .mkv2-v7-total-leads { color: #d95f6e; }

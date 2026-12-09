@@ -2,11 +2,22 @@
 // Dinámico como la referencia: los filtros cambian todo al momento (números y barras se animan hacia el valor nuevo),
 // cada tarjeta, etapa, sector y cifra abre la sub-pestaña que corresponde ya enfocada (abrir), y el globo muestra el
 // valor exacto. Totales reales de Brevo; lo que necesita detalle por persona viene del webhook. Nunca correos.
-import { Fragment, useMemo } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { AlertTriangle, Check, Download, Eye, MousePointerClick, Send, X } from 'lucide-react'
 import { columnasCampana, textosCampana } from '../../datos/campana.js'
 import { aCsv, descargarCsv } from '../../datos/csv.js'
-import { detalleWebhook, diaGuatemala, fechaCorta, fechaHora, NOMBRE_CARGO, numero, pct, porCargo, porCorregirCampana, porcentaje, sumarTotales } from '../../datos/calculos.js'
+import { detalleWebhook, diaGuatemala, fechaCorta, fechaHora, NOMBRE_CARGO, numero, ordenarPor, pct, porCargo, porCorregirCampana, porcentaje, sumarTotales } from '../../datos/calculos.js'
+
+/**
+ * Orden por columna (08/12/2026, tarea «ordenar de mayor a menor con un clic»): igual que Cargos, Comparar y Leads; el
+ * primer clic ordena de mayor a menor, el segundo al revés. Sin columna elegida, las filas quedan en su orden de siempre.
+ */
+function useOrdenTabla(columnas, filas) {
+  const [orden, setOrden] = useState({ col: '', dir: 'desc' })
+  const col = columnas.find((c) => c.id === orden.col)
+  return { orden, filas: col?.valor ? ordenarPor(filas, col.valor, orden.dir) : filas,
+    onOrden: (id) => setOrden((o) => ({ col: id, dir: o.col === id && o.dir === 'desc' ? 'asc' : 'desc' })) }
+}
 import {
   Aviso, Bloque, Cifra, COLOR_MAILING, COLOR_SEMAFORO, DonaPartes, FilaBarra, Gris, InsigniaCargo, Kpi, LeyendaSemaforo, MiniBarra,
   Numero, Pct, PildoraEntrega, Tarjeta, TablaOrdenable, TarjetaBajita, TEXTO_WEBHOOK, TituloCampana,
@@ -127,15 +138,16 @@ function PorCargo({ campanas, abrir, filtrar }) {
   const abrirCifra = (f, estado, label) => () => { filtrar({ cargo: f.cargo }); abrir({ vista: 'detalle', estado, titulo: `${label} · ${nombre(f)}` }) }
   const cifra = (f, n, estado, label) => <Cifra n={n} onClick={abrirCifra(f, estado, label)} tip={`${label} · ${nombre(f)}: ${numero(n)} — clic para ver los destinatarios`} />
   const columnas = [
-    { id: 'cargo', label: 'Cargo', celda: (f) => <strong className="mkv2-texto-fuerte">{nombre(f)}</strong> },
-    { id: 'campanas', label: 'Campañas', num: true, celda: (f) => numero(f.campanas) },
-    { id: 'enviados', label: 'Enviados', num: true, celda: (f) => cifra(f, f.enviados, 'todos', 'Enviados') },
-    { id: 'entregados', label: 'Entregados', num: true, celda: (f) => cifra(f, f.entregados, 'entregado', 'Entregados') },
-    { id: 'aperturas', label: 'Aperturas', num: true, celda: (f) => cifra(f, f.aperturas, 'apertura', 'Aperturas') },
-    { id: 'clics', label: 'Clics', num: true, celda: (f) => cifra(f, f.clics, 'clic', 'Clics') },
-    { id: 'rebotes', label: 'Rebotes', num: true, celda: (f) => cifra(f, f.reboteTemporal + f.rebotePermanente, 'rebotes', 'Rebotes') },
-    { id: 'entrega', label: '% Entrega', num: true, celda: (f) => <PildoraEntrega tasa={f.tasas.entrega} semaforo={f.semaforo} /> },
+    { id: 'cargo', label: 'Cargo', valor: (f) => nombre(f), celda: (f) => <strong className="mkv2-texto-fuerte">{nombre(f)}</strong> },
+    { id: 'campanas', label: 'Campañas', num: true, valor: (f) => f.campanas, celda: (f) => numero(f.campanas) },
+    { id: 'enviados', label: 'Enviados', num: true, valor: (f) => f.enviados, celda: (f) => cifra(f, f.enviados, 'todos', 'Enviados') },
+    { id: 'entregados', label: 'Entregados', num: true, valor: (f) => f.entregados, celda: (f) => cifra(f, f.entregados, 'entregado', 'Entregados') },
+    { id: 'aperturas', label: 'Aperturas', num: true, valor: (f) => f.aperturas, celda: (f) => cifra(f, f.aperturas, 'apertura', 'Aperturas') },
+    { id: 'clics', label: 'Clics', num: true, valor: (f) => f.clics, celda: (f) => cifra(f, f.clics, 'clic', 'Clics') },
+    { id: 'rebotes', label: 'Rebotes', num: true, valor: (f) => f.reboteTemporal + f.rebotePermanente, celda: (f) => cifra(f, f.reboteTemporal + f.rebotePermanente, 'rebotes', 'Rebotes') },
+    { id: 'entrega', label: '% Entrega', num: true, valor: (f) => f.tasas.entrega, celda: (f) => <PildoraEntrega tasa={f.tasas.entrega} semaforo={f.semaforo} /> },
   ]
+  const tabla = useOrdenTabla(columnas, filas.filter((f) => f.campanas))
   return <Tarjeta titulo="Análisis por cargo destinatario" sub="Comparación lista para Gerencia General, Financiera y Operaciones">
     <div className="mkv2-cargos-rejilla">
       <div>
@@ -147,7 +159,7 @@ function PorCargo({ campanas, abrir, filtrar }) {
             onClick={() => filtrar({ cargo: f.cargo })} />)}
         </div>
       </div>
-      <TablaOrdenable columnas={columnas} filas={filas.filter((f) => f.campanas)} clave={(f) => f.cargo} vacio="Sin campañas enviadas con los filtros actuales."
+      <TablaOrdenable columnas={columnas} filas={tabla.filas} orden={tabla.orden} onOrden={tabla.onOrden} clave={(f) => f.cargo} vacio="Sin campañas enviadas con los filtros actuales."
         onFila={(f) => filtrar({ cargo: f.cargo })} tituloFila={(f) => `Filtrar por ${nombre(f)}`} />
     </div>
     <p className="mkv2-nota">«Sin campañas cargadas» no equivale a un resultado de cero. Puedes hacer clic en las cifras disponibles para ver los correos.</p>
@@ -162,19 +174,20 @@ function PorCampana({ campanas, resumen, abrir, filtrar }) {
     ? <Cifra n={c.totales[x.id]} onClick={abrirCifra(c, x)} tip={`${x.label} · ${textosCampana(c).unaLinea}: ${numero(c.totales[x.id])} — clic para ver los destinatarios`} />
     : <Gris texto="—" />)
   const columnas = [
-    { id: 'campana', label: 'Campaña', clase: 'mkv2-celda-campana', celda: (c) => <span className="mkv2-campana-con-marcas">
+    { id: 'campana', label: 'Campaña', clase: 'mkv2-celda-campana', valor: (c) => textosCampana(c).corto, celda: (c) => <span className="mkv2-campana-con-marcas">
       <TituloCampana campana={c} />
       {(c.esPrueba || !enviada(c)) && <small className="mkv2-marca-campana">{c.esPrueba ? 'prueba' : ''}{c.esPrueba && !enviada(c) ? ' · ' : ''}{!enviada(c) ? 'programada' : ''}</small>}
     </span> },
-    { id: 'cargo', label: 'Cargo', celda: (c) => <InsigniaCargo cargo={c.cargo} title={c.cargoManual ? 'Elegido a mano' : c.cargoSugerido ? 'Sugerido por el nombre' : 'Sin clasificar'} /> },
-    ...CIFRAS.filter((x) => x.id !== 'aperturas').slice(0, 2).map((x) => ({ id: x.id, label: x.label, num: true, celda: (c) => cifra(c, x) })),
-    { id: 'aperturas', label: 'Aperturas', num: true, celda: (c) => (enviada(c)
+    { id: 'cargo', label: 'Cargo', valor: (c) => NOMBRE_CARGO[c.cargo] ?? c.cargo, celda: (c) => <InsigniaCargo cargo={c.cargo} title={c.cargoManual ? 'Elegido a mano' : c.cargoSugerido ? 'Sugerido por el nombre' : 'Sin clasificar'} /> },
+    ...CIFRAS.filter((x) => x.id !== 'aperturas').slice(0, 2).map((x) => ({ id: x.id, label: x.label, num: true, valor: (c) => (enviada(c) ? c.totales[x.id] : null), celda: (c) => cifra(c, x) })),
+    { id: 'aperturas', label: 'Aperturas', num: true, valor: (c) => (enviada(c) ? c.totales.aperturas : null), celda: (c) => (enviada(c)
       ? <span className="mkv2-celda-apertura">{cifra(c, CIFRAS[2])}<MiniBarra tasa={c.tasas.apertura} color={COLOR_MAILING.apertura} tip={`Apertura: ${pct(c.tasas.apertura)} de los entregados`} /></span>
       : <Gris texto="—" />) },
-    ...CIFRAS.slice(3).map((x) => ({ id: x.id, label: x.label, num: true, celda: (c) => cifra(c, x) })),
-    { id: 'corregir', label: 'Por corregir', num: true, celda: (c) => <Gris texto={pct(porCorregirCampana(c, resumen))} /> },
-    { id: 'entrega', label: '% Entrega', num: true, celda: (c) => (enviada(c) ? <PildoraEntrega tasa={c.tasas.entrega} semaforo={c.semaforo} /> : <Gris texto="—" />) },
+    ...CIFRAS.slice(3).map((x) => ({ id: x.id, label: x.label, num: true, valor: (c) => (enviada(c) ? c.totales[x.id] : null), celda: (c) => cifra(c, x) })),
+    { id: 'corregir', label: 'Por corregir', num: true, valor: (c) => porCorregirCampana(c, resumen), celda: (c) => <Gris texto={pct(porCorregirCampana(c, resumen))} /> },
+    { id: 'entrega', label: '% Entrega', num: true, valor: (c) => (enviada(c) ? c.tasas.entrega : null), celda: (c) => (enviada(c) ? <PildoraEntrega tasa={c.tasas.entrega} semaforo={c.semaforo} /> : <Gris texto="—" />) },
   ]
+  const tabla = useOrdenTabla(columnas, filas)
   const csv = () => descargarCsv(`resumen-mailing_${diaGuatemala(new Date().toISOString())}`, aCsv([
     ...columnasCampana((c) => [c]),
     { label: 'Fecha de envío', valor: (c) => fechaCorta(c.fecha) },
@@ -189,7 +202,7 @@ function PorCampana({ campanas, resumen, abrir, filtrar }) {
   ], filas))
   return <Tarjeta titulo="Resultado por campaña" sub="Clic en una campaña para ver solo esa en todo el dashboard · clic en una cifra para ver sus destinatarios · «Por corregir» solo con detalle del webhook"
     acciones={<button type="button" className="fv2-pildora" onClick={csv} disabled={!filas.length}><Download size={13} aria-hidden="true" />Descargar resumen CSV</button>}>
-    <TablaOrdenable columnas={columnas} filas={filas} clave={(c) => c.id} vacio="Sin campañas con los filtros actuales."
+    <TablaOrdenable columnas={columnas} filas={tabla.filas} orden={tabla.orden} onOrden={tabla.onOrden} clave={(c) => c.id} vacio="Sin campañas con los filtros actuales."
       onFila={(c) => filtrar({ campana: String(c.id) })} tituloFila={(c) => `Ver solo «${textosCampana(c).corto}»`} />
   </Tarjeta>
 }
@@ -202,13 +215,14 @@ function Programadas({ campanas, filtrar }) {
   const lista = useMemo(() => campanas.filter((c) => c.estado === 'programada')
     .sort((a, b) => String(a.fecha ?? '').localeCompare(String(b.fecha ?? ''))), [campanas])
   const columnas = [
-    { id: 'campana', label: 'Campaña', clase: 'mkv2-celda-campana', celda: (c) => <TituloCampana campana={c} fecha={false} /> },
-    { id: 'cargo', label: 'Cargo', celda: (c) => <InsigniaCargo cargo={c.cargo} /> },
-    { id: 'fecha', label: 'Programada para', celda: (c) => <span className="fv2-sin-salto">{c.fecha ? fechaHora(c.fecha) : 'Sin fecha'}</span> },
+    { id: 'campana', label: 'Campaña', clase: 'mkv2-celda-campana', valor: (c) => textosCampana(c).corto, celda: (c) => <TituloCampana campana={c} fecha={false} /> },
+    { id: 'cargo', label: 'Cargo', valor: (c) => NOMBRE_CARGO[c.cargo] ?? c.cargo, celda: (c) => <InsigniaCargo cargo={c.cargo} /> },
+    { id: 'fecha', label: 'Programada para', valor: (c) => (c.fecha ? Date.parse(c.fecha) : null), celda: (c) => <span className="fv2-sin-salto">{c.fecha ? fechaHora(c.fecha) : 'Sin fecha'}</span> },
   ]
+  const tabla = useOrdenTabla(columnas, lista)
   return <Tarjeta titulo={`Programadas en Brevo · ${numero(lista.length)}`} sub="Campañas en cola de envío · se leen de Brevo (solo lectura) cada 10 minutos · clic para ver solo esa campaña">
     {lista.length
-      ? <TablaOrdenable columnas={columnas} filas={lista} clave={(c) => c.id} onFila={(c) => filtrar({ campana: String(c.id) })} tituloFila={() => 'Ver solo esta campaña en todo el dashboard'} vacio="" />
+      ? <TablaOrdenable columnas={columnas} filas={tabla.filas} orden={tabla.orden} onOrden={tabla.onOrden} clave={(c) => c.id} onFila={(c) => filtrar({ campana: String(c.id) })} tituloFila={() => 'Ver solo esta campaña en todo el dashboard'} vacio="" />
       : <Aviso icono="info" titulo="No hay campañas programadas" texto="Con los filtros actuales no hay campañas en cola en Brevo. Cuando Marketing programe una, aparece aquí con su fecha de envío." />}
   </Tarjeta>
 }
