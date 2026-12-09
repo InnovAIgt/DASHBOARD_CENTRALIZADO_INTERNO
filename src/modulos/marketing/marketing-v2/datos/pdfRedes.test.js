@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { chipsFiltrosRedes, construirReporteRedes, nombreArchivoPdfRedes } from './pdfRedes.js'
+import { htmlLeadsRedes, leadsDelReporte } from './pdfRedesExtra.js'
 import { FILTROS_REDES } from './redes.js'
 import { armarProgramado } from './redesProgramadas.js'
 import { estadoEjemplo } from './useRedesDatos.js'
@@ -51,4 +52,16 @@ test('PDF de Redes: leads (embudo, tarjetas y columna) y las 3 tarjetas de Anunc
   assert.match(html, /Segmentaciones ganadoras/)
   assert.match(html, /Leads \(estimado\)/)
   for (const dato of ['Cliente Inventado', '5555-0000', '@ejemplo.test']) assert.ok(!html.includes(dato), `sin datos de clientes: ${dato}`)
+})
+
+test('PDF de Redes: «No calificados» es el número del MES elegido, igual que la pantalla (datos inventados)', () => {
+  const leadsRedes = { fuente: 'prospekt', leads: [{ codigo: 'L1', pais: 'SV', fecha: '2026-11-03', etapa: 2 }], noCalificados: { total: 999, porMes: { '2026-11': 4, '2026-12': 7 } } }
+  const html = (mes) => htmlLeadsRedes({ leads: leadsDelReporte(leadsRedes, { ...FILTROS_REDES, mes }), alcance: 10, mensajes: 2, anuncios: [], moneda: 'USD', filtros: { ...FILTROS_REDES, mes } })
+  const cuadro = (h) => h.split('No calificados</div>')[1].slice(0, 120)
+  assert.match(cuadro(html('2026-11')), /<div class="num">4<\/div><div class="sub">noviembre 2026<\/div>/)
+  assert.match(cuadro(html('2026-12')), /<div class="num">7<\/div><div class="sub">diciembre 2026<\/div>/)
+  assert.match(cuadro(html('2026-10')), /<div class="num">0<\/div>/, 'mes sin no calificados = 0')
+  assert.ok(!cuadro(html('2026-11')).includes('999') && !html('2026-11').includes('total de Prospekt'), 'ya no usa el total desde abril')
+  const sinMeses = htmlLeadsRedes({ leads: leadsDelReporte({ ...leadsRedes, noCalificados: { total: 999 } }, { ...FILTROS_REDES, mes: '2026-11' }), alcance: 10, mensajes: 2, filtros: { ...FILTROS_REDES, mes: '2026-11' }, moneda: 'USD' })
+  assert.match(cuadro(sinMeses), /<div class="num">—<\/div>/, 'si Prospekt no dio el conteo por mes: «—»')
 })

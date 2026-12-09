@@ -9,7 +9,7 @@ import { filtrarDetalle, MIN_MENSAJES, nombreConTexto, plataformasDe, presupuest
 import { campanasConDias, leadsDeFila, leadsPorCampana, REGLA_LEADS_CAMPANA, textoLeadsEst } from './leadsCampana.js'
 import { lecturaPlataformas, resumenPlataformas } from './plataformasDetalle.js'
 import { estadoMeta, lecturaPresupuestos, resumenPresupuestos } from './presupuestoDetalle.js'
-import { dinero, MARCAS } from './redes.js'
+import { dinero, MARCAS, nombreMes } from './redes.js'
 import { costoPorLead, leadsDelMes, leadsPorMarca, resumenLeadsRedes, TEXTO_CERRADOS } from './redesLeads.js'
 import { META_COSTO_MENSAJE } from './redesVista.js'
 
@@ -77,7 +77,7 @@ export function htmlLeadsRedes({ leads, alcance, mensajes, anuncios = [], moneda
     <div class="x-kpis">${kpi('Calificados', numero(r.total), `GT ${numero(r.porPais.GT)} · SV ${numero(r.porPais.SV)}`, '#d6589b')}
       ${kpi(TEXTO_CERRADOS, numero(r.cerrados), r.total ? `${pct((r.cerrados / r.total) * 100)} de los leads` : '—', '#18935f')}
       ${kpi('Costo por lead', cpl.costo === null ? 'Sin leads' : dinero(cpl.costo, moneda), `${porPais} · inversión de cada país ÷ sus leads`, '#d9a520')}
-      ${kpi('No calificados', leads.noCalificados ? numero(leads.noCalificados.total) : '—', 'total de Prospekt · no dice el canal', '#5b6b84')}</div></div></div>`
+      ${kpi('No calificados', leads.noCalificados?.porMes ? numero(leads.noCalificados.porMes[filtros.mes] ?? 0) : '—', nombreMes(filtros.mes).toLowerCase(), '#5b6b84')}</div></div></div>`
 }
 
 /**
