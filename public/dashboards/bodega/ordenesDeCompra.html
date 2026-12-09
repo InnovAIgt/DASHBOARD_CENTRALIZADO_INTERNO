@@ -215,7 +215,7 @@
 
   <script>
     (function () {
-      const API_URL = 'https://sapapi.red.com.sv/api/procesos/ordenes?var_pais=valor';
+      const API_URL = '/api/bodega/ordenes?var_pais=valor';
       const isClosedOrder = state => ['C', 'CERRADO', 'CERRADA'].includes(String(state ?? '').trim().toUpperCase());
       const API_KEY = 'fdf0cb340b00402c00a057b0f67c00a3';
       const API_KEY_HEADER = 'X-API-KEY';
@@ -298,7 +298,7 @@
        */
       function normalize(payload, requestedCountry) { const source = unwrap(payload); return Array.isArray(source) ? source.map((item, index) => { const pedido = { ...item }; return { raw: item, details: pedido, rowKey: `${requestedCountry}:${pedido.PedidoCompra ?? ''}:${index}`, sap: String(pedido.PedidoCompra ?? pedido.numerosap ?? ''), date: pedido.fecha ?? '', delivery: pedido.fechaentrega ?? '', client: String(pedido.cliente ?? ''), clientName: String(pedido.nombrecliente ?? ''), purchaseType: normalizePurchaseType(pedido.tipo_compra), stage: String(pedido.EstadoProceso ?? pedido.etapa ?? 'No disponible en API'), total: getTotal(pedido), state: String(pedido.estado ?? 'Sin estado'), comment: String(pedido.comentario ?? ''), country: getPaisOrden(pedido, requestedCountry), quantity: Number(pedido.cantidad ?? 0) || 0 }; }) : []; }
       function ensureChartJs() { if (window.Chart) return Promise.resolve(); if (!window.chartJsPromise) { window.chartJsPromise = new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js'; script.onload = () => { resolve(); if (typeof render === 'function' && state.records.length) render(); }; script.onerror = () => { window.chartJsPromise=null; resolve(); }; document.head.appendChild(script); }); } return Promise.resolve(); }
-      async function fetchCountry(country) { const url = buildUrl(country); const headers = { Accept: 'application/json' }; if (API_KEY) headers[API_KEY_HEADER] = API_KEY; const response = await fetch(url, { headers }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const payload = await response.json(); const source = unwrap(payload);  return normalize(payload, country); }
+      async function fetchCountry(country) { const url = buildUrl(country); const headers = { Accept: 'application/json' }; if (API_KEY) headers[API_KEY_HEADER] = API_KEY; const response = await fetch(url, { headers, signal: AbortSignal.timeout(100000) }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const payload = await response.json(); const source = unwrap(payload);  return normalize(payload, country); }
       async function loadOrdenesDeCompra() {
         state.loading=true;state.loadError='';$('ocDataStatus').textContent='Consultando órdenes…';
         const countries=$('ocCountry').value==='combined'?['GT','SV']:[$('ocCountry').value];
@@ -347,7 +347,7 @@
           let payload=force?undefined:orderDetailCache.get(key);
           if(payload===undefined){
             const params=new URLSearchParams({docnum:item.sap,var_pais:item.country});
-            const response=await fetch('https://sapapi.red.com.sv/api/Procesos/numerodeorden?'+params,{headers:{Accept:'application/json',[API_KEY_HEADER]:API_KEY},signal:AbortSignal.timeout(25000)});
+            const response=await fetch('/api/bodega/ordenes?'+params,{headers:{Accept:'application/json',[API_KEY_HEADER]:API_KEY},signal:AbortSignal.timeout(25000)});
             if(!response.ok)throw new Error('HTTP '+response.status);
             payload=await response.json();orderDetailCache.set(key,payload);
           }
@@ -613,7 +613,7 @@
         });
       }
       function setupViewportAnimations() { if (!('IntersectionObserver' in window)) return; const observer = new IntersectionObserver(entries => entries.forEach(entry => { const element = entry.target; if (entry.isIntersecting) { element.classList.add('oc-reveal-visible');  /* las gráficas se re-animan con la capa común (estandar.js) */ } else { element.classList.remove('oc-reveal-visible'); } }), { threshold: .18 }); document.querySelectorAll('.oc-module .card, .oc-module .kpi, .oc-module .kpi-grid').forEach(element => { element.classList.add('oc-reveal'); observer.observe(element); }); document.querySelectorAll('.oc-module .card:has(canvas)').forEach(element => { const canvas = element.querySelector('canvas'); element.classList.add('oc-chart-card'); element.dataset.chart = canvas.id; element.dataset.chartType = 'bar'; }); }
-      function syncFilteredKpis(rows) { const closed = rows.filter(item => isClosedOrder(item.state)).length; const amount = kpiTotal(rows); const hasAmounts = rows.some(item => getMoneyEntries(item.raw).length > 0); $('ocKpiOrders').textContent = number(rows.length); $('ocKpiPending').textContent = number(rows.length - closed); $('ocKpiClosed').textContent = number(closed); $('ocKpiCompletion').textContent = rows.length ? number((closed / rows.length) * 100)+'%' : 'Sin órdenes'; $('ocKpiAmount').textContent = hasAmounts ? kpiMoney(amount) : rows.length ? 'Monto sin informar' : state.loadError ? 'Consulta pendiente' : 'Sin órdenes'; $('ocKpiAverage').textContent = hasAmounts && rows.length ? kpiMoney(amount / rows.length) : rows.length ? 'Monto sin informar' : state.loadError ? 'Consulta pendiente' : 'Sin órdenes'; if ($('ocCurrencyLabel')) $('ocCurrencyLabel').textContent = state.kpiCurrency; }
+      function syncFilteredKpis(rows) { if (state.loadError && !state.records.length) { ['ocKpiOrders','ocKpiPending','ocKpiClosed','ocKpiCompletion','ocKpiAmount','ocKpiAverage'].forEach(id => { $(id).textContent = 'Consulta pendiente'; }); return; } const closed = rows.filter(item => isClosedOrder(item.state)).length; const amount = kpiTotal(rows); const hasAmounts = rows.some(item => getMoneyEntries(item.raw).length > 0); $('ocKpiOrders').textContent = number(rows.length); $('ocKpiPending').textContent = number(rows.length - closed); $('ocKpiClosed').textContent = number(closed); $('ocKpiCompletion').textContent = rows.length ? number((closed / rows.length) * 100)+'%' : 'Sin órdenes'; $('ocKpiAmount').textContent = hasAmounts ? kpiMoney(amount) : rows.length ? 'Monto sin informar' : state.loadError ? 'Consulta pendiente' : 'Sin órdenes'; $('ocKpiAverage').textContent = hasAmounts && rows.length ? kpiMoney(amount / rows.length) : rows.length ? 'Monto sin informar' : state.loadError ? 'Consulta pendiente' : 'Sin órdenes'; if ($('ocCurrencyLabel')) $('ocCurrencyLabel').textContent = state.kpiCurrency; }
       function renderCharts(rows = state.filtered) {
         syncFilteredKpis(rows);
         const byClient = {};

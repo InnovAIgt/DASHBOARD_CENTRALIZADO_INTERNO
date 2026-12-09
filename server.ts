@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import { queryOrders } from './server/bodega-ordenes.mjs';
 import { getDispatchData } from './server/bodega-despachos.mjs';
 import { obtenerPaginaReuniones } from './server/marketingReuniones.js';
 import { obtenerMailing } from './server/marketingMailing.js';
@@ -99,6 +100,12 @@ app.all('/api/ventas/flash-preofertas', async (req, res) => {
   const resultado = await obtenerPreofertas({ method: req.method });
   if (resultado.status === 405) res.setHeader('Allow', 'GET');
   res.status(resultado.status).json(resultado.body);
+});
+
+app.get('/api/bodega/ordenes', async (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  const result=await queryOrders({country:String(req.query.var_pais || ''),docnum:req.query.docnum === undefined ? undefined : String(req.query.docnum),key:process.env.SAP_API_KEY || process.env.VITE_SAP_API_KEY || req.get('X-API-KEY')});
+  res.status(result.status).json(result.body);
 });
 
 app.get('/api/bodega/despachos', async (req, res) => {
