@@ -112,7 +112,9 @@ export const PortalLayout: React.FC = () => {
       const target = e.target as HTMLElement | null;
       if (!target || !target.matches) return;
       if (target.closest('.mkv2-barra, .mkv2-panel-filtros') && target.matches('input, select')) {
-        triggerToast();
+        // Un instante después (08/12/2026): si el aviso se muestra en este mismo momento, el portal se vuelve a dibujar
+        // ANTES de que el dashboard lea el cambio y el menú regresa a su valor anterior (el mes volvía a diciembre).
+        window.setTimeout(triggerToast, 0);
       }
     };
 
@@ -120,7 +122,8 @@ export const PortalLayout: React.FC = () => {
       const target = (e.target as HTMLElement | null)?.closest('.mkv2-chip-pais, .mkv2-boton-icono');
       if (!target) return;
       if (target.classList.contains('mkv2-boton-pdf')) return;
-      triggerToast();
+      // También un instante después, por la misma razón que en onChange: que el dashboard reciba el clic primero.
+      window.setTimeout(triggerToast, 0);
     };
 
     document.addEventListener('change', onChange, true);

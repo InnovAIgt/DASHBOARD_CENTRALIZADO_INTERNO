@@ -2,6 +2,21 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-08 · El mes de Redes volvía a diciembre (arreglado)
+
+- **Qué pasaba:** al elegir otro mes en Redes, el menú regresaba a diciembre. Solo en el portal, con mouse o teclado.
+- **Causa:** el aviso «Cargando filtros… / Data cargada» que se agregó al portal en main (commit 5d851b0, 08/12/2026
+  16:04, `PortalLayout.tsx`). Se mostraba en el mismo instante del cambio: el portal se volvía a dibujar antes de que
+  Redes leyera el mes elegido y el menú regresaba a su valor anterior.
+- **Arreglo (`src/components/layout/PortalLayout.tsx`, 2 líneas):** el aviso se muestra un instante después
+  (`setTimeout(…, 0)`), tanto al cambiar un menú como al hacer clic en un botón de filtro. El aviso se ve igual.
+- **Probado en el portal con mouse y teclado:** Redes, mes diciembre → noviembre → octubre y botón GT; Mailing, los
+  menús del panel «Filtros» (también tenían el riesgo). Todo se queda y el aviso sale.
+- **Los otros dashboards:** el aviso del portal de React solo se activa en Canales de marketing (clases `mkv2-barra` y
+  `mkv2-panel-filtros`). Los 12 dashboards HTML usan su propio aviso (`public/assets/js/estandar.js`): es JavaScript
+  sin React, solo cambia su propio recuadro y nunca toca los valores de los filtros, así que no tienen este problema.
+  La tarea «Mostrar mensaje de cargando o filtros actualizados al cambiar un filtro» ya estaba hecha en ese commit.
+
 ## 2026-12-08 · Redes: mockup v7 (reunión con el ingeniero y Eduardo)
 
 - **Rama al día:** `feature/marketing-v2` se unió con `origin/main` (69 commits; 9 conflictos resueltos con la versión de

@@ -57,6 +57,8 @@ la fecha.
 | Redes · **calificados sin reunión**: según el ingeniero, «calificado» = reunión agendada con fecha y hora, pero 78 de 262 calificados de Redes no la traen en Prospekt (noviembre: 1 de 13). Hoy se siguen contando, con el aviso «sin reunión agendada». ¿Se dejan de contar o se corrige en Prospekt? | Ingeniero (Juan Carlos) | 2026-12-08 | Pendiente |
 | Redes · confirmar la regla de la meta semanal: Facebook e Instagram cuentan por separado (una pieza en las dos redes = 2), sin historias (decisión de Keily, 08/12/2026) | Ingeniero / Ismael | 2026-12-08 | Pendiente |
 
+| Portal · avisar a quien hizo el aviso «Cargando filtros… / Data cargada» (commit 5d851b0 de InnovAIgt en main, 08/12/2026) que en Canales de marketing regresaba el mes elegido. Se arregló en `feature/marketing-v2` con una línea en `PortalLayout.tsx` (el aviso se muestra un instante después); hasta que se una a main, **main y producción siguen con el error** | Keily → InnovAIgt | 2026-12-08 | Pendiente |
+
 ## Eduardo / TI
 
 
