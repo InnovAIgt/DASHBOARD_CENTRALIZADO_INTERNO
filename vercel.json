@@ -3,6 +3,7 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "functions": {
+    "api/bodega-ordenes.js": { "maxDuration": 120 },
     "api/sac/*.js": {
       "maxDuration": 60
     },
@@ -26,6 +27,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/bodega/ordenes", "destination": "/api/bodega-ordenes" },
     {
       "source": "/api/bodega/despachos",
       "destination": "/api/bodega-despachos"

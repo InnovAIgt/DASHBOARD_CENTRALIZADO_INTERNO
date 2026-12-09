@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import { queryOrders } from './server/bodega-ordenes.mjs';
 import { getDispatchData } from './server/bodega-despachos.mjs';
 import { obtenerPaginaReuniones } from './server/marketingReuniones.js';
 import { reenviarSac } from './server/sacProxy.js';
@@ -126,6 +127,12 @@ app.all('/api/ventas/:ruta(flash-altas|flash-preofertas|tipo-cambio|ofertas-san)
   const resultado = await responderFlash(req.params.ruta, req);
   for (const [clave, valor] of Object.entries(resultado.headers)) res.setHeader(clave, String(valor));
   res.status(resultado.status).send(resultado.body);
+});
+
+app.get('/api/bodega/ordenes', async (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  const result=await queryOrders({country:String(req.query.var_pais || ''),docnum:req.query.docnum === undefined ? undefined : String(req.query.docnum),key:process.env.SAP_API_KEY || process.env.VITE_SAP_API_KEY || req.get('X-API-KEY')});
+  res.status(result.status).json(result.body);
 });
 
 app.get('/api/bodega/despachos', async (req, res) => {
