@@ -18,7 +18,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="../../assets/js/bodega-excel-export.js?v=20261021tokens"></script>
 <link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261208type">
-<script src="../../assets/js/bodega-venta.js?v=20261208status"></script>
+<script src="../../assets/js/bodega-venta.js?v=20261209sort"></script>
 <script src="../../assets/js/bodega-avances.js?v=20261208monthly"></script>
 </head>
 
@@ -52,7 +52,7 @@
       <section class="warehouse-card sale-inventory" aria-labelledby="saleTitle">
         <div class="sale-heading"><div><span class="warehouse-kicker">Disponibilidad comercial</span><h2 id="saleTitle">Inventario para venta</h2><p class="operation-note">B16 de GT y SV. Mínimo configurado: 100 unidades por artículo y país.</p></div><button class="btn" id="saleExport" type="button">Exportar vista</button></div>
         <div class="inventory-rank-filters" role="group" aria-label="Tipo de inventario para venta"><button type="button" data-sale-category="Equipos" aria-pressed="true">Equipos</button><button type="button" data-sale-category="Accesorios" aria-pressed="false">Accesorios</button><button type="button" data-sale-category="SIMs" aria-pressed="false">SIMs</button></div>
-        <div class="sale-controls"><label>Buscar artículo o modelo<input type="search" id="saleSearch" placeholder="Código o descripción"></label><label>País<select id="saleCountry"><option value="">GT + SV</option><option>GT</option><option>SV</option></select></label><label>Condición<select id="saleCondition"><option value="">Todas</option><option>Nuevo</option><option>Usado</option><option>Refurbished</option></select></label><label>Estado<select id="saleStatus"><option value="">Todos</option><option value="empty">Sin existencias</option><option value="low">Existencias insuficientes</option><option value="near">Cerca del mínimo</option><option value="sufficient">Stock suficiente</option></select></label></div>
+        <div class="sale-sort-toolbar"><button type="button" class="btn" id="saleSortToggle" aria-label="Cambiar a menor stock primero">Mayor stock primero ↓</button></div><div class="sale-controls"><label>Buscar artículo o modelo<input type="search" id="saleSearch" placeholder="Código o descripción"></label><label>País<select id="saleCountry"><option value="">GT + SV</option><option>GT</option><option>SV</option></select></label><label>Condición<select id="saleCondition"><option value="">Todas</option><option>Nuevo</option><option>Usado</option><option>Refurbished</option></select></label><label>Estado<select id="saleStatus"><option value="">Todos</option><option value="empty">Sin existencias</option><option value="low">Existencias insuficientes</option><option value="near">Cerca del mínimo</option><option value="sufficient">Stock suficiente</option></select></label></div>
         <p id="saleScope" class="operation-note" role="status">Cargando inventario B16…</p><p id="saleMissing" class="sale-missing" hidden></p>
         <div class="sale-table-wrap"><table class="warehouse-table"><thead><tr><th>País</th><th>Código</th><th>Producto</th><th>Condición</th><th>Existencia</th><th>Mínimo</th><th>Faltante</th><th>Estado</th></tr></thead><tbody id="saleRows"><tr><td colspan="8">Esperando la consulta de B16.</td></tr></tbody></table></div>
         <div class="minimum-pagination"><span id="salePageInfo"></span><button type="button" class="btn" id="salePrev">Anterior</button><button type="button" class="btn" id="saleNext">Siguiente</button></div>
@@ -94,7 +94,7 @@
 
           <label><span>Bodega</span><select id="warehouseMinimumFilter"><option value="">Todas</option></select></label>
           <label><span>Estado del inventario</span><select id="warehouseStatusFilter"><option value="all">Todos los registros</option><option value="risk" selected>Reposición prioritaria</option><option value="unclassified">Sin clasificación</option><option value="negative">Existencias negativas</option><option value="">Todos con mínimo</option><option value="empty">Sin existencias</option><option value="low">Con existencias, bajo mínimo</option><option value="is-red">Todos bajo mínimo</option><option value="is-amber">Cerca del mínimo</option><option value="is-green">Stock suficiente</option><option value="is-neutral">Sin mínimo definido</option></select></label>
-          <span id="warehouseUndefinedMinimum" aria-live="polite" hidden></span><details class="minimum-extra minimum-advanced"><summary>Más filtros</summary><div class="minimum-advanced-grid"><label><span>Ubicación</span><select id="minimumLocation"><option value="internal">Inventario interno</option><option value="clients">Equipos con clientes · GT y SV</option><option value="all">Todas las ubicaciones</option></select></label><label><span>Condición</span><select id="minimumCondition"><option value="">Todas</option></select></label><label><span>Función operativa</span><select id="minimumRole"><option value="">Todas</option><option value="general">General · GT y SV</option><option value="bridge">Puente y taller · GT y SV</option><option value="post">Después de taller · GT y SV</option><option value="client">Con clientes · GT y SV</option><option value="other">Otras / por confirmar</option></select></label></div></details>
+          <span id="warehouseUndefinedMinimum" aria-live="polite" hidden></span><details class="minimum-extra minimum-advanced"><summary>Más filtros</summary><div class="minimum-advanced-grid"><label><span>Clasificación</span><select id="minimumCategory"><option value="">Todas</option><option value="Equipos">Equipos</option><option value="Accesorios">Accesorios</option><option value="SIMs">SIMs</option></select></label><label><span>Condición</span><select id="minimumCondition"><option value="">Todas</option></select></label><label><span>Función operativa</span><select id="minimumRole"><option value="">Todas</option><option value="general">General · GT y SV</option><option value="bridge">Puente y taller · GT y SV</option><option value="post">Después de taller · GT y SV</option><option value="client">Con clientes · GT y SV</option><option value="other">Otras / por confirmar</option></select></label></div></details>
         </div>
         <div class="warehouse-table-wrap">
           <table class="warehouse-table">
@@ -642,13 +642,13 @@
       document.getElementById('conditionDialogPrev').addEventListener('click',()=>{conditionDetailPage--;renderConditionDetail();});
       document.getElementById('conditionDialogNext').addEventListener('click',()=>{conditionDetailPage++;renderConditionDetail();});
 
-      let saleCategory='Equipos',salePage=1,saleVisibleRows=[];
+      let saleCategory='Equipos',salePage=1,saleVisibleRows=[],saleStockDescending=true;
       function renderSaleInventory(){
         if(!inventoryRecords.length&&inventoryLoading){document.getElementById('saleScope').textContent='Consultando inventario B16 de los países seleccionados…';document.getElementById('saleRows').innerHTML='<tr><td colspan="8">Cargando artículos de B16…</td></tr>';document.getElementById('saleMissing').hidden=true;return;}
-        const query={category:saleCategory,country:document.getElementById('saleCountry').value,condition:document.getElementById('saleCondition').value,status:document.getElementById('saleStatus').value,search:document.getElementById('saleSearch').value};
+        const query={order:saleStockDescending?'stock-desc':'stock-asc',category:saleCategory,country:document.getElementById('saleCountry').value,condition:document.getElementById('saleCondition').value,status:document.getElementById('saleStatus').value,search:document.getElementById('saleSearch').value};
         const rows=window.BodegaVenta.select(inventoryRecords,query);saleVisibleRows=rows;
         const pages=Math.max(1,Math.ceil(rows.length/50));salePage=Math.max(1,Math.min(salePage,pages));
-        document.getElementById('saleScope').textContent=formatValue(rows.length)+' registros · '+formatValue(rows.reduce((sum,item)=>sum+item.existencia,0))+' unidades en B16 · '+(saleCategory==='Equipos'?'Los equipos priorizados aparecen primero, incluso con existencia cero.':saleCategory==='Accesorios'?'Accesorios relacionados por modelo con los equipos priorizados.':'SIMs identificadas por descripción o indicador del artículo.');
+        document.getElementById('saleScope').textContent=formatValue(rows.length)+' registros · '+formatValue(rows.reduce((sum,item)=>sum+item.existencia,0))+' unidades en B16 · '+(saleCategory==='Equipos'?'Equipos ordenados por existencias.':saleCategory==='Accesorios'?'Accesorios relacionados por modelo con los equipos priorizados.':'SIMs identificadas por descripción o indicador del artículo.');
         document.querySelectorAll('[data-sale-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.saleCategory===saleCategory)));
         const status=item=>{const state=window.BodegaVenta.status(item);return [state.label,state.color];};
         document.getElementById('saleRows').innerHTML=rows.slice((salePage-1)*50,salePage*50).map(item=>{const [label,color]=status(item);return '<tr'+(item.salePriority>=0?' class="sale-priority-row"':'')+'><td>'+escapeValue(item.pais)+'</td><td><strong>'+escapeValue(item.codigo)+'</strong></td><td>'+escapeValue(item.producto)+(item.saleModels.length?'<small class="warehouse-shortfall">'+escapeValue(item.saleModels.join(', '))+'</small>':'')+'</td><td>'+escapeValue(item.inventarioClasificado)+'</td><td>'+formatValue(item.existencia)+'</td><td>100</td><td>'+formatValue(Math.max(0,100-item.existencia))+'</td><td><span class="warehouse-status '+color+'">'+label+'</span></td></tr>';}).join('')||'<tr><td colspan="8">Sin artículos para estos filtros en B16.</td></tr>';
@@ -660,6 +660,13 @@
         document.getElementById('saleCategoryNote').textContent=saleCategory==='Accesorios'?'Relación por nombre de modelo; la compatibilidad 4G de accesorios sin tecnología explícita debe confirmarse. Se excluyen descripciones 3G.':saleCategory==='Equipos'?'Condición: prefijo 1 nuevo, 2 usado y 3 refurbished. Las dos referencias de la lista descritas como 3G quedan excluidas.':'El operador y estado de activación de las SIMs requieren datos adicionales de la API.';
       }
       document.querySelectorAll('[data-sale-category]').forEach(button=>button.addEventListener('click',()=>{saleCategory=button.dataset.saleCategory;salePage=1;renderSaleInventory();}));
+      document.getElementById('saleSortToggle').addEventListener('click',()=>{
+        saleStockDescending=!saleStockDescending;salePage=1;
+        const button=document.getElementById('saleSortToggle');
+        button.textContent=saleStockDescending?'Mayor stock primero ↓':'Menor stock primero ↑';
+        button.setAttribute('aria-label',saleStockDescending?'Cambiar a menor stock primero':'Cambiar a mayor stock primero');
+        renderSaleInventory();
+      });
       ['saleSearch','saleCountry','saleCondition','saleStatus'].forEach(id=>document.getElementById(id).addEventListener(id==='saleSearch'?'input':'change',()=>{salePage=1;renderSaleInventory();}));
       document.getElementById('salePrev').addEventListener('click',()=>{salePage--;renderSaleInventory();});document.getElementById('saleNext').addEventListener('click',()=>{salePage++;renderSaleInventory();});
       document.getElementById('saleExport').addEventListener('click',()=>{try{window.BodegaExcelExport.exportTable({headers:['País','Bodega','Código','Producto','Condición','Existencia','Mínimo configurado','Faltante','Estado','Modelos relacionados'],rows:saleVisibleRows.map(item=>[item.pais,'B16',item.codigo,item.producto,item.inventarioClasificado,item.existencia,100,Math.max(0,100-item.existencia),window.BodegaVenta.status(item).label,item.saleModels.join(', ')]),numericColumns:[5,6,7],sheetName:'Venta B16',filename:'inventario-venta-b16.xlsx',title:'Inventario para venta',subtitle:'B16 GT y SV. Solo registros recibidos; excluye 3G.'});document.getElementById('saleExportStatus').textContent='Vista exportada.';}catch(error){document.getElementById('saleExportStatus').textContent=error.message;}});
@@ -734,7 +741,7 @@
             (!value('warehouseMinimumFilter') || warehouseKey(item) === value('warehouseMinimumFilter')) &&
             (!value('minimumCondition') || item.inventarioClasificado === value('minimumCondition')) &&
             (!value('minimumRole') || minimumRole(item) === value('minimumRole')) &&
-            (value('minimumLocation') === 'all' || (value('minimumLocation') === 'clients' ? clients : !clients)) &&
+            (!value('minimumCategory') || window.BodegaVenta.category(item) === value('minimumCategory')) &&
             (!query || (item.codigo + ' ' + item.producto).toLocaleLowerCase('es').includes(query));
         });
         const status = value('warehouseStatusFilter');
@@ -1141,7 +1148,7 @@
         if (countryChanged) loadInventory(); else renderInventory();
       });
       document.getElementById('inventoryCountry').addEventListener('change', () => { inventoryPage = 1; loadInventory(); });
-      ['warehouseMinimumFilter','warehouseStatusFilter','minimumCountry','minimumLocation','minimumCondition','minimumRole','minimumPageSize','minimumSearch'].forEach(id=>document.getElementById(id).addEventListener(id==='minimumSearch'?'input':'change',()=>{minimumPage=1;renderMinimumInventory();}));
+      ['warehouseMinimumFilter','warehouseStatusFilter','minimumCountry','minimumCategory','minimumCondition','minimumRole','minimumPageSize','minimumSearch'].forEach(id=>document.getElementById(id).addEventListener(id==='minimumSearch'?'input':'change',()=>{minimumPage=1;renderMinimumInventory();}));
       document.querySelector('.warehouse-minimum-card').addEventListener('click',event=>{const button=event.target.closest('[data-minimum-status]');if(!button)return;document.getElementById('warehouseStatusFilter').value=button.dataset.minimumStatus;minimumPage=1;renderMinimumInventory();});
       document.getElementById('minimumPrev').addEventListener('click',()=>{minimumPage--;renderMinimumInventory();});
       document.getElementById('minimumNext').addEventListener('click',()=>{minimumPage++;renderMinimumInventory();});

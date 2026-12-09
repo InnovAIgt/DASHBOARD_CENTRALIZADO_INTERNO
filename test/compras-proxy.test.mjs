@@ -27,3 +27,10 @@ test('la función publicada rechaza métodos de escritura',async()=>{
  await handler({method:'POST'},{setHeader:(k,v)=>headers[k]=v,status:s=>{status=s;return {json:b=>body=b};}});
  assert.equal(status,405);assert.equal(headers.Allow,'GET');assert.ok(body.error);
 });
+
+test('la clave de compras tiene prioridad y puede usar la clave general',async()=>{
+ const {ordersApiKey}=await import('../server/bodega-ordenes.mjs');
+ assert.equal(ordersApiKey({SAP_COMPRAS_API_KEY:'compras',SAP_API_KEY:'general'}),'compras');
+ assert.equal(ordersApiKey({SAP_COMPRAS_API_KEY:'',SAP_API_KEY:'general'}),'general');
+ assert.equal(ordersApiKey({}),undefined);
+});
