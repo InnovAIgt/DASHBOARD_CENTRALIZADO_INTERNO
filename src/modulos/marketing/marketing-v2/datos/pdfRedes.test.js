@@ -79,3 +79,10 @@ test('PDF de Redes: la tabla por país y marca dice en qué semana se hicieron l
   assert.ok(!html.includes('<th>Facebook</th>'), 'Facebook e Instagram pasan al total (como en la pantalla)')
   assert.match(html, /<td>\d+ (✓|✗)<\/td>/, 'cada semana con su número y su resultado')
 })
+
+test('PDF de Redes: publicaciones con vistas (aperturas), clics, % clic y leads, y el total del mes', () => {
+  const html = construirReporteRedes({ seleccion: ['publicaciones'], datos, items, caso: casos['2026-11'], filtros: { ...FILTROS_REDES, mes: '2026-11' }, origen: '', ahora: AHORA })
+  for (const col of ['Vistas (aperturas)', 'Clics', '% clic', 'Leads calificados']) assert.ok(html.includes(`<th>${col}</th>`), `columna ${col}`)
+  assert.match(html, /<b>Total del mes<\/b>/)
+  assert.ok(!html.includes('<th>Tasa</th>') && !html.includes('<th>Formato</th>'), 'ya no es la tabla vieja')
+})

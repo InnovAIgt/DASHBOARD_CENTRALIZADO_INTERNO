@@ -42,3 +42,12 @@ test('recién publicada = hoy o ayer; marca y red', () => {
   assert.equal(recienPublicada({ fecha: '2026-12-08' }, null), false)
   assert.equal(marcaRed(items[1]), 'RED SV · IG')
 })
+
+test('% de clic y fila de total: Instagram sin clics; leads del total = los exactos del mes', async () => {
+  const { pctClic, totalesDetalle } = await import('./mejorPublicacion.js')
+  assert.equal(pctClic({ red: 'fb', clics: 4, vistas: 72 }).toFixed(1), '5.6')
+  assert.equal(pctClic({ red: 'ig', clics: 0, vistas: 36 }), null)
+  assert.equal(pctClic({ red: 'fb', clics: 1, vistas: 0 }), null)
+  const t = totalesDetalle([{ red: 'fb', clics: 4, vistas: 72, alcance: 49 }, { red: 'fb', clics: 1, vistas: 28, alcance: 10 }, { red: 'ig', clics: null, vistas: 36, alcance: 19 }], 13)
+  assert.deepEqual([t.vistas, t.clics, t.pctClic, t.leads, t.alcance], [136, 5, 5, 13, 78], '% de clic solo sobre las vistas de Facebook (5 ÷ 100)')
+})

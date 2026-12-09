@@ -2,6 +2,14 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-08 · Redes: «Detalle de cada publicación» como lo pidió el ingeniero
+
+- Columnas en su orden: Vistas (aperturas) · Clics · % clic (clics ÷ vistas; Instagram «—») · Leads calificados (sin la
+  palabra «estimado» en el encabezado, decisión de Keily; la regla queda en el globo) · Alcance e Interacciones al final,
+  tenues. Fila «Total del mes» (leads = los exactos del mes de Prospekt). Igual en el PDF (antes no tenía leads, clics ni
+  vistas). Cálculos nuevos `pctClic` y `totalesDetalle` (`datos/mejorPublicacion.js`). Noviembre: 6,736 vistas, 21 clics,
+  0.4 %, 13 leads. Pruebas: 246 de 246.
+
 ## 2026-12-08 · Redes: la tabla por país y marca dice en qué semana se publicó
 
 - Opción A elegida por Keily: la tabla del Resumen tiene una cajita por semana (S1 1–7, S2 8–14, S3 15–21, S4 22–28 y

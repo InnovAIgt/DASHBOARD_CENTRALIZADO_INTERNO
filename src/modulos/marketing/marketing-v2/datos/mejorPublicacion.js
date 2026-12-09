@@ -67,3 +67,21 @@ export function fraseGanadora(p, totalLeads = 0) {
 
 /** Texto corto de la marca y la red: «RED SV · FB». */
 export const marcaRed = (p) => `${MARCAS[p.marca]?.corto ?? p.marca} · ${p.red === 'fb' ? 'FB' : 'IG'}`
+
+/**
+ * % de clic de una publicación: clics ÷ vistas × 100 (08/12/2026, tabla «Detalle de cada publicación»). null si es de
+ * Instagram (Meta no da clics por publicación) o no tiene vistas.
+ */
+export const pctClic = (p) => (p?.red === 'ig' || !num(p?.vistas) || p?.clics == null ? null : (num(p.clics) / num(p.vistas)) * 100)
+
+/**
+ * Fila de total de la tabla: vistas y clics sumados; % de clic solo con las que dan clics (Facebook); leads = los del mes
+ * exactos de Prospekt (no la suma de la columna: las publicaciones del mismo día comparten sus leads).
+ */
+export function totalesDetalle(lista = [], totalLeads = 0) {
+  const conClic = lista.filter((p) => pctClic(p) !== null)
+  const clics = conClic.reduce((n, p) => n + num(p.clics), 0)
+  const vistasConClic = conClic.reduce((n, p) => n + num(p.vistas), 0)
+  return { vistas: lista.reduce((n, p) => n + num(p.vistas), 0), clics, pctClic: vistasConClic ? (clics / vistasConClic) * 100 : null,
+    leads: totalLeads, alcance: lista.reduce((n, p) => n + num(p.alcance), 0), interacciones: lista.reduce((n, p) => n + num(p.interacciones), 0) }
+}

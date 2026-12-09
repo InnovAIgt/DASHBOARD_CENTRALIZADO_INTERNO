@@ -7,11 +7,11 @@
 // Los cálculos están en datos/ (tarjetasPais.js, publicacionesSemana.js, mejorPublicacion.js), probados con node --test.
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUpDown, ExternalLink } from 'lucide-react'
-import { numero } from '../../datos/calculos.js'
+import { numero, pct } from '../../datos/calculos.js'
 import { FORMATOS, MARCAS, nombreMes, PAISES, REDES, tituloLimpio } from '../../datos/redes.js'
 import { detallePublicacion } from '../../datos/redesDetalle.js'
 import { publicacionesDeColumna, tablaSemanal } from '../../datos/publicacionesSemana.js'
-import { marcaRed, mejorDelMes, porImpacto, recienPublicada } from '../../datos/mejorPublicacion.js'
+import { marcaRed, mejorDelMes, pctClic, porImpacto, recienPublicada, totalesDetalle } from '../../datos/mejorPublicacion.js'
 import { Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
 
@@ -175,15 +175,19 @@ export function MejorPublicacion({ m, leadsListos, abrirPub, detalleDe = detalle
 
 const VISIBLES = 10
 const COLS = [
+  { id: 'vistas', label: 'Vistas (aperturas)', tip: 'En redes no hay aperturas como en el correo: lo equivalente son las vistas (veces que se vio la publicación)' },
+  { id: 'clics', label: 'Clics', tip: 'Instagram no da clics por publicación' },
+  { id: 'pctClic', label: '% clic', tip: 'Clics ÷ vistas × 100: de cada 100 que la vieron, cuántos hicieron clic (solo Facebook)' },
   { id: 'leads', label: 'Leads calificados', tip: 'Leads estimados: los de su país en los 7 días siguientes, si fue la publicación más reciente (las del mismo día comparten sus leads)' },
-  { id: 'clics', label: 'Clics' }, { id: 'alcance', label: 'Alcance' }, { id: 'vistas', label: 'Vistas' }, { id: 'interacciones', label: 'Interacc.' },
+  { id: 'alcance', label: 'Alcance', tenue: true }, { id: 'interacciones', label: 'Interacc.', tenue: true },
 ]
 
 export function DetallePublicaciones({ m, hoy, leadsListos, motivoLeads, abrirPub }) {
   const [orden, setOrden] = useState('impacto')
   const [todas, setTodas] = useState(false)
   const lista = useMemo(() => (orden === 'impacto' ? m.lista
-    : [...m.lista].sort((a, b) => (Number(b[orden]) || 0) - (Number(a[orden]) || 0) || porImpacto(a, b))), [m.lista, orden])
+    : [...m.lista].sort((a, b) => (Number(orden === 'pctClic' ? pctClic(b) : b[orden]) || 0) - (Number(orden === 'pctClic' ? pctClic(a) : a[orden]) || 0) || porImpacto(a, b))), [m.lista, orden])
+  const total = useMemo(() => totalesDetalle(m.lista, m.totalLeads), [m.lista, m.totalLeads])
   const visibles = todas ? lista : lista.slice(0, VISIBLES)
   return <Tarjeta titulo="Detalle de cada publicación"
     sub={orden === 'impacto' ? 'De la que más leads calificados trajo a la que menos; en empate, la de más clics. Clic en una fila para ver el detalle.' : `Ordenada por ${COLS.find((c) => c.id === orden)?.label.toLowerCase()} · clic en «#» para volver al orden por impacto.`}
@@ -195,7 +199,7 @@ export function DetallePublicaciones({ m, hoy, leadsListos, motivoLeads, abrirPu
           <th scope="col">Publicación</th>
           {COLS.map((c) => {
             const Flecha = orden === c.id ? ArrowDown : ArrowUpDown
-            return <th key={c.id} scope="col" className={`num ${c.id === 'leads' ? 'mkv2-v7-th-leads' : ''}`} data-tip={c.tip} aria-sort={orden === c.id ? 'descending' : undefined}>
+            return <th key={c.id} scope="col" className={`num ${c.id === 'leads' ? 'mkv2-v7-th-leads' : ''} ${c.tenue ? 'mkv2-v7-tenue' : ''}`} data-tip={c.tip} aria-sort={orden === c.id ? 'descending' : undefined}>
               <button type="button" className={`mkv2-orden ${orden === c.id ? 'is-activa' : ''}`} onClick={() => setOrden(c.id)}>{c.label}<Flecha size={12} aria-hidden="true" /></button></th>
           })}
         </tr></thead>
@@ -208,16 +212,24 @@ export function DetallePublicaciones({ m, hoy, leadsListos, motivoLeads, abrirPu
                 {p.mejorDeMarca && <em className="mkv2-v7-mejor-de">Mejor de {MARCAS[p.marca]?.corto}</em>}
                 {recienPublicada(p, hoy) && <em className="mkv2-v7-recien" data-tip={TEXTO_RECIEN}>Recién publicada</em>}
                 {p.enlace && <a className="mkv2-redes-enlace" href={p.enlace} target="_blank" rel="noopener noreferrer" aria-label="Ver la publicación"><ExternalLink size={12} /></a>}</span></td>
+            <td className="num">{p.vistas ? numero(p.vistas) : '—'}</td>
+            <td className="num" data-tip={p.red === 'ig' ? 'Instagram no da clics por publicación' : undefined}>{p.red === 'ig' || p.clics == null ? '—' : numero(p.clics)}</td>
+            <td className="num">{pctClic(p) === null ? '—' : pct(pctClic(p))}</td>
             <td className="num"><span className="mkv2-v7-leads">
               {leadsListos ? <><span className="mkv2-v7-barra is-chica"><i className="is-leads" style={{ width: `${m.maxLeads ? (p.leads / m.maxLeads) * 100 : 0}%` }} /></span>
                 <b className={p.leads ? '' : 'is-cero'}>{numero(p.leads)}</b></> : <span className="mkv2-redes-por-conectar" data-tip={motivoLeads}>por conectar</span>}</span></td>
-            <td className="num" data-tip={p.red === 'ig' ? 'Instagram no da clics por publicación' : undefined}>{p.red === 'ig' || p.clics == null ? '—' : numero(p.clics)}</td>
-            <td className="num">{p.alcance ? numero(p.alcance) : '—'}</td>
-            <td className="num">{p.vistas ? numero(p.vistas) : '—'}</td>
-            <td className="num">{p.interacciones ? numero(p.interacciones) : '—'}</td>
+            <td className="num mkv2-v7-tenue">{p.alcance ? numero(p.alcance) : '—'}</td>
+            <td className="num mkv2-v7-tenue">{p.interacciones ? numero(p.interacciones) : '—'}</td>
           </tr>)}
-          {!lista.length && <tr><td colSpan={7} className="fv2-tabla-vacia">Sin publicaciones con estos filtros</td></tr>}
+          {!lista.length && <tr><td colSpan={8} className="fv2-tabla-vacia">Sin publicaciones con estos filtros</td></tr>}
         </tbody>
+        {lista.length > 0 && <tfoot><tr className="mkv2-v7-total-fila">
+          <td /><td><b>Total del mes</b> <small className="fv2-tenue">{numero(lista.length)} publicaciones</small></td>
+          <td className="num"><b>{numero(total.vistas)}</b></td><td className="num"><b>{numero(total.clics)}</b></td>
+          <td className="num"><b>{total.pctClic === null ? '—' : pct(total.pctClic)}</b></td>
+          <td className="num" data-tip="Leads calificados de Redes del mes según Prospekt (exactos). No es la suma de la columna: las publicaciones del mismo día comparten sus leads."><b className="mkv2-v7-total-leads">{leadsListos ? numero(total.leads) : '—'}</b></td>
+          <td className="num mkv2-v7-tenue">{numero(total.alcance)}</td><td className="num mkv2-v7-tenue">{numero(total.interacciones)}</td>
+        </tr></tfoot>}
       </table>
     </div>
     {lista.length > VISIBLES && <button type="button" className="fv2-pildora mkv2-redes-ver" onClick={() => setTodas((x) => !x)}>{todas ? 'Ver menos' : `Ver las ${numero(lista.length)} publicaciones`}</button>}

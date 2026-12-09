@@ -8,6 +8,8 @@ import { alcancePorMarca, dinero, ESTADOS, nombreCampana, filtrarRedes, FORMATOS
 import { ordenarPublicaciones, pautaPorCampana, programadoVsPublicado } from './redesVista.js'
 // Tabla por país y marca con la meta de 14 al mes y sus semanas (08/12/2026): el mismo cálculo que la pantalla.
 import { columnasDelMes, hechasConMeta } from './publicacionesSemana.js'
+import { pctClic, porImpacto, totalesDetalle } from './mejorPublicacion.js'
+import { leadsDePublicacion } from './redesLeads.js'
 
 /** Encabezados de las semanas del PDF: «S1 (1–7)» … «Flot. (29–31)». */
 const semanasPdf = (mes, hoy) => { const c = columnasDelMes(mes, hoy); return [...c.semanas.map((s) => `S${s.n} (${s.desde}–${s.hasta})`), c.flotantes ? `Flot. (${c.flotantes.desde}–${c.flotantes.hasta})` : 'Flot. (—)'] }
@@ -88,9 +90,16 @@ export function construirReporteRedes({ seleccion, datos, items, caso, filtros, 
       }))}</section>`
 
   const lista = ordenarPublicaciones(filtrarRedes(items, filtros), 'fecha', 'asc')
+  // 08/12/2026: igual que «Detalle de cada publicación» de la pantalla: vistas (aperturas) → clics → % clic → leads,
+  // ordenada por impacto (leads y luego clics), con el total del mes (leads exactos de Prospekt).
+  const conLeads = lista.map((p) => ({ ...p, leads: leads.listos ? leadsDePublicacion(leads.delMes, p.id).length : 0 })).sort(porImpacto)
+  const tot = totalesDetalle(conLeads, leads.delMes.length)
+  const pc = (v) => (v === null ? '—' : esc(pct(v)))
+  const filaPub = (p) => `<tr><td>${esc(`${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}`)}</td><td>${esc(MARCAS[p.marca]?.corto ?? p.marca)}</td><td>${esc(REDES[p.red] ?? p.red)}</td><td>${esc(p.titulo)}</td><td>${p.vistas ? numero(p.vistas) : '—'}</td><td>${p.red === 'ig' || p.clics == null ? '—' : numero(p.clics)}</td><td>${pc(pctClic(p))}</td><td>${leads.listos ? numero(p.leads) : 'por conectar'}</td><td>${p.alcance ? numero(p.alcance) : '—'}</td><td>${p.interacciones ? numero(p.interacciones) : '—'}</td></tr>`
+  const filaTotal = `<tr><td></td><td></td><td></td><td><b>Total del mes</b></td><td><b>${numero(tot.vistas)}</b></td><td><b>${numero(tot.clics)}</b></td><td><b>${pc(tot.pctClic)}</b></td><td><b>${leads.listos ? numero(tot.leads) : '—'}</b></td><td>${numero(tot.alcance)}</td><td>${numero(tot.interacciones)}</td></tr>`
   const publicaciones = `<section data-pdf-module="publicaciones"><h2>2. Publicaciones (${numero(lista.length)})</h2>
-    ${tabla(['Fecha', 'Marca', 'Red', 'Publicación', 'Formato', 'Estado', 'Alcance', 'Interacciones', 'Tasa'],
-      lista.map((p) => `<tr><td>${esc(`${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}`)}</td><td>${esc(MARCAS[p.marca]?.corto ?? p.marca)}</td><td>${esc(REDES[p.red] ?? p.red)}</td><td>${esc(p.titulo)}${p.fueraDePlan && conPlan && p.estado === 'publicada' ? ' <i>(fuera de lo programado)</i>' : ''}</td><td>${esc(FORMATOS[p.formato] ?? p.formato)}</td><td>${esc(ESTADOS[p.estado] ?? p.estado)}</td><td>${p.alcance ? numero(p.alcance) : '—'}</td><td>${p.interacciones ? numero(p.interacciones) : '—'}</td><td>${p.alcance ? esc(pct((p.interacciones / p.alcance) * 100)) : '—'}</td></tr>`))}</section>`
+    ${tabla(['Fecha', 'Marca', 'Red', 'Publicación', 'Vistas (aperturas)', 'Clics', '% clic', 'Leads calificados', 'Alcance', 'Interacciones'], conLeads.length ? [...conLeads.map(filaPub), filaTotal] : [])}
+    <p class="nota">Vistas = lo equivalente a aperturas en redes. % clic = clics ÷ vistas (Instagram no da clics por publicación). El total de leads es el del mes según Prospekt (las publicaciones del mismo día comparten sus leads).</p></section>`
 
   const pauta = pautaPorCampana(anuncios)
   const estimador = estimadorLeadsPdf(detalle, leadsRedes, filtros.mes)

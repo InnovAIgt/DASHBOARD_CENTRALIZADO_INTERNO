@@ -1694,3 +1694,7 @@
 .mkv2 .mkv2-v7-sem.is-en_curso { color: #e3c25a; background: rgba(197, 150, 0, .12); border: 1px dashed #7fb0f0; }
 .mkv2 .mkv2-v7-sem.is-futura { color: #4a4f5e; }
 .mkv2 .mkv2-v7-sem.is-opcional, .mkv2 .mkv2-v7-sem.is-total { color: #c3c7d3; }
+/* «Detalle de cada publicación»: alcance e interacciones más tenues (no son lo que pidió el ingeniero) y fila de total. */
+.mkv2 .mkv2-v7-detalle .mkv2-v7-tenue, .mkv2 .mkv2-v7-detalle .mkv2-v7-tenue .mkv2-orden { color: var(--fv2-tenue); }
+.mkv2 .mkv2-v7-detalle tfoot td { font-weight: 700; border-top: 1px solid rgba(255, 255, 255, .16); }
+.mkv2 .mkv2-v7-total-leads { color: #d95f6e; }
