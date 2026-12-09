@@ -24,6 +24,14 @@ export const vaciarCacheLeadsRedes = () => { cache = null }
 const texto = (v) => String(v ?? '').replace(/\s+/g, ' ').trim()
 const esPrueba = (r) => /ldtest/i.test(`${r.codigo_prospecto ?? ''} ${r.nombre_prospecto ?? ''}`)
 
+/** Reunión agendada de un registro: { fecha: 'AAAA-MM-DD' | '', hora: 'HH:MM' | '', tipo }. */
+export function reunionDe(r) {
+  const fecha = texto(r.fecha_agendada).match(/^(\d{4}-\d{2}-\d{2})/)?.[1] ?? ''
+  const hora = fecha ? texto(r.hora_agendada).match(/^(\d{1,2}):(\d{2})/) : null
+  const tipo = texto(r.tipo_reunion)
+  return { fecha, hora: hora ? `${hora[1].padStart(2, '0')}:${hora[2]}` : '', tipo: /^(null|\(sin reunion\))$/i.test(tipo) ? '' : tipo }
+}
+
 /** Un registro de Prospekt → lead de Redes para la pantalla (fecha y hora en UTC−6). */
 export function leadRedes(r) {
   const utc = fechaCreadoUtc(r.fecha_creado, r.hora_creado)
@@ -42,6 +50,9 @@ export function leadRedes(r) {
     fechaUtc: utc,
     fecha: gt ? gt.slice(0, 10) : null,
     hora: gt ? gt.slice(11, 16) : null,
+    // Reunión agendada (Parte 5, 08/12/2026): Prospekt la da en la hora local del país. Solo se pasa: no cambia cómo se
+    // cuentan los calificados. Vacía si no viene o si la fecha no tiene la forma AAAA-MM-DD.
+    reunion: reunionDe(r),
     gestiones: (Array.isArray(r.gestiones) ? r.gestiones : []).map((g) => ({
       fecha: texto(g.fecha_gestion ?? g.created_at), tipo: texto(g.tipo), etapa: Number(g.etapa_numero) || null,
       notas: texto(g.notas), proxima: texto(g.proxima_fecha), proximaNotas: texto(g.proxima_notas), por: texto(g.display_user ?? g.registrado_por),
@@ -76,6 +87,37 @@ async function totalNoCalificados({ env, fetchFn }) {
   }
 }
 
+/** Mes (AAAA-MM) en hora de Guatemala/El Salvador de un no calificado: created_at (con su zona) menos 6 h. */
+export function mesNoCalificado(item) {
+  const t = Date.parse(String(item?.created_at ?? ''))
+  return Number.isFinite(t) ? new Date(t - MS_GT).toISOString().slice(0, 7) : null
+}
+
+/**
+ * No calificados POR MES (08/12/2026): se leen todos, de 500 en 500, y solo se cuentan por mes (no se guarda ni se
+ * devuelve ningún dato del cliente). Son de todos los canales: Prospekt no manda su origen. null si no se pudo leer.
+ */
+async function noCalificadosPorMes({ env, fetchFn }, porPagina = 500, maxPaginas = 20) {
+  const control = new AbortController()
+  const reloj = setTimeout(() => control.abort(), 15_000)
+  const porMes = {}
+  try {
+    for (let i = 0; i < maxPaginas; i++) {
+      const r = await fetchFn(`${URL_NO_CALIFICADOS}?limit=${porPagina}&offset=${i * porPagina}`, { method: 'GET', headers: { Accept: 'application/json', 'X-API-Key': String(env.PROSPEKT_API_KEY ?? '').trim() }, signal: control.signal })
+      if (!r.ok) return null
+      const items = (await r.json())?.items
+      if (!Array.isArray(items)) return null
+      for (const x of items) { const m = mesNoCalificado(x); if (m) porMes[m] = (porMes[m] ?? 0) + 1 }
+      if (items.length < porPagina) return porMes
+    }
+    return porMes
+  } catch {
+    return null
+  } finally {
+    clearTimeout(reloj)
+  }
+}
+
 /** @param {{method: string, env?: object, fetchFn?: Function, ahora?: () => Date}} p */
 export async function responderLeadsRedes({ method, env = process.env, fetchFn = fetch, ahora = () => new Date() }) {
   if (method !== 'GET') return responder(405, { error: 'Solo GET' })
@@ -83,9 +125,9 @@ export async function responderLeadsRedes({ method, env = process.env, fetchFn =
   const vida = cache?.cuerpo?.avisos?.length ? CACHE_AVISO_MS : CACHE_LEADS_MS
   if (cache && ahora().getTime() - cache.en < vida) return responder(200, cache.cuerpo)
   try {
-    const [json, noCalificados] = await Promise.all([leerProspektCrudo({ env, fetchFn }), totalNoCalificados({ env, fetchFn })])
+    const [json, noCalificados, porMes] = await Promise.all([leerProspektCrudo({ env, fetchFn }), totalNoCalificados({ env, fetchFn }), noCalificadosPorMes({ env, fetchFn })])
     const avisos = noCalificados === null ? ['No se pudo leer el total de no calificados de Prospekt.'] : []
-    const cuerpo = { fuente: 'prospekt', actualizado: ahora().toISOString(), leads: leadsDeRedes(json), noCalificados: noCalificados === null ? null : { total: noCalificados }, avisos }
+    const cuerpo = { fuente: 'prospekt', actualizado: ahora().toISOString(), leads: leadsDeRedes(json), noCalificados: noCalificados === null ? null : { total: noCalificados, porMes }, avisos }
     cache = { en: ahora().getTime(), cuerpo }
     return responder(200, cuerpo)
   } catch (err) {
