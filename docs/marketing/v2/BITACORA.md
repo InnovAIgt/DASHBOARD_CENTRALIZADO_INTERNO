@@ -2,6 +2,33 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-08 · Redes: mockup v7 (reunión con el ingeniero y Eduardo)
+
+- **Rama al día:** `feature/marketing-v2` se unió con `origin/main` (69 commits; 9 conflictos resueltos con la versión de
+  main, porque la rama era igual al squash del PR #20). El resultado quedó idéntico a `origin/main`. Pruebas antes:
+  223 de 223.
+- **Parte 1 · ceros:** Meta sí da diciembre (13 publicaciones, alcance de las 6 cuentas, 4 campañas). Las causas fueron
+  tres: (1) la rama no tenía la cuenta de anuncios de GT (PR #21), así que con GT la pauta salía en 0 (se arregló al
+  ponerla al día); (2) Prospekt no tiene leads **calificados** de diciembre (el último, el 30/11), aunque sí recibió 230
+  no calificados de todos sus canales: aviso nuevo en el
+  Resumen; (3) las publicaciones de hoy y ayer todavía no tienen números de Meta: etiqueta «Recién publicada». No eran
+  la caché ni el corte del mes ni el filtro de país. No se cambió ningún cálculo.
+- **Parte 2 · tarjetas por país** arriba del Resumen (Guatemala; El Salvador = RED SV + DATA RED): leads calificados
+  (grande), publicaciones, alcance (el mismo cálculo de la tarjeta Alcance) y clics de las publicaciones.
+- **Parte 3 · publicaciones por semana** (reemplaza el «Calendario del mes» de Publicaciones): meta 3 por marca y semana,
+  2 flotantes, 14 al mes; solo hechas, Facebook e Instagram por separado (decisión de Keily), sin historias.
+- **Parte 4 · ¿qué publicación funcionó mejor?:** #1 del mes, la mejor en cada cosa, barras de leads y «Detalle de cada
+  publicación» (la tabla de siempre, ordenada por impacto).
+- **Parte 5 · lead calificado:** Prospekt trae `fecha_agendada`, `hora_agendada` y `tipo_reunion`. De 262 calificados de
+  Redes, 184 traen fecha y hora y 78 no (noviembre 1 de 13; octubre 17 de 38). El servidor pasa la reunión; aviso «N de
+  M calificados sin reunión agendada», columna «Reunión» en la lista y fila en la ficha. El conteo no cambió.
+- **Revisión a fondo de Prospekt:** el dashboard lee completo y bien (284 calificados, fecha de creación en UTC−6, sin
+  orígenes con otro nombre). Faltan 7 calificados respecto del 24/11 (291 → 284; 6 de Redes de noviembre). El cuadrito
+  «No calificados» ahora muestra los **del mes** (todos los canales: Prospekt no manda el origen): octubre 168,
+  noviembre 363, diciembre 232. El PDF muestra lo mismo.
+- Revisado a la vista (local, 1366 px): Resumen, Publicaciones y Anuncios en diciembre y noviembre, con Todos, GT y SV.
+  Pruebas después: 240 de 240. REDES.md, 7.11.
+
 ## 2026-11-25 · Se quitó la pestaña «Otros»
 
 - Canales de marketing queda con 2 pestañas: Mailing y Redes sociales. Se quitó el botón «Otros» y su aviso
