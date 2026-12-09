@@ -558,7 +558,7 @@ let ACTIVE_COUNTRY = normalizeCountry(
 );
 
 if (ACTIVE_COUNTRY === 'NO_IDENTIFICADO') {
-  ACTIVE_COUNTRY = 'GUATEMALA';
+  ACTIVE_COUNTRY = 'CONSOLIDADO';
 }
 
 window.DASHBOARD_ACTIVE_COUNTRY = ACTIVE_COUNTRY;
@@ -751,8 +751,8 @@ function parseExchangeTimestamp(value) {
 }
 
 function syncCurrencyControls() {
-  const fallbackCountry = normalizeCountry(window.DASHBOARD_ACTIVE_COUNTRY || ACTIVE_COUNTRY || 'GUATEMALA');
-  const country = fallbackCountry === 'NO_IDENTIFICADO' ? 'GUATEMALA' : fallbackCountry;
+  const fallbackCountry = normalizeCountry(window.DASHBOARD_ACTIVE_COUNTRY || ACTIVE_COUNTRY || 'CONSOLIDADO');
+  const country = fallbackCountry === 'NO_IDENTIFICADO' ? 'CONSOLIDADO' : fallbackCountry;
   ACTIVE_COUNTRY = country;
   window.DASHBOARD_ACTIVE_COUNTRY = country;
   const current = displayCurrencyCode();
@@ -2745,8 +2745,8 @@ document.getElementById('resetDateFilter')?.addEventListener('click', () => {
 function initializeIncomeDashboard() {
   initCurrencyControls();
 
-  const activeCountry = normalizeCountry(window.DASHBOARD_ACTIVE_COUNTRY || 'GUATEMALA');
-  ACTIVE_COUNTRY = activeCountry === 'NO_IDENTIFICADO' ? 'GUATEMALA' : activeCountry;
+  const activeCountry = normalizeCountry(window.DASHBOARD_ACTIVE_COUNTRY || 'CONSOLIDADO');
+  ACTIVE_COUNTRY = activeCountry === 'NO_IDENTIFICADO' ? 'CONSOLIDADO' : activeCountry;
   window.DASHBOARD_ACTIVE_COUNTRY = ACTIVE_COUNTRY;
 
   const activeData = ACTIVE_COUNTRY === 'CONSOLIDADO'

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../../assets/css/dashboard.css">
 <link rel="stylesheet" href="../../assets/css/sims.css?v=20261014filtros">
 <link rel="stylesheet" href="../../assets/css/filtros-guia.css?v=20261006banderas">
-<link rel="stylesheet" href="../../assets/css/clientes.css?v=20261021f">
+<link rel="stylesheet" href="../../assets/css/clientes.css?v=20261129a">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261019graficas">
 <script src="../../assets/js/estandar.js?v=20261019graficas"></script>
 </head>
@@ -56,7 +56,7 @@
   <div class="kpi-grid">
     <div class="kpi"><div class="kpi-label">Cumplimiento</div><div class="kpi-value" id="kCumpl">—</div><div class="kpi-sub" id="kCumplSub">Datos válidos / requeridos</div></div>
     <div class="kpi"><div class="kpi-label">Datos válidos</div><div class="kpi-value" id="kValidos">—</div><div class="kpi-sub" id="kValidosSub">—</div></div>
-    <div class="kpi"><div class="kpi-label">Por corregir</div><div class="kpi-value cc-rojo" id="kCorregir">—</div><div class="kpi-sub" id="kCorregirSub">—</div></div>
+    <div class="kpi"><div class="kpi-label">Datos por corregir</div><div class="kpi-value cc-rojo" id="kCorregir">—</div><div class="kpi-sub" id="kCorregirSub">—</div></div>
     <div class="kpi"><div class="kpi-label">Fichas completadas</div><div class="kpi-value" id="kCompletas">—</div><div class="kpi-sub" id="kCompletasSub">—</div></div>
     <div class="kpi"><div class="kpi-label">Avance 7 días</div><div class="kpi-value cc-verde" id="kAvance">—</div><div class="kpi-sub" id="kAvanceSub">—</div></div>
   </div>
@@ -85,7 +85,7 @@
     </div>
     <div class="card">
       <h2 class="card-title">Cumplimiento por cartera</h2>
-      <p class="card-caption">De menor a mayor: por donde conviene empezar.</p>
+      <p class="card-caption">De menor a mayor cumplimiento. Cada cliente requiere 12 datos válidos (3 cargos × 4 campos). Haz clic en una cartera para ver sus clientes asignados.</p>
       <div id="ccRanking"></div>
     </div>
   </div>
@@ -94,13 +94,13 @@
   <div id="tab-carteras" style="display:none">
     <div class="card">
       <h2 class="card-title">Cumplimiento por cartera</h2>
-      <p class="card-caption">Una fila por ejecutivo y jefe, de menor a mayor cumplimiento. Clic en una cartera para ver sus clientes y sus 12 variables.</p>
+      <p class="card-caption">Solo clientes actualmente asignados a cada cartera (12 datos por cliente). Clic en una fila para ver sus clientes.</p>
       <div class="table-wrap cc-alto">
         <table>
           <thead><tr>
             <th>Cartera</th><th>Jefe</th><th class="cc-num">Clientes</th><th class="cc-num">Cumplimiento</th>
-            <th class="cc-num">Válidos</th><th class="cc-num">Por corregir</th><th class="cc-num">Pendientes</th>
-            <th class="cc-num">Completas</th><th class="cc-num">Escribió (7 días)</th>
+            <th class="cc-num">Datos válidos</th><th class="cc-num">Datos por corregir</th><th class="cc-num">Datos pendientes</th>
+            <th class="cc-num">Fichas completas</th><th class="cc-num">Escribió (7 días)</th>
           </tr></thead>
           <tbody id="ccCarteras"></tbody>
         </table>
@@ -275,7 +275,7 @@
 
 </div>
 
-<script src="../../assets/js/clientes/clientes.js?v=20261021f"></script>
+<script src="../../assets/js/clientes/clientes.js?v=20261129a"></script>
 <!-- Estándar visual (Ingresos / SIMs): va al final para prevalecer sobre los estilos propios -->
 <link rel="stylesheet" href="../../assets/css/estandar.css?v=20261019graficas">
 </body>

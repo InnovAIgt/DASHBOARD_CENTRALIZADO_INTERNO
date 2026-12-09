@@ -11,6 +11,8 @@
 <script src="../../assets/js/estandar.js?v=20261019graficas"></script>
 <script src="../../assets/js/reporte-pdf.js"></script>
 <script src="../../assets/js/ultima-actualizacion.js"></script>
+<!-- Cálculo de días hábiles de vacaciones, feriados y regla de tiempo (horas + días × 8) -->
+<script src="../../assets/js/rrhh-duracion.js?v=20261207"></script>
 <link rel="stylesheet" href="../../assets/css/pdfx-modal.css?v=20261021tokens">
 <style>
 .apx-pie-layout{display:grid;grid-template-columns:170px 1fr;gap:22px;align-items:center}
@@ -65,7 +67,7 @@
   white-space:nowrap;
   line-height:1;
 }
-/* ESTILOS PERSONALIZADOS PARA LAS 3 TARJETAS KPI REDISEÑADAS */
+/* ESTILOS PERSONALIZADOS PARA LAS 3 TARJETAS KPI */
 .apx-kpirow-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -78,7 +80,6 @@
     grid-template-columns: 1fr;
   }
 }
-
 .kpi-card-3 {
   background: #151c28;
   border-radius: 12px;
@@ -94,7 +95,7 @@
   border-color: rgba(255, 255, 255, 0.15);
 }
 
-/* Tarjeta 1: Total Solicitudes */
+/* Tarjeta 1: Total de Solicitudes */
 .kpi-card-3.card-total {
   background: linear-gradient(145deg, #182030 0%, #121722 100%);
   border-left: 5px solid #8b909e;
@@ -144,7 +145,7 @@
 /* Divisiones internas para Primer y Segundo Aprobador */
 .kpi-divisions-3 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-top: 14px;
   padding-top: 12px;
@@ -187,6 +188,9 @@
 .val-aprobadas { color: #4ade80; }
 .val-pendientes { color: #facc15; }
 .val-rechazadas { color: #f87171; }
+.val-rechazadas-1 { color: #fb923c; }
+.val-caducadas-1 { color: #a855f7; }
+.val-caducadas-2 { color: #f472b6; }
 
 table.apx-table .apx-num{text-align:right;font-variant-numeric:tabular-nums}
 .apx-dur-resumen{padding:10px 16px 0}
@@ -195,6 +199,17 @@ table.apx-table .apx-num{text-align:right;font-variant-numeric:tabular-nums}
 .apx-dur-linea strong{color:var(--ink);font-weight:700}
 .apx-dur-nota{margin:4px 0 0;font-size:11px;color:var(--muted)}
 .apx-dur-nota[hidden]{display:none}
+.apx-aviso-feriados{margin:10px 2px 14px;color:#facc15}
+/* Expediente por empleado: la cantidad lleva debajo el tiempo total (horas + días × 8) */
+#chartSolicitantes .apx-solic-row{grid-template-columns:18px 116px 1fr 56px}
+.apx-barcount .apx-bartiempo{display:block;font-size:9px;font-weight:600;white-space:nowrap;color:#8e95a5 !important;-webkit-text-fill-color:#8e95a5 !important}
+/* Resultado final por jefe */
+.apx-card.card-resultado-jefe{grid-column:span 12}
+.card-resultado-jefe .rj-lnk{background:none;border:0;padding:0;font:inherit;color:#7fb0f0;text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left}
+.card-resultado-jefe .rj-lnk:hover{color:#a8d0ff}
+.card-resultado-jefe tr.rj-tot td{font-weight:800;color:#fff;border-top:1px solid rgba(232,234,240,.25)}
+.card-resultado-jefe .rj-nota{margin:8px 2px 0;font-size:11px;color:var(--muted)}
+.card-resultado-jefe .rj-nota[hidden]{display:none}
 .apx-chip.apx-chip-sm{min-width:0;margin-left:8px;padding:3px 8px;font-size:9px}
 .apx-pill-dur{margin-left:8px;white-space:nowrap}
 .apx-solo-dur{white-space:nowrap}
@@ -207,7 +222,6 @@ html body .page-header>.std-sync:not(.std-sync-busy){display:none}
 
 /* ==========================================
    RANKINGS: 3 COLUMNAS DEL MISMO TAMAÑO
-   QUE LAS TARJETAS KPI SUPERIORES
    ========================================== */
 .apx-rankings-row {
   grid-column: span 12;
@@ -367,6 +381,41 @@ html body .page-header>.std-sync:not(.std-sync-busy){display:none}
 .sol-det-lab{display:block;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(232,234,240,.55)}
 .sol-det-txt{margin:6px 0 0;font-size:12px;line-height:1.6;color:#e8eaf0;white-space:pre-wrap;overflow-wrap:anywhere}
 .sol-det-vacio{color:rgba(232,234,240,.55);font-style:italic}
+/* ==== Por estado: gráfica circular ==== */
+#chartEstado .apx-dn{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;padding:6px 0 2px}
+#chartEstado .apx-dn-svg{display:block;width:100%;max-width:250px;height:auto;aspect-ratio:1/1;overflow:visible}
+#chartEstado .apx-dn-seg{fill:none;cursor:pointer;transition:filter .18s,opacity .18s;filter:drop-shadow(0 0 7px var(--dn-c))}
+#chartEstado .apx-dn-seg:hover,#chartEstado .apx-dn-seg:focus-visible{filter:drop-shadow(0 0 11px var(--dn-c)) brightness(1.15);outline:0}
+#chartEstado .apx-dn-track{fill:none;stroke:rgba(255,255,255,.05)}
+#chartEstado .apx-dn-num{fill:#fff;font-weight:800;text-anchor:middle;font-family:inherit}
+#chartEstado .apx-dn-lbl{fill:rgba(232,234,240,.62);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-anchor:middle;font-family:inherit}
+#chartEstado .apx-dn-legend{display:flex;flex-direction:column;gap:8px;width:100%;min-width:0}
+#chartEstado .apx-dn-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);cursor:pointer;transition:background .15s,border-color .15s}
+#chartEstado .apx-dn-row:hover,#chartEstado .apx-dn-row:focus-visible{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);outline:0}
+#chartEstado .apx-dn-dot{width:10px;height:10px;border-radius:50%;background:var(--dn-c);box-shadow:0 0 8px var(--dn-c)}
+#chartEstado .apx-dn-name{font-size:11.5px;font-weight:600;color:var(--dn-c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chartEstado .apx-dn-val{font-size:12px;font-weight:800;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+#chartEstado .apx-dn-pct{font-size:11px;font-weight:700;color:rgba(232,234,240,.62);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+/* ==== Tipos de acción por área: líneas hasta el final y división entre áreas ==== */
+.dsc-plot{width:max-content;min-width:100%}
+.dsc-g{flex:1 0 96px}
+.dsc-g + .dsc-g{border-left:3px solid rgba(255,255,255,.2)}
+.dsc-grid i{background:rgba(255,255,255,.06)}
+/* ==== Empleados activos / inactivos ==== */
+.emp-n{display:inline}
+.emp-dot{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;vertical-align:middle;position:relative;top:-1px;flex:0 0 auto}
+.emp-act{color:#fff}
+.emp-act .emp-dot{background:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.2)}
+html body .emp-n.emp-off,html body .emp-n.emp-off *:not(.emp-dot){color:#8e95a5 !important;-webkit-text-fill-color:#8e95a5 !important}
+.emp-off{color:#8e95a5}
+.emp-off .emp-dot{background:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.2)}
+/* ==== Caducadas (24 h) y cuenta regresiva ==== */
+.cd-chip{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#facc15;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.35);white-space:nowrap;vertical-align:middle}
+.cd-chip.cd-urg{color:#fb923c;background:rgba(251,146,60,.14);border-color:rgba(251,146,60,.45)}
+/* ==== Gráfica de Duraciones (embudo) ==== */
+.dg-seg{cursor:pointer;transition:filter .18s,opacity .18s;outline:0}
+.dg-seg:hover,.dg-seg:focus-visible{filter:brightness(1.18) drop-shadow(0 0 8px var(--dg-c))}
+.dg-txt{pointer-events:none;font-family:inherit}
 </style>
 </head>
 <body class="apx-rh-page">
@@ -384,7 +433,7 @@ html body .page-header>.std-sync:not(.std-sync-busy){display:none}
     <div class="apx-filter-row">
       <div class="op-group" role="group" aria-label="Operaciones">
         <span class="op-label">Operaciones</span>
-        <button type="button" class="op-btn" data-op="all">Todas</button>
+        <button type="button" class="op-btn active" data-op="all">Todas</button>
         <button type="button" class="op-btn" data-op="Guatemala" aria-label="Guatemala"><span class="op-flag op-flag-gt" aria-hidden="true"></span>GT</button>
         <button type="button" class="op-btn" data-op="El Salvador" aria-label="El Salvador"><span class="op-flag op-flag-sv" aria-hidden="true"></span>SV</button>
       </div>
@@ -433,7 +482,7 @@ html body .page-header>.std-sync:not(.std-sync-busy){display:none}
   <div class="tabs" id="rrhhTabs" role="tablist" aria-label="Vistas del dashboard">
     <button type="button" class="tab-btn active" role="tab" id="tabResumen" aria-selected="true" aria-controls="panelResumen">Resumen</button>
     <button type="button" class="tab-btn" role="tab" id="tabInforme" aria-selected="false" aria-controls="panelInforme" tabindex="-1">Informe detallado</button>
-    <button type="button" class="tab-btn" role="tab" id="tabDescansos" aria-selected="false" aria-controls="panelDescansos" tabindex="-1">Acciones</button>
+    <button type="button" class="tab-btn" role="tab" id="tabDuracion" aria-selected="false" aria-controls="panelDuracion" tabindex="-1">Duración</button>
   </div>
      <div class="apx-tabpanel" role="tabpanel" id="panelResumen" aria-labelledby="tabResumen">
     <div class="apx-kpirow-3" id="kpiRow"></div>
@@ -477,6 +526,17 @@ html body .page-header>.std-sync:not(.std-sync-busy){display:none}
 
     </div>
     <!-- FIN DE LOS RANKINGS -->
+    <!-- RESULTADO FINAL POR JEFE: una fila por jefe inmediato con el resultado de sus solicitudes -->
+    <div class="card apx-card card-resultado-jefe">
+      <div class="apx-card-head">
+        <div>
+          <h2 class="card-title">Resultado final por jefe</h2>
+          <p class="card-caption">Cómo terminaron las solicitudes de cada jefe inmediato. Haz clic en un jefe para ver sus solicitudes.</p>
+        </div>
+        <span class="apx-insight" id="insightResultadoJefe">—</span>
+      </div>
+      <div id="tablaResultadoJefe"></div>
+    </div>
 <div class="card apx-card card-area">
       <div class="apx-card-head">
         <div><h2 class="card-title">Por área</h2><p class="card-caption">Peso relativo de las áreas dentro del período filtrado.</p></div>
@@ -491,13 +551,7 @@ html body .page-header>.std-sync:not(.std-sync-busy){display:none}
       </div>
       <div id="chartTipo"></div>
     </div>
-    <div class="card apx-card card-month">
-      <div class="apx-card-head">
-        <div><h2 class="card-title">Acciones por mes</h2><p class="card-caption">Evolución temporal de las solicitudes del período.</p></div>
-        <div class="mes-ctrl"><select id="mesAreaSel" class="mes-sel" aria-label="Filtrar por área"></select><span class="apx-insight" id="insightMes">Tendencia</span></div>
-      </div>
-      <div id="chartMes"></div>
-    </div>
+    <div class="apx-summaryrow" id="summaryRow" style="grid-column:1 / -1"></div>
   </div>
   </div>
   <div class="apx-tabpanel" role="tabpanel" id="panelInforme" aria-labelledby="tabInforme" hidden>
@@ -530,8 +584,21 @@ html body .page-header>.std-sync:not(.std-sync-busy){display:none}
     <div id="chartSolicitantes"></div>
   </div>
   </div>
-  <div class="apx-tabpanel" role="tabpanel" id="panelDescansos" aria-labelledby="tabDescansos" hidden>
-    <div class="apx-summaryrow" id="summaryRow"></div>
+  <div class="apx-tabpanel" role="tabpanel" id="panelDuracion" aria-labelledby="tabDuracion" hidden>
+    <div class="apx-summaryrow" id="durKpiRow"></div>
+    <!-- Aviso: el texto viene de rrhh-duracion.js (AVISO_VACACIONES) -->
+    <p class="apx-dur-nota apx-aviso-feriados" id="durAvisoFeriados"></p>
+    <div id="durgGraf"></div>
+    <div class="card apx-table-wrap">
+      <div class="apx-table-header">
+        <h2 class="card-title">Acciones con duración</h2>
+        <span class="apx-mono apx-table-count" id="durgTableCount"></span>
+      </div>
+      <div class="apx-table-tools">
+        <input id="durgTableSearch" class="apx-search apx-table-search" type="search" placeholder="Buscar dentro de estos resultados" aria-label="Buscar dentro de las acciones con duración">
+      </div>
+      <div id="durgTableBody"></div>
+    </div>
   </div>
 </div>
 
@@ -652,8 +719,8 @@ const AREA_GT_POR_USUARIO = {
   'aayala': 'Recursos Humanos', 'acano': 'Recursos Humanos', 'jmagana': 'Recursos Humanos',
   'lngonzalez': 'Finanzas', 'afhernandez': 'Marketing', 'memartinez': 'Bodega',
   'dcmonge': 'Auxiliar de Operaciones',
-  'ecandray': 'Comercial', 'rramirez': 'SAC',
-  'gherrera': 'Comercial', 'oahernandez': 'Activaciones'
+  'gherrera': 'Comercial', 'oahernandez': 'Activaciones',
+  'ecandray': 'Comercial', 'rramirez': 'SAC', 'caguilar': 'Recursos Humanos'
 };
 // Áreas que se unen: Contabilidad y Finanzas -> Finanzas; Ventas -> Comercial
 function areaFinal(a) {
@@ -694,7 +761,7 @@ let ALL_RECORDS = [];
 let RECORDS = [];
 const INACTIVE_LEADERS = ['Elmer Miranda', 'César Guerrero', 'Eduardo Ortiz'];
   const INACTIVE_SOLICITANTES = ['gmolina@red.com.sv'];
-const EMPLEADOS_EXCLUIDOS = ['aacosta'];
+const EMPLEADOS_EXCLUIDOS = ['aacosta', 'lmgonzalez'];
 function esEmpleadoExcluido(r) {
   var usuario = String(r.solicitante || '').split('@')[0].trim().toLowerCase();
   return EMPLEADOS_EXCLUIDOS.indexOf(usuario) !== -1;
@@ -752,6 +819,18 @@ function buildRecordsFromSupabaseRows(dataRows) {
     var pais = PAIS_OVERRIDES[idStr] || textOrNull(row.pais) || 'No especificado';
     var horas = textOrNull(row.horas_detectadas);
     var diasVac = textOrNull(row.dias_vacaciones);
+    // Vacaciones anuales: los días se cuentan como días hábiles a partir de las fechas de inicio y fin
+    // (ver rrhh-duracion.js). Así el mismo valor llega a la tabla, tarjetas, gráficas, ventanas, PDF y Excel.
+    var vacacion = null;
+    if (textOrNull(row.tipo) === 'Vacaciones anuales') {
+      // Si el ID está en CORRECCIONES_FECHAS (rrhh-duracion.js), se usan las fechas corregidas antes de contar
+      vacacion = RrhhDuracion.diasVacaciones({
+        id: idStr, diasTexto: diasVac, diasOrigen: textOrNull(row.dias_origen),
+        inicio: row.inicio_vacaciones, fin: row.fin_vacaciones,
+        pais: pais, justificacion: row.justificacion
+      });
+      diasVac = vacacion.dias === null ? null : String(vacacion.dias);
+    }
     var diasComp = textOrNull(row.dias_compensatorios);
     var diasIncap = textOrNull(row.dias_incapacidad);
     var diasPerm = textOrNull(row.dias_permiso);
@@ -767,10 +846,13 @@ function buildRecordsFromSupabaseRows(dataRows) {
     } else if (diasComp) {
       duracion = diasComp + (diasComp === '1' ? ' día' : ' días');
       diasNum = parseFloat(diasComp);
-    } else if (diasIncap) {
-      duracion = diasIncap + (diasIncap === '1' ? ' día' : ' días');
-      diasNum = parseFloat(diasIncap);
-    }
+      } else if (diasIncap) {
+  duracion = diasIncap + (diasIncap === '1' ? ' día' : ' días');
+  diasNum = parseFloat(diasIncap);
+} else if (diasPerm) {
+  duracion = diasPerm + (diasPerm === '1' ? ' día' : ' días');
+  diasNum = parseFloat(diasPerm);
+}
     if (horasNum !== null && isNaN(horasNum)) horasNum = null;
     if (diasNum !== null && isNaN(diasNum)) diasNum = null;
     var horasDbNum = horas === null ? NaN : parseFloat(horas);
@@ -787,6 +869,7 @@ function buildRecordsFromSupabaseRows(dataRows) {
       aprobador: aprobadorNorm,
       estado: normalizeEstado(textOrNull(row.estado), aprobadorNorm),
       fechaSolicitud: (textOrNull(row.fecha_solicitud) || '').slice(0, 10) || null,
+      fechaHora: textOrNull(row.fecha_solicitud),
       justificacion: textOrNull(row.justificacion),
       area: areaFinal(AREA_OVERRIDE_BY_ID[idStr] || SOLICITANTE_AREA_OVERRIDE[solicitante] || AREA_GT_POR_USUARIO[String(solicitante).split('@')[0].toLowerCase()] || areaFor(jefeInmediato)),
       duracion: duracion,
@@ -795,11 +878,62 @@ function buildRecordsFromSupabaseRows(dataRows) {
       horasRegistradas: horas !== null,
       horasDb: horasDbNum > 0 || horasDbNum < 0 ? horasDbNum : null,
       diasDb: isNaN(diasDbNum) ? null : diasDbNum,
-      diasTxt: isNaN(diasDbNum) ? null : diasTxt
+      diasTxt: isNaN(diasDbNum) ? null : diasTxt,
+      // De dónde salieron los días de vacaciones: formulario, prima, medio día, fechas, texto o sin dato
+      diasOrigen: vacacion ? vacacion.origen : null,
+      // Fechas de inicio y fin de vacaciones ya corregidas (CORRECCIONES_FECHAS), en fecha local
+      inicioVacaciones: vacacion ? vacacion.inicio : null,
+      finVacaciones: vacacion ? vacacion.fin : null,
+      fechasCorregidas: vacacion ? vacacion.corregida : false
     });
   });
   return out;
 }
+// ===== Plazo de 24 h para aprobar: pasado ese tiempo la solicitud queda «Caducada» =====
+var PLAZO_APROB_MS = 24 * 60 * 60 * 1000;
+var ESTADO_CAD1 = 'Caducada Primero', ESTADO_CAD2 = 'Caducada Segundo';
+function msIngreso(r) {
+  var t = String(r.fechaHora || r.fechaSolicitud || '').trim();
+  if (!t) return NaN;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return Date.parse(t + 'T00:00:00-06:00');
+  if (!/(Z|[+-]\d{2}:?\d{2})$/.test(t)) t = t.replace(' ', 'T') + '-06:00';
+  return Date.parse(t);
+}
+// Fija r.estado según el reloj: pendiente (con vencimiento) o caducada. Devuelve true si cambió de estado.
+function aplicarCaducidad(r, ahora) {
+  if (r.estadoBase === undefined) r.estadoBase = r.estado;
+  var antes = r.estado, base = r.estadoBase;
+  if (base !== 'Aval Jefe' && base !== 'Pendiente Segundo') { r.venceMs = null; r.estado = base; return antes !== r.estado; }
+  var v = msIngreso(r) + PLAZO_APROB_MS;
+  r.venceMs = isNaN(v) ? null : v;
+  r.estado = (r.venceMs !== null && (ahora || Date.now()) >= r.venceMs) ? (base === 'Aval Jefe' ? ESTADO_CAD1 : ESTADO_CAD2) : base;
+  return antes !== r.estado;
+}
+function fmtCuenta(ms) {
+  var s = Math.max(0, Math.floor(ms / 1000)), p = function(n) { return (n < 10 ? '0' : '') + n; };
+  return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s % 3600 / 60)) + ':' + p(s % 60);
+}
+function cuentaHtml(r) {
+  if (!r || !r.venceMs || (r.estado !== 'Aval Jefe' && r.estado !== 'Pendiente Segundo')) return '';
+  var rest = r.venceMs - Date.now();
+  if (rest <= 0) return '';
+  return '<span class="cd-chip' + (rest < 3600000 ? ' cd-urg' : '') + '" data-vence="' + r.venceMs + '" title="Tiempo que falta para que caduque (24 h desde el ingreso)">⏳ ' + fmtCuenta(rest) + '</span>';
+}
+setInterval(function() {
+  var ahora = Date.now();
+  document.querySelectorAll('[data-vence]').forEach(function(el) {
+    var rest = Number(el.getAttribute('data-vence')) - ahora;
+    if (rest <= 0) return;
+    el.textContent = '⏳ ' + fmtCuenta(rest);
+    el.classList.toggle('cd-urg', rest < 3600000);
+  });
+  if (!ALL_RECORDS.length) return;
+  var cambio = false;
+  ALL_RECORDS.forEach(function(r) {
+    if (r.venceMs && (r.estado === 'Aval Jefe' || r.estado === 'Pendiente Segundo') && ahora >= r.venceMs && aplicarCaducidad(r, ahora)) cambio = true;
+  });
+  if (cambio && typeof render === 'function') { applyActiveScope(); render(); }
+}, 1000);
 function setLoadStatus(text, mode) {
   var el = document.getElementById('loadStatus');
   el.textContent = text;
@@ -862,7 +996,12 @@ async function loadFromSupabase() {
     }
   }
   try {
-var hoyGT = todayIso();
+var hoyGT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Guatemala',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+}).format(new Date());
 
 ALL_RECORDS = buildRecordsFromSupabaseRows(rows).filter(function(r) {
   return r.fechaSolicitud &&
@@ -870,10 +1009,14 @@ ALL_RECORDS = buildRecordsFromSupabaseRows(rows).filter(function(r) {
     r.fechaSolicitud >= '2026-09-01' &&
     r.fechaSolicitud <= hoyGT;
 });
+ALL_RECORDS.forEach(function(r) { aplicarCaducidad(r); });
 
 applyActiveScope();
 
-PERIODO = defaultPeriodo();
+PERIODO = {
+  desde: '2026-09-01',
+  hasta: hoyGT
+};
 
 syncPeriodInputs();
     setLoadStatus(aviso, aviso ? 'error' : 'hidden');
@@ -889,17 +1032,21 @@ syncPeriodInputs();
       ') pero no se pudieron mostrar: ' + (e.message || e), 'error');
   }
 }
+// Aviso de la pestaña Duración (cómo se cuentan los días de vacaciones y que los feriados están por confirmar)
+document.getElementById('durAvisoFeriados').textContent = '⚠ ' + RrhhDuracion.AVISO_VACACIONES;
 loadFromSupabase();
 const STATUS_META = {
-  'Ingresada': { label: 'Pendiente 1.er aprobador', color: '#c59600' },
-  'Aval Jefe': { label: 'Pendiente 1.er aprobador', color: '#2f8f76' },
+  'Ingresada': { label: 'Pendiente 1.er aprobador', color: '#facc15' },
+  'Aval Jefe': { label: 'Pendiente 1.er aprobador', color: '#facc15' },
   'Aprobacion RRHH': { label: 'Aprobada 2.º aprobador', color: '#4f8fd8' },
   'Pendiente Segundo': { label: 'Pendiente 2.º aprobador', color: '#8b909e' },
-  'Rechazo Jefe': { label: 'Rechazada 1.er aprobador', color: '#c43c50' },
+  'Rechazo Jefe': { label: 'Rechazada 1.er aprobador', color: '#fb923c' },
   'Rechazo RRHH': { label: 'Rechazada 2.º aprobador', color: '#d95f6e' },
+  'Caducada Primero': { label: 'Caducada 1.er aprobador', color: '#a855f7' },
+  'Caducada Segundo': { label: 'Caducada 2.º aprobador', color: '#f472b6' },
   'Sin estado': { label: 'Sin estado', color: '#8b909e' }
 };
-const STATUS_ORDER = ['Ingresada', 'Aval Jefe', 'Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo Jefe', 'Rechazo RRHH', 'Sin estado'];
+const STATUS_ORDER = ['Ingresada', 'Aval Jefe', 'Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo Jefe', 'Rechazo RRHH', 'Caducada Primero', 'Caducada Segundo', 'Sin estado'];
 function statusMeta(estado) { return STATUS_META[estado] || STATUS_META['Sin estado']; }
 function shortUser(email) {
   if (!email || email === 'Sin me asigno' || email === 'No especificado' || email === 'Sin asignar') return '—';
@@ -950,6 +1097,8 @@ var XF_DEFS = [
 ];
 var DUR_FILTRO_OPCIONES = ['Con duración', 'Solo con horas', 'Solo con días', 'Sin duración'];
 function durCategorias(r) {
+  // Las renuncias no llevan duración: no entran ni en «Con duración» ni en «Sin duración»
+  if (durNoAplica(r)) return [];
   if (!durTiene(r)) return ['Sin duración'];
   var c = ['Con duración'];
   if (r.horasDb !== null) c.push('Solo con horas');
@@ -974,14 +1123,7 @@ function opDe(pais) {
 }
 function pad2(n) { return String(n).padStart(2, '0'); }
 function isoFromDate(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-function todayIso() {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Guatemala',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(new Date());
-}
+function todayIso() { return isoFromDate(new Date()); }
 function isoToDmy(iso) {
   if (!iso) return '';
   var p = iso.split('-');
@@ -996,11 +1138,12 @@ function parseDmy(txt) {
   return isoFromDate(dt);
 }
 function defaultPeriodo() {
-  var hoy = todayIso();
-  return { desde: hoy.slice(0, 8) + '01', hasta: hoy };
+  var fechas = ALL_RECORDS.map(function(r) { return r.fechaSolicitud; }).filter(Boolean).sort();
+  return { desde: fechas[0] || '2026-09-01', hasta: fechas[fechas.length - 1] || todayIso() };
 }
 function xfLabel(key, value) {
   if (key === 'estado') return value;
+  if (key === 'solicitante') { var uu = shortUser(value); return nombreCompletoEmpleado(uu) || (uu === '—' ? value : uu); }
   if (key === 'jefe' && CARGO_MAP[value]) return value + ' — ' + CARGO_MAP[value];
   return value;
 }
@@ -1009,19 +1152,23 @@ var APS_ESTADOS_FILTRO = [
   'Pendientes 1.er aprobador',
   'Aprobadas 1.er aprobador',
   'Rechazadas 1.er aprobador',
+  'Caducadas 1.er aprobador',
   'Pendientes 2.º aprobador',
   'Aprobadas 2.º aprobador',
-  'Rechazadas 2.º aprobador'
+  'Rechazadas 2.º aprobador',
+  'Caducadas 2.º aprobador'
 ];
 function estadosIndicadoresAPS(r) {
   var e = r.estado, lista = [];
   if (e === 'Ingresada' || e === 'Aval Jefe') lista.push('Pendientes 1.er aprobador');
   // Aprobadas 1.er aprobador = las que pasaron al segundo nivel (Aprobacion RRHH, Pendiente Segundo, Rechazo RRHH)
-  if (e === 'Aprobacion RRHH' || e === 'Pendiente Segundo' || e === 'Rechazo RRHH') lista.push('Aprobadas 1.er aprobador');
+  if (e === 'Aprobacion RRHH' || e === 'Pendiente Segundo' || e === 'Rechazo RRHH' || e === 'Caducada Segundo') lista.push('Aprobadas 1.er aprobador');
   if (e === 'Rechazo Jefe') lista.push('Rechazadas 1.er aprobador');
   if (e === 'Pendiente Segundo') lista.push('Pendientes 2.º aprobador');
   if (e === 'Aprobacion RRHH') lista.push('Aprobadas 2.º aprobador');
   if (e === 'Rechazo RRHH') lista.push('Rechazadas 2.º aprobador');
+  if (e === 'Caducada Primero') lista.push('Caducadas 1.er aprobador');
+  if (e === 'Caducada Segundo') lista.push('Caducadas 2.º aprobador');
   return lista;
 }
 function coincideEstadoAPS(r, seleccionados) {
@@ -1075,7 +1222,7 @@ function updateXfOptions(def, filters) {
   return !kept.size;
 }
 function initFilters() {
-  ALL_SOLICITANTE_OPTS = uniqueCounts(RECORDS, 'solicitante').sort(function(a,b) { return a.value.localeCompare(b.value); });
+  ALL_SOLICITANTE_OPTS = uniqueCounts(RECORDS, 'solicitante').sort(function(a,b) { return xfLabel('solicitante', a.value).localeCompare(xfLabel('solicitante', b.value), 'es'); });
   ALL_APROBADOR_OPTS = uniqueCounts(RECORDS, 'aprobador');
   ALL_TIPO_OPTS = uniqueCounts(RECORDS, 'tipo');
   ALL_ESTADO_OPTS = APS_ESTADOS_FILTRO.map(function(s) { return { value: s, label: s }; });
@@ -1112,10 +1259,10 @@ function justifCell(text) {
   var short = text.length > 90 ? text.slice(0, 88) + '…' : text;
   return '<span title="' + escapeHtml(text) + '">' + escapeHtml(short) + '</span>';
 }
-function stampBadge(estado) {
+function stampBadge(estado, r) {
   var meta = statusMeta(estado);
   return '<span class="apx-chip" style="color:' + meta.color + ';border-color:' + meta.color +
-    ';background:' + meta.color + '14">' + meta.label + '</span>';
+    ';background:' + meta.color + '14">' + meta.label + '</span>' + (r ? cuentaHtml(r) : '');
 }
 function fmtNum(n) {
   return (Math.round(n * 10) / 10).toFixed(1);
@@ -1164,13 +1311,17 @@ function indicadoresRrhh(filtered) {
   var aprobadasSegundo = c['Aprobacion RRHH'] || 0;
 
   // Aprobadas del primer aprobador = TODAS las que avanzaron al 2º nivel (Aprobadas + Pendientes 2º + Rechazadas 2º)
-  var aprobadasPrimero = aprobadasSegundo + pendientesSegundo + rechazadasSegundo;
+  var caducadasPrimero = c[ESTADO_CAD1] || 0;
+  var caducadasSegundo = c[ESTADO_CAD2] || 0;
+  var aprobadasPrimero = aprobadasSegundo + pendientesSegundo + rechazadasSegundo + caducadasSegundo;
 
   return {
     total: filtered.length,
     pendientesPrimero: nuevas + enAval,
     aprobadasPrimero: aprobadasPrimero,
     rechazadasPrimero: rechazadasPrimero,
+    caducadasPrimero: caducadasPrimero,
+    caducadasSegundo: caducadasSegundo,
     pendientesSegundo: pendientesSegundo,
     aprobadasSegundo: aprobadasSegundo,
     rechazadasSegundo: rechazadasSegundo,
@@ -1203,6 +1354,8 @@ function renderKpis(filtered) {
   var sAprobadasStr = Number(I.aprobadasSegundo).toLocaleString('es-GT');
   var sPendientesStr = Number(I.pendientesSegundo).toLocaleString('es-GT');
   var sRechazadasStr = Number(I.rechazadasSegundo).toLocaleString('es-GT');
+  var pCaducadasStr = Number(I.caducadasPrimero).toLocaleString('es-GT');
+  var sCaducadasStr = Number(I.caducadasSegundo).toLocaleString('es-GT');
 
   var html = '';
   
@@ -1233,8 +1386,13 @@ function renderKpis(filtered) {
               '</div>' +
               '<div class="kpi-div-item">' +
                 '<span class="kpi-div-label">Rechazadas</span>' +
-                '<span class="kpi-div-val val-rechazadas">' + pRechazadasStr + '</span>' +
+                '<span class="kpi-div-val val-rechazadas-1">' + pRechazadasStr + '</span>' +
                 '<span class="kpi-div-sub">Por jefe</span>' +
+              '</div>' +
+              '<div class="kpi-div-item">' +
+                '<span class="kpi-div-label">Caducadas</span>' +
+                '<span class="kpi-div-val val-caducadas-1">' + pCaducadasStr + '</span>' +
+                '<span class="kpi-div-sub">Más de 24 h</span>' +
               '</div>' +
             '</div>' +
           '</div>';
@@ -1260,12 +1418,17 @@ function renderKpis(filtered) {
                 '<span class="kpi-div-val val-rechazadas">' + sRechazadasStr + '</span>' +
                 '<span class="kpi-div-sub">Por RRHH</span>' +
               '</div>' +
+              '<div class="kpi-div-item">' +
+                '<span class="kpi-div-label">Caducadas</span>' +
+                '<span class="kpi-div-val val-caducadas-2">' + sCaducadasStr + '</span>' +
+                '<span class="kpi-div-sub">Más de 24 h</span>' +
+              '</div>' +
             '</div>' +
           '</div>';
 
   document.getElementById('kpiRow').innerHTML = html;
   KPI_ROWS = filtered;
-  var kpiMapa = [['.card-primer', ['p-aprobadas', 'p-pendientes', 'p-rechazadas']], ['.card-segundo', ['s-aprobadas', 's-pendientes', 's-rechazadas']]];
+  var kpiMapa = [['.card-primer', ['p-aprobadas', 'p-pendientes', 'p-rechazadas', 'p-caducadas']], ['.card-segundo', ['s-aprobadas', 's-pendientes', 's-rechazadas', 's-caducadas']]];
   kpiMapa.forEach(function(m) {
     var items = document.querySelectorAll('#kpiRow ' + m[0] + ' .kpi-div-item');
     m[1].forEach(function(k, i) {
@@ -1319,25 +1482,22 @@ document.addEventListener('keydown', function(ev) {
 var KPI_ROWS = [], KPIX_FOCO = null;
 var KPI_DEF = {
   'total': { cejilla: 'Total de solicitudes', titulo: 'Todas las solicitudes', estados: null },
-  'p-aprobadas': { cejilla: 'Primer aprobador', titulo: 'Solicitudes aprobadas', estados: ['Aprobacion RRHH', 'Pendiente Segundo', 'Rechazo RRHH'] },
+  'p-aprobadas': { cejilla: 'Primer aprobador', titulo: 'Solicitudes aprobadas', estados: ['Aprobacion RRHH', 'Pendiente Segundo', 'Rechazo RRHH', 'Caducada Segundo'] },
   'p-pendientes': { cejilla: 'Primer aprobador', titulo: 'Solicitudes pendientes', estados: ['Ingresada', 'Aval Jefe'] },
   'p-rechazadas': { cejilla: 'Primer aprobador', titulo: 'Solicitudes rechazadas', estados: ['Rechazo Jefe'] },
+  'p-caducadas': { cejilla: 'Primer aprobador', titulo: 'Solicitudes caducadas', estados: ['Caducada Primero'] },
   's-aprobadas': { cejilla: 'Segundo aprobador', titulo: 'Solicitudes aprobadas', estados: ['Aprobacion RRHH'] },
   's-pendientes': { cejilla: 'Segundo aprobador', titulo: 'Solicitudes pendientes', estados: ['Pendiente Segundo'] },
-  's-rechazadas': { cejilla: 'Segundo aprobador', titulo: 'Solicitudes rechazadas', estados: ['Rechazo RRHH'] }
+  's-rechazadas': { cejilla: 'Segundo aprobador', titulo: 'Solicitudes rechazadas', estados: ['Rechazo RRHH'] },
+  's-caducadas': { cejilla: 'Segundo aprobador', titulo: 'Solicitudes caducadas', estados: ['Caducada Segundo'] }
 };
 function abrirDetalleKpi(clave) {
   var def = KPI_DEF[clave];
   if (!def) return;
   var colAprob = /^[ps]-/.test(clave) ? (clave.charAt(0) === 'p' ? 'Primer aprobador' : 'Segundo aprobador') : null;
   var rows = (def.rows || KPI_ROWS).filter(function(r) { return !def.estados || def.estados.indexOf(r.estado) >= 0; });
-  var esPrimer = def.cejilla === 'Primer aprobador';
-  function mf(r) {
-    if (esPrimer) { var g = PRIMER_GRP[grupoPrimer(r.estado)]; return { lab: g.label, col: g.color }; }
-    return { lab: etiquetaEstadoAPS(r), col: ESTADO_COLOR_GRAFICA[r.estado] || statusMeta(r.estado).color };
-  }
   function nom(r) { var u = shortUser(r.solicitante); return nombreCompletoEmpleado(u) || u; }
-  rows.sort(function(a, b) { return String(nom(a)).localeCompare(String(nom(b)), 'es') || String(a.fechaSolicitud || '').localeCompare(String(b.fechaSolicitud || '')); });
+  rows.sort(function(a, b) { return String(b.fechaSolicitud || '').localeCompare(String(a.fechaSolicitud || '')) || String(nom(a)).localeCompare(String(nom(b)), 'es'); });
   var empleados = {};
   rows.forEach(function(r) { empleados[shortUser(r.solicitante)] = 1; });
   var nEmp = Object.keys(empleados).length;
@@ -1345,21 +1505,25 @@ function abrirDetalleKpi(clave) {
   document.getElementById('kpixCejilla').textContent = def.cejilla;
   document.getElementById('kpixTitulo').textContent = def.titulo;
   document.getElementById('kpixSub').textContent = rows.length + (rows.length === 1 ? ' solicitud' : ' solicitudes') + ' · ' + nEmp + (nEmp === 1 ? ' empleado' : ' empleados');
+  var vistaPrimero = colAprob === 'Primer aprobador' || !!def.primero;
+  function esAprobada1(r) { return vistaPrimero && estadoVistaPrimero(r) === 'Aprobada1'; }
+  function etiquetaFila(r) { return esAprobada1(r) ? 'Aprobada 1.er aprobador' : etiquetaEstadoAPS(r); }
+  function colorFila(r) { return esAprobada1(r) ? COLOR_APROBADA_1 : (ESTADO_COLOR_GRAFICA[r.estado] || statusMeta(r.estado).color); }
   var vistos = {}, leyenda = '';
   rows.forEach(function(r) {
-    var m = mf(r), lab = m.lab;
+    var lab = etiquetaFila(r);
     if (vistos[lab]) return;
     vistos[lab] = 1;
-    leyenda += '<span><i class="expx-dot" style="background:' + m.col + '"></i>' + escapeHtml(lab) + '</span>';
+    leyenda += '<span><i class="expx-dot" style="background:' + colorFila(r) + '"></i>' + escapeHtml(lab) + '</span>';
   });
   var filas = rows.map(function(r) {
-    var u = shortUser(r.solicitante), col = mf(r).col;
+    var u = shortUser(r.solicitante), col = colorFila(r);
     var dur = r.horasDb !== null ? horasPantalla(r) + ' h' : (r.diasTxt !== null ? r.diasTxt + ' días' : '—');
-    return '<tr class="mesx-fila"' + SOL_ATTR + ' style="background:' + col + '26;box-shadow:inset 3px 0 0 ' + col + '"><td>' + escapeHtml(nombreCompletoEmpleado(u) || u) + ' <span class="expx-mono">' + escapeHtml(u) + '</span></td><td>' + escapeHtml(r.tipo) + '</td><td>' + escapeHtml(dur) + '</td>' +
-      (colAprob ? '<td>' + escapeHtml(clave.charAt(0) === 'p' ? (r.jefeInmediato || '—') : shortUser(r.aprobador)) + '</td>' : '') +
-      '<td><span class="expx-pill"><i class="expx-dot" style="background:' + col + '"></i>' + escapeHtml(mf(r).lab) + '</span></td><td class="expx-mono">' + fmtDate(r.fechaSolicitud) + '</td></tr>' + msgSolicitudHtml(r, colAprob ? 6 : 5);
+    return '<tr class="mesx-fila"' + SOL_ATTR + ' style="background:' + col + '26;box-shadow:inset 3px 0 0 ' + col + '"><td>' + empNombreHtml(u, nombreCompletoEmpleado(u) || u) + ' <span class="expx-mono">' + escapeHtml(u) + '</span></td><td>' + escapeHtml(r.tipo) + '</td><td>' + escapeHtml(dur) + '</td>' +
+      (colAprob ? '<td>' + (function(v) { return empNombreHtml(v, v); })(clave.charAt(0) === 'p' ? (r.jefeInmediato || '—') : shortUser(r.aprobador)) + '</td>' : '') +
+      '<td><span class="expx-pill"><i class="expx-dot" style="background:' + col + '"></i>' + escapeHtml(etiquetaFila(r)) + '</span>' + cuentaHtml(r) + '</td><td class="expx-mono">' + fmtDate(r.fechaSolicitud) + '</td></tr>' + msgSolicitudHtml(r, colAprob ? 6 : 5);
   }).join('');
-  document.getElementById('kpixCuerpo').innerHTML = '<div class="expx-sec"><h4>Registro de solicitudes<small>por empleado</small></h4>' + (leyenda ? '<div class="mesx-leyenda">' + leyenda + '</div>' : '') +
+  document.getElementById('kpixCuerpo').innerHTML = '<div class="expx-sec"><h4>Registro de solicitudes<small>de la más reciente a la más antigua</small></h4>' + (leyenda ? '<div class="mesx-leyenda">' + leyenda + '</div>' : '') +
     (rows.length ? '<div class="expx-tabla-wrap" style="max-height:none"><table class="expx-tabla"><thead><tr><th>Empleado</th><th>Tipo de solicitud</th><th>Duración</th>' + (colAprob ? '<th>' + colAprob + '</th>' : '') + '<th>Estado</th><th>Fecha</th></tr></thead><tbody>' + filas + '</tbody></table></div>' : '<div class="expx-vacio">Sin solicitudes en esta categoría.</div>') + '</div>';
   var bg = document.getElementById('kpixBg');
   bg.classList.add('open');
@@ -1385,14 +1549,14 @@ function abrirDetalleBarra(t) {
   var p = t.getAttribute('data-graf').split(':');
   if (p[0] === 'estado') {
     var e = GRAF_ESTADO[Number(p[1])];
-    if (e) abrirDetalleGrafica({ cejilla: 'Por estado', titulo: e.name, estados: e.estados }, t);
+    if (e) abrirDetalleGrafica({ cejilla: 'Por estado', titulo: e.name, estados: e.estados, primero: !!e.extra }, t);
     return;
   }
   var d = (GRAF_RANK[p[0]] || [])[Number(p[1])];
   if (!d) return;
   var jefe = p[0] === 'chartJefe';
   var nombre = jefe ? d.name : (d.name === '—' ? 'Sin asignar' : (nombreCompletoEmpleado(d.name) || d.name));
-  abrirDetalleGrafica({ cejilla: jefe ? 'Primer aprobador' : 'Segundo aprobador', titulo: nombre, estados: null, rows: d.items }, t);
+  abrirDetalleGrafica({ cejilla: jefe ? 'Primer aprobador' : 'Segundo aprobador', titulo: nombre, estados: null, rows: d.items, primero: jefe }, t);
 }
 function bindGraficaClicks(el) {
   if (el.dataset.grBound) return;
@@ -1404,23 +1568,30 @@ function bindGraficaClicks(el) {
   });
 }
 var DESC_AREAS = [];
+var DESC_MES = '', DESC_BASE = [], DESC_AREAS_VISTA = [];
 var DESC_TIPOS = [];
 var DESC_COLOR = {};
 function esDescanso(r) { return r.tipo !== DUR_TIPO_NO_AUSENCIA && ((r.horas || 0) > 0 || (r.dias || 0) > 0); }
 function esTiempoExtra(r) { return r.tipo === DUR_TIPO_NO_AUSENCIA && (r.horas || 0) > 0; }
+// Tiempo de descanso de una solicitud, en horas (horas + días × 8). El tiempo extra (pre-aprobados) no cuenta.
+function tiempoDescanso(r) { return esDescanso(r) ? RrhhDuracion.tiempoEnHoras(r.horas, r.dias) : 0; }
+// Tiempo en horas para mostrar: «24 h», «4.5 h»
+function fmtTiempo(h) { return Number(h).toLocaleString('es-GT', { maximumFractionDigits: 1 }) + ' h'; }
+// Orden común: más tiempo primero; si empatan, más solicitudes; luego por nombre. Sin tiempo quedan al final.
+function ordenPorTiempo(a, b) { return (b.tiempo - a.tiempo) || (b.n - a.n) || String(a.nombre).localeCompare(String(b.nombre), 'es'); }
 function esPendienteAprobacion(r) { return r.estado === 'Ingresada' || r.estado === 'Aval Jefe' || r.estado === 'Pendiente Segundo'; }
 function descansosPorArea(filtered) {
   var map = {};
   function get(a) { return map[a] || (map[a] = { area: a, n: 0, horas: 0, dias: 0, pendN: 0, pendHoras: 0, pendDias: 0, extraN: 0, extraHoras: 0, tipos: {}, personas: {} }); }
-  function persona(o, s) { return o.personas[s] || (o.personas[s] = { n: 0, horas: 0, dias: 0, pendN: 0, pendHoras: 0, pendDias: 0, extraN: 0, extraHoras: 0 }); }
+  function persona(o, s) { return o.personas[s] || (o.personas[s] = { n: 0, horas: 0, dias: 0, pendN: 0, pendHoras: 0, pendDias: 0, extraN: 0, extraHoras: 0, rows: [], pendRows: [], extraRows: [] }); }
   RECORDS.filter(function(r) { return !esSinArea(r.area); }).forEach(function(r) { persona(get(r.area), r.solicitante); });
   filtered.filter(function(r) { return !esSinArea(r.area); }).forEach(function(r) {
-    if (esTiempoExtra(r)) { var e = get(r.area), pe = persona(e, r.solicitante); e.extraN++; e.extraHoras += r.horas || 0; pe.extraN++; pe.extraHoras += r.horas || 0; return; }
+    if (esTiempoExtra(r)) { var e = get(r.area), pe = persona(e, r.solicitante); e.extraN++; e.extraHoras += r.horas || 0; pe.extraN++; pe.extraHoras += r.horas || 0; pe.extraRows.push(r); return; }
     if (!esDescanso(r)) return;
     var o = get(r.area), h = r.horas || 0, d = r.dias || 0, p = persona(o, r.solicitante);
-    o.n++; o.horas += h; o.dias += d; p.n++; p.horas += h; p.dias += d;
+    o.n++; o.horas += h; o.dias += d; p.n++; p.horas += h; p.dias += d; p.rows.push(r);
     var t = o.tipos[r.tipo] || (o.tipos[r.tipo] = { n: 0, horas: 0, dias: 0 }); t.n++; t.horas += h; t.dias += d;
-    if (esPendienteAprobacion(r)) { o.pendN++; o.pendHoras += h; o.pendDias += d; p.pendN++; p.pendHoras += h; p.pendDias += d; }
+    if (esPendienteAprobacion(r)) { o.pendN++; o.pendHoras += h; o.pendDias += d; p.pendN++; p.pendHoras += h; p.pendDias += d; p.pendRows.push(r); }
   });
   return Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) { return (b.n - a.n) || a.area.localeCompare(b.area, 'es'); });
 }
@@ -1440,15 +1611,64 @@ function dscAbrirModal(cejilla, titulo, sub, nombre, cuerpo, letra) {
   bg.querySelector('.expx').scrollTop = 0;
   document.getElementById('expxCerrar').focus();
 }
-function abrirDetalleArea(i) {
-  var o = DESC_AREAS[i];
+// ===== Ventanas de Acciones por área: al hacer clic en un trabajador se despliegan sus solicitudes =====
+var TRAB_ATTR = ' class="trab-fila" data-trab="1" tabindex="0" aria-expanded="false"';
+function trabCeldaPersona(v) { return (v && v !== '—' && v !== 'Sin asignar') ? empNombreHtml(v, v) : escapeHtml(v || '—'); }
+function trabSolicitudesHtml(nombre, rows) {
+  rows = (rows || []).slice().sort(function(a, b) {
+    return String(b.fechaSolicitud || '').localeCompare(String(a.fechaSolicitud || '')) || String(b.fechaHora || '').localeCompare(String(a.fechaHora || ''));
+  });
+  if (!rows.length) return '<div class="expx-vacio">Sin solicitudes en este período.</div>';
+  var vistos = {}, leyenda = '';
+  rows.forEach(function(r) {
+    var lab = etiquetaEstadoAPS(r);
+    if (vistos[lab]) return;
+    vistos[lab] = 1;
+    leyenda += '<span><i class="expx-dot" style="background:' + (ESTADO_COLOR_GRAFICA[r.estado] || statusMeta(r.estado).color) + '"></i>' + escapeHtml(lab) + '</span>';
+  });
+  var filas = rows.map(function(r) {
+    var col = ESTADO_COLOR_GRAFICA[r.estado] || statusMeta(r.estado).color;
+    var dur = r.horasDb !== null ? horasPantalla(r) + ' h' : (r.diasTxt !== null ? r.diasTxt + ' días' : '—');
+    return '<tr class="mesx-fila"' + SOL_ATTR + ' style="background:' + col + '26;box-shadow:inset 3px 0 0 ' + col + '"><td>' + escapeHtml(r.tipo) + '</td><td>' + escapeHtml(dur) + '</td>' +
+      '<td>' + trabCeldaPersona(r.jefeInmediato || '—') + '</td><td>' + trabCeldaPersona(shortUser(r.aprobador)) + '</td>' +
+      '<td><span class="expx-pill"><i class="expx-dot" style="background:' + col + '"></i>' + escapeHtml(etiquetaEstadoAPS(r)) + '</span>' + cuentaHtml(r) + '</td>' +
+      '<td class="expx-mono">' + fmtDate(r.fechaSolicitud) + '</td></tr>' + msgSolicitudHtml(r, 6);
+  }).join('');
+  return '<span class="sol-det-lab" style="margin-bottom:10px">Solicitudes de ' + escapeHtml(nombre) + ' · ' + rows.length + (rows.length === 1 ? ' solicitud' : ' solicitudes') + ' · de la más reciente a la más antigua</span>' +
+    (leyenda ? '<div class="mesx-leyenda">' + leyenda + '</div>' : '') +
+    '<div class="expx-tabla-wrap" style="max-height:none"><table class="expx-tabla"><thead><tr><th>Tipo de solicitud</th><th>Duración</th><th>Jefe inmediato</th><th>Segundo aprobador</th><th>Estado</th><th>Fecha de ingreso</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
+}
+function trabDetHtml(nombre, rows, cols) {
+  return '<tr class="trab-det"><td colspan="' + cols + '"><div class="trab-det-box">' + trabSolicitudesHtml(nombre, rows) + '</div></td></tr>';
+}
+function alternarSolicitudesTrabajador(tr) {
+  var abierta = tr.classList.toggle('trab-open');
+  tr.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+  var wrap = tr.closest('.expx-tabla-wrap');
+  if (wrap) wrap.classList.toggle('trab-abierto', !!wrap.querySelector('tr.trab-open'));
+  var det = tr.nextElementSibling;
+  if (abierta && det && det.scrollIntoView) det.scrollIntoView({ block: 'nearest' });
+}
+document.addEventListener('click', function(ev) {
+  var tr = ev.target.closest && ev.target.closest('tr[data-trab]');
+  if (!tr || ev.target.closest('.dsc-lnk, button, a')) return;
+  alternarSolicitudesTrabajador(tr);
+});
+document.addEventListener('keydown', function(ev) {
+  var tr = ev.target;
+  if ((ev.key === 'Enter' || ev.key === ' ') && tr.matches && tr.matches('tr[data-trab]')) { ev.preventDefault(); alternarSolicitudesTrabajador(tr); }
+});
+function abrirDetalleArea(i, usarMes) {
+  var vistaMes = !!(usarMes && DESC_MES);
+  var o = (vistaMes && DESC_AREAS_VISTA[i]) || DESC_AREAS[i];
   if (!o) return;
   var areaColor = DESC_COLOR[o.area] || '#4f8fd8';
   var kpi = function(v, l, accent) { return '<div class="expx-kpi" style="--kpi-accent:' + (accent || areaColor) + '"><b>' + v + '</b><span>' + l + '</span></div>'; };
   var pers = Object.keys(o.personas).map(function(s) {
     var u = shortUser(s);
-    return { nombre: nombreCompletoEmpleado(u) || u, u: u, p: o.personas[s] };
-  }).sort(function(a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+    var p = o.personas[s];
+    return { nombre: nombreCompletoEmpleado(u) || u, u: u, p: p, n: p.n, tiempo: RrhhDuracion.tiempoEnHoras(p.horas, p.dias) };
+  }).sort(ordenPorTiempo); // de mayor a menor tiempo (horas + días × 8)
   var kpis = '<div class="expx-kpis" style="grid-template-columns:repeat(3,1fr)">' +
     kpi(o.n, 'Total de acciones') + kpi(fmtNum(o.horas) + ' h', 'Horas registradas') + kpi(fmtNum(o.dias) + ' d', 'Días registrados') +
     kpi(o.pendN ? o.pendN + ' · ' + dscHD(o.pendHoras, o.pendDias) : '0', 'Pendientes de aprobar') +
@@ -1471,9 +1691,9 @@ function abrirDetalleArea(i) {
   var persHtml = '<div class="expx-sec"><h4>Trabajadores del área<small>' + pers.length + '</small></h4>' +
     (pers.length ? '<div class="expx-tabla-wrap"><table class="expx-tabla"><thead><tr><th>Trabajador</th><th class="dsc-r">Acciones</th><th class="dsc-r">Horas registradas</th><th class="dsc-r">Días registrados</th></tr></thead><tbody>' +
     pers.map(function(x) {
-      return '<tr><td>' + escapeHtml(x.nombre) + (x.nombre !== x.u ? ' <span class="expx-mono" style="opacity:.6">' + escapeHtml(x.u) + '</span>' : '') + '</td><td class="dsc-r">' + x.p.n + '</td><td class="dsc-r">' + fmtNum(x.p.horas) + ' h</td><td class="dsc-r">' + fmtNum(x.p.dias) + ' d</td></tr>';
+      return '<tr' + TRAB_ATTR + '><td>' + empNombreHtml(x.u, x.nombre) + (x.nombre !== x.u ? ' <span class="expx-mono" style="opacity:.6">' + escapeHtml(x.u) + '</span>' : '') + '</td><td class="dsc-r">' + x.p.n + '</td><td class="dsc-r">' + fmtNum(x.p.horas) + ' h</td><td class="dsc-r">' + fmtNum(x.p.dias) + ' d</td></tr>' + trabDetHtml(x.nombre, x.p.rows, 4);
     }).join('') + '</tbody></table></div>' : '<div class="expx-vacio">Sin trabajadores registrados.</div>') + '</div>';
-  dscAbrirModal('Detalle del área', o.area, o.n + (o.n === 1 ? ' acción' : ' acciones') + ' · ' + pers.length + (pers.length === 1 ? ' trabajador' : ' trabajadores'),
+  dscAbrirModal('Detalle del área', o.area, (vistaMes ? dscMesLargo(DESC_MES) + ' · ' : '') + o.n + (o.n === 1 ? ' acción' : ' acciones') + ' · ' + pers.length + (pers.length === 1 ? ' trabajador' : ' trabajadores'),
     JEFES_AREA[o.area] ? 'Jefe del área: ' + JEFES_AREA[o.area] : '', kpis + tiposHtml + persHtml, o.area.charAt(0));
 }
 var DESC_METRICAS = {
@@ -1495,13 +1715,14 @@ function abrirDetalleMetrica(key) {
   });
   filas.sort(function(a, b) { return (b.v - a.v) || a.nombre.localeCompare(b.nombre, 'es'); });
   var total = filas.reduce(function(s, x) { return s + x.v; }, 0);
+  var filasDe = function(p) { return key === 'pend' ? p.pendRows : key === 'extra' ? p.extraRows : key === 'horas' ? p.rows.filter(function(r) { return (r.horas || 0) > 0; }) : key === 'dias' ? p.rows.filter(function(r) { return (r.dias || 0) > 0; }) : p.rows; };
   var cuerpo = '<div class="expx-sec"><h4>Detalle por trabajador<small>' + filas.length + (filas.length === 1 ? ' trabajador' : ' trabajadores') + '</small></h4>' +
     (filas.length ? '<div class="expx-tabla-wrap"><table class="expx-tabla"><thead><tr><th>Trabajador</th><th>Área</th><th class="dsc-r">' + m.t + '</th>' +
     m.cols.map(function(c) { return '<th class="dsc-r">' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
     filas.map(function(x) {
-      return '<tr><td>' + escapeHtml(x.nombre) + (x.nombre !== x.u ? ' <span class="expx-mono" style="opacity:.6">' + escapeHtml(x.u) + '</span>' : '') + '</td>' +
+      return '<tr' + TRAB_ATTR + '><td>' + empNombreHtml(x.u, x.nombre) + (x.nombre !== x.u ? ' <span class="expx-mono" style="opacity:.6">' + escapeHtml(x.u) + '</span>' : '') + '</td>' +
         '<td><button type="button" class="dsc-lnk" data-dsc-open-area="' + x.ai + '">' + escapeHtml(x.area) + '</button></td><td class="dsc-r">' + m.fmt(x.v) + '</td>' +
-        m.cols.map(function(c) { return '<td class="dsc-r">' + c[1](x.p) + '</td>'; }).join('') + '</tr>';
+        m.cols.map(function(c) { return '<td class="dsc-r">' + c[1](x.p) + '</td>'; }).join('') + '</tr>' + trabDetHtml(x.nombre, filasDe(x.p), 3 + m.cols.length);
     }).join('') + '<tr class="dsc-tot"><td>Total</td><td></td><td class="dsc-r">' + m.fmt(total) + '</td>' + m.cols.map(function() { return '<td></td>'; }).join('') + '</tr></tbody></table></div>'
     : '<div class="expx-vacio">Sin datos en el período filtrado.</div>') + '</div>' +
     (key === 'extra' ? '<p class="expx-sub" style="margin:0">El tiempo extra se toma de las acciones «' + escapeHtml(DUR_TIPO_NO_AUSENCIA) + '».</p>' : '');
@@ -1521,9 +1742,23 @@ function renderSummaryCards(filtered) {
   var tipos = Object.keys(tipoTot).sort(function(a, b) { return tipoTot[b] - tipoTot[a]; });
   var color = {}; tipos.forEach(function(t, i) { color[t] = AREA_PALETTE[i % AREA_PALETTE.length]; });
   DESC_TIPOS = tipos; DESC_COLOR = color;
-  var maxV = Math.max.apply(null, areas.map(function(o) { return Math.max.apply(null, tipos.map(function(t) { return o.tipos[t] ? o.tipos[t].n : 0; }).concat([0])); }).concat([1]));
-  var step = Math.max(1, Math.ceil(maxV / 4)), top = step * 4;
-  var ticks = [0, 1, 2, 3, 4].map(function(k) { return k * step; });
+  DESC_BASE = filtered;
+  var mesesDisp = {};
+  filtered.forEach(function(r) { if (!esSinArea(r.area) && esDescanso(r)) { var ymd = yearMonth(r.fechaSolicitud); if (ymd) mesesDisp[ymd] = 1; } });
+  var mesesLista = Object.keys(mesesDisp).sort();
+  if (DESC_MES && !mesesDisp[DESC_MES]) DESC_MES = '';
+  var areasChart = areas;
+  if (DESC_MES) {
+    var porMes = {};
+    descansosPorArea(filtered.filter(function(r) { return yearMonth(r.fechaSolicitud) === DESC_MES; })).forEach(function(o) { porMes[o.area] = o; });
+    areasChart = areas.map(function(o) { return porMes[o.area] || { area: o.area, n: 0, horas: 0, dias: 0, pendN: 0, pendHoras: 0, pendDias: 0, extraN: 0, extraHoras: 0, tipos: {}, personas: {} }; });
+  }
+  DESC_AREAS_VISTA = areasChart;
+  var mesSelHtml = '<div class="mes-ctrl"><select id="dscMesSel" class="mes-sel" aria-label="Filtrar por mes"><option value="">Todos los meses</option>' +
+    mesesLista.map(function(ym) { return '<option value="' + ym + '"' + (ym === DESC_MES ? ' selected' : '') + '>' + escapeHtml(dscMesLargo(ym)) + '</option>'; }).join('') + '</select></div>';
+  var maxV = Math.max.apply(null, areasChart.map(function(o) { return Math.max.apply(null, tipos.map(function(t) { return o.tipos[t] ? o.tipos[t].n : 0; }).concat([0])); }).concat([1]));
+  var step = maxV <= 24 ? 1 : Math.ceil(maxV / 24), top = Math.ceil(maxV / step) * step;
+  var ticks = []; for (var tk = 0; tk <= top; tk += step) ticks.push(tk);
 
   function kpi(key, label, main, word, total) {
     var accents = { n: '#4f8fd8', horas: '#2f8f76', dias: '#c59600', pend: '#c43c50', extra: '#9e2a4b' };
@@ -1531,7 +1766,7 @@ function renderSummaryCards(filtered) {
   }
   var legend = tipos.map(function(t) { return '<span><span class="apx-dot" style="background:' + color[t] + '"></span>' + escapeHtml(t) + '</span>'; }).join('');
   var minG = tipos.length * 19 + 24;
-  var grupos = areas.map(function(o, i) {
+  var grupos = areasChart.map(function(o, i) {
     var barras = tipos.map(function(t) {
       var n = o.tipos[t] ? o.tipos[t].n : 0;
       return '<button type="button" class="dsc-bar' + (n ? '' : ' is-zero') + '" data-dsc-bar="' + i + '" style="height:' + (n / top * 100).toFixed(2) + '%;--c:' + color[t] + '" title="' + escapeHtml(o.area) + ' · ' + escapeHtml(t) + ': ' + n + '" aria-label="' + escapeHtml(o.area) + ', ' + escapeHtml(t) + ': ' + n + '"></button>';
@@ -1539,8 +1774,7 @@ function renderSummaryCards(filtered) {
     return '<div class="dsc-g" style="min-width:' + minG + 'px"><div class="dsc-bars">' + barras + '</div><span class="dsc-glab">' + escapeHtml(o.area) + '</span></div>';
   }).join('');
 
-  el.style.gridTemplateColumns = 'minmax(0, 1fr)';
-  el.innerHTML =
+  var kpiCardHtml =
     '<div class="card apx-summary-card dsc-sec">' +
       '<h2 class="card-title">Acciones por área</h2>' +
       '<p class="card-caption">Haz clic en cualquier tarjeta para ver el detalle de cada área en el período filtrado.</p>' +
@@ -1551,10 +1785,24 @@ function renderSummaryCards(filtered) {
         kpi('pend', 'Pendientes de aprobar', tot.pendN, 'acciones', '<strong>' + dscHD(tot.pendHoras, tot.pendDias) + '</strong> por resolver') +
         kpi('extra', 'Tiempo extra', tot.extraN ? fmtNum(tot.extraHoras) : '—', tot.extraN ? 'horas' : '', '<strong>' + tot.extraN + (tot.extraN === 1 ? ' solicitud' : ' solicitudes') + '</strong> pre-aprobadas') +
       '</div>' +
-    '</div>' +
+    '</div>';
+  var kRow = document.getElementById('durKpiRow');
+  if (kRow) {
+    kRow.style.gridTemplateColumns = 'minmax(0, 1fr)';
+    kRow.innerHTML = kpiCardHtml;
+    if (!kRow.dataset.dscBound) {
+      kRow.dataset.dscBound = '1';
+      kRow.addEventListener('click', function(ev) {
+        var met = ev.target.closest('[data-dsc-metric]');
+        if (met) { EXPX_FOCO = met; abrirDetalleMetrica(met.getAttribute('data-dsc-metric')); }
+      });
+    }
+  }
+  el.style.gridTemplateColumns = 'minmax(0, 1fr)';
+  el.innerHTML =
     '<div class="card apx-summary-card dsc-sec">' +
-      '<h2 class="card-title">Tipos de acción por área</h2>' +
-      '<p class="card-caption">Haz clic en cualquier barra para ver el detalle del área.</p>' +
+      '<div class="apx-card-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2 class="card-title">Tipos de acción por área</h2>' +
+      '<p class="card-caption">Haz clic en cualquier barra para ver el detalle del área.</p></div>' + mesSelHtml + '</div>' +
       (areas.length && tipos.length ?
       '<div class="dsc-legend">' + legend + '</div>' +
       '<div class="dsc-vchart"><div class="dsc-y">' + ticks.map(function(v) { return '<span style="bottom:' + (v / top * 100) + '%">' + v + '</span>'; }).join('') + '</div>' +
@@ -1565,10 +1813,18 @@ function renderSummaryCards(filtered) {
 
   if (!el.dataset.dscBound) {
     el.dataset.dscBound = '1';
+    el.addEventListener('change', function(ev) {
+      if (ev.target && ev.target.id === 'dscMesSel') {
+        DESC_MES = ev.target.value;
+        renderSummaryCards(DESC_BASE);
+        var selMes = document.getElementById('dscMesSel');
+        if (selMes) selMes.focus();
+      }
+    });
     el.addEventListener('click', function(ev) {
       var bar = ev.target.closest('[data-dsc-bar]');
       var met = ev.target.closest('[data-dsc-metric]');
-      if (bar) { EXPX_FOCO = bar; abrirDetalleArea(Number(bar.getAttribute('data-dsc-bar'))); }
+      if (bar) { EXPX_FOCO = bar; abrirDetalleArea(Number(bar.getAttribute('data-dsc-bar')), true); }
       else if (met) { EXPX_FOCO = met; abrirDetalleMetrica(met.getAttribute('data-dsc-metric')); }
     });
     document.getElementById('expxCuerpo').addEventListener('click', function(ev) {
@@ -1579,23 +1835,23 @@ function renderSummaryCards(filtered) {
 }
 
 var ESTADO_COLOR_GRAFICA = {
-  'Ingresada': '#2f8f76', 'Aval Jefe': '#2f8f76', 'Pendiente Segundo': '#8b909e', 'Aprobacion RRHH': '#7fb0f0',
-  'Rechazo Jefe': '#c43c50', 'Rechazo RRHH': '#d95f6e', 'Sin estado': '#8b909e'
+  'Ingresada': '#facc15', 'Aval Jefe': '#facc15', 'Pendiente Segundo': '#8b909e', 'Aprobacion RRHH': '#7fb0f0',
+  'Rechazo Jefe': '#fb923c', 'Rechazo RRHH': '#d95f6e', 'Caducada Primero': '#a855f7', 'Caducada Segundo': '#f472b6', 'Sin estado': '#8b909e'
 };
 function renderDonut(filtered) {
   var counts = conteoEstados(filtered);
   var sumIngAval = (counts['Ingresada'] || 0) + (counts['Aval Jefe'] || 0);
   var data = [];
   if (sumIngAval > 0) {
-    data.push({ name: 'Pendiente 1.er aprobador', value: sumIngAval, color: '#2f8f76', estados: ['Ingresada', 'Aval Jefe'] });
+    data.push({ name: 'Pendiente 1.er aprobador', value: sumIngAval, color: '#facc15', estados: ['Ingresada', 'Aval Jefe'] });
   }
   // Aprobadas por el 1.er aprobador = las que avanzaron al segundo nivel (se solapa con las filas del 2.º aprobador)
-  var estadosAprobada1 = ['Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo RRHH'];
+  var estadosAprobada1 = ['Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo RRHH', 'Caducada Segundo'];
   var sumAprobada1 = estadosAprobada1.reduce(function(s, e) { return s + (counts[e] || 0); }, 0);
   if (sumAprobada1 > 0) {
     data.push({ name: 'Aprobada 1.er aprobador', value: sumAprobada1, color: '#4ade80', estados: estadosAprobada1, extra: true });
   }
-  var otherStatuses = ['Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo Jefe', 'Rechazo RRHH', 'Sin estado'];
+  var otherStatuses = ['Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo Jefe', 'Rechazo RRHH', 'Caducada Primero', 'Caducada Segundo', 'Sin estado'];
   otherStatuses.forEach(function(s) {
     if (counts[s]) {
       data.push({ name: statusMeta(s).label, value: counts[s], color: ESTADO_COLOR_GRAFICA[s] || statusMeta(s).color, estados: [s] });
@@ -1604,18 +1860,32 @@ function renderDonut(filtered) {
   var total = filtered.length;
   var el = document.getElementById('chartEstado');
   if (data.length === 0) { el.innerHTML = '<div class="apx-empty">Sin datos</div>'; return; }
-  var max = Math.max.apply(null, data.map(function(d){ return d.value; }).concat([1]));
+  // Anillo: solo los estados que no se solapan (suman el total). «Aprobada 1.er aprobador» (extra) se muestra en el detalle.
+  var R = 84, SW = 24, CIRC = 2 * Math.PI * R;
+  var base = data.filter(function(d) { return !d.extra; });
+  var baseTotal = base.reduce(function(s, d) { return s + d.value; }, 0) || 1;
+  var gap = base.length > 1 ? 2.5 : 0, acum = 0;
+  var segs = data.map(function(d, i) {
+    if (d.extra) return '';
+    var len = d.value / baseTotal * CIRC, vis = Math.max(len - gap, 1.2);
+    var seg = '<circle class="apx-dn-seg" data-graf="estado:' + i + '" role="button" tabindex="0" cx="110" cy="110" r="' + R + '" stroke="' + d.color + '" stroke-width="' + SW + '" stroke-dasharray="' + vis.toFixed(2) + ' ' + (CIRC - vis).toFixed(2) + '" stroke-dashoffset="' + (-acum).toFixed(2) + '" transform="rotate(-90 110 110)" style="--dn-c:' + d.color + '"><title>' + escapeHtml(d.name) + ': ' + d.value + '</title></circle>';
+    acum += len;
+    return seg;
+  }).join('');
+  var numSize = String(total).length > 5 ? 30 : (String(total).length > 3 ? 38 : 46);
+  var svg = '<svg class="apx-dn-svg" viewBox="0 0 220 220" role="img" aria-label="Total de solicitudes: ' + total + '">' +
+    '<circle class="apx-dn-track" cx="110" cy="110" r="' + R + '" stroke-width="' + SW + '"/>' + segs +
+    '<text class="apx-dn-num" x="110" y="116" style="font-size:' + numSize + 'px">' + total + '</text>' +
+    '<text class="apx-dn-lbl" x="110" y="136">total de solicitudes</text></svg>';
   var rows = data.map(function(d, i) {
     var pct = total ? (d.value / total * 100).toFixed(1) : '0.0';
-    return '<div class="apx-estado-row" data-graf="estado:' + i + '" role="button" tabindex="0" title="' + escapeHtml(d.name) + ': ' + d.value + '">' +
-      '<span class="apx-estado-name"><span class="apx-dot" style="background:' + d.color + '"></span>' + escapeHtml(d.name) + ' · ' + pct + '%</span>' +
-      '<div class="apx-rank-track" title="' + escapeHtml(d.name) + ': ' + d.value + ' (' + pct + '%)"><div class="apx-rank-fill gx-bar-h" style="width:' + (d.value / max * 100).toFixed(1) + '%;background:linear-gradient(90deg,' + d.color + ',' + d.color + '8c);--gx-i:' + i + '" title="' + escapeHtml(d.name) + ': ' + d.value + ' (' + pct + '%)"></div></div>' +
-      '<span class="apx-legend-count">' + d.value + '</span></div>';
+    return '<div class="apx-dn-row" data-graf="estado:' + i + '" role="button" tabindex="0" style="--dn-c:' + d.color + '" title="' + escapeHtml(d.name) + ': ' + d.value + ' (' + pct + '%)">' +
+      '<span class="apx-dn-dot"></span><span class="apx-dn-name">' + escapeHtml(d.name) + '</span>' +
+      '<span class="apx-dn-val">' + d.value + '</span><span class="apx-dn-pct">' + pct + '%</span></div>';
   }).join('');
   var top = data.filter(function(d){ return !d.extra; }).sort(function(a,b){return b.value-a.value;})[0];
   document.getElementById('insightEstado').textContent = top ? top.name + ': ' + top.value : '—';
-  el.innerHTML = '<div class="apx-estado"><div class="apx-estado-total"><span class="apx-donut-center-num">' + total + '</span><span class="apx-donut-center-lbl">total de solicitudes</span></div>' +
-    rows + '</div>';
+  el.innerHTML = '<div class="apx-dn">' + svg + '<div class="apx-dn-legend">' + rows + '</div></div>';
   GRAF_ESTADO = data;
   bindGraficaClicks(el);
 }
@@ -1626,7 +1896,29 @@ function unirPendientes1(c) {
   if (o['Ingresada']) { o['Aval Jefe'] = (o['Aval Jefe'] || 0) + o['Ingresada']; delete o['Ingresada']; }
   return o;
 }
-var ESTADOS_ORDEN_GRAFICA = ['Ingresada', 'Aval Jefe', 'Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo Jefe', 'Rechazo RRHH', 'Sin estado'];
+// Vista del 1.er aprobador: pendiente / aprobada (la que avanzó al segundo nivel) / rechazada
+var COLOR_APROBADA_1 = '#4ade80';
+var ESTADOS_SEGUNDO_NIVEL = ['Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo RRHH', 'Caducada Segundo'];
+var ORDEN_VISTA_PRIMERO = ['Aval Jefe', 'Aprobada1', 'Rechazo Jefe', 'Caducada Primero'];
+function estadoVistaPrimero(r) {
+  if (r.estado === 'Ingresada' || r.estado === 'Aval Jefe') return 'Aval Jefe';
+  if (ESTADOS_SEGUNDO_NIVEL.indexOf(r.estado) !== -1) return 'Aprobada1';
+  return r.estado;
+}
+function conteoVistaPrimero(items) {
+  var o = {};
+  items.forEach(function(r) { var k = estadoVistaPrimero(r); o[k] = (o[k] || 0) + 1; });
+  return o;
+}
+function colorVistaPrimero(e) { return e === 'Aprobada1' ? COLOR_APROBADA_1 : ESTADO_COLOR_GRAFICA[e]; }
+function etiquetaVistaPrimero(e) { return e === 'Aprobada1' ? 'Aprobada 1.er aprobador' : statusMeta(e).label; }
+function leyendaPrimeroHtml(estTot) {
+  var guia = ORDEN_VISTA_PRIMERO.filter(function(e) { return estTot[e]; }).map(function(e) {
+    return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#fff"><span class="apx-dot" style="background:' + colorVistaPrimero(e) + '"></span>' + etiquetaVistaPrimero(e) + '</span>';
+  }).join('');
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:14px">' + guia + '</div>';
+}
+var ESTADOS_ORDEN_GRAFICA = ['Ingresada', 'Aval Jefe', 'Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo Jefe', 'Rechazo RRHH', 'Caducada Primero', 'Caducada Segundo', 'Sin estado'];
 function leyendaEstadosHtml(estTot) {
   var guia = [
     { label: 'Pendiente 1.er aprobador', color: ESTADO_COLOR_GRAFICA['Aval Jefe'], on: estTot['Ingresada'] || estTot['Aval Jefe'] },
@@ -1634,34 +1926,11 @@ function leyendaEstadosHtml(estTot) {
     { label: 'Aprobada 2.º aprobador', color: ESTADO_COLOR_GRAFICA['Aprobacion RRHH'], on: estTot['Aprobacion RRHH'] },
     { label: 'Rechazada 1.er aprobador', color: ESTADO_COLOR_GRAFICA['Rechazo Jefe'], on: estTot['Rechazo Jefe'] },
     { label: 'Rechazada 2.º aprobador', color: ESTADO_COLOR_GRAFICA['Rechazo RRHH'], on: estTot['Rechazo RRHH'] },
+    { label: 'Caducada 1.er aprobador', color: ESTADO_COLOR_GRAFICA['Caducada Primero'], on: estTot['Caducada Primero'] },
+    { label: 'Caducada 2.º aprobador', color: ESTADO_COLOR_GRAFICA['Caducada Segundo'], on: estTot['Caducada Segundo'] },
     { label: 'Sin estado', color: ESTADO_COLOR_GRAFICA['Sin estado'], on: estTot['Sin estado'] }
   ].filter(function(g){ return g.on; }).map(function(g) {
     return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#fff"><span class="apx-dot" style="background:' + g.color + '"></span>' + g.label + '</span>';
-  }).join('');
-  return '<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:14px">' + guia + '</div>';
-}
-// Primer aprobador: solo se muestran estados del primer nivel (Pendiente / Aprobada / Rechazada 1.er aprobador)
-var PRIMER_GRP = {
-  'P1': { label: 'Pendiente 1.er aprobador', color: '#2f8f76' },
-  'A1': { label: 'Aprobada 1.er aprobador', color: '#4ade80' },
-  'R1': { label: 'Rechazada 1.er aprobador', color: ESTADO_COLOR_GRAFICA['Rechazo Jefe'] },
-  'SE': { label: 'Sin estado', color: ESTADO_COLOR_GRAFICA['Sin estado'] }
-};
-function grupoPrimer(estado) {
-  if (estado === 'Ingresada' || estado === 'Aval Jefe') return 'P1';
-  if (estado === 'Pendiente Segundo' || estado === 'Aprobacion RRHH' || estado === 'Rechazo RRHH') return 'A1';
-  if (estado === 'Rechazo Jefe') return 'R1';
-  return 'SE';
-}
-function conteoPrimer(items) {
-  var o = {};
-  (items || []).forEach(function(r) { var g = grupoPrimer(r.estado); o[g] = (o[g] || 0) + 1; });
-  return o;
-}
-var PRIMER_ORDEN = ['P1', 'A1', 'R1', 'SE'];
-function leyendaPrimerHtml(tot) {
-  var guia = PRIMER_ORDEN.filter(function(g) { return tot[g]; }).map(function(g) {
-    return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#fff"><span class="apx-dot" style="background:' + PRIMER_GRP[g].color + '"></span>' + PRIMER_GRP[g].label + '</span>';
   }).join('');
   return '<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:14px">' + guia + '</div>';
 }
@@ -1672,20 +1941,20 @@ function renderRanking(containerId, data, limit) {
   if (!rows.length) { el.innerHTML = '<div class="apx-empty">Sin datos</div>'; return; }
   var max = Math.max.apply(null, rows.map(function(d){return d.count;}).concat([1]));
   var conEstados = rows.some(function(d){ return d.items; });
-  var primer = containerId === 'chartJefe';
+  var primero = containerId === 'chartJefe';
   var estTot = {};
   if (conEstados) rows.forEach(function(d){
-    var c = primer ? conteoPrimer(d.items) : conteoEstados(d.items || []);
+    var c = primero ? conteoVistaPrimero(d.items || []) : conteoEstados(d.items || []);
     Object.keys(c).forEach(function(k){ estTot[k] = (estTot[k] || 0) + c[k]; });
   });
-  el.innerHTML = (conEstados ? (primer ? leyendaPrimerHtml(estTot) : leyendaEstadosHtml(estTot)) : '') + '<div class="apx-ranking">' + rows.map(function(d, i){
+  el.innerHTML = (conEstados ? (primero ? leyendaPrimeroHtml(estTot) : leyendaEstadosHtml(estTot)) : '') + '<div class="apx-ranking">' + rows.map(function(d, i){
     var pct = (d.count / max * 100).toFixed(1);
     var fill, nums = '';
     if (d.items) {
-      var estCount = primer ? conteoPrimer(d.items) : unirPendientes1(conteoEstados(d.items));
-      var ordenE = primer ? PRIMER_ORDEN : ESTADOS_ORDEN_GRAFICA;
-      var colE = function(e) { return primer ? PRIMER_GRP[e].color : ESTADO_COLOR_GRAFICA[e]; };
-      var labE = function(e) { return primer ? PRIMER_GRP[e].label : statusMeta(e).label; };
+      var estCount = primero ? conteoVistaPrimero(d.items) : unirPendientes1(conteoEstados(d.items));
+      var ordenE = primero ? ORDEN_VISTA_PRIMERO : ESTADOS_ORDEN_GRAFICA;
+      var colE = function(e) { return primero ? colorVistaPrimero(e) : ESTADO_COLOR_GRAFICA[e]; };
+      var labE = function(e) { return primero ? etiquetaVistaPrimero(e) : statusMeta(e).label; };
       var accN = 0;
       nums = '<div class="apx-rank-nums" style="position:relative;width:' + pct + '%">' + ordenE.filter(function(e){ return estCount[e]; }).map(function(e) {
         var wN = estCount[e] / d.count * 100, cN = accN + wN / 2; accN += wN;
@@ -1700,7 +1969,7 @@ function renderRanking(containerId, data, limit) {
     }
     return '<div class="apx-rank-row" data-graf="' + containerId + ':' + i + '" role="button" tabindex="0">' +
       '<span class="apx-rank-no">' + (i+1) + '</span>' +
-      '<span class="apx-rank-name" title="' + escapeHtml(d.name) + '">' + escapeHtml(d.name) + '</span>' +
+      '<span class="apx-rank-name" title="' + escapeHtml(d.name) + '">' + empNombreHtml(d.name, d.name) + '</span>' +
       nums +
       '<div class="apx-rank-track">' + fill + '</div>' +
       '<span class="apx-rank-value">' + d.count + '</span>' +
@@ -1722,7 +1991,7 @@ function renderTreemap(containerId, data) {
   var slices = rows.map(function(d, i) {
     var color = AREA_PALETTE_PIE[i % AREA_PALETTE_PIE.length];
     var pct = (d.count / total * 100).toFixed(1);
-    var tip = '<title>' + escapeHtml(d.name) + ': ' + d.count + ' (' + pct + '%)' + (d.nota ? ' — ' + escapeHtml(d.nota) : '') + '</title>';
+    var tip = '<title>' + escapeHtml(d.name) + ': ' + d.count + ' (' + pct + '%)</title>';
     if (d.count >= total) {
       return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + color + '" style="stroke:var(--card-bg);stroke-width:2">' + tip + '</circle>';
     }
@@ -1737,7 +2006,7 @@ function renderTreemap(containerId, data) {
   var legend = rows.map(function(d, i) {
     var pct = (d.count / total * 100).toFixed(1);
     var color = AREA_PALETTE_PIE[i % AREA_PALETTE_PIE.length];
-    return '<div class="apx-pie-row" title="' + escapeHtml(d.name) + ': ' + d.count + (d.nota ? ' — ' + escapeHtml(d.nota) : '') + '">' +
+    return '<div class="apx-pie-row" title="' + escapeHtml(d.name) + ': ' + d.count + '">' +
       '<span class="apx-estado-name"><span class="apx-dot" style="background:' + color + '"></span>' + escapeHtml(d.name) + ' · ' + pct + '%</span>' +
       '<span class="apx-legend-count">' + d.count + '</span></div>';
   }).join('');
@@ -1797,8 +2066,6 @@ var NOMBRES_EMPLEADOS = {
   'ingonzalez': 'Lourdes Gonzales',
   'ecandry': 'Erick Candray',
   'ecandray': 'Erick Candray',
-  'gherrera': 'Gabriela Herrera',
-  'oahernandez': 'Obed Alberto Hernández',
   'dmorataya': 'David Morataya',
   'jcifuentes': 'Joel Cifuentes',
   'edlopez': 'Daniel Lopez',
@@ -1819,6 +2086,8 @@ var NOMBRES_EMPLEADOS = {
   'rfuentes': 'Rachel Fuentes',
   'rapineda': 'Ricardo Pineda',
   'dcmonge': 'Daniela Monge',
+  'gherrera': 'Gabriela Herrera',
+  'oahernandez': 'Obed Alberto Hernández',
   'kreyna': 'Karla Reyna',
   'ksoriano': 'Kenny Soriano',
   'cche': 'Cristian Che',
@@ -1838,10 +2107,59 @@ var NOMBRES_EMPLEADOS = {
   'bsantos': 'Bryan Santos',
   'alondono': 'Alexandra Londono',
   'enflores': 'Erick Flores',
-  'mfsandoval': 'Miriam Sandoval'
+  'mfsandoval': 'Miriam Sandoval',
+  'jrustrian': 'Jose Rustrian',
+  'afhernandez': 'Allan Hernandez',
+  'caguilar': 'Cindy Aguilar'
 };
 function nombreCompletoEmpleado(usuario) {
   return NOMBRES_EMPLEADOS[String(usuario || '').trim().toLowerCase()] || '';
+}
+var EMP_TXT_ACTIVO = 'Empleado Activo';
+var EMP_TXT_INACTIVO = 'Empleado Inactivo';
+var EMP_ACTIVOS = ['aayala','sconde','kaescobar','sfigueroa','edlopez','fespinal','paguilar','ohernandez','asolis','ecandray','mchicas','rapineda','acano','cemartinez','cche','jcifuentes','kreyna','kmazariego','kmazariegos','jflores','rfuentes','tcastillo','jrustrian','mdcastillo','rballadares','wortega','afhernandez','caguilar','dcmonge','dmorataya','dbolaines','gherrera','ieportillo','mpalacios','jmira','ksoriano','lngonzalez','memartinez','mfsandoval','nmarroquin','rarias'];
+var EMP_INACTIVOS = ['lcanas','icanas','alondono','bsantos','enflores','hamejia','gmolina'];
+var EMP_IDX = null;
+function empIndice() {
+  if (EMP_IDX) return EMP_IDX;
+  EMP_IDX = { u: {}, n: {} };
+  function add(u, est) {
+    EMP_IDX.u[u] = est;
+    var nombre = NOMBRES_EMPLEADOS[u];
+    if (nombre) EMP_IDX.n[normTxt(nombre)] = est;
+  }
+  EMP_ACTIVOS.forEach(function(u) { add(u, 'activo'); });
+  EMP_INACTIVOS.forEach(function(u) { add(u, 'inactivo'); });
+  INACTIVE_LEADERS.forEach(function(n) { EMP_IDX.n[normTxt(n)] = 'inactivo'; });
+  return EMP_IDX;
+}
+// key: usuario, correo o nombre completo. Devuelve 'activo', 'inactivo' o null (no es una persona)
+function empEstado(key) {
+  var k = String(key == null ? '' : key).trim();
+  if (!k || k === '—' || k === 'Sin asignar' || k === 'No especificado' || k === 'Sin me asigno') return null;
+  var idx = empIndice();
+  var u = k.split('@')[0].toLowerCase();
+  if (idx.u[u]) return idx.u[u];
+  var n = normTxt(k);
+  if (idx.n[n]) return idx.n[n];
+  return 'activo';
+}
+function empNombreHtml(key, texto) {
+  var t = escapeHtml(texto);
+  var e = empEstado(key);
+  if (!e) return t;
+  return '<span class="emp-n ' + (e === 'activo' ? 'emp-act' : 'emp-off') + '" title="' + (e === 'activo' ? EMP_TXT_ACTIVO : EMP_TXT_INACTIVO) + '"><i class="emp-dot"></i>' + t + '</span>';
+}
+function xfConEstado(key) { return key === 'solicitante' || key === 'aprobador' || key === 'jefe'; }
+function xfTitulo(key, o) {
+  var e = xfConEstado(key) ? empEstado(o.value) : null;
+  return e === 'activo' ? EMP_TXT_ACTIVO : (e === 'inactivo' ? EMP_TXT_INACTIVO : o.label);
+}
+function xfTexto(key, o) { return xfConEstado(key) ? empNombreHtml(o.value, o.label) : escapeHtml(o.label); }
+var MESES_LARGOS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function dscMesLargo(ym) {
+  var p = String(ym).split('-'), m = MESES_LARGOS[parseInt(p[1], 10) - 1] || '';
+  return m.charAt(0).toUpperCase() + m.slice(1) + ' ' + p[0];
 }
 function abrirExpedienteSolicitante(ev, idx) {
   if (ev) { ev.stopPropagation(); EXPX_FOCO = ev.currentTarget || null; }
@@ -1855,7 +2173,7 @@ function abrirExpedienteSolicitante(ev, idx) {
 
   document.querySelector('.expx-cejilla').textContent = 'Expediente del solicitante';
   document.getElementById('expxAvatar').textContent = name.charAt(0);
-  document.getElementById('expxTitulo').textContent = name;
+  document.getElementById('expxTitulo').innerHTML = empNombreHtml(d.value, name);
   var nombreEl = document.getElementById('expxNombre');
   var nombreCompleto = nombreCompletoEmpleado(name);
   nombreEl.textContent = nombreCompleto;
@@ -1889,6 +2207,8 @@ function abrirExpedienteSolicitante(ev, idx) {
     { label: 'Aprobada 2.º aprobador', n: aprobadas, color: ESTADO_COLOR_GRAFICA['Aprobacion RRHH'] },
     { label: 'Rechazada 1.er aprobador', n: estCount['Rechazo Jefe'] || 0, color: ESTADO_COLOR_GRAFICA['Rechazo Jefe'] },
     { label: 'Rechazada 2.º aprobador', n: estCount['Rechazo RRHH'] || 0, color: ESTADO_COLOR_GRAFICA['Rechazo RRHH'] },
+    { label: 'Caducada 1.er aprobador', n: estCount['Caducada Primero'] || 0, color: ESTADO_COLOR_GRAFICA['Caducada Primero'] },
+    { label: 'Caducada 2.º aprobador', n: estCount['Caducada Segundo'] || 0, color: ESTADO_COLOR_GRAFICA['Caducada Segundo'] },
     { label: 'Sin estado', n: estCount['Sin estado'] || 0, color: ESTADO_COLOR_GRAFICA['Sin estado'] }
   ].filter(function(g){ return g.n; });
   var estadoHtml = '<div class="expx-sec"><h4>Estado de sus solicitudes</h4><div class="expx-estado">' +
@@ -1909,7 +2229,7 @@ function abrirExpedienteSolicitante(ev, idx) {
     var estadoColor = ESTADO_COLOR_GRAFICA[r.estado] || statusMeta(r.estado).color;
     var rowBg = estadoColor + '1a'; // 10% opacity
     return '<tr' + SOL_ATTR + ' style="background:' + rowBg + '"><td class="expx-mono">' + escapeHtml(r.id) + '</td><td>' + escapeHtml(r.tipo) + '</td><td>' + escapeHtml(dur) + '</td>' +
-      '<td><span class="expx-pill"><i class="expx-dot" style="background:' + estadoColor + '"></i>' + escapeHtml(etiquetaEstadoAPS(r)) + '</span></td>' +
+      '<td><span class="expx-pill"><i class="expx-dot" style="background:' + estadoColor + '"></i>' + escapeHtml(etiquetaEstadoAPS(r)) + '</span>' + cuentaHtml(r) + '</td>' +
       '<td class="expx-mono">' + fmtDate(r.fechaSolicitud) + '</td>' +
       '<td class="expx-just" title="' + escapeHtml(r.justificacion || '') + '">' + escapeHtml(just) + '</td></tr>' + msgSolicitudHtml(r, 6);
   }).join('');
@@ -1937,7 +2257,14 @@ document.getElementById('chartSolicitantes').addEventListener('keydown', functio
 });
 function renderSolicitantesChart(filtered) {
   var el = document.getElementById('chartSolicitantes');
-  var top = uniqueCounts(filtered, 'solicitante');
+  // Ordenado por tiempo de mayor a menor (horas + días × 8); si empatan, por cantidad y luego por nombre
+  var tiempoDe = {};
+  filtered.forEach(function(r) { tiempoDe[r.solicitante] = (tiempoDe[r.solicitante] || 0) + tiempoDescanso(r); });
+  var top = uniqueCounts(filtered, 'solicitante').map(function(d) {
+    var u = shortUser(d.value);
+    d.n = d.count; d.tiempo = tiempoDe[d.value] || 0; d.nombre = nombreCompletoEmpleado(u) || u;
+    return d;
+  }).sort(ordenPorTiempo);
   SOLIC_FILTERED = filtered; SOLIC_TOP = top;
   if (!top.length) { el.innerHTML = '<div class="apx-empty">Sin datos</div>'; return; }
   var max = Math.max.apply(null, top.map(function(d){return d.count;}).concat([1]));
@@ -1948,6 +2275,8 @@ function renderSolicitantesChart(filtered) {
     { label: 'Aprobada 2.º aprobador', color: ESTADO_COLOR_GRAFICA['Aprobacion RRHH'], on: estTot['Aprobacion RRHH'] },
     { label: 'Rechazada 1.er aprobador', color: ESTADO_COLOR_GRAFICA['Rechazo Jefe'], on: estTot['Rechazo Jefe'] },
     { label: 'Rechazada 2.º aprobador', color: ESTADO_COLOR_GRAFICA['Rechazo RRHH'], on: estTot['Rechazo RRHH'] },
+    { label: 'Caducada 1.er aprobador', color: ESTADO_COLOR_GRAFICA['Caducada Primero'], on: estTot['Caducada Primero'] },
+    { label: 'Caducada 2.º aprobador', color: ESTADO_COLOR_GRAFICA['Caducada Segundo'], on: estTot['Caducada Segundo'] },
     { label: 'Sin estado', color: ESTADO_COLOR_GRAFICA['Sin estado'], on: estTot['Sin estado'] }
   ].filter(function(g){ return g.on; }).map(function(g) {
     return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#fff"><span class="apx-dot" style="background:' + g.color + '"></span>' + g.label + '</span>';
@@ -1957,7 +2286,7 @@ function renderSolicitantesChart(filtered) {
     var pct = (d.count/max*100).toFixed(1);
     var name = shortUser(d.value);
     var estCount = unirPendientes1(conteoEstados(filtered.filter(function(r){ return r.solicitante === d.value; })));
-    var estOrden = ['Ingresada', 'Aval Jefe', 'Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo Jefe', 'Rechazo RRHH', 'Sin estado'].filter(function(e){ return estCount[e]; });
+    var estOrden = ['Ingresada', 'Aval Jefe', 'Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo Jefe', 'Rechazo RRHH', 'Caducada Primero', 'Caducada Segundo', 'Sin estado'].filter(function(e){ return estCount[e]; });
     var accS = 0;
     var nums = estOrden.map(function(e) {
       var wS = estCount[e] / d.count * 100, cS = accS + wS / 2; accS += wS;
@@ -1967,8 +2296,8 @@ function renderSolicitantesChart(filtered) {
       return '<span style="display:block;height:100%;width:' + (estCount[e] / d.count * 100).toFixed(2) + '%;background:' + ESTADO_COLOR_GRAFICA[e] + '" title="' + escapeHtml(statusMeta(e).label) + ': ' + estCount[e] + ' (' + (estCount[e] / d.count * 100).toFixed(1) + '%)"></span>';
     }).join('');
     return '<div class="apx-solic-item"><div class="apx-solic-row">' +
-      '<span class="apx-solic-arrow" aria-hidden="true"></span><span class="apx-barlabel" title="' + escapeHtml(name) + '">' + (idx+1) + '. ' + escapeHtml(name) + '</span>' +
-      '<div class="sx-trackwrap"><div class="sx-nums" style="display:block;height:10px;width:' + pct + '%">' + nums + '</div><div class="apx-bartrack apx-bartrack-click" role="button" tabindex="0" onclick="abrirExpedienteSolicitante(event,' + idx + ')" title="Ver expediente de ' + escapeHtml(name) + '"><div class="apx-barfill gx-bar-h" style="display:flex;background:none;width:' + pct + '%;--gx-i:' + idx + '">' + segs + '</div></div></div><span class="apx-barcount">' + d.count + '</span></div></div>';
+      '<span class="apx-solic-arrow" aria-hidden="true"></span><span class="apx-barlabel" title="' + escapeHtml(name) + '">' + (idx+1) + '. ' + empNombreHtml(d.value, name) + '</span>' +
+      '<div class="sx-trackwrap"><div class="sx-nums" style="display:block;height:10px;width:' + pct + '%">' + nums + '</div><div class="apx-bartrack apx-bartrack-click" role="button" tabindex="0" onclick="abrirExpedienteSolicitante(event,' + idx + ')" title="Ver expediente de ' + escapeHtml(name) + '"><div class="apx-barfill gx-bar-h" style="display:flex;background:none;width:' + pct + '%;--gx-i:' + idx + '">' + segs + '</div></div></div><span class="apx-barcount" title="' + d.count + (d.count === 1 ? ' solicitud' : ' solicitudes') + ' · ' + fmtTiempo(d.tiempo) + ' de tiempo (horas + días × ' + RrhhDuracion.HORAS_POR_DIA + ')">' + d.count + '<small class="apx-bartiempo">' + (d.tiempo ? fmtTiempo(d.tiempo) : '—') + '</small></span></div></div>';
   }).join('');
 }
 
@@ -2021,16 +2350,23 @@ function renderMonthChart(filtered) {
     el.addEventListener('keydown', function(ev) { var t = ev.target; if ((ev.key === 'Enter' || ev.key === ' ') && t.getAttribute && t.getAttribute('data-mes')) { ev.preventDefault(); MES_FOCO = t; abrirRegistrosMes(t.getAttribute('data-mes')); } });
   }
 }
-function abrirRegistrosMes(ym) {
-  var rows = MES_ROWS.filter(function(r) { return yearMonth(r.fechaSolicitud) === ym; });
+// porDuracion = true (embudo de la Gráfica de Duraciones): ordena por duración de mayor a menor (horas + días × 8);
+// si empatan, la más reciente primero y luego por nombre. Si no, de la más reciente a la más antigua.
+function abrirRegistrosMes(ym, rowsExt, subExt, porDuracion) {
+  var rows = (rowsExt || MES_ROWS).filter(function(r) { return yearMonth(r.fechaSolicitud) === ym; });
   function nom(r) { var u = shortUser(r.solicitante); return nombreCompletoEmpleado(u) || u; }
-  rows.sort(function(a, b) { return String(nom(a)).localeCompare(String(nom(b)), 'es') || String(a.fechaSolicitud || '').localeCompare(String(b.fechaSolicitud || '')); });
+  function dur(r) { return RrhhDuracion.tiempoEnHoras(r.horas, r.dias); }
+  rows.sort(function(a, b) {
+    return (porDuracion ? dur(b) - dur(a) : 0) ||
+      String(b.fechaSolicitud || '').localeCompare(String(a.fechaSolicitud || '')) || String(nom(a)).localeCompare(String(nom(b)), 'es');
+  });
+  var ordenTxt = porDuracion ? 'de mayor a menor duración (si empatan, la más reciente primero)' : 'de la más reciente a la más antigua';
   var empleados = {};
   rows.forEach(function(r) { empleados[shortUser(r.solicitante)] = 1; });
   var nEmp = Object.keys(empleados).length, mes = fmtMonthLabel(ym);
   document.getElementById('mesxAvatar').textContent = mes.charAt(0).toUpperCase();
   document.getElementById('mesxTitulo').textContent = mes;
-  document.getElementById('mesxSub').textContent = rows.length + (rows.length === 1 ? ' solicitud' : ' solicitudes') + ' · ' + nEmp + (nEmp === 1 ? ' empleado' : ' empleados') + ' · ' + (MES_AREA || 'Todas las áreas');
+  document.getElementById('mesxSub').textContent = rows.length + (rows.length === 1 ? ' solicitud' : ' solicitudes') + ' · ' + nEmp + (nEmp === 1 ? ' empleado' : ' empleados') + ' · ' + (subExt || MES_AREA || 'Todas las áreas');
   var vistos = {}, leyenda = '';
   rows.forEach(function(r) {
     var lab = etiquetaEstadoAPS(r);
@@ -2041,10 +2377,10 @@ function abrirRegistrosMes(ym) {
   var filas = rows.map(function(r) {
     var u = shortUser(r.solicitante), col = ESTADO_COLOR_GRAFICA[r.estado] || statusMeta(r.estado).color;
     var dur = r.horasDb !== null ? horasPantalla(r) + ' h' : (r.diasTxt !== null ? r.diasTxt + ' días' : '—');
-    return '<tr class="mesx-fila"' + SOL_ATTR + ' style="background:' + col + '26;box-shadow:inset 3px 0 0 ' + col + '"><td>' + escapeHtml(nombreCompletoEmpleado(u) || u) + ' <span class="expx-mono">' + escapeHtml(u) + '</span></td><td>' + escapeHtml(r.tipo) + '</td><td>' + escapeHtml(dur) + '</td>' +
-      '<td><span class="expx-pill"><i class="expx-dot" style="background:' + col + '"></i>' + escapeHtml(etiquetaEstadoAPS(r)) + '</span></td><td class="expx-mono">' + fmtDate(r.fechaSolicitud) + '</td></tr>' + msgSolicitudHtml(r, 5);
+    return '<tr class="mesx-fila"' + SOL_ATTR + ' style="background:' + col + '26;box-shadow:inset 3px 0 0 ' + col + '"><td>' + empNombreHtml(u, nombreCompletoEmpleado(u) || u) + ' <span class="expx-mono">' + escapeHtml(u) + '</span></td><td>' + escapeHtml(r.tipo) + '</td><td>' + escapeHtml(dur) + '</td>' +
+      '<td><span class="expx-pill"><i class="expx-dot" style="background:' + col + '"></i>' + escapeHtml(etiquetaEstadoAPS(r)) + '</span>' + cuentaHtml(r) + '</td><td class="expx-mono">' + fmtDate(r.fechaSolicitud) + '</td></tr>' + msgSolicitudHtml(r, 5);
   }).join('');
-  document.getElementById('mesxCuerpo').innerHTML = '<div class="expx-sec"><h4>Registro de solicitudes<small>por empleado</small></h4>' + (leyenda ? '<div class="mesx-leyenda">' + leyenda + '</div>' : '') +
+  document.getElementById('mesxCuerpo').innerHTML = '<div class="expx-sec"><h4>Registro de solicitudes<small>' + ordenTxt + '</small></h4>' + (leyenda ? '<div class="mesx-leyenda">' + leyenda + '</div>' : '') +
     (rows.length ? '<div class="expx-tabla-wrap" style="max-height:none"><table class="expx-tabla"><thead><tr><th>Empleado</th><th>Tipo de solicitud</th><th>Duración</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>' + filas + '</tbody></table></div>' : '<div class="expx-vacio">Sin solicitudes en este mes.</div>') + '</div>';
   var bg = document.getElementById('mesxBg');
   bg.classList.add('open');
@@ -2102,7 +2438,8 @@ function renderTable(filtered) {
         'Ninguna de las ' + base.length + ' solicitudes ' + (soloDur ? 'con duración' : 'filtradas') + ' contiene «' + escapeHtml(qRaw) + '».</div>'
       : soloDur && filtered.length
         ? '<div class="apx-empty"><div class="apx-empty-title">Sin duración</div>' +
-          'Ninguna de las ' + filtered.length + ' solicitudes filtradas tiene horas ni días. Desmarca «Solo con duración» para verlas.</div>'
+          // Las renuncias no se cuentan: no llevan duración
+          'Ninguna de las ' + filtered.filter(function(r) { return !durNoAplica(r); }).length + ' solicitudes filtradas (sin contar renuncias) tiene horas ni días. Desmarca «Solo con duración» para verlas.</div>'
         : '<div class="apx-empty"><div class="apx-empty-title">Sin coincidencias</div>' +
           'No hay expedientes que coincidan con estos filtros. Ajusta los filtros o límpialos para ver resultados.</div>';
     return;
@@ -2111,8 +2448,8 @@ function renderTable(filtered) {
     return '<tr><td class="apx-mono">' + r.id + '</td><td>' + escapeHtml(r.tipo) + durMarcas(r) + '</td>' +
       '<td class="apx-num">' + horasPantalla(r) + '</td><td class="apx-num">' + escapeHtml(diasPantalla(r)) + '</td>' +
       '<td>' + escapeHtml(r.pais) + '</td>' +
-      '<td class="apx-mono">' + escapeHtml(r.solicitante) + '</td><td>' + escapeHtml(r.jefeInmediato || '—') + '</td>' +
-      '<td class="apx-mono">' + escapeHtml(shortUser(r.aprobador)) + '</td><td>' + stampBadge(r.estado) + '</td>' +
+      '<td class="apx-mono">' + empNombreHtml(r.solicitante, r.solicitante) + '</td><td>' + empNombreHtml(r.jefeInmediato || '—', r.jefeInmediato || '—') + '</td>' +
+      '<td class="apx-mono">' + empNombreHtml(shortUser(r.aprobador), shortUser(r.aprobador)) + '</td><td>' + stampBadge(r.estado, r) + '</td>' +
       '<td class="apx-mono">' + fmtDate(r.fechaSolicitud) + '</td>' +
       '<td class="apx-justif">' + justifCell(r.justificacion) + '</td></tr>';
   }).join('');
@@ -2129,6 +2466,10 @@ function durTiene(r) { return r.horasDb !== null || r.diasDb !== null; }
 function durErrorCarga(r) { return DUR_TIPOS_EN_DIAS.indexOf(r.tipo) !== -1 && r.horasRegistradas; }
 function durAtipica(r) { return r.horasDb !== null && r.horasDb > DUR_HORAS_ATIPICAS; }
 function durVacacionesSinDias(r) { return r.tipo === 'Vacaciones anuales' && r.diasDb === 0; }
+// Vacaciones en 0 días cuyo texto habla de prima vacacional: es un pago, no días de descanso
+function durEsPrima(r) { return durVacacionesSinDias(r) && RrhhDuracion.mencionaPrima(r.justificacion); }
+// Tipos que no llevan duración (renuncias): no se cuentan ni se marcan como «sin duración»
+function durNoAplica(r) { return RrhhDuracion.tipoSinDuracion(r.tipo); }
 function durNum(n) { return Number(n).toLocaleString('es-GT', { maximumFractionDigits: 1 }); }
 function durMarca(texto, color, titulo) {
   return '<span class="apx-chip apx-chip-sm" style="color:' + color + '" title="' + escapeHtml(titulo) + '">' + texto + '</span>';
@@ -2138,7 +2479,8 @@ function durMarcas(r) {
   return '<span class="pill pill-muted apx-pill-dur">Con duración</span>' +
     (durErrorCarga(r) ? durMarca('Error de carga', '#c59600', 'Horas en un tipo que se mide en días: error conocido del proceso de carga') : '') +
     (durAtipica(r) ? durMarca('Atípico', '#c43c50', 'Más de ' + DUR_HORAS_ATIPICAS + ' horas') : '') +
-    (durVacacionesSinDias(r) ? durMarca('0 días', '#4f8fd8', 'Vacaciones con 0 días: revisar las fechas') : '');
+    (durEsPrima(r) ? durMarca('Prima vacacional', '#4f8fd8', 'Prima vacacional: es un pago, no días de descanso')
+      : durVacacionesSinDias(r) ? durMarca('0 días', '#4f8fd8', 'Vacaciones con 0 días: revisar las fechas') : '');
 }
 function durTotales(rows) {
   var con = rows.filter(durTiene);
@@ -2356,7 +2698,8 @@ async function exportarExcelEstandar(cfg){
 var XL_ESTADO_RRHH = {
   'Aprobacion RRHH': 'positivo',
   'Ingresada': 'proceso', 'Aval Jefe': 'proceso', 'Pendiente Segundo': 'proceso',
-  'Rechazo Jefe': 'negativo', 'Rechazo RRHH': 'negativo'
+  'Rechazo Jefe': 'negativo', 'Rechazo RRHH': 'negativo',
+  'Caducada Primero': 'negativo', 'Caducada Segundo': 'negativo'
 };
 var XL_ESTADO_POR_ETIQUETA = {};
 Object.keys(STATUS_META).forEach(function(k) {
@@ -2476,6 +2819,85 @@ function rrhhPdfResumenArea(rows){
     .sort(function(a,b){ return b.total - a.total || a.area.localeCompare(b.area); });
 }
 
+// ===== Resultado final por jefe (pestaña Resumen) =====
+// Usa el mismo conteo del PDF (rrhhPdfEstadoCounts) para que Aprobadas, Rechazadas y Pendientes coincidan,
+// y le suma las Caducadas (el PDF no las muestra en su resumen por área).
+var RJ_FILAS = [];
+function resultadoFinal(rows) {
+  var e = rrhhPdfEstadoCounts(rows), c = conteoEstados(rows);
+  var horas = 0, dias = 0;
+  // Tiempo aprobado: horas y días SOLO de las aprobadas por RRHH (el tiempo extra no cuenta)
+  rows.forEach(function(r) {
+    if (r.estado === 'Aprobacion RRHH' && esDescanso(r)) { horas += r.horas || 0; dias += r.dias || 0; }
+  });
+  return {
+    total: rows.length,
+    aprobadas: e.rrhh,                                         // aprobadas al final por RRHH (2.º aprobador)
+    rechazadas: e.rechazadas,                                  // rechazadas por el jefe o por RRHH
+    caducadas: (c[ESTADO_CAD1] || 0) + (c[ESTADO_CAD2] || 0),  // caducadas en 1.º o 2.º aprobador
+    pendientes: e.ingresadas + e.aval + e.pendienteSegundo,   // siguen en proceso dentro de las 24 h
+    sinEstado: e.sinEstado,
+    horas: horas, dias: dias
+  };
+}
+// Área del jefe: la que más se repite entre sus solicitudes
+function areaPrincipal(rows) {
+  var c = {};
+  rows.forEach(function(r) { if (r.area && !esSinArea(r.area)) c[r.area] = (c[r.area] || 0) + 1; });
+  var areas = Object.keys(c).sort(function(a, b) { return (c[b] - c[a]) || a.localeCompare(b, 'es'); });
+  return areas[0] || 'Sin área asignada';
+}
+function fmtTiempoAprobado(h, d) {
+  if (!h && !d) return '—';
+  return durNum(h) + ' h · ' + durNum(d) + (d === 1 ? ' día' : ' días');
+}
+function renderResultadoJefe(filtered) {
+  var el = document.getElementById('tablaResultadoJefe');
+  if (!el) return;
+  var grupos = new Map();
+  filtered.forEach(function(r) {
+    var jefe = r.jefeInmediato || 'Sin jefe identificado';
+    if (!grupos.has(jefe)) grupos.set(jefe, []);
+    grupos.get(jefe).push(r);
+  });
+  RJ_FILAS = Array.from(grupos.entries()).map(function(g) {
+    var x = resultadoFinal(g[1]);
+    x.jefe = g[0]; x.area = areaPrincipal(g[1]); x.rows = g[1];
+    return x;
+  }).sort(function(a, b) { return (b.total - a.total) || a.jefe.localeCompare(b.jefe, 'es'); }); // más solicitudes primero
+  document.getElementById('insightResultadoJefe').textContent = RJ_FILAS.length + (RJ_FILAS.length === 1 ? ' jefe' : ' jefes');
+  if (!RJ_FILAS.length) { el.innerHTML = '<div class="apx-empty">Sin datos</div>'; return; }
+  var t = resultadoFinal(filtered);
+  // Revisión: en cada fila Aprobadas + Rechazadas + Caducadas + Pendientes debe ser igual a Solicitudes
+  var sinCuadrar = RJ_FILAS.filter(function(x) { return x.aprobadas + x.rechazadas + x.caducadas + x.pendientes !== x.total; });
+  var num = function(v, color) { return '<td class="apx-num"' + (color && v ? ' style="color:' + color + '"' : '') + '>' + v + '</td>'; };
+  var colAprob = ESTADO_COLOR_GRAFICA['Aprobacion RRHH'], colRech = ESTADO_COLOR_GRAFICA['Rechazo RRHH'],
+      colCad = ESTADO_COLOR_GRAFICA['Caducada Primero'], colPend = ESTADO_COLOR_GRAFICA['Aval Jefe'];
+  var filas = RJ_FILAS.map(function(x, i) {
+    return '<tr><td><button type="button" class="rj-lnk" data-rj="' + i + '" title="Ver las solicitudes de este jefe">' + empNombreHtml(x.jefe, x.jefe) + '</button></td>' +
+      '<td>' + escapeHtml(x.area) + '</td>' + num(x.total) + num(x.aprobadas, colAprob) + num(x.rechazadas, colRech) +
+      num(x.caducadas, colCad) + num(x.pendientes, colPend) + '<td class="apx-num">' + fmtTiempoAprobado(x.horas, x.dias) + '</td></tr>';
+  }).join('');
+  el.innerHTML = '<div class="apx-table-scroll"><table class="apx-table"><thead><tr>' +
+    '<th>Jefe</th><th>Área</th><th class="apx-num">Solicitudes</th><th class="apx-num">Aprobadas</th><th class="apx-num">Rechazadas</th>' +
+    '<th class="apx-num">Caducadas</th><th class="apx-num">Pendientes</th><th class="apx-num">Tiempo aprobado</th></tr></thead><tbody>' + filas +
+    '<tr class="rj-tot"><td>Total</td><td></td>' + num(t.total) + num(t.aprobadas) + num(t.rechazadas) + num(t.caducadas) + num(t.pendientes) +
+    '<td class="apx-num">' + fmtTiempoAprobado(t.horas, t.dias) + '</td></tr></tbody></table></div>' +
+    '<p class="rj-nota">Aprobadas = aprobadas por RRHH (2.º aprobador) · Rechazadas = por el jefe o por RRHH · Caducadas = sin respuesta en 24 h · ' +
+    'Pendientes = siguen en proceso dentro del plazo · Tiempo aprobado = horas y días solo de las aprobadas.</p>' +
+    '<p class="rj-nota"' + (sinCuadrar.length ? '' : ' hidden') + '>' + sinCuadrar.length + (sinCuadrar.length === 1 ? ' jefe tiene' : ' jefes tienen') +
+    ' solicitudes sin estado reconocido: por eso sus columnas no suman el total.</p>';
+  if (!el.dataset.rjBound) {
+    el.dataset.rjBound = '1';
+    // Clic en un jefe: abre la ventana de detalle que ya usa el dashboard, con sus solicitudes
+    el.addEventListener('click', function(ev) {
+      var b = ev.target.closest('[data-rj]');
+      var x = b && RJ_FILAS[Number(b.getAttribute('data-rj'))];
+      if (x) abrirDetalleGrafica({ cejilla: 'Jefe inmediato', titulo: x.jefe, estados: null, rows: x.rows, primero: false }, b);
+    });
+  }
+}
+
 function rrhhPdfDetalle(rows){
   return rows.map(function(r){
     return [
@@ -2547,7 +2969,7 @@ function pdfConfig(marcados){
   var e = rrhhPdfEstadoCounts(rows);
 
   var partesEstado = [
-    { etiqueta:'Pendientes 1.er aprobador', valor:e.ingresadas + e.aval, color:'#2f8f76' },
+    { etiqueta:'Pendientes 1.er aprobador', valor:e.ingresadas + e.aval, color:'#facc15' },
     { etiqueta:'Pendientes 2.º aprobador', valor:e.pendienteSegundo, color:'#8b909e' },
     { etiqueta:'Aprobadas 2.º aprobador', valor:e.rrhh, color:'#4f8fd8' },
     { etiqueta:'Rechazadas 1.er y 2.º aprobador', valor:e.rechazadas, color:'#c43c50' }
@@ -2629,12 +3051,14 @@ function pdfConfig(marcados){
     pill:{ etiqueta:'Solicitudes', valor:rrhhPdfNum(total) },
     tarjetas:M('indicadores') ? [
       { lbl:'Total solicitudes', num:rrhhPdfNum(I.total), acento:'#c43c50', sub:'Registros visibles en el período' },
-      { lbl:'Pendientes 1.er aprobador', num:rrhhPdfNum(I.pendientesPrimero), acento:'#2f8f76', sub:'Ingresadas + en aval' },
+      { lbl:'Pendientes 1.er aprobador', num:rrhhPdfNum(I.pendientesPrimero), acento:'#facc15', sub:'Ingresadas + en aval' },
       { lbl:'Aprobadas 1.er aprobador', num:rrhhPdfNum(I.aprobadasPrimero), acento:'#0891b2', sub:'Ya avanzaron al segundo nivel' },
-      { lbl:'Rechazadas 1.er aprobador', num:rrhhPdfNum(I.rechazadasPrimero), acento:'#c43c50', sub:'Rechazo jefe' },
+      { lbl:'Rechazadas 1.er aprobador', num:rrhhPdfNum(I.rechazadasPrimero), acento:'#fb923c', sub:'Rechazo jefe' },
       { lbl:'Pendientes 2.º aprobador', num:rrhhPdfNum(I.pendientesSegundo), acento:'#8b909e', sub:'Campo aprobador sin asignar' },
       { lbl:'Aprobadas 2.º aprobador', num:rrhhPdfNum(I.aprobadasSegundo), acento:'#4f8fd8', sub:'Aprobación RRHH' },
-      { lbl:'Rechazadas 2.º aprobador', num:rrhhPdfNum(I.rechazadasSegundo), acento:'#be3651', sub:'Rechazo RRHH' }
+      { lbl:'Rechazadas 2.º aprobador', num:rrhhPdfNum(I.rechazadasSegundo), acento:'#be3651', sub:'Rechazo RRHH' },
+      { lbl:'Caducadas 1.er aprobador', num:rrhhPdfNum(I.caducadasPrimero), acento:'#a855f7', sub:'Sin respuesta en 24 h' },
+      { lbl:'Caducadas 2.º aprobador', num:rrhhPdfNum(I.caducadasSegundo), acento:'#f472b6', sub:'Sin respuesta en 24 h' }
     ] : [],
     secciones:[graficas, permisos, area, detalle].filter(Boolean)
   };
@@ -2789,7 +3213,120 @@ document.addEventListener('keydown', function(e){
   else if(!e.shiftKey && document.activeElement === ultimo){ e.preventDefault(); primero.focus(); }
 });
 
-var TABS = ['Resumen', 'Informe', 'Descansos'];
+// ═══ Pestaña Duración: gráfica de área por mes + lista de acciones con duración ═══
+var DURG_KEY = 'horas', DURG_BASE = [], DURG_TABLA = [];
+var DURG_DEF = {
+  n:     { t: 'Total de acciones',     color: '#4f8fd8', sel: function(r) { return esDescanso(r); },                                   val: function() { return 1; },                fmt: function(v) { return String(v); } },
+  horas: { t: 'Horas registradas',     color: '#2f8f76', sel: function(r) { return esDescanso(r) && (r.horas || 0) > 0; },               val: function(r) { return r.horas || 0; },    fmt: function(v) { return fmtNum(v) + ' h'; } },
+  dias:  { t: 'Días registrados',      color: '#c59600', sel: function(r) { return esDescanso(r) && (r.dias || 0) > 0; },                val: function(r) { return r.dias || 0; },     fmt: function(v) { return fmtNum(v) + ' d'; } },
+  pend:  { t: 'Pendientes de aprobar', color: '#c43c50', sel: function(r) { return esDescanso(r) && esPendienteAprobacion(r); },         val: function() { return 1; },                fmt: function(v) { return String(v); } },
+  extra: { t: 'Tiempo extra',          color: '#9e2a4b', sel: function(r) { return esTiempoExtra(r); },                                  val: function(r) { return r.horas || 0; },    fmt: function(v) { return fmtNum(v) + ' h'; } }
+};
+// Acciones que no se muestran en la lista de Duración (adelantos de salario y similares)
+var DURG_EXCLUIR = /(adelanto|anticipo)s?\s+(de\s+|del\s+)?(salario|sueldo|quincena|pago|aguinaldo|bono|nomina|planilla)|prestamo/;
+function durgEsAdelanto(r) { return DURG_EXCLUIR.test(normTxt((r.tipo || '') + ' ' + (r.justificacion || ''))); }
+function durgFilas(key) {
+  var d = DURG_DEF[key];
+  return DURG_BASE.filter(function(r) { return !esSinArea(r.area) && d.sel(r); });
+}
+function renderDuracion(filtered) {
+  DURG_BASE = filtered;
+  renderDurgGrafica();
+  renderDurgTabla();
+}
+function renderDurgGrafica() {
+  var cont = document.getElementById('durgGraf');
+  if (!cont) return;
+  var d = DURG_DEF[DURG_KEY], color = d.color;
+  var filas = durgFilas(DURG_KEY), sums = {};
+  filas.forEach(function(r) { var ym = yearMonth(r.fechaSolicitud); if (ym) sums[ym] = (sums[ym] || 0) + d.val(r); });
+  var keys = Object.keys(sums).sort();
+  var data = keys.map(function(k) { return { key: k, name: fmtMonthLabel(k), v: sums[k] }; });
+  var peak = data.slice().sort(function(a, b) { return b.v - a.v; })[0];
+  var opciones = Object.keys(DURG_DEF).map(function(k) {
+    return '<option value="' + k + '"' + (k === DURG_KEY ? ' selected' : '') + '>' + escapeHtml(DURG_DEF[k].t) + '</option>';
+  }).join('');
+  var chart;
+  if (!data.length) {
+    chart = '<div class="apx-empty">Sin datos</div>';
+  } else {
+    var W = 1100, stageH = 84, gapY = 8, padT = 10, cx = 620, maxW = 800;
+    var rawMax = Math.max.apply(null, data.map(function(p) { return p.v; }).concat([0])) || 1;
+    var suma = data.reduce(function(t, p) { return t + p.v; }, 0) || 1;
+    var H = padT * 2 + data.length * stageH + (data.length - 1) * gapY;
+    var anchos = data.map(function(p) { return Math.max(p.v / rawMax * maxW, 44); });
+    chart = '<div class="apx-linechart-wrap"><svg class="apx-linechart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + escapeHtml(d.t) + ' por mes">' +
+      data.map(function(p, i) {
+        var top = anchos[i];
+        var bot = (i < data.length - 1 && anchos[i + 1] <= top) ? anchos[i + 1] : top * 0.88;
+        var y0 = padT + i * (stageH + gapY), y1 = y0 + stageH;
+        var pts = (cx - top / 2) + ',' + y0 + ' ' + (cx + top / 2) + ',' + y0 + ' ' + (cx + bot / 2) + ',' + y1 + ' ' + (cx - bot / 2) + ',' + y1;
+        var op = Math.max(0.55, 0.95 - i * 0.1).toFixed(2);
+        var pct = (p.v / suma * 100).toFixed(1).replace(/\.0$/, '') + '%';
+        return '<polygon class="dg-seg gx-dot" style="--gx-i:' + i + ';--dg-c:' + color + ';fill:' + color + ';fill-opacity:' + op + '" points="' + pts + '" data-durg-mes="' + p.key + '" tabindex="0" role="button" aria-label="Ver acciones de ' + escapeHtml(p.name) + '"><title>Ver acciones de ' + escapeHtml(p.name) + ': ' + escapeHtml(d.fmt(p.v)) + '</title></polygon>' +
+          '<text class="apx-line-label dg-txt" x="' + (cx - maxW / 2 - 18) + '" y="' + (y0 + stageH / 2 + 4) + '" text-anchor="end">' + escapeHtml(p.name) + '</text>' +
+          '<text class="apx-line-value dg-txt" x="' + cx + '" y="' + (y0 + stageH / 2 + 6) + '" text-anchor="middle" style="font-size:20px;font-weight:800;fill:#fff">' + escapeHtml(d.fmt(p.v)) + '</text>' +
+          '<text class="apx-line-label dg-txt" x="' + (cx + maxW / 2 + 18) + '" y="' + (y0 + stageH / 2 + 4) + '" text-anchor="start">' + pct + '</text>';
+      }).join('') + '</svg></div>';
+  }
+  cont.innerHTML = '<div class="card apx-summary-card dsc-sec">' +
+    '<div class="apx-card-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2 class="card-title">Gráfica de Duraciones</h2>' +
+    '<p class="card-caption">Elige el dato de las tarjetas para ver su embudo mes a mes. Haz clic en un nivel para ver sus acciones.</p></div>' +
+    '<div class="mes-ctrl"><select id="durgSel" class="mes-sel" aria-label="Dato a graficar">' + opciones + '</select><span class="apx-insight">' + (peak ? 'Pico: ' + escapeHtml(peak.name) + ' · ' + escapeHtml(d.fmt(peak.v)) : 'Tendencia') + '</span></div></div>' +
+    chart + '</div>';
+  if (!cont.dataset.durgBound) {
+    cont.dataset.durgBound = '1';
+    cont.addEventListener('change', function(ev) {
+      if (ev.target && ev.target.id === 'durgSel') {
+        DURG_KEY = ev.target.value;
+        renderDurgGrafica();
+        var s = document.getElementById('durgSel');
+        if (s) s.focus();
+      }
+    });
+    var abrir = function(t) {
+      var ym = t.getAttribute('data-durg-mes');
+      MES_FOCO = t;
+      abrirRegistrosMes(ym, durgFilas(DURG_KEY).filter(function(r) { return yearMonth(r.fechaSolicitud) === ym; }), DURG_DEF[DURG_KEY].t, true);
+    };
+    cont.addEventListener('click', function(ev) { var t = ev.target.closest('[data-durg-mes]'); if (t) abrir(t); });
+    cont.addEventListener('keydown', function(ev) {
+      var t = ev.target;
+      if ((ev.key === 'Enter' || ev.key === ' ') && t.getAttribute && t.getAttribute('data-durg-mes')) { ev.preventDefault(); abrir(t); }
+    });
+  }
+}
+// Lista: igual a «Detalle de solicitudes» del Informe detallado, solo con las acciones que traen duración
+function renderDurgTabla() {
+  var base = DURG_BASE.filter(function(r) { return durTiene(r) && !durgEsAdelanto(r); });
+  var input = document.getElementById('durgTableSearch');
+  input.placeholder = base.length === 1 ? 'Buscar dentro de este resultado' : 'Buscar dentro de estos ' + base.length + ' resultados';
+  var qRaw = input.value.trim(), q = normTxt(qRaw);
+  var visibles = q ? base.filter(function(r) { return tableHaystack(r).indexOf(q) !== -1; }) : base;
+  document.getElementById('durgTableCount').textContent = q ? visibles.length + ' de ' + base.length + ' con duración' : base.length + ' con duración';
+  var wrap = document.getElementById('durgTableBody');
+  if (!visibles.length) {
+    wrap.innerHTML = q && base.length
+      ? '<div class="apx-empty"><div class="apx-empty-title">Sin coincidencias</div>Ninguna de las ' + base.length + ' acciones con duración contiene «' + escapeHtml(qRaw) + '».</div>'
+      : '<div class="apx-empty"><div class="apx-empty-title">Sin duración</div>Ninguna de las acciones filtradas tiene horas ni días.</div>';
+    return;
+  }
+  var rows = visibles.map(function(r) {
+    return '<tr><td class="apx-mono">' + r.id + '</td><td>' + escapeHtml(r.tipo) + durMarcas(r) + '</td>' +
+      '<td class="apx-num">' + horasPantalla(r) + '</td><td class="apx-num">' + escapeHtml(diasPantalla(r)) + '</td>' +
+      '<td>' + escapeHtml(r.pais) + '</td>' +
+      '<td class="apx-mono">' + empNombreHtml(r.solicitante, r.solicitante) + '</td><td>' + empNombreHtml(r.jefeInmediato || '—', r.jefeInmediato || '—') + '</td>' +
+      '<td class="apx-mono">' + empNombreHtml(shortUser(r.aprobador), shortUser(r.aprobador)) + '</td><td>' + stampBadge(r.estado, r) + '</td>' +
+      '<td class="apx-mono">' + fmtDate(r.fechaSolicitud) + '</td>' +
+      '<td class="apx-justif">' + justifCell(r.justificacion) + '</td></tr>';
+  }).join('');
+  wrap.innerHTML = '<div class="apx-table-scroll"><table class="apx-table"><thead><tr>' +
+    '<th>ID</th><th>Tipo</th><th class="apx-num">Horas</th><th class="apx-num">Días</th><th>País</th><th>Solicitante</th><th>Jefe inmediato</th><th>Aprobador</th><th>Estado</th><th>Fecha solicitud</th><th>Justificación</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+document.getElementById('durgTableSearch').addEventListener('input', function() { renderDurgTabla(); });
+
+var TABS = ['Resumen', 'Informe', 'Duracion'];
 function setTab(which) {
   TABS.forEach(function(n) {
     var on = n === which;
@@ -2814,6 +3351,7 @@ function resetFilterState() {
   XF_DEFS.forEach(function(d) { XF_STATE[d.key].sel = null; });
   document.getElementById('fSearch').value = '';
   document.getElementById('fTableSearch').value = '';
+  document.getElementById('durgTableSearch').value = '';
   document.getElementById('fSoloDuracion').checked = false;
   syncPeriodInputs();
 }
@@ -2869,6 +3407,7 @@ function render() {
 
   renderKpis(filtered);
   renderSummaryCards(filtered);
+  renderDuracion(filtered);
   renderDonut(filtered);
 
   // Las solicitudes sin aprobador se cuentan con su jefe inmediato hasta que tengan aprobador
@@ -2877,10 +3416,11 @@ function render() {
   var APROBADOR_DE_JEFE = { 'Eduardo Méndez': 'emendez' };
   var cuentaDeAprobador = {};
   // Solo cuentan solicitudes que ya están en el segundo nivel: pendiente, aprobada o rechazada por el 2.º aprobador
-  var ESTADOS_SEGUNDO = ['Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo RRHH'];
+  var ESTADOS_SEGUNDO = ['Pendiente Segundo', 'Aprobacion RRHH', 'Rechazo RRHH', 'Caducada Segundo'];
   var filtradoSegundo = filtered.filter(function(r) { return ESTADOS_SEGUNDO.indexOf(r.estado) !== -1; });
   filtradoSegundo.forEach(function(r) { if (!segundoSinAsignar(r)) cuentaDeAprobador[shortUser(r.aprobador).toLowerCase()] = r.aprobador; });
   filtradoSegundo.forEach(function(r) {
+    if (segundoSinAsignar(r) && !r.jefeInmediato) return; // sin aprobador y sin jefe: no se muestra
     var k = r.aprobador;
     if (segundoSinAsignar(r) && r.jefeInmediato) {
       var usuarioJefe = APROBADOR_DE_JEFE[r.jefeInmediato];
@@ -2896,24 +3436,18 @@ function render() {
 
   var areasData = uniqueCounts(filtered.filter(function(r){ return !esSinArea(r.area); }), 'area').map(function(d){return {name:d.value,count:d.count};});
   if (areasData.length) document.getElementById('insightArea').textContent = areasData[0].name + ' · ' + areasData[0].count;
-  // Registros que no tienen área (jefe sin área en el mapa o «Gerencia de País»): se muestran aparte para que el total cuadre
-  var sinAreaRows = filtered.filter(function(r){ return esSinArea(r.area); });
-  if (sinAreaRows.length) {
-    areasData.push({ name: 'Sin área asignada', count: sinAreaRows.length,
-      nota: sinAreaRows.slice(0, 12).map(function(r){ return 'ID ' + r.id + ' (jefe: ' + (r.jefeInmediato || '—') + ', solicitante: ' + shortUser(r.solicitante) + ')'; }).join('; ') });
-  }
   renderTreemap('chartArea', areasData);
 
   var jefesData = uniqueCounts(filtered.filter(function(r){return r.jefeInmediato;}), 'jefeInmediato').map(function(d){return {name:d.value,count:d.count,items:filtered.filter(function(r){ return r.jefeInmediato === d.value; })};});
   renderRanking('chartJefe', jefesData, 10);
   if (jefesData.length) document.getElementById('insightJefe').textContent = jefesData[0].name + ' · ' + jefesData[0].count;
+  renderResultadoJefe(filtered); // tabla «Resultado final por jefe»
 
   var tipoData = uniqueCounts(filtered, 'tipo').map(function(d){return {name:d.value,count:d.count};});
   renderVerticalBars('chartTipo', tipoData);
   if (tipoData.length) document.getElementById('insightTipo').textContent = tipoData[0].name + ' · ' + tipoData[0].count;
 
   renderSolicitantesChart(filtered);
-  renderMonthChart(filtered);
   renderTable(filtered);
   document.getElementById('btnReset').disabled = !hasActiveFilters();
 }
@@ -2980,7 +3514,7 @@ function paintXfCol(key) {
   var st = XF_STATE[key];
   var list = xfCol(key).querySelector('.xf-list');
   var q = normTxt(XF_DRAFT.q[key].trim());
-  var vis = st.avail.filter(function(o) { return !q || normTxt(o.label).indexOf(q) !== -1; });
+  var vis = st.avail.filter(function(o) { return !q || normTxt(o.label).indexOf(q) !== -1 || normTxt(o.value).indexOf(q) !== -1; });
   XF_DRAFT.vis[key] = vis;
   if (!vis.length) {
     list.innerHTML = '<div class="apx-xf-empty">' + (st.avail.length ? 'Sin coincidencias' : 'Sin opciones con los filtros actuales') + '</div>';
@@ -2989,9 +3523,9 @@ function paintXfCol(key) {
       '<label class="xf-option all"><input type="checkbox" data-all><span class="xf-option-text">' +
         (q ? '(Seleccionar todos los resultados)' : '(Seleccionar todo)') + '</span></label>' +
       vis.map(function(o, i) {
-        return '<label class="xf-option" title="' + escapeHtml(o.label) + '">' +
+        return '<label class="xf-option" title="' + escapeHtml(xfTitulo(key, o)) + '">' +
           '<input type="checkbox" data-i="' + i + '"' + (XF_DRAFT.sel[key].has(o.value) ? ' checked' : '') + '>' +
-          '<span class="xf-option-text">' + escapeHtml(o.label) + '</span>' +
+          '<span class="xf-option-text">' + xfTexto(key, o) + '</span>' +
           '<span class="xf-option-count">' + o.count + '</span></label>';
       }).join('');
   }
@@ -3189,7 +3723,7 @@ document.getElementById('btnExportCsv').addEventListener('click', function() {
 document.getElementById('btnExportXlsx').addEventListener('click', exportXlsx);
 document.getElementById('tabResumen').addEventListener('click', function() { setTab('Resumen'); });
 document.getElementById('tabInforme').addEventListener('click', function() { setTab('Informe'); });
-document.getElementById('tabDescansos').addEventListener('click', function() { setTab('Descansos'); });
+document.getElementById('tabDuracion').addEventListener('click', function() { setTab('Duracion'); });
 document.getElementById('rrhhTabs').addEventListener('keydown', function(e) {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   var actual = TABS.findIndex(function(n) { return document.getElementById('tab' + n).getAttribute('aria-selected') === 'true'; });
@@ -3206,5 +3740,23 @@ syncPeriodInputs();
 renderFilterControls();
 </script>
 <link rel="stylesheet" href="../../assets/css/estandar.css?v=20261021tokens">
+<style>
+/* ===== Acciones por área: solicitudes desplegables de cada trabajador ===== */
+.expx-tabla tr[data-trab]{cursor:pointer}
+.expx-tabla tr[data-trab] td:first-child::before{content:'\25B8';display:inline-block;width:14px;margin-right:2px;font-size:10px;color:rgba(255,255,255,.55);transition:transform .15s}
+.expx-tabla tr[data-trab].trab-open td:first-child::before{transform:rotate(90deg)}
+.expx-tabla tr[data-trab]:focus-visible{outline:2px solid #7fb0f0;outline-offset:-2px}
+.expx-tabla tr.trab-det{display:none}
+.expx-tabla tr.trab-open + tr.trab-det{display:table-row}
+.expx-tabla tbody tr.trab-det > td,.expx-tabla tbody tr.trab-det:hover > td{padding:0;background:rgba(0,0,0,.3)}
+.expx-tabla-wrap.trab-abierto{max-height:none}
+.trab-det-box{width:0;min-width:100%;box-sizing:border-box;padding:12px 14px 14px 22px;border-left:3px solid rgba(127,176,240,.45)}
+.trab-det-box .expx-tabla td,.trab-det-box .expx-tabla th{padding:8px 10px}
+.trab-det-box .expx-tabla tbody tr:not(:hover) td{background:transparent}
+.trab-det-box .expx-tabla tbody tr.sol-det td{background:rgba(0,0,0,.3)}
+/* ===== Ventanas emergentes: mismo fondo oscuro en todas ===== */
+#mesxBg .expx,#kpixBg .expx,#expxBg .expx{background:linear-gradient(145deg,#131720 0%,#0d1018 100%) !important;border-color:rgba(255,255,255,.1) !important}
+#mesxBg .expx-cab,#kpixBg .expx-cab,#expxBg .expx-cab{background:linear-gradient(180deg,rgba(255,255,255,.03),transparent) !important;border-bottom-color:rgba(255,255,255,.08) !important}
+</style>
 </body>
 </html>

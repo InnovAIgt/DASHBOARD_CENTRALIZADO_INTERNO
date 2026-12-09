@@ -50,11 +50,12 @@
    Los indicadores propios de cada dashboard se ocultan en estandar.css.
    ══════════════════════════════════════════════════════════════════ */
 (function () {
-  if (document.documentElement.dataset.apiStatus === 'manual') return;
+  const ES_MANUAL = document.documentElement.dataset.apiStatus === 'manual';
   const ESTATICO = /\.(css|js|mjs|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|map)(\?|#|$)/i;
   const LIBRERIA = /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com/i;
   const PANELES = '.card, .chart-panel, .chart-card, .oc-card, .bill-card, .bill-panel, .apx-card, .pc-chart-card, .rrss-card, .content-panel, .kpi, .kpi-card, .kpi-card-exact, .oc-kpi, .bill-kpi, .stat-box, .apx-kpi, .table-wrap';
-  let activas = 0, huboError = false, mensajeError = '', lentoTimer = null, pill = null, primeraCarga = true, huboConsulta = false;
+  let activas = 0, huboError = false, mensajeError = '', lentoTimer = null, pill = null, primeraCarga = !ES_MANUAL, huboConsulta = false;
+  window.__stdConsultasActivas = 0;
   // En Ingresos solo se monitorea el snapshot bancario de Excel Parser.
   // Firebase y otros servicios del portal no determinan la disponibilidad de estos datos.
   const ES_INGRESOS = /\/dashboards\/ingresos\/ingresos\.html$/i.test(location.pathname);
@@ -73,7 +74,7 @@
 
   // Precarga: hasta que el HTML está listo no se pinta nada. Así ningún KPI, viñeta
   // o gráfica aparece antes que el spinner (antes se veían un instante y luego se ocultaban).
-  document.documentElement.classList.add('std-precarga');
+  if (!ES_MANUAL) document.documentElement.classList.add('std-precarga');
 
   const esDato = url => {
     if (ES_INGRESOS) return esSnapshotIngresos(url);
@@ -147,6 +148,7 @@
     document.dispatchEvent(new Event('std-listo'));
   }
   document.addEventListener('DOMContentLoaded', () => {
+    if (ES_MANUAL) return;
     arrancarCarga();
     document.documentElement.classList.remove('std-precarga');
     // Dashboards que no consultan APIs (cargan archivos): se muestran al terminar de cargar la página
@@ -158,7 +160,8 @@
   function inicio() {
     huboConsulta = true;
     activas++;
-    if (activas !== 1) return;
+    window.__stdConsultasActivas = activas;
+    if (activas !== 1 || ES_MANUAL) return;
     huboError = false;
     mensajeError = '';
     document.documentElement.classList.add('std-consultando');
@@ -194,7 +197,8 @@
       if (detalleError) mensajeError = detalleError;
     }
     activas = Math.max(0, activas - 1);
-    if (activas) return;
+    window.__stdConsultasActivas = activas;
+    if (activas || ES_MANUAL) return;
     clearTimeout(lentoTimer);
     // Pequeña espera: varias consultas seguidas se ven como una sola
     setTimeout(() => {
@@ -628,3 +632,396 @@
   window.addEventListener('DOMContentLoaded', instalar);
   document.addEventListener('load', e => { if (e.target && e.target.tagName === 'SCRIPT') instalar(); }, true);
 })();
+
+/* ══════════════════════════════════════════════════════════════════
+   AVISO GLOBAL DE FILTROS + ORDENAMIENTO DE TABLAS (1 clic: mayor a menor)
+   · Toast visual en todos los dashboards cuando cambia cualquier filtro:
+     "Actualizando filtros…" → "Filtros actualizados".
+   · Clic en cualquier <th>: ordena de mayor a menor en el primer clic y
+     alterna a menor a mayor en el segundo, respetando filas de detalle
+     y manteniendo filas de totales o vacías al final.
+   ══════════════════════════════════════════════════════════════════ */
+(function () {
+  // ── 1. Aviso visual centrado al cambiar filtros ──
+  let toastEl = null;
+  let settleTimer = null;
+  let hideTimer = null;
+  let filtroSeq = 0;
+
+  function asegurarToast() {
+    if (toastEl || !document.body) return toastEl;
+    toastEl = document.createElement('div');
+    toastEl.className = 'std-filter-toast';
+    toastEl.setAttribute('role', 'status');
+    toastEl.setAttribute('aria-live', 'polite');
+    toastEl.innerHTML = '<span class="std-ft-dot" aria-hidden="true"></span><span class="std-ft-text">Data cargada</span>';
+    document.body.appendChild(toastEl);
+    return toastEl;
+  }
+
+  function mostrarToast(estado, texto) {
+    const el = asegurarToast();
+    if (!el) return;
+    el.querySelector('.std-ft-text').textContent = texto;
+    el.classList.remove('is-updating', 'is-done');
+    el.classList.add('is-visible', estado === 'updating' ? 'is-updating' : 'is-done');
+  }
+
+  function ocultarToastPronto(ms) {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (toastEl) toastEl.classList.remove('is-visible', 'is-updating', 'is-done');
+    }, ms || 1350);
+  }
+
+  function dispararAvisoFiltro(mensajeFinal) {
+    const seq = ++filtroSeq;
+    const iniciadoEn = Date.now();
+    clearTimeout(settleTimer);
+    clearTimeout(hideTimer);
+    mostrarToast('updating', 'Cargando filtros…');
+
+    const finalizarTrasPintado = () => {
+      if (seq !== filtroSeq) return;
+      requestAnimationFrame(() => {
+        if (seq !== filtroSeq) return;
+        requestAnimationFrame(() => {
+          if (seq !== filtroSeq) return;
+          mostrarToast('done', mensajeFinal || 'Data cargada');
+          ocultarToastPronto(1350);
+        });
+      });
+    };
+
+    const esperarConsultas = () => {
+      if (seq !== filtroSeq) return;
+      const hayRedActiva =
+        document.documentElement.classList.contains('std-consultando') ||
+        (window.__stdConsultasActivas || 0) > 0;
+      const transcurrido = Date.now() - iniciadoEn;
+      if (hayRedActiva || transcurrido < 380) {
+        settleTimer = setTimeout(esperarConsultas, 120);
+        return;
+      }
+      finalizarTrasPintado();
+    };
+    settleTimer = setTimeout(esperarConsultas, 220);
+  }
+
+  window.avisarFiltroActualizado = dispararAvisoFiltro;
+
+  const IGNORAR_DENTRO = '.pdfx-bg, .sv-dte-overlay, .print-selection-modal, [id*="pdfModal"], .expx-bg, .mso-modal';
+
+  const SELECTOR_FILTRO_CAMBIO = [
+    '.filters-bar input',
+    '.filters-bar select',
+    '.top-toolbar input',
+    '.top-toolbar select',
+    '.sims-fbar input',
+    '.sims-fbar select',
+    '.inventory-filters-v2 input',
+    '.inventory-filters-v2 select',
+    '.oc-filters-v2 input',
+    '.oc-filters-v2 select',
+    '.oc-redesign-filters input',
+    '.oc-redesign-filters select',
+    '.sale-controls input',
+    '.sale-controls select',
+    '.warehouse-minimum-filters input',
+    '.warehouse-minimum-filters select',
+    '.apx-filters input',
+    '.apx-filters select',
+    '.gps-filter-toolbar input',
+    '.gps-filter-toolbar select',
+    '.currency-toggle input',
+    '.currency-switch input',
+    '.weekly-range input',
+    '.period-input',
+    '#dateFrom',
+    '#dateTo',
+    '#fDesde',
+    '#fHasta',
+    '#periodFrom',
+    '#periodTo',
+    '#fIncludeInactive',
+    '#fSoloDuracion',
+    '#ocPendingOnly',
+    'input[type="date"]',
+    'input[type="search"]',
+    '.xf-checkbox',
+    'select'
+  ].join(',');
+
+  const SELECTOR_FILTRO_CLIC = [
+    '.op-btn',
+    '.country-btn',
+    '.oc-redesign-country',
+    '.pill-btn',
+    '.xf-btn-apply',
+    '.xf-btn-clean',
+    '.xf-apply',
+    '.xf-reset',
+    '[data-xf="apply"]',
+    '.period-reset',
+    '.period-reset-btn',
+    '.date-reset',
+    '.apx-reset',
+    '.oc-redesign-reset',
+    '.refresh-circle-btn',
+    '#inventoryRefresh',
+    '#btnRefresh',
+    '#btnResetPeriod',
+    '#btnCleanAllFilters',
+    '#btnResetTableFilters',
+    '#resetFilters',
+    '#vehResetFilters',
+    '#ocTimelineReset',
+    '.informe-filter-chip',
+    '.bill-pay-pill',
+    '.filter-chip',
+    '[data-pais]',
+    '[data-linea]',
+    '[data-filter]',
+    '[data-status-filter]',
+    '[data-sale-category]',
+    '[data-stock-category]',
+    '[data-oc-country]',
+    '.analytics-mode-toggle button',
+    '.inventory-presets button',
+    '.inventory-chart-toggle button',
+    '.minimum-indicators button'
+  ].join(',');
+
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (!t || !t.matches) return;
+    if (t.matches('.xf-search, [data-xf-all], #dsPageSize, #minimumPageSize')) return;
+    if (t.closest(IGNORAR_DENTRO)) return;
+    // En filtros tipo Excel de filtros-guia.js, las casillas son borrador hasta pulsar Aplicar
+    if (t.closest('.xf-panel') && !t.classList.contains('xf-checkbox')) return;
+    if (t.matches(SELECTOR_FILTRO_CAMBIO)) dispararAvisoFiltro('Data cargada');
+  }, true);
+
+  document.addEventListener('click', e => {
+    const t = e.target && e.target.closest ? e.target.closest(SELECTOR_FILTRO_CLIC) : null;
+    if (!t) return;
+    if (t.closest('.xf-trigger, .xf-toggle') || t.closest(IGNORAR_DENTRO)) return;
+    if (t.id === 'ccMas') return;
+    dispararAvisoFiltro('Data cargada');
+  }, true);
+
+  // ── 2. Ordenamiento con un clic (mayor a menor) en tablas ──
+  const MESES_ES = {
+    ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5,
+    jul: 6, ago: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11,
+  };
+
+  function marcarEncabezadosOrdenables(raiz) {
+    const scope = raiz && raiz.querySelectorAll ? raiz : document;
+    scope.querySelectorAll('table').forEach(tbl => {
+      if (tbl.dataset.noSort !== undefined || tbl.hasAttribute('data-no-sort')) return;
+      const thead = tbl.tHead;
+      if (!thead || !thead.rows.length) return;
+      const fila = thead.rows[thead.rows.length - 1];
+      Array.from(fila.cells).forEach(th => {
+        if (th.tagName !== 'TH' || th.hasAttribute('data-no-sort')) return;
+        const txt = (th.textContent || '').trim();
+        if (!txt) return;
+        if (!th.dataset.stdSortable) {
+          th.dataset.stdSortable = '1';
+          if (!th.title) th.title = 'Clic para ordenar de mayor a menor';
+        }
+      });
+    });
+  }
+
+  function parsearValorCelda(td) {
+    if (!td) return { vacio: true, tipo: 'str', val: '' };
+    if (td.dataset && td.dataset.sortValue !== undefined && td.dataset.sortValue !== '') {
+      const n = Number(td.dataset.sortValue);
+      if (Number.isFinite(n)) return { vacio: false, tipo: 'num', val: n };
+      return { vacio: false, tipo: 'str', val: String(td.dataset.sortValue).toUpperCase() };
+    }
+
+    const texto = (td.innerText || td.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!texto || texto === '—' || texto === '-' || texto === 'N/A' || /^sin datos?$/i.test(texto)) {
+      return { vacio: true, tipo: 'str', val: '' };
+    }
+
+    // Medallas de ranking
+    if (/^\u{1F947}$/u.test(texto)) return { vacio: false, tipo: 'num', val: 1 };
+    if (/^\u{1F948}$/u.test(texto)) return { vacio: false, tipo: 'num', val: 2 };
+    if (/^\u{1F949}$/u.test(texto)) return { vacio: false, tipo: 'num', val: 3 };
+
+    // Prefijo #numero (p. ej. #8210 02 dic 2026 o #4)
+    const hashMatch = texto.match(/^#\s*(\d+(?:\.\d+)?)\b/);
+    if (hashMatch) return { vacio: false, tipo: 'num', val: Number(hashMatch[1]) };
+
+    // Fecha ISO YYYY-MM-DD
+    const isoMatch = texto.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2}))?/);
+    if (isoMatch) {
+      const ts = Date.UTC(+isoMatch[1], +isoMatch[2] - 1, +isoMatch[3], +(isoMatch[4] || 0), +(isoMatch[5] || 0));
+      return { vacio: false, tipo: 'num', val: ts };
+    }
+
+    // Fecha DD/MM/YYYY
+    const dmyMatch = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    if (dmyMatch) {
+      const ts = Date.UTC(+dmyMatch[3], +dmyMatch[2] - 1, +dmyMatch[1], +(dmyMatch[4] || 0), +(dmyMatch[5] || 0));
+      return { vacio: false, tipo: 'num', val: ts };
+    }
+
+    // Fecha en español tipo "02 dic 2026"
+    const esDateMatch = texto.match(/^(\d{1,2})\s+([a-záéíóú]{3,4})\.?\s+(\d{4})/i);
+    if (esDateMatch) {
+      const mIdx = MESES_ES[esDateMatch[2].toLowerCase().slice(0, 3)];
+      if (mIdx !== undefined) {
+        return { vacio: false, tipo: 'num', val: Date.UTC(+esDateMatch[3], mIdx, +esDateMatch[1]) };
+      }
+    }
+
+    // Moneda, porcentaje o número puro (incluye "6 / 12" tomando el primer valor numérico)
+    const numMatch = texto.match(/^[$Q€]?\s*([+-]?\d{1,3}(?:,\d{3})*(?:\.\d+)?|[+-]?\d+(?:\.\d+)?)\s*%?(?:\s*\/\s*\d+(?:\.\d+)?)?(?:\s*[a-zA-Z.]{0,12})?$/);
+    if (numMatch) {
+      const num = Number(numMatch[1].replace(/,/g, ''));
+      if (Number.isFinite(num)) return { vacio: false, tipo: 'num', val: num };
+    }
+
+    // Celda que inicia claramente con monto ("$1,234.50 · 3 fact.")
+    const leadMoney = texto.match(/^[$Q€]\s*([+-]?\d{1,3}(?:,\d{3})*(?:\.\d+)?|[+-]?\d+(?:\.\d+)?)\b/);
+    if (leadMoney) {
+      const num = Number(leadMoney[1].replace(/,/g, ''));
+      if (Number.isFinite(num)) return { vacio: false, tipo: 'num', val: num };
+    }
+
+    return { vacio: false, tipo: 'str', val: texto.toUpperCase() };
+  }
+
+  function resolverIndiceColumna(th) {
+    const row = th.parentElement;
+    let idx = 0;
+    for (const cell of row.cells) {
+      if (cell === th) return idx;
+      idx += Number(cell.colSpan || 1);
+    }
+    return th.cellIndex;
+  }
+
+  function obtenerCeldaPorColumna(tr, colIdx) {
+    let cursor = 0;
+    for (const cell of tr.cells) {
+      const span = Number(cell.colSpan || 1);
+      if (colIdx >= cursor && colIdx < cursor + span) return cell;
+      cursor += span;
+    }
+    return tr.cells[colIdx] || null;
+  }
+
+  function esFilaFijaInferior(tr) {
+    if (!tr || tr.tagName !== 'TR') return true;
+    if (tr.classList.contains('tot') || tr.classList.contains('total-row') || tr.classList.contains('summary-row')) return true;
+    if (tr.hasAttribute('data-no-sort')) return true;
+    if (tr.cells.length === 1 && Number(tr.cells[0].colSpan || 1) > 1) return true;
+    const primera = (tr.cells[0]?.textContent || '').trim().toUpperCase();
+    if (/^TOTAL\b/.test(primera)) return true;
+    return false;
+  }
+
+  function esFilaDetalle(tr) {
+    return tr && tr.classList && (
+      tr.classList.contains('cli-detail-row') ||
+      tr.classList.contains('detail-row') ||
+      tr.classList.contains('sub-row') ||
+      tr.hasAttribute('data-detail-row')
+    );
+  }
+
+  function ordenarTabla(th) {
+    const table = th.closest('table');
+    if (!table || table.hasAttribute('data-no-sort')) return;
+    const tbody = table.tBodies && table.tBodies[0];
+    if (!tbody) return;
+
+    const colIdx = resolverIndiceColumna(th);
+    const dirActual = th.getAttribute('data-std-sort');
+    const dirNueva = dirActual === 'desc' ? 'asc' : 'desc';
+
+    table.querySelectorAll('thead th[data-std-sort]').forEach(other => {
+      if (other !== th) other.removeAttribute('data-std-sort');
+    });
+    th.setAttribute('data-std-sort', dirNueva);
+
+    const filas = Array.from(tbody.children).filter(el => el.tagName === 'TR');
+    const fijas = [];
+    const grupos = [];
+
+    for (let i = 0; i < filas.length; i++) {
+      const tr = filas[i];
+      if (esFilaDetalle(tr)) {
+        if (grupos.length) grupos[grupos.length - 1].extras.push(tr);
+        else fijas.push(tr);
+        continue;
+      }
+      if (esFilaFijaInferior(tr)) {
+        fijas.push(tr);
+        continue;
+      }
+      grupos.push({ main: tr, extras: [], val: parsearValorCelda(obtenerCeldaPorColumna(tr, colIdx)), orig: i });
+    }
+
+    if (grupos.length <= 1) return;
+
+    grupos.sort((a, b) => {
+      if (a.val.vacio && !b.val.vacio) return 1;
+      if (!a.val.vacio && b.val.vacio) return -1;
+      if (a.val.vacio && b.val.vacio) return a.orig - b.orig;
+
+      let cmp = 0;
+      if (a.val.tipo === 'num' && b.val.tipo === 'num') {
+        cmp = a.val.val - b.val.val;
+      } else if (a.val.tipo === 'num') {
+        cmp = 1;
+      } else if (b.val.tipo === 'num') {
+        cmp = -1;
+      } else {
+        cmp = String(a.val.val).localeCompare(String(b.val.val), 'es', { numeric: true, sensitivity: 'base' });
+      }
+      if (cmp === 0) return a.orig - b.orig;
+      return dirNueva === 'desc' ? -cmp : cmp;
+    });
+
+    const frag = document.createDocumentFragment();
+    grupos.forEach(g => {
+      frag.appendChild(g.main);
+      g.extras.forEach(ex => frag.appendChild(ex));
+    });
+    fijas.forEach(f => frag.appendChild(f));
+    tbody.appendChild(frag);
+  }
+
+  document.addEventListener('click', e => {
+    const th = e.target && e.target.closest ? e.target.closest('thead th') : null;
+    if (!th) return;
+    if (th.hasAttribute('data-no-sort') || th.closest('table[data-no-sort]')) return;
+    if (e.target.closest('input, select, button, a')) return;
+    if (!th.dataset.stdSortable) marcarEncabezadosOrdenables(th.closest('table'));
+    if (th.dataset.stdSortable === '1') ordenarTabla(th);
+  });
+
+  function initOrdenTablas() {
+    marcarEncabezadosOrdenables(document);
+    let pend = false;
+    new MutationObserver(() => {
+      if (pend) return;
+      pend = true;
+      requestAnimationFrame(() => {
+        pend = false;
+        marcarEncabezadosOrdenables(document);
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initOrdenTablas);
+  else initOrdenTablas();
+})();
+

@@ -600,59 +600,341 @@
       }
 }
 
-    /* CHARTS ROW (ONLY IN RESUMEN) */
+    /* CHARTS ROW (3 COMPARATIVE CHARTS IN RESUMEN) */
     .charts-row {
       display: grid;
-      grid-template-columns: 7fr 5fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px;
       margin-top: 18px;
+      align-items: stretch;
     }
     .chart-panel {
       display: flex;
       flex-direction: column;
       position: relative;
       margin-bottom: 0;
+      min-width: 0;
     }
     .panel-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
     }
-
-    /* WEEKLY CHART WITH HOVER VERTICAL TRACE LINE */
-    .weekly-chart-wrapper {
+    .charts-row .panel-title {
+      font-size: 15px !important;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+    .chart-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+    .chart-legend-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #9ba3b4;
+      margin-bottom: 10px;
+    }
+    .chart-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chart-legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .chart-svg-stage {
       position: relative;
-      height: 250px;
       width: 100%;
+      flex: 1 1 auto;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 230px;
+      padding: 24px 16px;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      background: rgba(15, 17, 23, 0.45);
+      color: #8b909e;
+      gap: 6px;
+      flex: 1 1 auto;
+    }
+    .chart-empty-state-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+    .chart-empty-state-sub {
+      font-size: 11px;
+      color: #8b909e;
+      max-width: 240px;
+      line-height: 1.4;
+    }
+    .chart-scroll-x {
+      width: 100%;
+      overflow-x: visible;
+    }
+    @media (max-width: 768px) {
+      .chart-scroll-x.is-scrollable {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+      }
+      .chart-scroll-x.is-scrollable > svg,
+      .chart-scroll-x.is-scrollable > .bn-heatmap-grid {
+        min-width: 440px;
+      }
     }
     .chart-tooltip-hover {
       position: absolute;
-      background: rgba(21, 24, 33, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 12px;
-      padding: 12px 14px;
+      background: rgba(15, 17, 23, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 10px 12px;
       pointer-events: none;
       display: none;
-      z-index: 50;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+      z-index: 60;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
       font-size: 11px;
-      min-width: 190px;
+      min-width: 195px;
+      max-width: 270px;
       backdrop-filter: blur(8px);
+      font-variant-numeric: tabular-nums;
     }
     .chart-tooltip-title {
       font-weight: 800;
-      font-size: 12px;
+      font-size: 11.5px;
       color: #fff;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      padding-bottom: 6px;
+      padding-bottom: 5px;
       margin-bottom: 6px;
     }
     .tooltip-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 2px 0;
+    }
+
+    /* CHART A: COMPARATIVA MENSUAL POR PAÍS */
+    .cmp-country-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1 1 auto;
+    }
+    .cmp-country-box {
+      background: rgba(15, 17, 23, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      justify-content: space-between;
+    }
+    .cmp-country-box.is-gt {
+      border-color: rgba(73, 151, 208, 0.32);
+    }
+    .cmp-country-box.is-sv {
+      border-color: rgba(234, 170, 0, 0.32);
+    }
+    .cmp-country-bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .cmp-country-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cmp-country-tag.is-gt { color: #7fb0f0; }
+    .cmp-country-tag.is-sv { color: #fbd259; }
+    .cmp-period-note {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: #8b909e;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* CHART B: CUELLOS DE BOTELLA + MINI HEATMAP */
+    .bn-bars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bn-bar-row {
+      background: rgba(15, 17, 23, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 9px;
+      padding: 8px 10px 18px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+      text-align: left;
+      width: 100%;
+    }
+    .bn-bar-row:hover {
+      background: rgba(36, 40, 55, 0.85);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .bn-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 11px;
+    }
+    .bn-stage-label {
+      font-weight: 700;
+      color: #e8eaf0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .bn-stage-code {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      color: #9ba3b4;
+      margin-right: 4px;
+    }
+    .bn-stage-metric {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .bn-track {
+      position: relative;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 4px;
+      overflow: visible;
+    }
+    .bn-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+    .bn-sla-marker {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 2px;
+      background: #e8eaf0;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .bn-sla-marker::after {
+      content: attr(data-sla);
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+      white-space: nowrap;
+      background: rgba(15, 17, 23, 0.92);
+      padding: 0 3px;
+      border-radius: 2px;
+      line-height: 1.1;
+    }
+    .bn-heatmap-wrap {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bn-heatmap-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #8b909e;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .bn-heatmap-grid {
+      display: grid;
+      gap: 4px;
+      align-items: center;
+    }
+    .bn-hm-head {
+      font-size: 9px;
+      font-weight: 700;
+      color: #8b909e;
+      text-align: center;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .bn-hm-stage {
+      font-size: 10px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: #cbd5e1;
+      text-align: left;
+    }
+    .bn-hm-cell {
+      height: 22px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .bn-heatmap-grid.is-dense .bn-hm-cell {
+      font-size: 8px;
+    }
+    .bn-heatmap-grid.is-dense .bn-hm-head {
+      font-size: 8px;
+    }
+    .bn-hm-cell:hover {
+      transform: scale(1.06);
+      border-color: rgba(255, 255, 255, 0.35);
+      z-index: 2;
     }
 
     /* STAGE CARDS IN TAB 2 */
@@ -909,10 +1191,12 @@
       transform: scale(0.95);
     }
 
+    @media (max-width: 1220px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
     @media (max-width: 1024px) {
-      .charts-row,
-.stages-grid { grid-template-columns: 1fr; }
-}
+      .stages-grid { grid-template-columns: 1fr; }
+    }
 
     /* ==========================================================================
        PILL BUTTONS Y FILTROS RÁPIDOS (Etapas, Categorías, Reset)
@@ -1423,6 +1707,26 @@ display: flex;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.kpi-card-exact .kpi-paired-list {
+display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.kpi-card-exact .kpi-paired-row {
+display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+}
+
+.kpi-card-exact .kpi-paired-row.is-highlight {
+padding-top: 5px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
 .kpi-card-exact .kpi-paired-label {
 font-size: 11px;
       font-weight: 700;
@@ -1433,7 +1737,7 @@ font-size: 11px;
 
 .kpi-card-exact .kpi-paired-val {
 font-family: var(--font-mono);
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 800;
       line-height: 1;
       color: #e8eaf0;
@@ -1504,9 +1808,12 @@ font-size: 14px;
       color: #fff;
 }
 
+@media (max-width: 1220px) {
+  .charts-row { grid-template-columns: 1fr; }
+}
 @media (max-width: 1024px) {
 .app-main { padding: 16px; }
-      .kpi-row-exact, .sla-summary-row, .charts-row, .stages-grid { grid-template-columns: 1fr; }
+      .kpi-row-exact, .sla-summary-row, .stages-grid { grid-template-columns: 1fr; }
 }
 
 /* ========================================================================== SCROLLBAR PERSONALIZADO ROJO INTELFON (MATCH EXACTO A GUÍA Y CAPTURA) ========================================================================== */ ::-webkit-scrollbar {
@@ -2052,6 +2359,10 @@ background: #c43c50 !important;
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
+.anexos-kpi-grid.is-3col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .anexos-kpi-card {
   background: rgba(26, 29, 39, 0.88);
   border: 1px solid var(--border-color);
@@ -2299,9 +2610,67 @@ background: #c43c50 !important;
 @media (max-width: 680px) {
   .anexos-kpi-grid,
   .anexos-kpi-grid.is-6col,
+  .anexos-kpi-grid.is-3col,
   .inv-facet-grid {
     grid-template-columns: 1fr;
   }
 }
+
+/* Puerta de carga inicial: evita mostrar "-" o "0" antes de recibir datos reales */
+html.act-loading .filters-bar-wrapper,
+html.act-loading .act-module-nav,
+html.act-loading #tabContentResumen,
+html.act-loading #tabContentEtapas,
+html.act-loading #tabContentCategorias,
+html.act-loading #tabContentInforme {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.act-loader { display: none; }
+html.act-loading:not(.std-cargando) .act-loader {
+  display: block;
+  position: fixed;
+  left: 50%;
+  top: 58%;
+  z-index: 60;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 3px solid rgba(255, 255, 255, .38);
+  border-top-color: var(--red-primary);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: act-spin .8s linear infinite;
+}
+@keyframes act-spin { to { transform: rotate(360deg); } }
+
+.act-error-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(196, 60, 80, 0.14);
+  border: 1px solid rgba(217, 95, 110, 0.4);
+  color: #f8d7dc;
+  font-size: 13px;
+  font-weight: 600;
+}
+.act-error-retry {
+  background: rgba(196, 60, 80, 0.25);
+  border: 1px solid rgba(217, 95, 110, 0.55);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.act-error-retry:hover { background: rgba(196, 60, 80, 0.4); }
+
 
 

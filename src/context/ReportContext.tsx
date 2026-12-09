@@ -37,7 +37,7 @@ export const ReportProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [activeCountry, setActiveCountry] = useState<CountryCode>(() => {
     if (currentUser?.region === 'GT') return 'GT';
     if (currentUser?.region === 'SV') return 'SV';
-    return 'GT'; // Default to Guatemala for financial view
+    return 'GLOBAL'; // Default to both countries (GT + SV)
   });
 
   const [fullReport, setFullReport] = useState<FullReportPayload>(() => loadCurrentReport());

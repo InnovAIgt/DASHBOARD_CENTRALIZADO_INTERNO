@@ -38,10 +38,6 @@ const VIEW_TITLES: Record<ViewType, { title: string; subtitle: string }> = {
   history: {
     title: 'Reportes Anteriores',
     subtitle: 'Historial de ejecuciones sincronizadas en Google Sheets y Firebase'
-  },
-  users: {
-    title: 'Gestión de Usuarios',
-    subtitle: 'Control centralizado de cuentas autorizadas y analistas de RED INTELFON'
   }
 };
 

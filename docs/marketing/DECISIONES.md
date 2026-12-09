@@ -260,3 +260,204 @@ en el repositorio como respaldo; no se borra en este cambio.
 **Estado:** cambio preparado en una rama basada en `main` para que se integre por PR. Al momento de
 prepararlo, el endpoint de producción respondió que `RED_API_KEY` no está configurada; por eso la
 v2 puede abrir sin cargar leads hasta que la variable esté disponible y se redepliegue.
+
+## D19 · 24/11/2026 · SLA y vistas de seguimiento por equipo
+
+**Decisión:** cada lead abierto muestra el tiempo hábil en su etapa actual y un semáforo: SLA común
+de 2 días hábiles; verde dentro del SLA, amarillo hasta 2 días hábiles de atraso y rojo con más de
+2 días hábiles de atraso. Amarillo + rojo forman el total de etapas vencidas. El cumplimiento del
+ejecutivo es etapas verdes ÷ etapas abiertas con una fecha disponible; no depende de que la venta
+se cierre.
+
+**Fechas:** usar el hito existente de la etapa (reunión, demo, envío de propuesta, seguimiento o
+cierre). Si falta, usar la fecha de creación y marcar el resultado como aproximado. Mientras no
+exista calendario de feriados por país, se cuentan días de lunes a viernes sin descontar feriados;
+si no hay hito ni fecha de creación, mostrar "Sin fecha" y excluirlo del porcentaje. Los leads
+cerrados no se cuentan como etapas activas vencidas.
+
+**Vistas:** como el portal aún no tiene inicio de sesión real, la pestaña Ejecutivos incluye
+selectores temporales de jefatura/equipo o vendedor, y de Guatemala, El Salvador o ambos. La
+jefatura ve primero los rojos agrupados por vendedor, con vendedores ordenados por cantidad de
+rojos, y puede desplegar las oportunidades de cada etapa y el coaching detallado. El vendedor ve
+sus oportunidades ordenadas rojo → amarillo → verde. El SLA de etapa es independiente del
+vencimiento de la próxima gestión; ambos se conservan.
+
+**Filtros:** resumen, conteos, cumplimiento, listas y forecast respetan los filtros generales y el
+equipo temporal seleccionado. Se conserva la barra de filtros actual sin cambios.
+
+## D20 · 24/11/2026 · Panel comercial unificado
+
+**Decisión:** la entrada predeterminada muestra un único **Panel completo** con los indicadores
+generales del dashboard de Leads y, debajo, el seguimiento operativo del equipo: SLA, alertas,
+recorrido por las seis etapas, forecast y coaching. El informe detallado permanece disponible como
+consulta secundaria; no se separa el seguimiento en una pestaña aparte.
+
+**Orden de lectura:** indicadores generales → SLA del equipo → rojos y seguimientos vencidos por
+vendedor → recorrido con el mejor ejecutivo por etapa → forecast agrupado por etapa → coaching del
+vendedor seleccionado → tendencia mensual y ranking. En el forecast, cada etapa presenta su total,
+promedio de días y conteos por semáforo; sus leads se despliegan bajo demanda para mantener el panel
+legible. La selección de jefatura/vendedor y país sigue siendo temporal mientras no exista login.
+
+**Diseño:** conservar los colores y la barra de filtros existentes. Reorganizar tarjetas, títulos,
+secciones y controles según la jerarquía más clara del dashboard de Leads. Los rojos SLA y los
+seguimientos vencidos se distinguen porque representan reglas diferentes.
+
+## D21 · 24/11/2026 · Forecast como vista independiente
+
+**Decisión:** conservar el coaching, las alertas SLA y el recorrido por etapas en **Panel completo**.
+Agregar una pestaña **Forecast** al mismo nivel que **Panel completo** y **Detalle de leads**, sin
+duplicar allí el bloque de pipeline/forecast del equipo.
+
+**Filtros y validación:** Forecast recibe los leads ya filtrados por País, Período, Ejecutivo y Tipo
+de lead desde la barra superior. Mantiene los horizontes de 7, 15, 30 y 60 días y la validación
+existente: lead abierto en Seguimiento, no excluido, señal de cierre en comentario y próxima gestión
+entre hoy y el horizonte. Presenta resumen por casos, ejecutivos y unidades, la tabla de casos y el
+desglose de oportunidades abiertas por etapa con tiempo promedio y SLA. El horizonte seleccionado
+se comparte con el resumen de seguimiento del coaching.
+
+## D22 · 24/11/2026 · Tendencia mensual y comparación regional
+
+**Decisión:** en el Panel completo, presentar primero los indicadores y el análisis mensual; después,
+la comparación regional y el ranking; al final, el seguimiento SLA y coaching. El embudo mensual se
+muestra directamente bajo la gráfica, sin ocultarlo tras un selector interno.
+
+**Datos y filtros:** la gráfica, el embudo y la comparación Guatemala/El Salvador reciben la misma
+lista de leads filtrados por País, Período, Ejecutivo y Tipo de lead. El embudo genera automáticamente
+el total y un grupo por cada mes con datos; la comparativa regional muestra leads, calificados,
+ganados, unidades y conversión, con acceso al detalle por país. No se agrega el filtro "Month to day".
+
+## D23 · 24/11/2026 · Quitar el aviso del recorrido
+
+**Decisión:** retirar la tarjeta de alerta que describía dónde se frena el recorrido. Se conserva el
+resaltado amarillo del tramo y las leyendas de conversión y SLA; el resto del recorrido no cambia.
+
+## D24 · 24/11/2026 · Solo datos de la API
+
+**Decisión:** retirar el fallback de datos de demostración. El panel solo muestra los leads recibidos
+de Prospekt IA; ante una falla muestra el error y la opción de reintentar, sin sustituirlos por datos
+ficticios.
+
+## D25 · 26/11/2026 · Rediseño del Panel completo, Partes 0 y 1
+
+**Decisión de Keily:** reorganizar el Panel completo sin cambiar cálculos ni reglas. Arriba quedan:
+
+1. **6 números en una fila:** «Leads calificados» (con filtro Calificado) o «Total leads» (con Todos), Ganados,
+   Conversión, Unidades vendidas, Unidades por cierre y **Cumplimiento SLA**. Cada uno lleva su desglose GT · SV
+   (etiquetas de texto, sin banderas). Con el filtro Todos, la Conversión de calificados (D10) va como línea pequeña
+   dentro de la tarjeta Conversión, no como 7.º número.
+2. **Qué atender hoy:** etapas rojas (y cuántos ejecutivos), etapas recién vencidas y oportunidades de forecast.
+3. **Recorrido de las 6 etapas**, que sube desde «Seguimiento de ventas y coaching». El título dice dónde se frenan más,
+   la marca «Aquí se frenan más» va en la línea de ese paso y las líneas dicen «77 % pasa · 12 se quedan». En Cierre
+   se oculta el plazo de 2 días y su semáforo (no aplica) mientras no haya leads abiertos medidos ahí.
+
+**Cumplimiento SLA:** no es un cálculo nuevo; es el de `resumirSlaEtapas` (etapas a tiempo ÷ etapas abiertas con
+fecha). Su color usa la misma escala que el % de paso entre etapas, pero con rojo abajo:
+
+| Cumplimiento (% entero que se ve) | Color |
+|---|---|
+| 75 % o más | Verde |
+| 60 a 74 % | Amarillo |
+| Menos de 60 % | Rojo |
+
+Los límites están en un solo lugar: `LIMITES_CUMPLIMIENTO_SLA` en
+`src/modulos/marketing/flujo-ventas-v2/pantalla/datos.js`.
+
+**Piezas nuevas:** `pantalla/piezas.jsx` y `pantalla/piezas.css` (prefijo `fv2n-`). Son aparte porque Canales de
+marketing reutiliza `comunes.jsx` y `flujo-ventas-v2.css`; así esa pantalla no cambia.
+
+## D26 · 26/11/2026 · Rediseño del Panel completo, Parte 2: tabla de ejecutivos
+
+**Decisión de Keily:** juntar «Top 5 ejecutivos», las 4 tarjetas SLA, «Prioridad del equipo» y el coaching en una sola
+**tabla de ejecutivos**, debajo del Recorrido, con dos vistas:
+
+- **Atrasos (semáforo SLA)**, que se abre primero: un renglón por ejecutivo con Recibidos, Ganados, Conversión, Rojas,
+  Amarillas, A tiempo, Cumple SLA y Seguimientos vencidos. Orden: más rojas, luego más amarillas, luego más
+  seguimientos vencidos y luego nombre. El título dice quién tiene más etapas en rojo. Clic en el renglón: sus etapas en
+  rojo, sus etapas recién vencidas y sus seguimientos vencidos (antes en «Prioridad del equipo») y el botón
+  **«Ver coaching»**.
+- **Resultados:** la tabla por asesor de siempre (agrupada por país), sin quitar columnas.
+
+**Cifras:** en Atrasos, Recibidos = total de leads y Conversión = ganados ÷ total, las mismas de Resultados. Rojas,
+amarillas, a tiempo y Cumple SLA salen de `evaluarSlaEtapa` / la misma cuenta de `resumirSlaEtapas`; Cumple SLA usa los
+colores de D25. Seguimientos vencidos = `classifyFollowUps().overdue`, igual que «Prioridad del equipo». La ficha de
+coaching sigue con su propia «conversión de calificados».
+
+**«Ganados» = «Radicados»:** es exactamente la misma cifra (`isWon`, sumada con `summarize`). En pantalla ya dice
+«Ganados» en todas partes; «Radicados» solo aparece como aclaración en notas y en el PDF («= "Radicados" en el
+dashboard de leads»). Se usa «Ganados».
+
+**Ver coaching:** abre en una ventana la ficha de coaching que ya existía. «Ver ficha completa» muestra la ficha
+completa (antes, la vista «Ejecutivo»). Desde ahí, «Abrir detalle del ejecutivo» abre la ventana del ejecutivo de
+siempre.
+
+**Selector «Equipo» (opción A):** se quitó, junto con el selector «Vista». Ahora el filtro **País** de arriba también
+decide contra quién se compara el coaching: País = Guatemala compara contra el equipo de Guatemala, y Todos, contra los
+dos países. Con «GT + SV» no cambia ninguna cifra. Con un solo país, la ficha muestra lo mismo que antes mostraba
+«Equipo = ese país». El PDF no cambia (nunca usó ese selector). Está en un solo lugar, `filtrosEquipoComparacion` en
+`pantalla/datos.js`.
+
+**Pendiente:** la «vista del jefe» usará equipos por jefe (lista de jefes y sus ejecutivos), no por país. Se agregará
+en `filtrosEquipoComparacion` cuando exista esa lista.
+
+**Recorrido:** en el Panel, la etapa de Cierre ya no se resalta en amarillo, porque la marca «Aquí se frenan más» va
+en la línea. La ventana del ejecutivo conserva el resaltado de su punto débil.
+
+## D27 · 26/11/2026 · Rediseño, Partes 3 a 6: gráfica, Detalle de leads, Forecast y limpieza
+
+Solo cambian el diseño y el orden. Los cálculos, filtros y consultas no cambian, y las cifras se compararon antes y
+después con datos inventados.
+
+**Panel completo (orden final):** 6 números · Qué atender hoy · Recorrido · Tabla de ejecutivos · Leads y unidades
+por mes · Embudo de conversión por mes.
+
+- **Gráfica «Leads y unidades por mes»:** 3 barras por mes, una al lado de la otra, cada una con su número encima:
+  azul = leads calificados, verde = ganados y amarillo = unidades vendidas. Tiene **una sola escala** (se quitaron la
+  escala doble y la línea de ganados). Debajo de cada mes: «Conversión X % · N unidades por cierre». El título dice
+  cuál fue el mejor mes (el de más ganados; si empatan, el de más unidades). Con el filtro «Todos», la barra azul
+  sigue igual que antes (azul calificados + gris no calificados = leads del mes) y la leyenda lo dice. Se mantienen la
+  ventanita al pasar el mouse, el clic en el mes y «Tabla por país». Cada lead cuenta en un solo mes: los ganados, en
+  el mes de cierre; los demás, en el mes en que entraron (regla de siempre).
+- **Tabla por país:** las dos tablas a la vez («Resumen mensual · Guatemala» y «· El Salvador»), con todas sus
+  columnas. «No calificados» se ve siempre y sale en 0 con el filtro Calificado. Cada tabla tiene su barra para
+  bajar.
+- **Embudo por mes:** 4 tarjetas por fila y más bajito, con los mismos datos y colores.
+- **Se quitaron:** la «Comparativa regional» GT vs SV y las tarjetas grandes por país. Sus cifras siguen en los 6
+  números (desglose GT · SV), en la tabla de ejecutivos y en las tablas por país.
+
+**Detalle de leads:**
+
+- El título dice cuántos leads van más de 2 días hábiles tarde en su etapa.
+- Las 7 vistas rápidas se quedan. Además hay botones **Todos · Rojo · Ámbar · A tiempo**, con su cantidad, como
+  filtro extra dentro de la vista elegida. El PDF no usa ese filtro y sigue igual.
+- Por defecto se ven 8 columnas: Cliente, Ejecutivo, País (GT/SV), Etapa, Días en etapa (con barrita), Semáforo,
+  Próxima gestión y Unidades. Las demás se agregan con «Columnas» y ninguna se borró. «Semáforo» es el nombre en
+  pantalla de «SLA de etapa»; el Excel conserva el nombre de siempre.
+- Orden por defecto: primero los más atrasados (rojo → ámbar → a tiempo → sin fecha → cerrado; dentro de cada
+  color, más días primero). Clic en un encabezado ordena por esa columna, como antes.
+- **Excel:** exporta las columnas de siempre (los grupos que antes se veían por defecto) más los grupos que se
+  activen, y las filas que se ven (vista, búsqueda y color). Con el color en «Todos» exporta las mismas filas que
+  antes; solo cambia el orden, que ahora es «primero los más atrasados».
+
+**Semáforo de etapa:** con atraso, la pastilla dice solo cuánto va tarde («Rojo · 13 d tarde»); a tiempo dice
+«Verde · 1 d». Los días en etapa siguen en su columna y al pasar el mouse.
+
+**Ficha de coaching:** la conversión se muestra con un decimal (8.3 %).
+
+**Forecast (orden):**
+
+1. **Gestión de seguimientos:** vencidos, para hoy y próximos (`classifyFollowUps`), con una tabla que pone primero
+   los más atrasados. El último comentario se muestra como etiquetas cortas (rubro · medio de seguimiento · respuesta
+   del cliente) y el texto completo al pasar el mouse.
+2. **Forecast:** 7/15/30/60 días, sus números, el criterio y la tabla. Si no hay casos, en vez de la tabla vacía sale
+   un mensaje con los botones «Probar con 60 días» y «Ver los vencidos». Al final, «Oportunidades abiertas por etapa»
+   como barras de color (rojo / ámbar / a tiempo / sin fecha) con cantidad y promedio de días; clic para ver los
+   leads.
+3. **¿Por qué se pierden los leads?:** salió del Panel. Muestra el motivo principal, las 6 primeras causas, «Ver
+   motivos más pequeños» para el resto, las pérdidas por ejecutivo y el detalle de casos.
+
+**PDF:** solo cambiaron los textos («Tarjetas por país» → «Resultados por país» en la descripción del módulo y en el
+título de su sección). El contenido del PDF se arma con sus propias cuentas de `datos.js` y no dependía de las
+secciones que se quitaron.
+
+**Código que se dejó de usar y se quitó:** la gráfica de columnas con escala doble, las tarjetas por país, la
+comparativa regional, el Top 5 en barras, las tarjetas SLA y «Prioridad del equipo» como bloque aparte.
