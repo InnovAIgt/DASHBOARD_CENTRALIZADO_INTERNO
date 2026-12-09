@@ -2,6 +2,29 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-08 · Redes: la tabla por país y marca dice en qué semana se publicó
+
+- Opción A elegida por Keily: la tabla del Resumen tiene una cajita por semana (S1 1–7, S2 8–14, S3 15–21, S4 22–28 y
+  Flotantes) con las hechas y el color de la tabla de semanas (verde cumplió, rojo faltó, ámbar en curso, gris todavía no
+  llega). Globo con el detalle; clic = sus publicaciones. Facebook e Instagram pasan al globo del total. Igual en el PDF
+  (número + ✓ ✗ …).
+- Arreglado de paso: la celda del país («El Salvador») ocupa 3 filas pero era parte de la fila de RED SV; al pasar el
+  mouse a la altura de DATA RED el globo decía «RED Intelfon El Salvador» y un clic abría RED SV. Ahora tiene su propio
+  globo y no abre nada.
+- Noviembre: RED GT 5 · 4 · 0 · 4 · 0 (faltó la semana 3); RED SV 6 · 6 · 0 · 2 · 1 (faltaron la 3 y la 4); DATA RED
+  todo en 0. Pruebas: 244 de 244. Revisado con el mouse real (globos y clics) y en el PDF.
+
+## 2026-12-08 · Redes: la tabla por país y marca del Resumen ahora muestra la meta
+
+- «Publicaciones hechas y programadas · por país y marca» pasa a **«Publicaciones hechas por país y marca · meta 14 al
+  mes»** (pedido de Keily): se quitaron las columnas de programadas y «Instagram no permite ver programadas» (Marketing no
+  programa) y se agregaron «Meta del mes» (X de 14 con barrita; el total del país, X de 14 × marcas) y «Estado» (Al día /
+  Atrasada). Mismo cambio en el PDF.
+- Cálculo nuevo `hechasConMeta` (`datos/publicacionesSemana.js`): reusa los conteos de siempre (`hechasYProgramadas`, sin
+  cambios) y la regla de la tabla de semanas, así las dos siempre coinciden. Noviembre: RED GT 13 de 14 (al día), RED SV
+  15 de 14 (al día), DATA RED 0 de 14 (atrasada). Pruebas: 243 de 243. Revisado en pantalla y en el PDF (noviembre,
+  diciembre y con SV).
+
 ## 2026-12-08 · El mes de Redes volvía a diciembre (arreglado)
 
 - **Qué pasaba:** al elegir otro mes en Redes, el menú regresaba a diciembre. Solo en el portal, con mouse o teclado.

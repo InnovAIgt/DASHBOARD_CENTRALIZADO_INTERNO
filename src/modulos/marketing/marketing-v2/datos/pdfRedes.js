@@ -4,8 +4,15 @@
 // Respeta los filtros (país, marca, red, mes; formato y estado en Publicaciones). El dinero va por moneda, nunca sumado.
 // Si los datos son de ejemplo, el reporte lo dice arriba.
 import { numero, pct } from './calculos.js'
-import { alcancePorMarca, dinero, ESTADOS, nombreCampana, filtrarRedes, FORMATOS, hechasYProgramadas, MARCAS, metricasCuentas, nombreMes, REDES, resumenPublicaciones, seguidores, separarReclutamiento, TEXTO_IG_SIN_PROGRAMADAS, totalesAnuncios } from './redes.js'
+import { alcancePorMarca, dinero, ESTADOS, nombreCampana, filtrarRedes, FORMATOS, MARCAS, metricasCuentas, nombreMes, REDES, resumenPublicaciones, seguidores, separarReclutamiento, totalesAnuncios } from './redes.js'
 import { ordenarPublicaciones, pautaPorCampana, programadoVsPublicado } from './redesVista.js'
+// Tabla por país y marca con la meta de 14 al mes y sus semanas (08/12/2026): el mismo cálculo que la pantalla.
+import { columnasDelMes, hechasConMeta } from './publicacionesSemana.js'
+
+/** Encabezados de las semanas del PDF: «S1 (1–7)» … «Flot. (29–31)». */
+const semanasPdf = (mes, hoy) => { const c = columnasDelMes(mes, hoy); return [...c.semanas.map((s) => `S${s.n} (${s.desde}–${s.hasta})`), c.flotantes ? `Flot. (${c.flotantes.desde}–${c.flotantes.hasta})` : 'Flot. (—)'] }
+/** Celda de una semana en el PDF: número + símbolo del resultado (✓ cumplió, ✗ faltó, … en curso, · no llega). */
+const celdaSemanaPdf = (s) => (!s ? '—' : s.resultado === 'futura' ? '·' : `${s.hechas}${{ cumplio: ' ✓', falto: ' ✗', en_curso: ' …' }[s.resultado] ?? ''}`)
 import { CSS_PDF_EXTRA, estimadorLeadsPdf, htmlLeadsRedes, htmlTarjetasAnuncios, leadsDeMarcaPdf, leadsDelReporte, REGLA_LEADS_CAMPANA, textoLeadsEst } from './pdfRedesExtra.js'
 
 export const MODULOS_PDF_REDES = [
@@ -65,8 +72,10 @@ export function construirReporteRedes({ seleccion, datos, items, caso, filtros, 
       ${kpi('Inversión', porMoneda('gastado'), `${numero(t.campanas)} campañas${tRec.campanas ? ` · reclutamiento aparte: ${tRec.porMoneda.map((m) => dinero(m.gastado, m.moneda)).join(' · ')}` : ''}`)}
       ${kpi('Mensajes', numero(t.mensajes), `${porMoneda('costoMensaje')} c/u`)}
     </div>
-    ${tabla(['País', 'Marca', 'Facebook hechas', 'Facebook programadas', 'Instagram hechas', 'Instagram programadas', 'Total hechas', 'Leads calificados'],
-      hechasYProgramadas(base, marcas).flatMap((pa) => [...pa.marcas, ...(pa.marcas.length > 1 ? [{ ...pa.total, marca: '' }] : [])].map((x) => `<tr><td>${esc(pa.nombre)}</td><td>${esc(x.marca ? MARCAS[x.marca].corto : `Total ${pa.nombre}`)}</td><td>${numero(x.fbHechas)}</td><td>${numero(x.fbProgramadas)}</td><td>${numero(x.igHechas)}</td><td>${x.igProgramadas === null ? esc(TEXTO_IG_SIN_PROGRAMADAS) : numero(x.igProgramadas)}</td><td>${numero(x.hechas)}</td><td>${esc(leadsDeMarcaPdf(leads, x.marca, pa.pais, !x.marca, pa.marcas.map((y) => y.marca)))}</td></tr>`)))}
+    ${tabla(['País', 'Marca', ...semanasPdf(filtros.mes, datos.hoy), 'Total hechas', 'Meta del mes', 'Estado', 'Leads calificados'],
+      hechasConMeta(base, filtros.mes, datos.hoy, marcas).flatMap((pa) => [...pa.marcas, ...(pa.marcas.length > 1 ? [{ ...pa.total, marca: '' }] : [])].map((x) => `<tr><td>${esc(pa.nombre)}</td><td>${esc(x.marca ? MARCAS[x.marca].corto : `Total ${pa.nombre}`)}</td>${x.semanas.map((s) => `<td>${esc(celdaSemanaPdf(s))}</td>`).join('')}<td>${numero(x.hechas)}</td><td>${numero(x.hechas)} de ${numero(x.meta)}</td><td>${x.marca ? (x.atrasada ? 'Atrasada' : 'Al día') : ''}</td><td>${esc(leadsDeMarcaPdf(leads, x.marca, pa.pais, !x.marca, pa.marcas.map((y) => y.marca)))}</td></tr>`)))}
+    <p class="nota">Semanas: número de publicaciones hechas · ✓ cumplió las 3 · ✗ faltó · … semana en curso · «·» todavía no llega. Facebook e Instagram cuentan por separado.</p>
+    <p class="nota">Meta: 3 por semana (acumulado 3 · 6 · 9 · 12) + 2 flotantes = 14 al mes por marca; Facebook e Instagram cuentan por separado. Atrasada = el acumulado de las semanas terminadas está por debajo de 3 · 6 · 9 · 12.</p>
     <p class="nota">Leads calificados: origen «PostIAlo Redes Sociales» (Prospekt), por país y mes. En El Salvador, la marca sale de la publicación estimada; si no se sabe, «sin marca».</p>
     ${htmlLeadsRedes({ leads, alcance: mc?.alcanceDiario ?? 0, mensajes: t.mensajes, anuncios: unaMoneda ? anuncios.filter((x) => x.moneda === unaMoneda.moneda) : anuncios, moneda: unaMoneda?.moneda ?? 'USD', filtros })}
     <p class="nota">Alcance = suma del alcance diario de las cuentas (una persona puede contarse más de una vez). Fechas en hora de Guatemala y El Salvador (UTC−6).</p>

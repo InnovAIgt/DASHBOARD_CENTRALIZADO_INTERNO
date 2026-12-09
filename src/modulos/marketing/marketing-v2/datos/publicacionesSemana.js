@@ -5,7 +5,7 @@
 // cuentan por separado (una pieza en las dos redes = 2), sin historias (decisión de Keily, 08/12/2026).
 // Semanas fijas del mes: 1–7, 8–14, 15–21, 22–28 (meta 3 cada una, acumulado 3 · 6 · 9 · 12) y «Flotantes» del 29 al
 // fin de mes (2 opcionales, nunca en rojo). 3 × 4 + 2 = 14 al mes por marca.
-import { MARCAS } from './redes.js'
+import { hechasYProgramadas, MARCAS } from './redes.js'
 
 export const META_PUBLICACIONES_MES = 14
 export const META_SEMANAL = 3
@@ -69,6 +69,33 @@ export function tablaSemanal(items = [], mes, hoy, marcas = Object.keys(MARCAS))
     meta: META_PUBLICACIONES_MES * filas.length,
   }
   return { ...cols, filas, todas, atrasadas: filas.filter((f) => f.atrasada).length }
+}
+
+/**
+ * Tabla del Resumen «Publicaciones hechas por país y marca · meta 14 al mes» (08/12/2026, reemplaza a «hechas y
+ * programadas»: Marketing no programa). Reusa los conteos de siempre (hechasYProgramadas: Facebook e Instagram hechas)
+ * y la meta de tablaSemanal (atrasada = acumulado de la última semana terminada por debajo de 3 · 6 · 9 · 12), así la
+ * tabla del Resumen y la de semanas siempre coinciden.
+ * @returns {Array<{pais, nombre, marcas: Array<{marca, fbHechas, igHechas, hechas, meta, faltan, atrasada}>, total: {fbHechas, igHechas, hechas, meta}}>}
+ */
+export function hechasConMeta(items = [], mes, hoy, marcas = Object.keys(MARCAS)) {
+  const tabla = tablaSemanal(items, mes, hoy, marcas)
+  const semanal = Object.fromEntries(tabla.filas.map((f) => [f.marca, f]))
+  // Columnas de la marca (semanas 1–4 y flotantes) con el resultado de la tabla de semanas (08/12/2026: el Resumen dice en
+  // qué semana se hizo cada publicación). Flotantes = null si el mes no tiene día 29.
+  const columnas = (f) => [...(f?.semanas ?? []), f?.flotantes ? { ...f.flotantes, n: 'flot' } : null]
+  // Total del país: hechas por columna sumando sus marcas (sin resultado: solo el número).
+  const columnasTotal = (fs) => [...tabla.semanas.map((s, i) => ({ ...s, hechas: fs.reduce((n, f) => n + (f?.semanas[i]?.hechas ?? 0), 0), meta: s.meta * fs.length, resultado: s.estado === 'futura' ? 'futura' : 'total' })),
+    tabla.flotantes ? { ...tabla.flotantes, n: 'flot', hechas: fs.reduce((n, f) => n + (f?.flotantes?.hechas ?? 0), 0), meta: FLOTANTES * fs.length, resultado: tabla.flotantes.estado === 'futura' ? 'futura' : 'total' } : null]
+  return hechasYProgramadas(items.filter((p) => String(p.fecha).slice(0, 7) === mes), marcas).map((p) => ({
+    pais: p.pais,
+    nombre: p.nombre,
+    marcas: p.marcas.map((x) => ({ marca: x.marca, fbHechas: x.fbHechas, igHechas: x.igHechas, hechas: x.hechas,
+      meta: META_PUBLICACIONES_MES, faltan: Math.max(0, META_PUBLICACIONES_MES - x.hechas), atrasada: Boolean(semanal[x.marca]?.atrasada),
+      semanas: columnas(semanal[x.marca]) })),
+    total: { fbHechas: p.total.fbHechas, igHechas: p.total.igHechas, hechas: p.total.hechas, meta: META_PUBLICACIONES_MES * p.marcas.length,
+      semanas: columnasTotal(p.marcas.map((x) => semanal[x.marca])) },
+  }))
 }
 
 /** Publicadas de una marca en una columna (para la ventana de detalle al hacer clic en una celda). */

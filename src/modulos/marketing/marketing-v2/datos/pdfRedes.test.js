@@ -65,3 +65,17 @@ test('PDF de Redes: «No calificados» es el número del MES elegido, igual que 
   const sinMeses = htmlLeadsRedes({ leads: leadsDelReporte({ ...leadsRedes, noCalificados: { total: 999 } }, { ...FILTROS_REDES, mes: '2026-11' }), alcance: 10, mensajes: 2, filtros: { ...FILTROS_REDES, mes: '2026-11' }, moneda: 'USD' })
   assert.match(cuadro(sinMeses), /<div class="num">—<\/div>/, 'si Prospekt no dio el conteo por mes: «—»')
 })
+
+test('PDF de Redes: tabla por país y marca con la meta de 14 al mes (sin columnas de programadas)', () => {
+  const html = construirReporteRedes({ seleccion: ['resumen'], datos, items, caso: casos['2026-11'], filtros: { ...FILTROS_REDES, mes: '2026-11' }, origen: '', ahora: AHORA })
+  for (const col of ['Total hechas', 'Meta del mes', 'Estado', 'Leads calificados']) assert.match(html, new RegExp(`<th>${col}</th>`))
+  assert.ok(!html.includes('Facebook programadas') && !html.includes('Instagram programadas'), 'ya no hay columnas de programadas')
+  assert.match(html, /de 14<\/td><td>(Al día|Atrasada)<\/td>/)
+})
+
+test('PDF de Redes: la tabla por país y marca dice en qué semana se hicieron las publicaciones', () => {
+  const html = construirReporteRedes({ seleccion: ['resumen'], datos, items, caso: casos['2026-11'], filtros: { ...FILTROS_REDES, mes: '2026-11' }, origen: '', ahora: AHORA })
+  for (const col of ['S1 (1–7)', 'S2 (8–14)', 'S3 (15–21)', 'S4 (22–28)', 'Flot. (29–30)']) assert.ok(html.includes(`<th>${col}</th>`), `columna ${col}`)
+  assert.ok(!html.includes('<th>Facebook</th>'), 'Facebook e Instagram pasan al total (como en la pantalla)')
+  assert.match(html, /<td>\d+ (✓|✗)<\/td>/, 'cada semana con su número y su resultado')
+})

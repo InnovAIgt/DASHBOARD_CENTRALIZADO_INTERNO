@@ -585,6 +585,13 @@ Salió de la reunión de seguimiento con el ingeniero (Juan Carlos) y Eduardo. D
 publicaciones hechas, alcance (el mismo cálculo de la tarjeta Alcance) y clics de las publicaciones (Instagram no da
 clics). Con el filtro de país, solo ese país.
 
+**Tabla del Resumen «Publicaciones hechas por país y marca · meta 14 al mes»** (reemplaza a «hechas y programadas»;
+también en el PDF; `hechasConMeta` en `datos/publicacionesSemana.js`): una cajita por semana (S1 a S4 y Flotantes) con las
+hechas y el color de la tabla de semanas (clic = sus publicaciones; en el PDF, número + ✓ ✗ …), total hechas (Facebook e
+Instagram en el globo; los conteos de siempre), «Meta del mes» (X de 14 con barrita; el total del país, X de 14 ×
+marcas), «Estado» (Al día / Atrasada, con la misma regla de la tabla de semanas) y leads calificados. Sin columnas de
+programadas: Marketing no programa.
+
 **Publicaciones hechas por semana** (Publicaciones; reemplaza el calendario; `datos/publicacionesSemana.js`):
 - `META_PUBLICACIONES_MES = 14`, `META_SEMANAL = 3`, `FLOTANTES = 2`. Semanas 1–7, 8–14, 15–21, 22–28 y flotantes del 29 al
   fin de mes (febrero de 28 días: «no aplica»).

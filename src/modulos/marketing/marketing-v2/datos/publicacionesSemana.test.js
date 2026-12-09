@@ -1,7 +1,7 @@
 // Pruebas de «Publicaciones hechas por semana» con publicaciones INVENTADAS.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { columnasDelMes, FLOTANTES, META_PUBLICACIONES_MES, META_SEMANAL, publicacionesDeColumna, tablaSemanal } from './publicacionesSemana.js'
+import { columnasDelMes, FLOTANTES, hechasConMeta, META_PUBLICACIONES_MES, META_SEMANAL, publicacionesDeColumna, tablaSemanal } from './publicacionesSemana.js'
 
 let n = 0
 const pub = (marca, fecha, red = 'fb', estado = 'publicada') => ({ id: `p${++n}`, marca, fecha, red, estado })
@@ -62,4 +62,26 @@ test('sin semanas terminadas la marca está al día; publicaciones de una celda'
   assert.equal(tablaSemanal([], '2026-12', '2026-12-03', ['sv']).filas[0].atrasada, false)
   assert.deepEqual(publicacionesDeColumna(items, '2026-12', 'sv', 1, 7).map((p) => p.fecha), ['2026-12-01'])
   assert.equal(publicacionesDeColumna(items, '2026-12', '', 1, 7).length, 2)
+})
+
+test('tabla del Resumen con meta 14: como noviembre (GT 13 al día, SV 15 cumplida, DATA RED 0 atrasada) y coincide con la de semanas', () => {
+  const dias = ['01', '02', '03', '08', '09', '10', '15', '16', '17', '22', '23', '24', '29', '30', '04']
+  const items = [
+    ...dias.slice(0, 7).map((d) => pub('gt', `2026-11-${d}`, 'fb')), ...dias.slice(7, 13).map((d) => pub('gt', `2026-11-${d}`, 'ig')),
+    ...dias.slice(0, 7).map((d) => pub('sv', `2026-11-${d}`, 'fb')), ...dias.slice(7, 15).map((d) => pub('sv', `2026-11-${d}`, 'ig')),
+    pub('gt', '2026-10-31', 'fb'), pub('sv', '2026-11-05', 'fb', 'programada'),
+  ]
+  const [gt, sv] = hechasConMeta(items, '2026-11', '2026-12-08', ['gt', 'sv', 'dr'])
+  const { semanas: semGt, ...restoGt } = gt.marcas[0]
+  assert.deepEqual(restoGt, { marca: 'gt', fbHechas: 7, igHechas: 6, hechas: 13, meta: 14, faltan: 1, atrasada: false }, 'solo noviembre y solo hechas')
+  assert.deepEqual(sv.marcas.map((x) => [x.marca, x.hechas, x.faltan, x.atrasada]), [['sv', 15, 0, false], ['dr', 0, 14, true]])
+  const { semanas: semTotal, ...restoTotal } = sv.total
+  assert.deepEqual(restoTotal, { fbHechas: 7, igHechas: 8, hechas: 15, meta: 28 })
+  // En qué semana se hizo cada publicación: mismas cifras y resultados que la tabla de semanas.
+  assert.deepEqual(semGt.map((s) => [s.n, s.hechas, s.resultado]), [[1, 3, 'cumplio'], [2, 3, 'cumplio'], [3, 3, 'cumplio'], [4, 3, 'cumplio'], ['flot', 1, 'opcional']])
+  assert.deepEqual(sv.marcas[1].semanas.map((s) => s.resultado), ['falto', 'falto', 'falto', 'falto', 'opcional'], 'DATA RED: faltó cada semana')
+  assert.deepEqual(semTotal.map((s) => [s.hechas, s.meta]), [[4, 6], [3, 6], [3, 6], [3, 6], [2, 4]], 'total de El Salvador por columna')
+  const semanas = tablaSemanal(items, '2026-11', '2026-12-08', ['gt', 'sv', 'dr']).filas
+  assert.deepEqual(semanas.map((f) => [f.hechas, f.atrasada]), [[13, false], [15, false], [0, true]], 'igual que la tabla de semanas')
+  assert.equal(hechasConMeta(items, '2026-11', '2026-12-08', ['dr']).length, 1, 'con filtro de marca solo sale su país')
 })
