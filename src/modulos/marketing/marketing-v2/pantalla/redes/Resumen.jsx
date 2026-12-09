@@ -15,6 +15,9 @@ import { COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/pieza
 import { clicDetalle, useDetalle } from './Detalle.jsx'
 import { AnioRedes } from './Anio.jsx'
 import { useAnioRedes } from '../../datos/useRedesDatos.js'
+import { avisoSinLeads, tarjetasPorPais } from '../../datos/tarjetasPais.js'
+import { avisoSinReunion } from '../../datos/leadsReunion.js'
+import { TarjetasPais } from './Seguimiento.jsx'
 import { Anillo, BarrasCosto, BarrasProgramado, BarrasSemana, DonaRedes, PildoraImportante, TarjetaRedes } from './piezasRedes.jsx'
 
 const TEXTO_SEMAFORO = { verde: 'Cumplió', amarillo: 'Casi', rojo: 'Bajo' }
@@ -139,9 +142,14 @@ function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items
             {...(leads.listos ? clicDetalle(abrir, () => detalleCostoLead({ anuncios, moneda, leads: leads.delMes, filtros })) : {})}>
             <small>Costo por lead</small><b>{!leads.listos ? <Leads listos={false} motivo={leads.motivo} /> : cpl.costo === null ? 'Sin leads' : dinero(cpl.costo, moneda)}</b>
             <span>{porPais} · inversión de cada país ÷ sus leads</span></div>
-          <div className="mkv2-redes-mini-kpi" style={{ '--c': '#5b6b84' }}><small>No calificados</small><b>{leads.noCalificados ? numero(leads.noCalificados.total) : '—'}</b>
-            <span>total de Prospekt · no dice el canal</span></div>
+          {/* No calificados DEL MES elegido (08/12/2026, decisión de Keily): antes era el total desde abril. Son de todos
+              los canales de Prospekt (no manda el origen); se anota en REDES.md, no en la pantalla. */}
+          <div className="mkv2-redes-mini-kpi" style={{ '--c': '#5b6b84' }}><small>No calificados</small>
+            <b>{leads.noCalificados?.porMes ? numero(leads.noCalificados.porMes[filtros.mes] ?? 0) : '—'}</b>
+            <span>{nombreMes(filtros.mes).toLowerCase()}</span></div>
         </div>
+        {leads.listos && avisoSinReunion(leads.delMes) && <p className="mkv2-v7-aviso is-reunion" role="note"
+          data-tip="Según el ingeniero, «calificado» = el cliente agendó una reunión con fecha y hora. No cambia el conteo: solo se avisa.">{avisoSinReunion(leads.delMes)}</p>}
       </Tarjeta>
     </div>
   </>
@@ -219,6 +227,8 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
 
   return <>
     {selectorVista}
+    <TarjetasPais tarjetas={tarjetasPorPais({ items, cuentas: datos.cuentas, leads: listos ? leadsRedes.leads : null, mes: filtros.mes, filtros: f })}
+      leadsListos={listos} motivoLeads={leads.motivo} aviso={listos ? avisoSinLeads(leadsRedes.leads, filtros.mes, f) : null} />
     <div className="mkv2-redes-kpis">
       <TarjetaRedes titulo="Publicaciones" color={conPlan ? colorSem(r.semaforo) : COLOR_MAILING.apertura} serie={serieSemanal(base, filtros.mes)}
         valor={<><Numero n={conPlan ? r.cumplidas : r.publicadas} />{conPlan && r.aFecha > 0 && <small> de {numero(r.aFecha)}</small>}</>}
