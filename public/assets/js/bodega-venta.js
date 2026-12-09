@@ -47,7 +47,8 @@
     const q=fold(options.search).trim();
     return records.filter(item=>(!options.status||status(item).key===options.status)&&(!options.category||item.grupoInventario===options.category)&&(!options.country||item.pais===options.country)&&(!options.condition||item.inventarioClasificado===options.condition)&&(!q||fold(item.codigo+' '+item.producto+' '+item.saleModels.join(' ')).includes(q))).sort((a,b)=>{
       const ap=a.salePriority<0?999:a.salePriority,bp=b.salePriority<0?999:b.salePriority;
-      return ap-bp||String(a.producto).localeCompare(String(b.producto),'es')||a.pais.localeCompare(b.pais);
+      const stockOrder=options.order==='stock-desc'?b.existencia-a.existencia:options.order==='stock-asc'?a.existencia-b.existencia:0;
+      return stockOrder||ap-bp||String(a.producto).localeCompare(String(b.producto),'es')||a.pais.localeCompare(b.pais);
     });
   }
   const api={priorityCodes,models,category,condition,eligible,prepare,select,status};

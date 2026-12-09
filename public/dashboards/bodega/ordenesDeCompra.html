@@ -217,8 +217,6 @@
     (function () {
       const API_URL = '/api/bodega/ordenes?var_pais=valor';
       const isClosedOrder = state => ['C', 'CERRADO', 'CERRADA'].includes(String(state ?? '').trim().toUpperCase());
-      const API_KEY = 'fdf0cb340b00402c00a057b0f67c00a3';
-      const API_KEY_HEADER = 'X-API-KEY';
       const PAGE_SIZE = 10;
       const state = { records: [], filtered: [], page: 1, reportPage: 1, reportFiltered: [], loading: false, loadError: '', sort: 'date', direction: 'desc', charts: {}, kpiCurrency: 'USD' };
       function setOrdersUpdatedAt() {
@@ -298,7 +296,7 @@
        */
       function normalize(payload, requestedCountry) { const source = unwrap(payload); return Array.isArray(source) ? source.map((item, index) => { const pedido = { ...item }; return { raw: item, details: pedido, rowKey: `${requestedCountry}:${pedido.PedidoCompra ?? ''}:${index}`, sap: String(pedido.PedidoCompra ?? pedido.numerosap ?? ''), date: pedido.fecha ?? '', delivery: pedido.fechaentrega ?? '', client: String(pedido.cliente ?? ''), clientName: String(pedido.nombrecliente ?? ''), purchaseType: normalizePurchaseType(pedido.tipo_compra), stage: String(pedido.EstadoProceso ?? pedido.etapa ?? 'No disponible en API'), total: getTotal(pedido), state: String(pedido.estado ?? 'Sin estado'), comment: String(pedido.comentario ?? ''), country: getPaisOrden(pedido, requestedCountry), quantity: Number(pedido.cantidad ?? 0) || 0 }; }) : []; }
       function ensureChartJs() { if (window.Chart) return Promise.resolve(); if (!window.chartJsPromise) { window.chartJsPromise = new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js'; script.onload = () => { resolve(); if (typeof render === 'function' && state.records.length) render(); }; script.onerror = () => { window.chartJsPromise=null; resolve(); }; document.head.appendChild(script); }); } return Promise.resolve(); }
-      async function fetchCountry(country) { const url = buildUrl(country); const headers = { Accept: 'application/json' }; if (API_KEY) headers[API_KEY_HEADER] = API_KEY; const response = await fetch(url, { headers, signal: AbortSignal.timeout(100000) }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const payload = await response.json(); const source = unwrap(payload);  return normalize(payload, country); }
+      async function fetchCountry(country) { const url = buildUrl(country); const headers = { Accept: 'application/json' }; const response = await fetch(url, { headers, signal: AbortSignal.timeout(100000) }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const payload = await response.json(); const source = unwrap(payload);  return normalize(payload, country); }
       async function loadOrdenesDeCompra() {
         state.loading=true;state.loadError='';$('ocDataStatus').textContent='Consultando órdenes…';
         const countries=$('ocCountry').value==='combined'?['GT','SV']:[$('ocCountry').value];
@@ -347,7 +345,7 @@
           let payload=force?undefined:orderDetailCache.get(key);
           if(payload===undefined){
             const params=new URLSearchParams({docnum:item.sap,var_pais:item.country});
-            const response=await fetch('/api/bodega/ordenes?'+params,{headers:{Accept:'application/json',[API_KEY_HEADER]:API_KEY},signal:AbortSignal.timeout(25000)});
+            const response=await fetch('/api/bodega/ordenes?'+params,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(25000)});
             if(!response.ok)throw new Error('HTTP '+response.status);
             payload=await response.json();orderDetailCache.set(key,payload);
           }

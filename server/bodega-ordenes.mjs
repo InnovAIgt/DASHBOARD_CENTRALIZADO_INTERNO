@@ -1,3 +1,4 @@
+export const ordersApiKey = (env = process.env) => env.SAP_COMPRAS_API_KEY || env.SAP_API_KEY || env.VITE_SAP_API_KEY;
 export async function queryOrders({ country, docnum, key, fetchImpl = fetch }) {
   if (!['GT','SV'].includes(country)) return { status:400, body:{error:'País inválido'} };
   if (docnum !== undefined && !/^\d{1,12}$/.test(String(docnum))) return {status:400,body:{error:'Número de orden inválido'}};

@@ -9,3 +9,10 @@ test('accesorios relacionados sin afirmar compatibilidad técnica',()=>{assert.e
 test('prioridades al inicio incluso con stock cero, país y condición independientes',()=>{const data=sale.prepare([row({codigo:'1-X',producto:'EQUIPO OTRO 4G',existencia:999}),row({existencia:0}),row({pais:'SV',existencia:140}),row({codigo:'1-P-800063',existencia:23})]);const records=sale.select(data,{category:'Equipos'});assert.equal(records[0].codigo,'1-P-800003');assert.equal(records[0].existencia,0);assert.equal(sale.select(data,{country:'SV'})[0].existencia,140);assert.equal(sale.select(data,{condition:'Usado'}).length,0);assert.equal(sale.select(data,{search:'800063'})[0].existencia,23);});
 
 test('estado combina categoría y país sin alterar límites del semáforo',()=>{const data=sale.prepare([row({existencia:0}),row({pais:'SV',existencia:99}),row({codigo:'1-P-800063',existencia:100}),row({codigo:'1-P-800004',existencia:110})]);assert.equal(sale.select(data,{status:'empty'}).length,1);assert.equal(sale.select(data,{status:'low',country:'SV'}).length,1);assert.equal(sale.select(data,{status:'near'})[0].existencia,100);assert.equal(sale.select(data,{status:'sufficient'})[0].existencia,110);assert.equal(sale.select(data,{status:'low',country:'GT'}).length,0);});
+
+test('orden por stock se invierte sobre todos los registros filtrados',()=>{
+ const records=[0,140,23,100,109,110].map((qty,index)=>({codigo:String(index),producto:'Equipo '+index,pais:'SV',existencia:qty,grupoInventario:'Equipos',inventarioClasificado:'Nuevo',saleModels:[],salePriority:index}));
+ assert.deepEqual(sale.select(records,{order:'stock-desc'}).map(i=>i.existencia),[140,110,109,100,23,0]);
+ assert.deepEqual(sale.select(records,{order:'stock-asc'}).map(i=>i.existencia),[0,23,100,109,110,140]);
+ assert.deepEqual(sale.select(records,{order:'stock-desc',status:'low'}).map(i=>i.existencia),[23]);
+});
