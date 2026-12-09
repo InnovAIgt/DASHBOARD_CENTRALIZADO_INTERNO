@@ -21,6 +21,7 @@ import { ventanaSegmento } from './DetalleSegmento.jsx'
 import { TarjetaPresupuestos, ventanaCampana } from './Presupuestos.jsx'
 import { PildoraCosto, TarjetaCompacta, TarjetaRedes } from './piezasRedes.jsx'
 import { TarjetaPlataformas } from './Plataformas.jsx'
+import { ThOrden, useOrden } from './ordenTabla.jsx'
 import { Target } from 'lucide-react'
 import { chipsCompactos, lecturaSegmentaciones } from '../../datos/anunciosCompacto.js'
 
@@ -284,12 +285,33 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
     </div>
 
     <Tarjeta titulo={`Campañas · ${numero(new Set(campanas.map((c) => c.campana)).size)}`} sub={`En ${moneda} · debajo del nombre, el objetivo y el texto promocionado · clic en una campaña para ver su detalle`}>
-      <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-redes-campanas">
-        <thead><tr>{['Campaña', 'Marca', 'Gastado', 'Alcance', 'Clics', 'CPC', 'Mensajes', 'Costo c/u'].map((h, i) => <th key={h} className={i > 1 ? 'num' : ''}>{h}</th>)}
-          <th className="num" data-tip={REGLA_LEADS_CAMPANA}>Leads <em className="mkv2-redes-estimado">estimado</em></th>
-          <th className="num" data-tip={`Costo por lead = gastado ÷ leads estimados.
-${REGLA_LEADS_CAMPANA}`}>Costo por lead</th></tr></thead>
-        <tbody>{[...campanas].sort((a, b) => b.gastado - a.gastado).map((a) => {
+      <TablaCampanas campanas={campanas} d={d} meta={meta} est={est} leadsEstDe={leadsEstDe} textoDe={textoDe} abrirFila={abrirFila} />
+      <NotaLeadsCampana est={est} listos={listos} filtros={filtros} cargando={leadsRedes?.cargando} />
+    </Tarjeta>
+  </>
+}
+
+/**
+ * Tabla de campañas (sacada tal cual del componente de arriba, 08/12/2026) con orden por columna: el primer clic ordena de
+ * mayor a menor. Sin columna elegida, como siempre: de la que más gastó a la que menos.
+ */
+function TablaCampanas({ campanas, d, meta, est, leadsEstDe, textoDe, abrirFila }) {
+  const o = useOrden()
+  const nombre = (a) => nombreConTexto({ texto: textoDe(a), campana: a.campana, objetivo: a.objetivo }).titulo
+  const leadsDe = (a) => leadsEstDe(String(a.id).split('-')[1], a.gastado)
+  const valores = {
+    campana: nombre, marca: (a) => MARCAS[a.marca]?.corto ?? 'Sin página', gastado: (a) => a.gastado, alcance: (a) => a.alcance, clics: (a) => a.clics,
+    cpc: (a) => (a.clics ? a.gastado / a.clics : null), mensajes: (a) => a.mensajes, costo: (a) => (a.mensajes > 0 ? a.gastado / a.mensajes : null),
+    leads: (a) => (est ? leadsDe(a) : null), costoLead: (a) => { const n = est ? leadsDe(a) : 0; return n > 0 ? a.gastado / n : null },
+  }
+  const filas = o.ordenar([...campanas].sort((a, b) => b.gastado - a.gastado), valores)
+  const COLS = [['campana', 'Campaña'], ['marca', 'Marca'], ['gastado', 'Gastado'], ['alcance', 'Alcance'], ['clics', 'Clics'], ['cpc', 'CPC'], ['mensajes', 'Mensajes'], ['costo', 'Costo c/u']]
+  return <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-redes-campanas">
+        <thead><tr>{COLS.map(([id, h], i) => <ThOrden key={id} id={id} o={o} className={i > 1 ? 'num' : ''}>{h}</ThOrden>)}
+          <ThOrden id="leads" o={o} className="num" tip={REGLA_LEADS_CAMPANA}>Leads <em className="mkv2-redes-estimado">estimado</em></ThOrden>
+          <ThOrden id="costoLead" o={o} className="num" tip={`Costo por lead = gastado ÷ leads estimados.
+${REGLA_LEADS_CAMPANA}`}>Costo por lead</ThOrden></tr></thead>
+        <tbody>{filas.map((a) => {
           const costo = a.mensajes > 0 ? a.gastado / a.mensajes : null
           const pocos = a.mensajes < MIN_MENSAJES
           const nom = nombreConTexto({ texto: textoDe(a), campana: a.campana, objetivo: a.objetivo })
@@ -306,9 +328,6 @@ ${REGLA_LEADS_CAMPANA}`}>Costo por lead</th></tr></thead>
             <td className="num">{nLeads > 0 ? d(a.gastado / nLeads) : '—'}</td></tr>
         })}</tbody>
       </table></div>
-      <NotaLeadsCampana est={est} listos={listos} filtros={filtros} cargando={leadsRedes?.cargando} />
-    </Tarjeta>
-  </>
 }
 
 /** Debajo de la tabla: la regla del estimado, los leads de GT «sin campaña conectada» y los de días sin campaña activa. */

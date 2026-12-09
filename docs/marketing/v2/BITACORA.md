@@ -2,6 +2,19 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-08 · Tablas que se ordenan de mayor a menor con un clic
+
+- Tarea «Hacer que las columnas de las tablas se puedan ordenar de mayor a menor con un clic». Los 12 dashboards HTML ya
+  lo tenían (`estandar.js`, commit 5d851b0). En Canales de marketing ya lo tenían «Detalle de cada publicación» (Redes) y
+  Cargos, Comparar, Leads y Territorio (Mailing).
+- Agregado (aprobado por Keily, solo las recomendadas): Mailing · Generales (Análisis por cargo, Resultado por campaña y
+  Programadas en Brevo) y Redes · Campañas (Anuncios), Por plataforma y Ubicaciones (ventanas de Plataformas) y Año.
+  Primer clic de mayor a menor, segundo al revés; sin columna elegida, el orden de siempre. La descarga CSV de campañas
+  sigue en su orden. Pieza nueva `pantalla/redes/ordenTabla.jsx` (mismo estilo de flechas).
+- No se ordenan a propósito: tabla por país y marca (agrupada), tabla de semanas (calendario fijo), listas por páginas de
+  Mailing (Detalle por destinatario, Clientes) y Correos pendientes por ejecutivo.
+- Probado con clics reales en los encabezados (noviembre): todas ordenan de mayor a menor y al revés. Pruebas: 246 de 246.
+
 ## 2026-12-08 · Redes: «Detalle de cada publicación» como lo pidió el ingeniero
 
 - Columnas en su orden: Vistas (aperturas) · Clics · % clic (clics ÷ vistas; Instagram «—») · Leads calificados (sin la

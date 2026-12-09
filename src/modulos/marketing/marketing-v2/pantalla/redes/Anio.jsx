@@ -9,9 +9,12 @@ import { anioPorMes, MEDIDAS_ANIO, totalesAnio } from '../../datos/redesAnio.js'
 import { dinero, nombreMes } from '../../datos/redes.js'
 import { Aviso } from '../mailing/piezas.jsx'
 import { TarjetaCompacta } from './piezasRedes.jsx'
+import { ThOrden, useOrden } from './ordenTabla.jsx'
 
 export function AnioRedes({ anio, leads, leadsListos, filtros, alElegirMes }) {
   const [medida, setMedida] = useState('publicaciones')
+  // Orden de la tabla por columna (08/12/2026): primer clic de mayor a menor; el total del año queda siempre abajo.
+  const o = useOrden()
   const anioTxt = String(filtros.mesActual ?? '').slice(0, 4)
   const titulo = `Año ${anioTxt}`
   if (anio.cargando || (!anio.anio && !anio.error)) {
@@ -46,9 +49,9 @@ export function AnioRedes({ anio, leads, leadsListos, filtros, alElegirMes }) {
       </button>)}
     </div>
     <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-anio-tabla">
-      <thead><tr><th>Mes</th>{MEDIDAS_ANIO.map((x) => <th key={x.k} className="num">{x.nombre}</th>)}</tr></thead>
+      <thead><tr><ThOrden id="mes" o={o}>Mes</ThOrden>{MEDIDAS_ANIO.map((x) => <ThOrden key={x.k} id={x.k} o={o} className="num">{x.nombre}</ThOrden>)}</tr></thead>
       <tbody>
-        {r.meses.map((x) => <tr key={x.mes} className="mkv2-redes-clic" tabIndex={0} onClick={() => alElegirMes(x.mes)} onKeyDown={(e) => { if (e.key === 'Enter') alElegirMes(x.mes) }}>
+        {o.ordenar(r.meses, { mes: (x) => x.mes, ...Object.fromEntries(MEDIDAS_ANIO.map((k) => [k.k, (x) => x[k.k]])) }).map((x) => <tr key={x.mes} className="mkv2-redes-clic" tabIndex={0} onClick={() => alElegirMes(x.mes)} onKeyDown={(e) => { if (e.key === 'Enter') alElegirMes(x.mes) }}>
           <td>{nombreMes(x.mes)}</td>{MEDIDAS_ANIO.map((k) => <td key={k.k} className="num">{fmt(k.k, x[k.k])}</td>)}</tr>)}
         <tr className="mkv2-redes-subtotal"><td>Total del año</td>{MEDIDAS_ANIO.map((k) => <td key={k.k} className="num">{fmt(k.k, tot[k.k])}</td>)}</tr>
       </tbody>
