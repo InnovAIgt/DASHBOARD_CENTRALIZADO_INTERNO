@@ -1366,6 +1366,30 @@ background-color: var(--intelfon-red);
       border-color: var(--intelfon-red);
 }
 
+.fx-control.is-locked-usd {
+  border-color: rgba(79, 143, 216, 0.35);
+}
+
+.fx-control.is-locked-usd .switch-wrap {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fx-control.is-locked-usd .switch-slider {
+  cursor: not-allowed;
+}
+
+.fx-lock-note {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7fb0f0;
+  background: rgba(79, 143, 216, 0.14);
+  border: 1px solid rgba(79, 143, 216, 0.28);
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
 /* --- Control de Período --- */ .period-control {
 display: inline-flex;
       align-items: center;
@@ -1737,9 +1761,9 @@ color: var(--green) !important;
 color: var(--intelfon-red) !important;
 }
 
-/* ========================================================================== GRÁFICAS: CÍRCULO / DONUT + COMPARATIVO BARRAS ========================================================================== */ .bill-grid {
+/* ========================================================================== GRÁFICA PRINCIPAL COMPARATIVA (BARRAS POR MES + VENCIDO ACTIVOS/INACTIVOS) ========================================================================== */ .bill-grid {
 display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 16px;
       margin-bottom: 18px;
 }
@@ -1748,7 +1772,7 @@ display: grid;
 position: relative;
       overflow: hidden;
       padding: 20px 22px 18px;
-      min-height: 290px;
+      min-height: 220px;
 }
 
 .bill-panel-tag {
@@ -3358,6 +3382,153 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
 }
 
 /* ==========================================================================
+   BULLETS DE VENCIDO (CLIENTES ACTIVOS VS INACTIVOS) EN BARRAS MENSUALES
+   ========================================================================== */
+.bill-overdue-bullets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 780px) {
+  .bill-overdue-bullets {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bill-overdue-bullet {
+  width: 100%;
+  text-align: left;
+  background: rgba(15, 17, 23, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 13px 16px;
+  cursor: pointer;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bill-overdue-bullet:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.bill-overdue-bullet.is-active-group {
+  border-left: 3px solid #c43c50;
+}
+
+.bill-overdue-bullet.is-inactive-group {
+  border-left: 3px solid #8b909e;
+}
+
+.bill-overdue-bullet.is-open {
+  border-color: rgba(196, 60, 80, 0.65);
+  background: rgba(196, 60, 80, 0.09);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.bill-overdue-bullet.is-inactive-group.is-open {
+  border-color: rgba(148, 163, 184, 0.55);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.bill-ob-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bill-ob-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.bill-ob-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.bill-ob-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.bill-ob-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.bill-ob-amount {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.bill-ob-action {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #7fb0f0;
+}
+
+.bill-overdue-drawer {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(15, 17, 23, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.bill-overdue-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.bill-overdue-drawer-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.bill-overdue-drawer-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.bill-overdue-drawer-tools .bill-query {
+  flex: 1 1 240px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+/* ==========================================================================
    GRÁFICA MENSUAL DE FACTURACIÓN POR LÍNEA DE NEGOCIO
    ========================================================================== */
 .bill-line-monthly-card {
@@ -3371,14 +3542,14 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .bill-line-monthly-legend {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
   font-size: 11.5px;
   color: #cbd5e1;
 }
@@ -3397,55 +3568,142 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   display: inline-block;
 }
 
+.bill-line-legend-avg {
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed #e0b52e;
+  display: inline-block;
+}
+
+.bill-line-monthly-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.bill-line-chip-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: rgba(15, 17, 23, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.bill-line-chip-stat b {
+  font-family: var(--font-mono);
+  color: #ffffff;
+}
+
 .bill-line-monthly-scroll {
   overflow-x: auto;
   padding-bottom: 6px;
 }
 
-.bill-line-monthly-grid {
-  display: flex;
-  align-items: flex-end;
-  gap: 18px;
-  min-height: 220px;
-  padding: 18px 12px 10px;
+.bill-line-monthly-plot {
+  position: relative;
+  min-width: 100%;
   border-radius: 12px;
   background: rgba(15, 17, 23, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 28px 14px 12px;
+}
+
+.bill-line-monthly-grid {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  min-height: 235px;
+}
+
+.bill-lm-stage {
+  position: relative;
+  width: 100%;
+  min-width: max-content;
+}
+
+.bill-lm-avg-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed #e0b52e;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: 0 0 8px rgba(224, 181, 46, 0.3);
+}
+
+.bill-lm-avg-pill {
+  position: absolute;
+  right: 8px;
+  top: -22px;
+  background: rgba(24, 21, 12, 0.94);
+  border: 1px solid rgba(224, 181, 46, 0.65);
+  color: #fde68a;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.bill-lm-avg-pill.is-below {
+  top: 5px;
 }
 
 .bill-lm-col {
-  flex: 1 0 112px;
+  flex: 1 0 134px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
+  z-index: 2;
 }
 
 .bill-lm-bars {
+  position: relative;
   width: 100%;
-  height: 150px;
+  height: 175px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .bill-lm-bar {
-  flex: 1 1 20px;
-  max-width: 26px;
+  flex: 1 1 26px;
+  max-width: 34px;
   min-height: 3px;
   border-radius: 5px 5px 0 0;
   cursor: pointer;
   position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: visible;
+  background: rgba(255, 255, 255, 0.08);
   transition: transform 0.18s ease, filter 0.18s ease;
 }
 
 .bill-lm-bar:hover {
   transform: translateY(-2px);
-  filter: brightness(1.18);
+  filter: brightness(1.15);
 }
+
+.bill-lm-seg {
+  width: 100%;
+  display: block;
+}
+
+.bill-lm-seg.is-paid { background: #2f8f76; }
+.bill-lm-seg.is-pending { background: #c59600; }
+.bill-lm-seg.is-overdue { background: #c43c50; }
 
 .bill-lm-bar-val {
   position: absolute;
@@ -3459,12 +3717,33 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   pointer-events: none;
 }
 
+.bill-lm-tags {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 2px 6px 0;
+}
+
+.bill-lm-line-tag {
+  flex: 1 1 26px;
+  max-width: 34px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
 .bill-lm-month {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   color: #ffffff;
   text-align: center;
+  margin-top: 2px;
 }
 
 .bill-lm-total {
