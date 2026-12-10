@@ -17,9 +17,10 @@
   <script src="../../assets/js/filtros-guia.js?v=20261021tokens"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="../../assets/js/bodega-excel-export.js?v=20261021tokens"></script>
-<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261208type">
+<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261210summary">
 <script src="../../assets/js/bodega-venta.js?v=20261209sort"></script>
 <script src="../../assets/js/bodega-avances.js?v=20261208monthly"></script>
+<script src="../../assets/js/bodega-operaciones.js?v=20261210sac"></script>
 </head>
 
 <body>
@@ -49,6 +50,19 @@
     <div class="inventory-error" id="inventoryError" role="alert" hidden></div>
 
     <section class="warehouse-redesign" aria-label="Resumen operativo de bodega">
+      <div class="inventory-rank-filters" role="group" aria-label="Operación de inventario"><button type="button" data-inventory-operation="sales" aria-pressed="true">Ventas · B16</button><button type="button" data-inventory-operation="sac" aria-pressed="false">SAC · B06 y B09</button></div>
+      <section id="operationSac" class="warehouse-card sale-inventory" hidden aria-labelledby="sacTitle">
+        <span class="warehouse-kicker">Servicio al cliente</span><h2 id="sacTitle">Inventario de SAC</h2>
+        <p class="operation-note">B06: ingreso a taller gestionado por SAC. B09: salida del taller hacia bodega de SAC. Las existencias no confirman que el artículo esté listo para entregar.</p>
+        <div class="sale-controls"><label>Buscar artículo<input id="sacSearch" type="search" placeholder="Código o descripción"></label><label>País<select id="sacCountry"><option value="">GT + SV</option><option>GT</option><option>SV</option></select></label><label>Clasificación<select id="sacCategory"><option value="">Todas</option><option>Equipos</option><option>Accesorios</option><option>SIMs</option><option>Sin categoría</option></select></label></div>
+        <label class="sac-stock-toggle" for="sacStock"><input type="checkbox" id="sacStock" role="switch" aria-describedby="sacStockHint"><span class="sac-stock-track" aria-hidden="true"></span><span class="sac-stock-copy"><strong>Incluir artículos sin existencias</strong><small id="sacStockHint">Mostrá también los artículos con saldo cero en B06 y B09.</small></span></label>
+        <div class="warehouse-kpis"><article class="warehouse-kpi"><span>B06 · Ingreso a taller</span><strong id="sacTotalB06">—</strong><small>Unidades registradas según filtros</small></article><article class="warehouse-kpi"><span>B09 · Salida de taller hacia SAC</span><strong id="sacTotalB09">—</strong><small>Unidades registradas según filtros</small></article></div>
+        <p class="operation-note" id="sacSummary" role="status"></p>
+        <div class="sale-table-wrap"><table class="warehouse-table"><thead><tr><th>País</th><th>Bodega</th><th>Artículo</th><th>Clasificación</th><th>Condición informada</th><th>Existencias</th></tr></thead><tbody id="sacRows"></tbody></table></div>
+        <div class="minimum-pagination"><span id="sacPage"></span><button class="btn" type="button" id="sacPrev">Anterior</button><button class="btn" type="button" id="sacNext">Siguiente</button></div>
+        <p class="operation-note">Clasificación orientativa por descripción y grupo. Se conservan las condiciones informadas por SAP y los equipos 3G para la revisión de taller.</p>
+      </section>
+      <div id="operationSales">
       <section class="warehouse-card sale-inventory" aria-labelledby="saleTitle">
         <div class="sale-heading"><div><span class="warehouse-kicker">Disponibilidad comercial</span><h2 id="saleTitle">Inventario para venta</h2><p class="operation-note">B16 de GT y SV. Mínimo configurado: 100 unidades por artículo y país.</p></div><button class="btn" id="saleExport" type="button">Exportar vista</button></div>
         <div class="inventory-rank-filters" role="group" aria-label="Tipo de inventario para venta"><button type="button" data-sale-category="Equipos" aria-pressed="true">Equipos</button><button type="button" data-sale-category="Accesorios" aria-pressed="false">Accesorios</button><button type="button" data-sale-category="SIMs" aria-pressed="false">SIMs</button></div>
@@ -58,12 +72,11 @@
         <div class="minimum-pagination"><span id="salePageInfo"></span><button type="button" class="btn" id="salePrev">Anterior</button><button type="button" class="btn" id="saleNext">Siguiente</button></div>
         <p class="operation-note" id="saleCategoryNote"></p><p class="operation-note" id="saleExportStatus" role="status"></p>
       </section>
-      <div class="operation-heading"><h3>Existencias actuales</h3><p>Existencias registradas en B16. Se excluyen 3G, arruinados y taller; no se descuenta inventario reservado porque la consulta no informa reservas.</p></div><div class="warehouse-kpis" aria-live="polite">
+      <div class="operation-heading"><h3>Existencias actuales</h3><p>Existencias registradas en B16. Se excluyen 3G, arruinados y taller; no se descuenta inventario reservado porque la consulta no informa reservas.</p></div><div class="warehouse-kpis inventory-summary-kpis" aria-live="polite">
         <article class="warehouse-kpi"><span>Bodegas detectadas</span><strong id="warehouseWarehouseCount">—</strong><small>códigos Bbodega</small></article>
         <button type="button" class="warehouse-kpi condition-card is-green" data-condition="NUEVO" data-condition-title="Nuevos" aria-haspopup="dialog"><span>Inventario clasificado como nuevo</span><strong id="warehouseNew">—</strong><small>Código con prefijo 1</small><small class="condition-card-hint">Ver artículos →</small></button>
         <button type="button" class="warehouse-kpi condition-card is-blue" data-condition="REFURBISHED" data-condition-title="Reacondicionados" aria-haspopup="dialog"><span>Inventario reacondicionado</span><strong id="warehouseRefurbished">—</strong><small>Código con prefijo 3</small><small class="condition-card-hint">Ver artículos →</small></button>
         <button type="button" class="warehouse-kpi condition-card is-violet" data-condition="USADO" data-condition-title="Usados" aria-haspopup="dialog"><span>Inventario usado</span><strong id="warehouseUsed">—</strong><small>Código con prefijo 2</small><small class="condition-card-hint">Ver artículos →</small></button>
-        <article class="warehouse-kpi is-alert"><span>Productos bajo mínimo</span><strong id="warehouseBelowMinimum">—</strong><small>existencia &lt; stockminimo</small></article>
       </div>
       <section class="operation-secondary"><p class="operation-note">Ranking de existencias actuales. El consumo y las ventas requieren la API de movimientos.</p><div class="inventory-content">
         <div class="card inventory-chart-card">
@@ -104,10 +117,8 @@
         </div>
         <div class="minimum-pagination"><span id="minimumCount" role="status"></span><label>Filas <select id="minimumPageSize"><option>10</option><option selected>25</option></select></label><button type="button" class="btn" id="minimumPrev">Anterior</button><button type="button" class="btn" id="minimumNext">Siguiente</button><button type="button" class="btn" id="minimumExport">Exportar lista a Excel</button></div><p id="minimumExportStatus" role="status"></p><p class="warehouse-note">Semáforo activo · Rojo: menos de 100 unidades · Amarillo: de 100 a menos de 110 · Verde: 110 unidades o más.</p>
       </article>
-
-      
+      </div>
     </section>
-
     <!-- MÓDULOS -->
     <div class="tabs" id="inventoryTabs">
       <button class="tab-btn active" type="button" data-view="overview">Vista general</button>
@@ -696,7 +707,7 @@
         setText('warehouseUsed', sumCondition('USADO'));
         setText('warehouseWorkshop', sumCondition('GESTION TALLER'));
         setText('warehouseRuined', sumCondition('ARRUINADO'));
-        setText('warehouseBelowMinimum', underMinimum.length);
+
         renderSaleInventory();
         if (summaryOnly === true) return;
         renderSaleInventory();
@@ -1028,6 +1039,7 @@
           inventoryReportRows = [];
           inventoryReportSources = sources;
           inventoryLoadedCountry = country;
+          window.BodegaOperaciones.capture(sources);
           window.BodegaMonthly.capture(normalized.map((records,index)=>({country:countries[index],records,at:results[index].fetchedAt})));
           inventoryScopeLabel = countryLabel;
           renderWarehouseDashboard(true);
