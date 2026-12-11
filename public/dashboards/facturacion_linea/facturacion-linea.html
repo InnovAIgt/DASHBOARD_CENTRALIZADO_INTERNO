@@ -7,7 +7,7 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261210perf">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261211hover">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script src="../../assets/js/estandar.js?v=20261210perf"></script>
@@ -233,13 +233,10 @@
         <h2 id="monthBarsTitle">Facturación mensual y cobro</h2>
         <span class="caption" id="monthBarsCaption">Monto pagado, pendiente y vencido por período</span>
 
-        <!-- BULLETS INTERACTIVOS: VENCIDO CLIENTES ACTIVOS VS INACTIVOS -->
-        <div class="bill-overdue-bullets" id="overdueClientBullets"></div>
-
-        <!-- LISTA DESPLEGABLE DE CLIENTES CON SALDO VENCIDO AL TOCAR UN BULLET -->
-        <div class="bill-overdue-drawer" id="overdueClientsDrawer" hidden></div>
-
         <div class="bill-bars" id="monthBars"></div>
+
+        <!-- LISTA DESPLEGABLE DE CLIENTES CON SALDO VENCIDO AL HACER CLIC EN VENCIDO -->
+        <div class="bill-overdue-drawer" id="overdueClientsDrawer" hidden></div>
       </article>
     </section>
 
@@ -249,16 +246,10 @@
         <div>
           <p class="bill-eyebrow" id="monthlyLineEyebrow">DESGLOSE MENSUAL POR LÍNEA DE NEGOCIO</p>
           <h2 id="monthlyLineTitle">Facturación mensual por línea de negocio</h2>
-          <span class="caption" id="monthlyLineCaption">Comparativa mes a mes con línea promedio y estado de cobro (Pagado / Pendiente / Vencido)</span>
+          <span class="caption" id="monthlyLineCaption">Comparativa mes a mes con línea promedio y detalle al pasar sobre cada barra</span>
         </div>
-        <div class="bill-line-monthly-legend" id="monthlyLineLegend">
-          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#2f8f76;"></span>Pagado</span>
-          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c59600;"></span>Pendiente</span>
-          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c43c50;"></span>Vencido</span>
-          <span class="bill-line-legend-item"><span class="bill-line-legend-avg"></span>Promedio</span>
-        </div>
+        <div class="bill-line-monthly-legend" id="monthlyLineLegend"></div>
       </div>
-      <div class="bill-line-monthly-summary" id="monthlyLineSummaryStrip"></div>
       <div class="bill-line-monthly-scroll">
         <div class="bill-line-monthly-plot">
           <div class="bill-lm-stage" id="monthlyLineStage">
@@ -329,6 +320,7 @@
           </tbody>
         </table>
       </div>
+      <div class="bill-pager" id="unbilledTablePager" hidden></div>
     </section>
 
     <!-- HERRAMIENTA DE BÚSQUEDA -->
@@ -662,7 +654,20 @@
   let informeCliPageSize = 150;
   let informeFactPage = 1;
   let informeFactPageSize = 150;
+  let unbilledPage = 1;
+  let unbilledPageSize = 150;
   let filterRenderSeq = 0;
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   function renderPagerBar(containerId, totalItems, page, pageSize, onPageChange, onSizeChange) {
     const el = $(containerId);
@@ -894,7 +899,7 @@
   async function fetchOfficialExchangeRate() {
     const fxEl = $('fxRateText');
     try {
-      const res = await fetch(`${FX_API_URL}?_=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetchWithTimeout(`${FX_API_URL}?_=${Date.now()}`, { cache: 'no-store' }, 6000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const rate = Number(data && data.rate_gtq_per_usd);
@@ -1044,11 +1049,11 @@
     const bust = Date.now();
     const results = await Promise.all(countries.map(async (p) => {
       const url = `https://sapapi.red.com.sv/api/Cliente/clienteasignadocobros?var_pais=${encodeURIComponent(p)}&_=${bust}`;
-      const res = await fetch(url, {
+      const res = await fetchWithTimeout(url, {
         method: 'GET',
         headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' },
         cache: 'no-store'
-      });
+      }, 12000);
       if (!res.ok) throw new Error(`SAP (${p}) HTTP ${res.status}`);
       const json = await res.json();
       const arr = Array.isArray(json) ? json : (json?.data || json?.clientes || json?.result || []);
@@ -1087,11 +1092,11 @@
       try {
         const qs = new URLSearchParams({ pais: targetPais, _: String(Date.now()) });
         if (forceReload) qs.set('refresh', '1');
-        const res = await fetch(`${CLIENTES_ASIGNADOS_ENDPOINT}?${qs.toString()}`, {
+        const res = await fetchWithTimeout(`${CLIENTES_ASIGNADOS_ENDPOINT}?${qs.toString()}`, {
           method: 'GET',
           headers: { 'Accept': 'application/json' },
           cache: 'no-store'
-        });
+        }, 9000);
         const body = await res.json().catch(() => null);
         if (res.ok) {
           list = Array.isArray(body?.data) ? body.data : (Array.isArray(body) ? body : []);
@@ -1164,9 +1169,9 @@
         const directUrl = `https://sapapi.red.com.sv/api/procesos/facturasemitidas?lineanegocio=${encodeURIComponent(line)}&var_pais=${encodeURIComponent(pais)}&_=${bust}`;
         const proxyUrl = `/api/procesos/facturasemitidas?lineanegocio=${encodeURIComponent(line)}&var_pais=${encodeURIComponent(pais)}&_=${bust}`;
 
-        return fetch(directUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' })
+        return fetchWithTimeout(directUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' }, 15000)
           .then(r => r.ok ? r.json() : Promise.reject(new Error('Status ' + r.status)))
-          .catch(() => fetch(proxyUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' })
+          .catch(() => fetchWithTimeout(proxyUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' }, 15000)
             .then(r => r.ok ? r.json() : Promise.reject(new Error('Proxy ' + r.status))))
           .then(data => {
             const arr = Array.isArray(data) ? data : (data.data || []);
@@ -1229,10 +1234,13 @@
   let portfolioNameSet = new Set();
   let clientHistoryMap = new Map();
   let clientHistoryNameMap = new Map();
+  let clientHistorySourceRef = null;
+  let portfolioActiveWeakMap = new WeakMap();
 
   function rebuildPortfolioIndex() {
     portfolioCodeSet = new Set();
     portfolioNameSet = new Set();
+    portfolioActiveWeakMap = new WeakMap();
     const list = assignedClientsState.byCountry.COMBINED
       || [...(assignedClientsState.byCountry.SV || []), ...(assignedClientsState.byCountry.GT || [])];
     list.forEach((c) => {
@@ -1251,6 +1259,8 @@
   }
 
   function rebuildClientHistoryIndex() {
+    if (clientHistorySourceRef === rawRecords && clientHistoryMap.size > 0) return;
+    clientHistorySourceRef = rawRecords;
     clientHistoryMap = new Map();
     clientHistoryNameMap = new Map();
     const addInv = (map, key, inv) => {
@@ -1296,16 +1306,23 @@
 
   function isClientActiveInPortfolio(row) {
     if (!hasAssignedPortfolioLoaded()) return true;
+    if (row && typeof row === 'object') {
+      const cached = portfolioActiveWeakMap.get(row);
+      if (cached !== undefined) return cached;
+    }
     const p = String(row?.pais || '').trim().toUpperCase();
     const cod = String(row?.codigo || '').trim().toUpperCase();
+    let result = false;
     if (cod && ((p && portfolioCodeSet.has(`${p}:${cod}`)) || portfolioCodeSet.has(`CODE:${cod}`))) {
-      return true;
+      result = true;
+    } else {
+      const nom = normalizeClientNameMatch(row?.cliente);
+      if (nom && ((p && portfolioNameSet.has(`${p}:${nom}`)) || portfolioNameSet.has(`NAME:${nom}`))) {
+        result = true;
+      }
     }
-    const nom = normalizeClientNameMatch(row?.cliente);
-    if (nom && ((p && portfolioNameSet.has(`${p}:${nom}`)) || portfolioNameSet.has(`NAME:${nom}`))) {
-      return true;
-    }
-    return false;
+    if (row && typeof row === 'object') portfolioActiveWeakMap.set(row, result);
+    return result;
   }
 
   function rowMatchesDateRange(row, from, to) {
@@ -1383,6 +1400,28 @@
       document.body.appendChild(tip);
     }
     return tip;
+  }
+
+  function positionBarTip(tip, clientX, clientY) {
+    if (!tip) return;
+    tip.style.display = 'block';
+    const w = tip.offsetWidth || 235;
+    const h = tip.offsetHeight || 110;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const left = (clientX + 16 + w > vw - 12)
+      ? Math.max(12, clientX - w - 14)
+      : Math.max(12, clientX + 14);
+    const top = (clientY - h - 14 < 12)
+      ? Math.min(vh - h - 12, clientY + 18)
+      : Math.max(12, clientY - h - 14);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+
+  function hideBarTip() {
+    const tip = $('billBarHoverTip');
+    if (tip) tip.style.display = 'none';
   }
 
   // CONTEXTO DINÁMICO PARA TÍTULOS DE GRÁFICOS Y TABLAS
@@ -1564,6 +1603,8 @@
 
     const isAct = overdueDrawerGroup === 'ACTIVO';
     const grp = groups[overdueDrawerGroup] || groups.ACTIVO;
+    const actGrp = groups.ACTIVO || { overdueAmount: 0, overdueClientsList: [] };
+    const inactGrp = groups.INACTIVO || { overdueAmount: 0, overdueClientsList: [] };
     const rowsAll = grp.overdueClientsList || [];
     const q = overdueDrawerSearch.trim().toLowerCase();
     const visible = q
@@ -1582,7 +1623,19 @@
           <h3>${isAct ? 'Clientes activos con saldo vencido (en cartera SAP)' : 'Clientes inactivos con saldo vencido (fuera de cartera activa)'}</h3>
           <span class="caption">${rowsAll.length} ${rowsAll.length === 1 ? 'cliente' : 'clientes'} · Vencido: <strong style="color:#f07b8a;">${formatMoney(grp.overdueAmount)}</strong> (${grp.overdueDocs} fact.)</span>
         </div>
-        <button type="button" class="bill-drill-clear-btn" id="btnCloseOverdueDrawer">✕ Ocultar lista</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="bill-ob-tabs">
+            <button type="button" class="bill-ob-tab ${isAct ? 'is-active' : ''}" data-ob-switch="ACTIVO">
+              <span class="bill-ob-dot" style="background:#c43c50;"></span>
+              Activos (${actGrp.overdueClientsList.length}) · ${formatMoney(actGrp.overdueAmount)}
+            </button>
+            <button type="button" class="bill-ob-tab is-inactive-tab ${!isAct ? 'is-active' : ''}" data-ob-switch="INACTIVO">
+              <span class="bill-ob-dot" style="background:#8b909e;"></span>
+              Inactivos (${inactGrp.overdueClientsList.length}) · ${formatMoney(inactGrp.overdueAmount)}
+            </button>
+          </div>
+          <button type="button" class="bill-drill-clear-btn" id="btnCloseOverdueDrawer">✕ Ocultar</button>
+        </div>
       </div>
       <div class="bill-overdue-drawer-tools">
         <input type="search" class="bill-query" id="overdueDrawerSearchInput" placeholder="Buscar cliente, código, país o línea..." value="${escapeHTML(overdueDrawerSearch)}">
@@ -1625,9 +1678,16 @@
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
         overdueDrawerGroup = null;
-        renderMonthBarsAndOverdue(listForBarsCache);
+        renderOverdueClientsDrawer(groups);
       });
     }
+    drawer.querySelectorAll('[data-ob-switch]').forEach(tabBtn => {
+      tabBtn.addEventListener('click', () => {
+        overdueDrawerGroup = tabBtn.getAttribute('data-ob-switch') || 'ACTIVO';
+        overdueDrawerSearch = '';
+        renderOverdueClientsDrawer(groups);
+      });
+    });
     const searchEl = $('overdueDrawerSearchInput');
     if (searchEl) {
       searchEl.addEventListener('input', (e) => {
@@ -1651,69 +1711,23 @@
   }
 
   let listForBarsCache = [];
-
-  function renderOverdueClientBullets(list) {
-    const container = $('overdueClientBullets');
-    if (!container) return;
-    const groups = buildOverdueGroups(list);
-    const totalVencido = groups.ACTIVO.overdueAmount + groups.INACTIVO.overdueAmount;
-    const actPct = totalVencido > 0 ? ((groups.ACTIVO.overdueAmount / totalVencido) * 100).toFixed(1) : '0.0';
-    const inactPct = totalVencido > 0 ? ((groups.INACTIVO.overdueAmount / totalVencido) * 100).toFixed(1) : '0.0';
-    const portfolioNote = hasAssignedPortfolioLoaded() ? '' : ' (cargando cartera…)';
-
-    container.innerHTML = `
-      <button type="button" class="bill-overdue-bullet is-active-group ${overdueDrawerGroup === 'ACTIVO' ? 'is-open' : ''}" data-ob-group="ACTIVO" title="Clic para desplegar lista de clientes activos con saldo vencido">
-        <div class="bill-ob-left">
-          <div class="bill-ob-title"><span class="bill-ob-dot" style="background:#c43c50;"></span>Vencido · Clientes activos${escapeHTML(portfolioNote)}</div>
-          <div class="bill-ob-meta">
-            <b style="color:#ffffff;">${groups.ACTIVO.overdueClientsList.length}</b> clientes · ${groups.ACTIVO.overdueDocs} fact. vencidas · ${actPct}% del vencido
-            <br>Por vencer vigente: ${formatMoney(groups.ACTIVO.pendingAmount)}
-          </div>
-        </div>
-        <div class="bill-ob-right">
-          <div class="bill-ob-amount" style="color:#f07b8a;">${formatMoney(groups.ACTIVO.overdueAmount)}</div>
-          <span class="bill-ob-action">${overdueDrawerGroup === 'ACTIVO' ? 'Ocultar lista ▴' : 'Ver clientes ▾'}</span>
-        </div>
-      </button>
-
-      <button type="button" class="bill-overdue-bullet is-inactive-group ${overdueDrawerGroup === 'INACTIVO' ? 'is-open' : ''}" data-ob-group="INACTIVO" title="Clic para desplegar lista de clientes inactivos (fuera de cartera activa) con saldo vencido">
-        <div class="bill-ob-left">
-          <div class="bill-ob-title"><span class="bill-ob-dot" style="background:#8b909e;"></span>Vencido · Clientes inactivos (no en cartera)</div>
-          <div class="bill-ob-meta">
-            <b style="color:#ffffff;">${groups.INACTIVO.overdueClientsList.length}</b> clientes · ${groups.INACTIVO.overdueDocs} fact. vencidas · ${inactPct}% del vencido
-            <br>Por vencer vigente: ${formatMoney(groups.INACTIVO.pendingAmount)}
-          </div>
-        </div>
-        <div class="bill-ob-right">
-          <div class="bill-ob-amount" style="color:#cbd5e1;">${formatMoney(groups.INACTIVO.overdueAmount)}</div>
-          <span class="bill-ob-action">${overdueDrawerGroup === 'INACTIVO' ? 'Ocultar lista ▴' : 'Ver clientes ▾'}</span>
-        </div>
-      </button>
-    `;
-
-    container.querySelectorAll('.bill-overdue-bullet').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const grp = btn.getAttribute('data-ob-group');
-        if (overdueDrawerGroup === grp) {
-          overdueDrawerGroup = null;
-        } else {
-          overdueDrawerGroup = grp;
-          overdueDrawerSearch = '';
-        }
-        renderOverdueClientBullets(list);
-      });
-    });
-
-    renderOverdueClientsDrawer(groups);
-  }
+  let overdueGroupsCache = null;
 
   function renderMonthBarsAndOverdue(list, monthlySortedOpt = null) {
     listForBarsCache = list || [];
-    renderOverdueClientBullets(listForBarsCache);
+    const groups = buildOverdueGroups(listForBarsCache);
+    overdueGroupsCache = groups;
+    if (overdueDrawerGroup) renderOverdueClientsDrawer(groups);
+    else {
+      const drawer = $('overdueClientsDrawer');
+      if (drawer) { drawer.hidden = true; drawer.innerHTML = ''; }
+    }
+
     if (monthlySortedOpt) {
-      renderMonthBars(monthlySortedOpt);
+      renderMonthBars(monthlySortedOpt, groups);
       return;
     }
+
     const todayStart = getGuatemalaTodayInfo().todayStart;
     const monthlyMap = new Map();
     listForBarsCache.forEach((row) => {
@@ -1729,7 +1743,9 @@
           sortKey, year: y, monthNum: m, label: shortName,
           fullLabel: `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`,
           total: 0, saldo: 0, pagado: 0, pendiente: 0, vencido: 0,
-          count: 0, paidDocs: 0, pendingDocs: 0, overdueDocs: 0
+          count: 0, paidDocs: 0, pendingDocs: 0, overdueDocs: 0,
+          ovActAmt: 0, ovActDocs: 0, ovActClients: new Set(),
+          ovInactAmt: 0, ovInactDocs: 0, ovInactClients: new Set()
         });
       }
       const mEntry = monthlyMap.get(sortKey);
@@ -1741,17 +1757,33 @@
       mEntry.pagado += rowPag;
       if (rowPag > 0.0001) mEntry.paidDocs += 1;
       if (rowSal > 0.0001) {
-        if (isOverdue(row, todayStart)) { mEntry.vencido += rowSal; mEntry.overdueDocs += 1; }
-        else { mEntry.pendiente += rowSal; mEntry.pendingDocs += 1; }
+        if (isOverdue(row, todayStart)) {
+          mEntry.vencido += rowSal;
+          mEntry.overdueDocs += 1;
+          const isAct = isClientActiveInPortfolio(row);
+          const ck = clientKey(row) || String(row.cliente || 'SIN_REGISTRO').trim().toUpperCase();
+          if (isAct) {
+            mEntry.ovActAmt += rowSal;
+            mEntry.ovActDocs += 1;
+            mEntry.ovActClients.add(ck);
+          } else {
+            mEntry.ovInactAmt += rowSal;
+            mEntry.ovInactDocs += 1;
+            mEntry.ovInactClients.add(ck);
+          }
+        } else {
+          mEntry.pendiente += rowSal;
+          mEntry.pendingDocs += 1;
+        }
       }
       mEntry.count += 1;
     });
     const monthlySorted = Array.from(monthlyMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-    renderMonthBars(monthlySorted);
+    renderMonthBars(monthlySorted, groups);
   }
 
-  // BARRAS MENSUALES (FAJAS INTERACTIVAS: PAGADO EN VERDE, PENDIENTE EN AMARILLO, VENCIDO EN ROJO)
-  function renderMonthBars(monthsList) {
+  // BARRAS MENSUALES (FAJAS INTERACTIVAS: PAGADO EN VERDE, PENDIENTE EN AMARILLO, VENCIDO EN ROJO + HOVER ACTIVO/INACTIVO EN VENCIDO)
+  function renderMonthBars(monthsList, groups = null) {
     const monthBars = $('monthBars');
     if (!monthBars) return;
 
@@ -1760,36 +1792,48 @@
       return;
     }
 
+    const showPaid = selectedPayStatuses.includes('pagada');
+    const showPending = selectedPayStatuses.includes('pendiente');
+    const showOverdue = selectedPayStatuses.includes('vencida');
+
     const max = Math.max(...monthsList.map((v) => v.total), 1);
     const multiYear = new Set(monthsList.map(m => m.year)).size > 1;
+    const legendItems = [];
+    if (showPaid) {
+      legendItems.push(`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#2f8f76;display:inline-block;"></span><span style="color:#e8eaf0;">Pagado</span></span>`);
+    }
+    if (showPending) {
+      legendItems.push(`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#c59600;display:inline-block;"></span><span style="color:#e8eaf0;">Pendiente</span></span>`);
+    }
+    if (showOverdue) {
+      legendItems.push(`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#c43c50;display:inline-block;"></span><span style="color:#e8eaf0;">Vencido</span></span>`);
+    }
 
     monthBars.innerHTML = `
       <div class="bill-bars-legend" style="display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:11px;color:var(--text-muted);flex-wrap:wrap;">
-        <span style="display:inline-flex;align-items:center;gap:5px;">
-          <span style="width:8px;height:8px;border-radius:50%;background:#2f8f76;display:inline-block;"></span>
-          <span style="color:#e8eaf0;">Pagado</span>
-        </span>
-        <span style="display:inline-flex;align-items:center;gap:5px;">
-          <span style="width:8px;height:8px;border-radius:50%;background:#c59600;display:inline-block;"></span>
-          <span style="color:#e8eaf0;">Pendiente</span>
-        </span>
-        <span style="display:inline-flex;align-items:center;gap:5px;">
-          <span style="width:8px;height:8px;border-radius:50%;background:#c43c50;display:inline-block;"></span>
-          <span style="color:#e8eaf0;">Vencido</span>
-        </span>
-        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Haz clic en cualquier faja de color para ver el detalle</span>
+        ${legendItems.join('')}
+        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Pasa sobre una faja para ver el detalle${showOverdue ? ' · clic en Vencido para ver clientes' : ''}</span>
       </div>
       <div class="bill-bars-list" style="display:grid;gap:14px;">
         ${monthsList.map((mo) => {
           const totalWidthPct = Math.min((mo.total / max) * 100, 100);
-          const paidSharePct = mo.total > 0 ? (mo.pagado / mo.total) * 100 : 0;
-          const pendSharePct = mo.total > 0 ? (mo.pendiente / mo.total) * 100 : 0;
-          const overSharePct = mo.total > 0 ? (mo.vencido / mo.total) * 100 : 0;
+          const segPag = showPaid ? mo.pagado : 0;
+          const segPen = showPending ? mo.pendiente : 0;
+          const segVen = showOverdue ? mo.vencido : 0;
+          const segDenom = (segPag + segPen + segVen) > 0 ? (segPag + segPen + segVen) : 1;
+          const paidSharePct = segPag > 0 ? (segPag / segDenom) * 100 : 0;
+          const pendSharePct = segPen > 0 ? (segPen / segDenom) * 100 : 0;
+          const overSharePct = segVen > 0 ? (segVen / segDenom) * 100 : 0;
+          const paidPctOfMonth = mo.total > 0 ? ((mo.pagado / mo.total) * 100).toFixed(1) : '0.0';
+          const pendPctOfMonth = mo.total > 0 ? ((mo.pendiente / mo.total) * 100).toFixed(1) : '0.0';
+          const overPctOfMonth = mo.total > 0 ? ((mo.vencido / mo.total) * 100).toFixed(1) : '0.0';
           const moText = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
-          const subColor = mo.vencido > 0.0001 ? '#d95f6e' : (mo.pendiente > 0.0001 ? '#e0b52e' : 'var(--text-muted)');
-          const subText = mo.saldo > 0.0001
-            ? (mo.vencido > 0.0001 ? `Vencido: ${formatMoney(mo.vencido)}` : `Pendiente: ${formatMoney(mo.pendiente)}`)
-            : '100% Pagado';
+          const ovActCliCount = mo.ovActClients ? mo.ovActClients.size : 0;
+          const ovInactCliCount = mo.ovInactClients ? mo.ovInactClients.size : 0;
+          const subColor = (showOverdue && mo.vencido > 0.0001) ? '#d95f6e' : ((showPending && mo.pendiente > 0.0001) ? '#e0b52e' : 'var(--text-muted)');
+          const subHtml = (showOverdue && mo.vencido > 0.0001)
+            ? `<button type="button" class="bill-bar-overdue-btn" style="color:${subColor};" data-ov-month="${escapeHTML(mo.sortKey)}" data-ov-label="${escapeHTML(mo.fullLabel)}" data-ov-amt="${mo.vencido}" data-ov-pct="${overPctOfMonth}" data-ov-docs="${mo.overdueDocs}" data-ov-act-amt="${mo.ovActAmt || 0}" data-ov-act-cli="${ovActCliCount}" data-ov-act-docs="${mo.ovActDocs || 0}" data-ov-inact-amt="${mo.ovInactAmt || 0}" data-ov-inact-cli="${ovInactCliCount}" data-ov-inact-docs="${mo.ovInactDocs || 0}">Vencido: ${formatMoney(mo.vencido)}</button>`
+            : `<span style="color:${subColor};">${mo.saldo > 0.0001 && showPending ? `Pendiente: ${formatMoney(mo.pendiente)}` : '100% Pagado'}</span>`;
 
           return `
             <div class="bill-bar" style="display:grid;grid-template-columns:110px 1fr 145px;align-items:center;gap:12px;">
@@ -1799,14 +1843,14 @@
               </button>
               <div class="bill-track" style="height:14px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden;border:1px solid rgba(255,255,255,0.06);">
                 <div style="display:flex;height:100%;width:${Math.max(totalWidthPct, 2)}%;">
-                  ${paidSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pagada" data-bar-amt="${mo.pagado}" data-bar-pct="${paidSharePct.toFixed(1)}" data-bar-docs="${mo.paidDocs}" style="width:${paidSharePct}%;background:#2f8f76;"></div>` : ''}
-                  ${pendSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pendiente" data-bar-amt="${mo.pendiente}" data-bar-pct="${pendSharePct.toFixed(1)}" data-bar-docs="${mo.pendingDocs}" style="width:${pendSharePct}%;background:#c59600;"></div>` : ''}
-                  ${overSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="vencida" data-bar-amt="${mo.vencido}" data-bar-pct="${overSharePct.toFixed(1)}" data-bar-docs="${mo.overdueDocs}" style="width:${overSharePct}%;background:#c43c50;"></div>` : ''}
+                  ${paidSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pagada" data-bar-amt="${mo.pagado}" data-bar-pct="${paidPctOfMonth}" data-bar-docs="${mo.paidDocs}" style="width:${paidSharePct}%;background:#2f8f76;"></div>` : ''}
+                  ${pendSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pendiente" data-bar-amt="${mo.pendiente}" data-bar-pct="${pendPctOfMonth}" data-bar-docs="${mo.pendingDocs}" style="width:${pendSharePct}%;background:#c59600;"></div>` : ''}
+                  ${overSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="vencida" data-bar-amt="${mo.vencido}" data-bar-pct="${overPctOfMonth}" data-bar-docs="${mo.overdueDocs}" data-ov-act-amt="${mo.ovActAmt || 0}" data-ov-act-cli="${ovActCliCount}" data-ov-act-docs="${mo.ovActDocs || 0}" data-ov-inact-amt="${mo.ovInactAmt || 0}" data-ov-inact-cli="${ovInactCliCount}" data-ov-inact-docs="${mo.ovInactDocs || 0}" style="width:${overSharePct}%;background:#c43c50;"></div>` : ''}
                 </div>
               </div>
               <div style="text-align:right;line-height:1.25;">
                 <b style="font-family:var(--font-mono);font-size:13px;color:#ffffff;display:block;">${formatMoney(mo.total)}</b>
-                <span style="font-size:10px;font-family:var(--font-mono);color:${subColor};">${subText}</span>
+                <span style="font-size:10px;font-family:var(--font-mono);">${subHtml}</span>
               </div>
             </div>
           `;
@@ -1815,45 +1859,110 @@
     `;
 
     const tip = getOrCreateBarTip();
+    const buildOverdueHoverHtml = (el, isBtn = false) => {
+      const ml = el.getAttribute(isBtn ? 'data-ov-label' : 'data-bar-label');
+      const amt = Number(el.getAttribute(isBtn ? 'data-ov-amt' : 'data-bar-amt')) || 0;
+      const pct = el.getAttribute(isBtn ? 'data-ov-pct' : 'data-bar-pct') || '0.0';
+      const docs = el.getAttribute(isBtn ? 'data-ov-docs' : 'data-bar-docs') || '0';
+      const actAmt = Number(el.getAttribute('data-ov-act-amt')) || 0;
+      const actCli = Number(el.getAttribute('data-ov-act-cli')) || 0;
+      const actDocs = Number(el.getAttribute('data-ov-act-docs')) || 0;
+      const inactAmt = Number(el.getAttribute('data-ov-inact-amt')) || 0;
+      const inactCli = Number(el.getAttribute('data-ov-inact-cli')) || 0;
+      const inactDocs = Number(el.getAttribute('data-ov-inact-docs')) || 0;
+      const meta = BILL_STATUS_META.vencida;
+      return `
+        <div class="bill-donut-tip-head">
+          <span>${escapeHTML(ml)}</span>
+          <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${meta.badgeBg};color:${meta.badgeColor};">${meta.label}</span>
+        </div>
+        <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+        <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact.</div>
+        <div class="bill-bar-tip-breakdown">
+          <div class="bill-bar-tip-row">
+            <span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#c43c50;display:inline-block;"></span>Activos (${actCli} cli · ${actDocs} f.)</span>
+            <span class="val" style="color:#f07b8a;">${formatMoney(actAmt)}</span>
+          </div>
+          <div class="bill-bar-tip-row">
+            <span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#8b909e;display:inline-block;"></span>Inactivos (${inactCli} cli · ${inactDocs} f.)</span>
+            <span class="val" style="color:#cbd5e1;">${formatMoney(inactAmt)}</span>
+          </div>
+          <div style="font-size:10px;color:#7fb0f0;margin-top:2px;">Clic para desplegar lista de clientes</div>
+        </div>
+      `;
+    };
+
     monthBars.querySelectorAll('.bill-bar-seg').forEach(seg => {
       seg.addEventListener('mouseenter', (e) => {
         const st = seg.getAttribute('data-bar-status');
-        const meta = BILL_STATUS_META[st] || BILL_STATUS_META.ALL;
-        const ml = seg.getAttribute('data-bar-label');
-        const amt = Number(seg.getAttribute('data-bar-amt')) || 0;
-        const pct = seg.getAttribute('data-bar-pct') || '0.0';
-        const docs = seg.getAttribute('data-bar-docs') || '0';
-        tip.innerHTML = `
-          <div class="bill-donut-tip-head">
-            <span>${escapeHTML(ml)}</span>
-            <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${meta.badgeBg};color:${meta.badgeColor};">${meta.label}</span>
-          </div>
-          <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
-          <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para detalle</div>
-        `;
-        tip.style.display = 'block';
-        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 220)}px`;
-        tip.style.top = `${Math.max(e.clientY - 70, 12)}px`;
+        if (st === 'vencida') {
+          tip.innerHTML = buildOverdueHoverHtml(seg, false);
+        } else {
+          const meta = BILL_STATUS_META[st] || BILL_STATUS_META.ALL;
+          const ml = seg.getAttribute('data-bar-label');
+          const amt = Number(seg.getAttribute('data-bar-amt')) || 0;
+          const pct = seg.getAttribute('data-bar-pct') || '0.0';
+          const docs = seg.getAttribute('data-bar-docs') || '0';
+          tip.innerHTML = `
+            <div class="bill-donut-tip-head">
+              <span>${escapeHTML(ml)}</span>
+              <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${meta.badgeBg};color:${meta.badgeColor};">${meta.label}</span>
+            </div>
+            <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+            <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para detalle</div>
+          `;
+        }
+        positionBarTip(tip, e.clientX, e.clientY);
       });
       seg.addEventListener('mousemove', (e) => {
-        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 220)}px`;
-        tip.style.top = `${Math.max(e.clientY - 70, 12)}px`;
+        positionBarTip(tip, e.clientX, e.clientY);
       });
-      seg.addEventListener('mouseleave', () => {
-        tip.style.display = 'none';
-      });
+      seg.addEventListener('mouseleave', hideBarTip);
       seg.addEventListener('click', () => {
-        tip.style.display = 'none';
+        hideBarTip();
+        const st = seg.getAttribute('data-bar-status');
+        if (st === 'vencida') {
+          const ovGroups = groups || overdueGroupsCache || buildOverdueGroups(listForBarsCache);
+          const hasAct = ovGroups.ACTIVO.overdueClientsList.length > 0;
+          overdueDrawerGroup = (hasAct || ovGroups.INACTIVO.overdueClientsList.length === 0) ? 'ACTIVO' : 'INACTIVO';
+          overdueDrawerSearch = '';
+          renderOverdueClientsDrawer(ovGroups);
+          return;
+        }
         openChartDrillDown(
           seg.getAttribute('data-bar-month'),
           seg.getAttribute('data-bar-label'),
-          seg.getAttribute('data-bar-status')
+          st
         );
+      });
+    });
+
+    monthBars.querySelectorAll('.bill-bar-overdue-btn').forEach(btn => {
+      btn.addEventListener('mouseenter', (e) => {
+        tip.innerHTML = buildOverdueHoverHtml(btn, true);
+        positionBarTip(tip, e.clientX, e.clientY);
+      });
+      btn.addEventListener('mousemove', (e) => {
+        positionBarTip(tip, e.clientX, e.clientY);
+      });
+      btn.addEventListener('mouseleave', hideBarTip);
+      btn.addEventListener('click', () => {
+        hideBarTip();
+        const ovGroups = groups || overdueGroupsCache || buildOverdueGroups(listForBarsCache);
+        const hasAct = ovGroups.ACTIVO.overdueClientsList.length > 0;
+        if (overdueDrawerGroup) {
+          overdueDrawerGroup = null;
+        } else {
+          overdueDrawerGroup = (hasAct || ovGroups.INACTIVO.overdueClientsList.length === 0) ? 'ACTIVO' : 'INACTIVO';
+          overdueDrawerSearch = '';
+        }
+        renderOverdueClientsDrawer(ovGroups);
       });
     });
 
     monthBars.querySelectorAll('.bill-bar-month-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        hideBarTip();
         openChartDrillDown(
           btn.getAttribute('data-bar-month'),
           btn.getAttribute('data-bar-label'),
@@ -1863,7 +1972,7 @@
     });
   }
 
-  // GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (CON LÍNEA PROMEDIO Y PAGADO/PENDIENTE/VENCIDO)
+  // GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (CON LÍNEA PROMEDIO Y BULLET FLOTANTE SEGÚN FILTROS)
   const BILL_LINE_COLORS = {
     DATARED: '#4f8fd8',
     INFRA: '#e0b52e',
@@ -1879,30 +1988,34 @@
     const stage = $('monthlyLineStage');
     const container = $('monthlyLineChart');
     const legendEl = $('monthlyLineLegend');
-    const summaryStripEl = $('monthlyLineSummaryStrip');
     if (!container) return;
+
+    const showPaid = selectedPayStatuses.includes('pagada');
+    const showPending = selectedPayStatuses.includes('pendiente');
+    const showOverdue = selectedPayStatuses.includes('vencida');
 
     const activeLines = BILL_LINE_ORDER.filter(l => selectedLines.includes(l));
     if (legendEl) {
-      legendEl.innerHTML = [
-        '<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#2f8f76;"></span>Pagado</span>',
-        '<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c59600;"></span>Pendiente</span>',
-        '<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c43c50;"></span>Vencido</span>',
-        '<span class="bill-line-legend-item"><span class="bill-line-legend-avg"></span>Promedio por línea/mes</span>',
-        ...activeLines.map(l => `
+      const items = [];
+      if (showPaid) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#2f8f76;"></span>Pagado</span>');
+      if (showPending) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c59600;"></span>Pendiente</span>');
+      if (showOverdue) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c43c50;"></span>Vencido</span>');
+      items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-avg"></span>Promedio</span>');
+      activeLines.forEach(l => {
+        items.push(`
           <span class="bill-line-legend-item" style="border-left:1px solid rgba(255,255,255,0.12);padding-left:10px;">
             <span class="bill-line-legend-swatch" style="background:${BILL_LINE_COLORS[l] || '#8b909e'};"></span>
             ${escapeHTML(BILL_LINE_SHORT[l] || l)} = ${escapeHTML(l)}
           </span>
-        `)
-      ].join('');
+        `);
+      });
+      legendEl.innerHTML = items.join('');
     }
 
     const oldAvg = stage ? stage.querySelector('.bill-lm-avg-line') : null;
     if (oldAvg) oldAvg.remove();
 
     if (!list || list.length === 0 || activeLines.length === 0) {
-      if (summaryStripEl) summaryStripEl.innerHTML = '';
       container.innerHTML = '<span style="color:var(--text-muted);font-size:12px;margin:auto;">Sin facturas para graficar por línea con los filtros seleccionados.</span>';
       return;
     }
@@ -1914,8 +2027,6 @@
     });
 
     const monthMap = new Map();
-    const overallByLine = {};
-    activeLines.forEach(l => { overallByLine[l] = makeLineBucket(); });
 
     list.forEach(row => {
       const date = parseDate(row.fecha);
@@ -1940,50 +2051,29 @@
       const entry = monthMap.get(sortKey);
       const lineKey = normalizeBusinessLine(row.linea_negocio);
       if (!entry.lines[lineKey]) entry.lines[lineKey] = makeLineBucket();
-      if (!overallByLine[lineKey]) overallByLine[lineKey] = makeLineBucket();
 
       const rTot = rowTotal(row);
       const rSal = Math.max(rowSaldo(row), 0);
       const rPag = Math.max(rTot - rSal, 0);
       const isOv = rSal > 0.0001 && isOverdue(row, todayStart);
 
-      const addToBucket = (b) => {
-        b.total += rTot;
-        b.saldo += rSal;
-        b.pagado += rPag;
-        b.docs += 1;
-        if (rPag > 0.0001) b.paidDocs += 1;
-        if (rSal > 0.0001) {
-          if (isOv) { b.vencido += rSal; b.overdueDocs += 1; }
-          else { b.pendiente += rSal; b.pendingDocs += 1; }
-        }
-      };
-
+      const b = entry.lines[lineKey];
+      b.total += rTot;
+      b.saldo += rSal;
+      b.pagado += rPag;
+      b.docs += 1;
+      if (rPag > 0.0001) b.paidDocs += 1;
+      if (rSal > 0.0001) {
+        if (isOv) { b.vencido += rSal; b.overdueDocs += 1; }
+        else { b.pendiente += rSal; b.pendingDocs += 1; }
+      }
       entry.total += rTot;
-      addToBucket(entry.lines[lineKey]);
-      addToBucket(overallByLine[lineKey]);
     });
 
     const months = Array.from(monthMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     if (!months.length) {
-      if (summaryStripEl) summaryStripEl.innerHTML = '';
       container.innerHTML = '<span style="color:var(--text-muted);font-size:12px;margin:auto;">Sin facturas para graficar por línea en el período.</span>';
       return;
-    }
-
-    if (summaryStripEl) {
-      summaryStripEl.innerHTML = activeLines.map(l => {
-        const b = overallByLine[l] || makeLineBucket();
-        return `
-          <div class="bill-line-chip-stat" style="border-left:3px solid ${BILL_LINE_COLORS[l] || '#4f8fd8'};">
-            <b style="color:#ffffff;">${escapeHTML(l)}</b>
-            <span>Facturado: <b>${formatMoney(b.total)}</b></span>
-            <span style="color:#42b998;">Pag: <b>${formatMoney(b.pagado)}</b></span>
-            <span style="color:#e0b52e;">Pend: <b>${formatMoney(b.pendiente)}</b></span>
-            <span style="color:#f07b8a;">Venc: <b>${formatMoney(b.vencido)}</b></span>
-          </div>
-        `;
-      }).join('');
     }
 
     const multiYear = new Set(months.map(m => m.year)).size > 1;
@@ -2023,9 +2113,13 @@
               const info = mo.lines[lineName] || makeLineBucket();
               const pctH = info.total > 0 ? Math.max((info.total / maxBarVal) * 100, 4) : 2;
               const sharePct = mo.total > 0 ? ((info.total / mo.total) * 100).toFixed(1) : '0.0';
-              const pPct = info.total > 0 ? (info.pagado / info.total) * 100 : 0;
-              const dPct = info.total > 0 ? (info.pendiente / info.total) * 100 : 0;
-              const vPct = info.total > 0 ? (info.vencido / info.total) * 100 : 0;
+              const sPag = showPaid ? info.pagado : 0;
+              const sPen = showPending ? info.pendiente : 0;
+              const sVen = showOverdue ? info.vencido : 0;
+              const segSum = sPag + sPen + sVen;
+              const pPct = segSum > 0 ? (sPag / segSum) * 100 : 0;
+              const dPct = segSum > 0 ? (sPen / segSum) * 100 : 0;
+              const vPct = segSum > 0 ? (sVen / segSum) * 100 : 0;
               const lineCol = BILL_LINE_COLORS[lineName] || '#4f8fd8';
               return `
                 <div
@@ -2041,7 +2135,6 @@
                   data-lm-docs="${info.docs}"
                   data-lm-share="${sharePct}"
                   style="height:${pctH.toFixed(1)}%;border-top:3px solid ${lineCol};opacity:${info.total > 0 ? '1' : '0.22'};"
-                  title="${escapeHTML(lineName)} · ${escapeHTML(mo.fullLabel)}: ${formatMoney(info.total)}"
                 >
                   ${pPct > 0 ? `<span class="bill-lm-seg is-paid" style="height:${pPct.toFixed(2)}%;"></span>` : ''}
                   ${dPct > 0 ? `<span class="bill-lm-seg is-pending" style="height:${dPct.toFixed(2)}%;"></span>` : ''}
@@ -2086,32 +2179,35 @@
         const docs = barEl.getAttribute('data-lm-docs') || '0';
         const share = barEl.getAttribute('data-lm-share') || '0.0';
         const color = BILL_LINE_COLORS[lineName] || '#7fb0f0';
+
+        const statusRows = [];
+        if (showPaid) {
+          statusRows.push(`<div class="bill-bar-tip-row"><span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#2f8f76;display:inline-block;"></span>Pagado</span><span class="val" style="color:#42b998;">${formatMoney(pag)}</span></div>`);
+        }
+        if (showPending) {
+          statusRows.push(`<div class="bill-bar-tip-row"><span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#c59600;display:inline-block;"></span>Pendiente</span><span class="val" style="color:#e0b52e;">${formatMoney(pen)}</span></div>`);
+        }
+        if (showOverdue) {
+          statusRows.push(`<div class="bill-bar-tip-row"><span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#c43c50;display:inline-block;"></span>Vencido</span><span class="val" style="color:#f07b8a;">${formatMoney(ven)}</span></div>`);
+        }
+
         tip.innerHTML = `
           <div class="bill-donut-tip-head">
             <span>${escapeHTML(ml)}</span>
             <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.1);color:${color};font-weight:800;">${escapeHTML(lineName)}</span>
           </div>
           <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
-          <div class="bill-donut-tip-sub" style="line-height:1.45;">
-            ${share}% del mes · ${docs} fact.<br>
-            <span style="color:#42b998;">Pagado: ${formatMoney(pag)}</span><br>
-            <span style="color:#e0b52e;">Pendiente: ${formatMoney(pen)}</span><br>
-            <span style="color:#f07b8a;">Vencido: ${formatMoney(ven)}</span>
-          </div>
+          <div class="bill-donut-tip-sub">${share}% del mes · ${docs} fact. · clic para detalle</div>
+          ${statusRows.length ? `<div class="bill-bar-tip-breakdown">${statusRows.join('')}</div>` : ''}
         `;
-        tip.style.display = 'block';
-        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 240)}px`;
-        tip.style.top = `${Math.max(e.clientY - 110, 12)}px`;
+        positionBarTip(tip, e.clientX, e.clientY);
       });
       barEl.addEventListener('mousemove', (e) => {
-        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 240)}px`;
-        tip.style.top = `${Math.max(e.clientY - 110, 12)}px`;
+        positionBarTip(tip, e.clientX, e.clientY);
       });
-      barEl.addEventListener('mouseleave', () => {
-        tip.style.display = 'none';
-      });
+      barEl.addEventListener('mouseleave', hideBarTip);
       barEl.addEventListener('click', () => {
-        tip.style.display = 'none';
+        hideBarTip();
         const mk = barEl.getAttribute('data-lm-month');
         const ml = barEl.getAttribute('data-lm-label');
         const lineName = barEl.getAttribute('data-lm-line');
@@ -2122,14 +2218,20 @@
   }
 
   // CRUCE DE CLIENTES ACTIVOS VS FACTURADOS (CLIENTES NO FACTURADOS)
+  const normalizedClientNameCache = new Map();
   function normalizeClientNameMatch(name) {
-    return String(name || '')
+    const raw = String(name || '');
+    if (!raw) return '';
+    if (normalizedClientNameCache.has(raw)) return normalizedClientNameCache.get(raw);
+    const cleaned = raw
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toUpperCase()
       .replace(/\b(S\.?A\.?\s*DE\s*C\.?V\.?|S\.?A\.?|LTDA\.?|DE\s*C\.?V\.?|SOCIEDAD\s+ANONIMA|LIMITADA)\b/g, ' ')
       .replace(/[^A-Z0-9]+/g, ' ')
       .trim();
+    if (normalizedClientNameCache.size < 5000) normalizedClientNameCache.set(raw, cleaned);
+    return cleaned;
   }
 
   function computeUnbilledCrossRef() {
@@ -2291,19 +2393,33 @@
 
     if (!tbody) return;
     if (assignedClientsState.loading && cross.totalActivos === 0) {
+      renderPagerBar('unbilledTablePager', 0, 1, unbilledPageSize, () => {}, () => {});
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Consultando cartera de clientes activos asignados...</td></tr>';
       return;
     }
     if (cross.totalActivos === 0) {
+      renderPagerBar('unbilledTablePager', 0, 1, unbilledPageSize, () => {}, () => {});
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">${escapeHTML(assignedClientsState.error || 'No se encontraron clientes asignados para el país o líneas seleccionadas.')}</td></tr>`;
       return;
     }
     if (visible.length === 0) {
+      renderPagerBar('unbilledTablePager', 0, 1, unbilledPageSize, () => {}, () => {});
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#42b998;">Todos los clientes activos asignados en este filtro tienen facturación registrada en el período.</td></tr>';
       return;
     }
 
-    tbody.innerHTML = visible.map(c => {
+    const unbPager = renderPagerBar(
+      'unbilledTablePager',
+      visible.length,
+      unbilledPage,
+      unbilledPageSize,
+      (newP) => { unbilledPage = newP; renderUnbilledClientsSection(); },
+      (newSz) => { unbilledPageSize = newSz; unbilledPage = 1; renderUnbilledClientsSection(); }
+    );
+    unbilledPage = unbPager.safePage;
+    const pagedUnbilled = visible.slice(unbPager.sliceStart, unbPager.sliceEnd);
+
+    tbody.innerHTML = pagedUnbilled.map(c => {
       const lastTxt = c.lastInvoiceIso
         ? `${dateText(c.lastInvoiceIso)}${c.lastInvoiceType ? ` · ${c.lastInvoiceType}` : ''}`
         : 'Sin fact. en ventana SAP';
@@ -2600,11 +2716,11 @@
     renderSvDteModal();
 
     try {
-      const res = await fetch(`${SV_DTE_ENDPOINT}?_=${Date.now()}`, {
+      const res = await fetchWithTimeout(`${SV_DTE_ENDPOINT}?_=${Date.now()}`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
         cache: 'no-store'
-      });
+      }, 12000);
       const payload = await res.json().catch(() => null);
       if (!res.ok) {
         const msg = payload && payload.error ? payload.error : `Error HTTP ${res.status}`;
@@ -4251,6 +4367,7 @@
       issuedPage = 1;
       informeCliPage = 1;
       informeFactPage = 1;
+      unbilledPage = 1;
       syncCurrencyControlForCountry();
       updateSvIssuedCardState();
       renderChecklistCols();
@@ -4270,6 +4387,7 @@
       issuedPage = 1;
       informeCliPage = 1;
       informeFactPage = 1;
+      unbilledPage = 1;
       updateFilterBadge();
       render();
       if (typeof window.avisarFiltroActualizado === 'function') window.avisarFiltroActualizado('Data cargada');
@@ -4306,6 +4424,7 @@
       issuedPage = 1;
       informeCliPage = 1;
       informeFactPage = 1;
+      unbilledPage = 1;
     };
 
     const scheduleRender = () => {
@@ -4349,6 +4468,7 @@
         clearTimeout(unbilledDebounceTimer);
         unbilledDebounceTimer = setTimeout(() => {
           assignedClientsState.search = val;
+          unbilledPage = 1;
           renderUnbilledClientsSection();
         }, 150);
       });
@@ -4357,6 +4477,11 @@
     if (btnRefreshAssigned) {
       btnRefreshAssigned.addEventListener('click', () => fetchAssignedClients(true));
     }
+
+    window.addEventListener('scroll', hideBarTip, { passive: true });
+    document.querySelectorAll('.bill-line-monthly-scroll').forEach(el => {
+      el.addEventListener('scroll', hideBarTip, { passive: true });
+    });
 
     const btnClearDrill = $('btnClearChartDrill');
     if (btnClearDrill) {
