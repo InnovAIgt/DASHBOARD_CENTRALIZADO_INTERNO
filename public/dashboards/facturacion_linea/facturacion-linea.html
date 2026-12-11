@@ -7,10 +7,10 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261021tokens">
-<link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261021tokens">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261210perf">
+<link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
-<script src="../../assets/js/estandar.js?v=20261021barras"></script>
+<script src="../../assets/js/estandar.js?v=20261210perf"></script>
 <script src="../../assets/js/dashboard-pdf-logo.js?v=20261021tokens"></script>
 <script src="../../assets/js/dashboard-pdf.js?v=20261021tokens"></script>
 </head>
@@ -362,6 +362,7 @@
           </tbody>
         </table>
       </div>
+      <div class="bill-pager" id="issuedTablePager" hidden></div>
     </section>
     </div><!-- FIN #viewFacturacion -->
 
@@ -471,6 +472,7 @@
               </tbody>
             </table>
           </div>
+          <div class="bill-pager" id="informeClientesPager" hidden></div>
         </div>
 
         <!-- SUB-VISTA B: TABLA DINÁMICA POR FACTURA -->
@@ -496,6 +498,7 @@
               </tbody>
             </table>
           </div>
+          <div class="bill-pager" id="informeFacturasPager" hidden></div>
         </div>
 
         <!-- Totales / Footer del Informe Detallado -->
@@ -650,6 +653,57 @@
   const invoiceDateIndex = new WeakMap();
   const invoiceDueDateIndex = new WeakMap();
   const invoicePaymentDateIndex = new WeakMap();
+  const dateTextCache = new Map();
+
+  // Paginación por defecto para mantener tablas rápidas con rangos grandes (miles de facturas)
+  let issuedPage = 1;
+  let issuedPageSize = 150;
+  let informeCliPage = 1;
+  let informeCliPageSize = 150;
+  let informeFactPage = 1;
+  let informeFactPageSize = 150;
+  let filterRenderSeq = 0;
+
+  function renderPagerBar(containerId, totalItems, page, pageSize, onPageChange, onSizeChange) {
+    const el = $(containerId);
+    if (!el) return { sliceStart: 0, sliceEnd: totalItems, safePage: 1 };
+    const safeSize = Number(pageSize) > 0 ? Number(pageSize) : 150;
+    const totalPages = Math.max(1, Math.ceil(totalItems / safeSize));
+    const safePage = Math.max(1, Math.min(page, totalPages));
+    const sliceStart = (safePage - 1) * safeSize;
+    const sliceEnd = Math.min(totalItems, sliceStart + safeSize);
+
+    if (totalItems <= 0) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return { sliceStart: 0, sliceEnd: 0, safePage: 1 };
+    }
+
+    el.hidden = false;
+    el.innerHTML = `
+      <div>Mostrando <b>${(sliceStart + 1).toLocaleString('es-SV')}–${sliceEnd.toLocaleString('es-SV')}</b> de <b>${totalItems.toLocaleString('es-SV')}</b></div>
+      <div class="bill-pager-controls">
+        <label style="display:inline-flex;align-items:center;gap:6px;">
+          <span>Filas:</span>
+          <select class="bill-select bill-pager-size" aria-label="Filas por página" style="padding:4px 8px;font-size:12px;">
+            ${[150, 300, 500].map(sz => `<option value="${sz}" ${sz === safeSize ? 'selected' : ''}>${sz}</option>`).join('')}
+          </select>
+        </label>
+        <button type="button" class="bill-pager-btn bill-pager-prev" ${safePage <= 1 ? 'disabled' : ''}>← Anterior</button>
+        <span class="bill-pager-info">Pág. ${safePage} / ${totalPages}</span>
+        <button type="button" class="bill-pager-btn bill-pager-next" ${safePage >= totalPages ? 'disabled' : ''}>Siguiente →</button>
+      </div>
+    `;
+
+    const sel = el.querySelector('.bill-pager-size');
+    if (sel) sel.addEventListener('change', (e) => onSizeChange(Number(e.target.value) || 150));
+    const prev = el.querySelector('.bill-pager-prev');
+    if (prev && safePage > 1) prev.addEventListener('click', () => onPageChange(safePage - 1));
+    const next = el.querySelector('.bill-pager-next');
+    if (next && safePage < totalPages) next.addEventListener('click', () => onPageChange(safePage + 1));
+
+    return { sliceStart, sliceEnd, safePage };
+  }
 
   const CLIENTES_ASIGNADOS_ENDPOINT = '/api/facturacion/clientes-asignados';
   const assignedClientsState = {
@@ -712,10 +766,15 @@
   }
 
   function dateText(value) {
+    if (!value) return '—';
+    const key = String(value);
+    if (dateTextCache.has(key)) return dateTextCache.get(key);
     const date = parseDate(value);
-    return date && !Number.isNaN(date.getTime()) 
+    const formatted = date && !Number.isNaN(date.getTime())
       ? invoiceDateFormatter.format(date)
-      : value || '—';
+      : (key || '—');
+    if (dateTextCache.size < 4000) dateTextCache.set(key, formatted);
+    return formatted;
   }
 
   function getInvoiceDate(row) {
@@ -1076,7 +1135,7 @@
     const content = $('content');
     const errorEl = $('error');
 
-    const cacheValido = cachedMasterRecords && cachedMasterRecords.length > 0 && (Date.now() - cachedMasterAt < 60 * 1000);
+    const cacheValido = cachedMasterRecords && cachedMasterRecords.length > 0 && (Date.now() - cachedMasterAt < 5 * 60 * 1000);
     if (cacheValido && !forceReload) {
       rawRecords = cachedMasterRecords;
       rebuildClientHistoryIndex();
@@ -2449,19 +2508,30 @@
     renderUnbilledClientsSection();
     if (currentModule === 'informe') renderInformeDetallado();
 
-    // Tabla de documentos
+    // Tabla de documentos (paginada para mantener fluidez incluso con miles de facturas)
     safeText('summary', `${list.length.toLocaleString('es-SV')} registros filtrados de ${rawRecords.length.toLocaleString('es-SV')}`);
     safeText('footerCount', list.length.toLocaleString('es-SV'));
 
     const rowsEl = $('rows');
     if (rowsEl) {
       if (list.length === 0) {
+        renderPagerBar('issuedTablePager', 0, 1, issuedPageSize, () => {}, () => {});
         const emptyMsg = (baseWithoutType && baseWithoutType.length > 0 && selectedFacturas.length < FACTURA_OPTIONS.length)
           ? `Sin coincidencias para el filtro de tipo actual (disponibles en el período: Cíclica ${baseTypeCounts.CICLICA.toLocaleString('es-SV')}, Manuales ${baseTypeCounts['CICLICA MANUAL'].toLocaleString('es-SV')}, Refacturación ${baseTypeCounts.REFACTURACION.toLocaleString('es-SV')}).`
           : 'No hay facturas con los filtros seleccionados.';
         rowsEl.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:28px;color:var(--text-muted);">${emptyMsg}</td></tr>`;
       } else {
-        rowsEl.innerHTML = list.map(item => {
+        const { sliceStart, sliceEnd, safePage } = renderPagerBar(
+          'issuedTablePager',
+          list.length,
+          issuedPage,
+          issuedPageSize,
+          (newP) => { issuedPage = newP; render(); },
+          (newSz) => { issuedPageSize = newSz; issuedPage = 1; render(); }
+        );
+        issuedPage = safePage;
+        const pageRows = list.slice(sliceStart, sliceEnd);
+        rowsEl.innerHTML = pageRows.map(item => {
           const dispTotal = rowTotal(item);
           const dispSaldo = Math.max(rowSaldo(item), 0);
           const overdueBool = isOverdue(item, todayStart);
@@ -3184,11 +3254,23 @@
     if (!tbody) return;
 
     if (clients.length === 0) {
+      renderPagerBar('informeClientesPager', 0, 1, informeCliPageSize, () => {}, () => {});
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:36px;color:var(--text-muted);"><div style="font-size:22px;margin-bottom:6px;">🔍</div><b>No se encontraron clientes con los filtros actuales</b></td></tr>';
       return;
     }
 
-    tbody.innerHTML = clients.map(c => {
+    const cliPager = renderPagerBar(
+      'informeClientesPager',
+      clients.length,
+      informeCliPage,
+      informeCliPageSize,
+      (newP) => { informeCliPage = newP; renderInformeClientes(list); },
+      (newSz) => { informeCliPageSize = newSz; informeCliPage = 1; renderInformeClientes(list); }
+    );
+    informeCliPage = cliPager.safePage;
+    const pagedClients = clients.slice(cliPager.sliceStart, cliPager.sliceEnd);
+
+    tbody.innerHTML = pagedClients.map(c => {
       const isExpanded = expandedInformeClients.has(c.key);
       const pctNum = Math.round(c.pct * 100);
       const debeColor = c.saldo <= 0.0001 ? '#8b909e' : (c.vencido > 0.0001 ? 'var(--intelfon-red)' : '#e0b52e');
@@ -3327,11 +3409,23 @@
     if (!rowsInforme) return;
 
     if (list.length === 0) {
+      renderPagerBar('informeFacturasPager', 0, 1, informeFactPageSize, () => {}, () => {});
       rowsInforme.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:36px;color:var(--text-muted);"><div style="font-size:22px;margin-bottom:6px;">🔍</div><b>No se encontraron facturas con los criterios de búsqueda</b></td></tr>';
       return;
     }
 
-    rowsInforme.innerHTML = list.map(item => {
+    const factPager = renderPagerBar(
+      'informeFacturasPager',
+      list.length,
+      informeFactPage,
+      informeFactPageSize,
+      (newP) => { informeFactPage = newP; renderInformeDetallado(); },
+      (newSz) => { informeFactPageSize = newSz; informeFactPage = 1; renderInformeDetallado(); }
+    );
+    informeFactPage = factPager.safePage;
+    const pagedInformeRows = list.slice(factPager.sliceStart, factPager.sliceEnd);
+
+    rowsInforme.innerHTML = pagedInformeRows.map(item => {
       const dispTotal = rowTotal(item, currentCurrency);
       const dispSaldo = Math.max(rowSaldo(item, currentCurrency), 0);
       const dispPagado = Math.max(dispTotal - dispSaldo, 0);
@@ -4154,6 +4248,9 @@
       // ALL: DATARED, INFRA, Red PTT
       selectedLines = [...(BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL)];
       chartDrillFilter = null;
+      issuedPage = 1;
+      informeCliPage = 1;
+      informeFactPage = 1;
       syncCurrencyControlForCountry();
       updateSvIssuedCardState();
       renderChecklistCols();
@@ -4170,6 +4267,9 @@
       target.classList.add('active');
       selectedClientStatus = target.getAttribute('data-client-status') || 'ALL';
       chartDrillFilter = null;
+      issuedPage = 1;
+      informeCliPage = 1;
+      informeFactPage = 1;
       updateFilterBadge();
       render();
       if (typeof window.avisarFiltroActualizado === 'function') window.avisarFiltroActualizado('Data cargada');
@@ -4196,35 +4296,61 @@
       });
     }
 
-    // 3. Fechas (re-render inmediato y refresco si la caché supera 60s para capturar pagos recientes)
+    // 3. Fechas (re-render fluido con debounce y caché maestro de 5 min para evitar recargas lentas)
     const fromEl = $('dateFrom');
     const toEl = $('dateTo');
     const resetPeriod = $('btnResetPeriod');
+    let dateDebounceTimer = null;
+
+    const resetPages = () => {
+      issuedPage = 1;
+      informeCliPage = 1;
+      informeFactPage = 1;
+    };
+
+    const scheduleRender = () => {
+      const seq = ++filterRenderSeq;
+      requestAnimationFrame(() => {
+        if (seq !== filterRenderSeq) return;
+        render();
+      });
+    };
 
     const onDateChange = () => {
-      chartDrillFilter = null;
-      if (Date.now() - cachedMasterAt > 60 * 1000) fetchInvoices(false);
-      else render();
+      clearTimeout(dateDebounceTimer);
+      dateDebounceTimer = setTimeout(() => {
+        chartDrillFilter = null;
+        resetPages();
+        if (Date.now() - cachedMasterAt > 5 * 60 * 1000) fetchInvoices(false);
+        else scheduleRender();
+      }, 180);
     };
     if (fromEl) fromEl.addEventListener('change', onDateChange);
     if (toEl) toEl.addEventListener('change', onDateChange);
 
     if (resetPeriod) {
       resetPeriod.addEventListener('click', () => {
+        clearTimeout(dateDebounceTimer);
         const range = currentMonthRange();
         if (fromEl) fromEl.value = range.from;
         if (toEl) toEl.value = range.to;
         chartDrillFilter = null;
-        render();
+        resetPages();
+        scheduleRender();
       });
     }
 
     // 3c. Buscador y refresco de Clientes Activos No Facturados
     const unbilledQueryEl = $('unbilledQuery');
+    let unbilledDebounceTimer = null;
     if (unbilledQueryEl) {
       unbilledQueryEl.addEventListener('input', (e) => {
-        assignedClientsState.search = e.target.value || '';
-        renderUnbilledClientsSection();
+        const val = e.target.value || '';
+        clearTimeout(unbilledDebounceTimer);
+        unbilledDebounceTimer = setTimeout(() => {
+          assignedClientsState.search = val;
+          renderUnbilledClientsSection();
+        }, 150);
       });
     }
     const btnRefreshAssigned = $('btnRefreshAssigned');
@@ -4281,8 +4407,9 @@
         searchFacturasText = '';
         searchPayStatusText = '';
         chartDrillFilter = null;
+        resetPages();
         renderChecklistCols();
-        render();
+        scheduleRender();
       });
     }
 
@@ -4291,13 +4418,23 @@
         if (xfPanel) xfPanel.classList.add('hidden');
         if (btnToggle) btnToggle.classList.remove('open');
         chartDrillFilter = null;
-        render();
+        resetPages();
+        scheduleRender();
       });
     }
 
-    // 6. Buscador de texto en tabla
+    // 6. Buscador de texto en tabla (con debounce para no congelar mientras escribes)
     const queryEl = $('query');
-    if (queryEl) queryEl.addEventListener('input', () => render());
+    let queryDebounceTimer = null;
+    if (queryEl) {
+      queryEl.addEventListener('input', () => {
+        clearTimeout(queryDebounceTimer);
+        queryDebounceTimer = setTimeout(() => {
+          resetPages();
+          scheduleRender();
+        }, 160);
+      });
+    }
 
     // 7. Botón circular reload
     const btnRefresh = $('btnGlobalRefresh');
@@ -4349,6 +4486,7 @@
     document.querySelectorAll('#informeClientStatusPills .informe-filter-chip').forEach(chip => {
       chip.addEventListener('click', () => {
         informeClientStatus = chip.getAttribute('data-cli-status') || 'ALL';
+        informeCliPage = 1;
         document.querySelectorAll('#informeClientStatusPills .informe-filter-chip').forEach(c => {
           c.classList.toggle('active', c === chip);
         });
@@ -4360,6 +4498,7 @@
     if (cliSortEl) {
       cliSortEl.addEventListener('change', (e) => {
         informeClientSort = e.target.value || 'saldo_desc';
+        informeCliPage = 1;
         renderInformeDetallado();
       });
     }
@@ -4381,21 +4520,28 @@
       });
     }
 
-    // Buscador en Informe Detallado
+    // Buscador en Informe Detallado (con debounce)
     const infSearch = $('informeSearchInput');
+    let infSearchTimer = null;
     if (infSearch) {
       infSearch.addEventListener('input', (e) => {
-        informeSearchText = (e.target.value || '').trim();
-        renderInformeDetallado();
+        const val = (e.target.value || '').trim();
+        clearTimeout(infSearchTimer);
+        infSearchTimer = setTimeout(() => {
+          informeSearchText = val;
+          informeCliPage = 1;
+          informeFactPage = 1;
+          renderInformeDetallado();
+        }, 160);
       });
     }
 
     // Filtros de columna en Informe Detallado
     const infEst = $('informeFilterEstado');
-    if (infEst) infEst.addEventListener('change', (e) => { informeFilterEstado = e.target.value; renderInformeDetallado(); });
+    if (infEst) infEst.addEventListener('change', (e) => { informeFilterEstado = e.target.value; informeFactPage = 1; renderInformeDetallado(); });
 
     const infPais = $('informeFilterPais');
-    if (infPais) infPais.addEventListener('change', (e) => { informeFilterPais = e.target.value; renderInformeDetallado(); });
+    if (infPais) infPais.addEventListener('change', (e) => { informeFilterPais = e.target.value; informeFactPage = 1; renderInformeDetallado(); });
 
     const btnCleanInf = $('btnCleanInformeFilters');
     if (btnCleanInf) {
@@ -4403,6 +4549,8 @@
         informeSearchText = '';
         informeFilterEstado = 'ALL';
         informeFilterPais = 'ALL';
+        informeCliPage = 1;
+        informeFactPage = 1;
         if (infSearch) infSearch.value = '';
         if (infEst) infEst.value = 'ALL';
         if (infPais) infPais.value = 'ALL';
@@ -4540,6 +4688,6 @@
   });
 </script>
 <!-- Estándar visual (Ingresos / SIMs): va al final para prevalecer sobre los estilos propios -->
-<link rel="stylesheet" href="../../assets/css/estandar.css?v=20261021tokens">
+<link rel="stylesheet" href="../../assets/css/estandar.css?v=20261210perf">
 </body>
 </html>
