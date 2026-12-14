@@ -23,6 +23,7 @@
 .page-header { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 16px; align-items: center; }
 .page-header > .page-eyebrow { grid-column: 1; }
 .page-header > .page-title   { grid-column: 1; grid-row: 2; }
+.page-header > .fecha-corte  { grid-column: 1; grid-row: 3; }
 html body div.page-header > .std-sync { grid-column: 2; grid-row: 2; justify-self: end; margin: 0; }
 @media (max-width: 640px) {        /* angosto: baja debajo del título, a la izquierda */
   .page-header { grid-template-columns: minmax(0,1fr); }
@@ -192,6 +193,15 @@ svg .ab-mini text{fill:var(--ep);font-size:10px;font-weight:700}
 .mx-meta .mx-ini{border-left:1px solid var(--line-2)}
 .mx-meta td.n{min-width:46px}
 .mx td.meta-parcial{outline:1.5px dashed currentColor;outline-offset:-4px}
+/* «Total del período» (10/12/2026): radicadas con su «en proceso» debajo, y el valor de las altas por moneda. */
+.mx .mx-rad-ep{display:block;font-size:10.5px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.mx .mx-rad-ep .ab-pill{font-size:10.5px}
+.mx td.mx-valor{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Fecha de corte junto al título (10/12/2026). */
+.fecha-corte{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:19px;font-weight:800;color:var(--ink)}
+/* Rentabilidad (10/12/2026): el porcentaje de cada columna siempre visible (en el ingreso promedio solo sale al pasar el mouse). */
+.iu-rentab .iu-column-number{opacity:1;transform:none;font-size:10px}
+.fecha-corte.is-vacia{color:var(--ink-2);font-weight:600}
 svg .meta-linea{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:5 4;fill:none;pointer-events:none}
 svg .meta-etq{fill:var(--ink-2);font-size:10.5px;font-weight:700}
 svg .meta-v{fill:#42b998} svg .meta-a{fill:#e0b52e} svg .meta-r{fill:#d95f6e}
@@ -241,6 +251,68 @@ svg text.meta-txt-v{fill:#42b998} svg text.meta-txt-a{fill:#e0b52e} svg text.met
 .ejx-leyenda .ejx-ley-meta b{width:22px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink-2) 16%,transparent)}
 svg .ejx-franja{fill:color-mix(in srgb,var(--ink-2) 16%,transparent)}
 svg .ejx-meta-linea{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+/* «Altas por ejecutivo» con tubos y cuadritos (14/12/2026, mockup_altas_por_ejecutivo aprobado por Keily). */
+.tb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 14px}
+.tb-kpis.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tb-kpi{display:flex;gap:14px;align-items:center;min-height:96px;padding:12px 14px;border:1px solid var(--line,#2a2f3f);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.01))}
+.tb-kpi .tx{flex:1;min-width:0}
+.tb-kpi .lb{display:block;margin-bottom:2px;font-size:12px;color:var(--ink-2)}
+.tb-kpi b{display:block;font-size:24px;font-weight:900;line-height:1.1;color:var(--ink)}
+.tb-kpi b small{font-size:13px;font-weight:500;color:var(--ink-2)}
+.tb-kpi .ft{font-size:12px;color:var(--ink-2)}
+.tb-anillo{flex:none;width:68px;height:68px}
+.tb-anillo circle{fill:none;stroke-width:9}
+.tb-anillo text{font:800 14px Inter,system-ui,sans-serif;fill:var(--ink)}
+.tb-dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tb-dots i{width:13px;height:13px;border-radius:50%}
+.tb-dots i.v,.tb-sem b.v{background:#42b998;color:#42b998}.tb-dots i.a,.tb-sem b.a{background:#e0b52e;color:#e0b52e}.tb-dots i.r,.tb-sem b.r{background:#d95f6e;color:#d95f6e}
+.tb-sem{display:flex;gap:10px;margin-top:6px;font-size:12px;color:var(--ink-2)}
+.tb-sem b{display:inline;font-size:13px;font-weight:800;margin-right:3px;background:none!important}
+.tb-split{display:flex;height:10px;margin:8px 0 6px;overflow:hidden;border-radius:6px;background:#11131a}
+.tb-split i{height:100%}
+.tb-split-l{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--ink-2)}
+.tb-split-l b{display:inline;font-size:15px;font-weight:800;color:var(--ink)}
+.tb-av{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;font-weight:900;font-size:16px;color:#fff;background:linear-gradient(135deg,var(--s1),var(--s2))}
+.tb-kpi b.tb-av-nom{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-mini{height:6px;margin-top:6px;overflow:hidden;border-radius:4px;background:#11131a}
+.tb-mini i{display:block;height:100%;background:linear-gradient(90deg,var(--s1),var(--s2))}
+.tb-leyenda b.tb-ley-vacio{background:#2b3041}
+.tb-grafica{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-top:8px}
+.tb-eje{position:relative;align-self:start;margin-top:66px;font-size:11px;color:var(--muted)}
+.tb-eje span{position:absolute;right:0;transform:translateY(50%)}
+.tb-scroll{overflow-x:auto;padding-bottom:4px}
+.tb-plot,.tb-nombres{display:grid;justify-content:space-around;column-gap:6px;min-width:min-content}
+.tb-plot{position:relative;align-items:end}
+.tb-col{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:opacity .15s}
+.tb-plot:hover .tb-col:not(:hover){opacity:.38}
+.tb-num{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;justify-content:flex-end;text-align:center;line-height:1}
+.tb-num b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+.tb-st{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:9px;white-space:normal;max-width:100%;line-height:1.25}
+.tb-st.v{background:rgba(63,191,147,.16);color:#6fe0b9}.tb-st.a{background:rgba(224,178,48,.16);color:#f0cb5d}.tb-st.r{background:rgba(224,90,111,.16);color:#f2879a}
+.tb-tubo{display:flex;flex-direction:column-reverse;gap:2px;width:100%;max-width:56px;padding:5px;box-sizing:border-box;border-radius:14px;background:linear-gradient(90deg,#20242f,#2b3041 50%,#20242f);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -2px 6px rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s}
+.tb-col:hover .tb-tubo{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 2px rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.35);transform:translateY(-2px)}
+.tb-c{display:block;flex:none;height:6px;border-radius:2px}
+.tb-c.n{background:var(--s1)}.tb-c.a{background:var(--s2)}.tb-c.p{background:var(--ep)}
+.tb-c.vacio{background:rgba(255,255,255,.035)}
+.tb-c:not(.vacio){animation:tb-llenar .22s ease both;animation-delay:calc(var(--k) * 22ms);transform-origin:bottom}
+@keyframes tb-llenar{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tb-c:not(.vacio){animation:none}.tb-col,.tb-tubo{transition:none}}
+.tb-linea{position:absolute;left:0;right:0;pointer-events:none;transform:translateY(50%)}
+.tb-linea.meta{border-top:2px dashed rgba(255,255,255,.7)}
+.tb-linea.cerca{border-top:1px dashed rgba(224,178,48,.6)}
+.tb-linea span{position:absolute;right:0;top:-20px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:800;white-space:nowrap;background:var(--card,#181b25)}
+.tb-linea.meta span{color:var(--ink)}.tb-linea.cerca span{color:#e0b52e}
+.tb-nombres{margin-top:8px}
+/* Con meta: espacio a la derecha para los letreros «Meta 60» y «40 · cerca» (no tapan la etiqueta del último tubo). */
+.tb-plot.con-meta,.tb-nombres.con-meta{padding-right:66px}
+.tb-quien{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.2}
+.tb-quien .perfil-nombre{font-size:12.5px;white-space:normal}
+.tb-quien .tb-inactivo{margin-top:3px;font-size:9.5px;font-style:normal;font-weight:600;letter-spacing:.03em;color:var(--ink-2);opacity:.75}
+.tb-quien small{margin-top:4px;padding:0 5px;font-size:10px;font-weight:700;color:var(--ink-2);border:1px solid var(--line,#2a2f3f);border-radius:5px}
+.tb-tip-valor{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
+.tb-tip-barra{display:flex;height:6px;margin:8px 0 2px;overflow:hidden;border-radius:4px;background:#232736}
+@media (max-width:980px){.tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.tb-kpis,.tb-kpis.dos{grid-template-columns:minmax(0,1fr)}}
 /* Con #chEjec delante: flashAltas.css pone gris todo el texto de esta gráfica (#chEjec text:not(.val):not(.lab)). */
 #chEjec svg text.ejx-meta-etq.ejx-meta-etq{fill:var(--ink-2);font-size:10.5px;font-weight:700}
 #chEjec svg text.ejx-eje.ejx-eje{fill:var(--muted);font-size:10px}
@@ -259,6 +331,8 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
 .perfil-mes.meta-a .perfil-barra-pista i{background:#e0b52e}
 .perfil-mes.meta-r .perfil-barra-pista i{background:#d95f6e}
 .perfil-mes.en-curso .perfil-barra-pista i{background:color-mix(in srgb,var(--ink-2) 22%,transparent);border:1.5px dashed var(--ink-2);border-bottom:0}
+/* Mes en curso con color de la meta (10/12/2026): conserva el borde punteado para distinguirlo. */
+.perfil-mes.es-en-curso .perfil-barra-pista i{outline:1.5px dashed var(--ink-2);outline-offset:2px}
 .perfil-linea-meta{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--ink-2);pointer-events:none}
 .perfil-linea-meta span{position:absolute;right:0;bottom:2px;padding:0 0 0 4px;font-size:9.5px;font-style:normal;font-weight:800;color:var(--ink-2)}
 .perfil-ley-meta{justify-content:flex-start;gap:6px 14px}
@@ -305,6 +379,8 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
   <div class="page-header">
     <div class="page-eyebrow">Ventas · Flash de altas</div>
     <h1 class="page-title">Flash de altas</h1>
+    <!-- Fecha de corte (10/12/2026, pedido del ingeniero): sale de ACTUALIZADO, en hora de Guatemala (pintarFechaCorte). -->
+    <div class="fecha-corte is-vacia" id="fechaCorte" role="status">Fecha de corte no disponible</div>
   </div>
   <!-- logo y selector de tema: ya no se muestran (el tablero va siempre en oscuro) -->
   <div hidden>
@@ -352,26 +428,25 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
   <!-- Dos filas de tarjetas (las arma pintarKpis): Altas · En proceso · Radicadas, y debajo las otras 4 -->
   <section class="kpi-filas" id="kpis"></section>
 
-  <div class="grid2">
-    <div class="card" data-nav="matriz" data-nav-titulo="tEjec">
+  <!-- 14/12/2026: «Altas por ejecutivo» (tubos con cuadritos) va a todo lo ancho; debajo, «Altas por mes» y «Altas por país» lado a lado. -->
+  <div class="card card-ejec-ancho" data-nav="matriz" data-nav-titulo="tEjec">
       <div class="ejx-cab"><div><h2 class="card-title" id="tEjec">Altas por ejecutivo</h2>
       <p class="card-caption" id="capEjec">Ordenado de mayor a menor · separado en nuevas y adiciones</p></div><div class="ejx-resumen" id="resEjec" hidden></div></div>
       <div class="legend" id="legEjec"><span><b style="background:var(--s1)"></b>Nueva</span><span><b style="background:var(--s2)"></b>Adición</span><span id="legAbEjec" style="display:none"><b class="ab-leyenda"></b>Anexos en proceso</span></div>
       <div id="chEjec"></div>
-    </div>
-    <!-- Lado a lado, «Altas por ejecutivo» y «Altas por mes» miden casi lo mismo: sin huecos (Keily, 08/12/2026). -->
+  </div>
+
+  <div class="grid2">
     <div class="card" data-nav="matriz" data-nav-titulo="tMes">
       <h2 class="card-title" id="tMes">Altas por mes</h2>
       <p class="card-caption">Total del periodo filtrado</p>
       <div id="chMes"></div>
     </div>
-  </div>
-
-  <!-- «Altas por país» va abajo, a todo lo ancho. -->
-  <div class="card card-pais-ancho" data-nav="altas" data-nav-titulo="tPais">
-    <h2 class="card-title" id="tPais">Altas por país</h2>
-    <p class="card-caption">El Salvador y Guatemala</p>
-    <div id="chPais"></div>
+    <div class="card" data-nav="altas" data-nav-titulo="tPais">
+      <h2 class="card-title" id="tPais">Altas por país</h2>
+      <p class="card-caption">El Salvador y Guatemala</p>
+      <div id="chPais"></div>
+    </div>
   </div>
 
   <!-- Ingreso promedio por equipo: gráfico interactivo, con moneda controlada desde el filtro superior. -->
@@ -379,7 +454,7 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
     <div class="ingreso-unidad-head">
       <div>
         <h2 class="card-title" id="tIngresoUnidad">Ingreso mensual promedio por equipo</h2>
-        <p class="card-caption">Comparativo por grupo comercial y ejecutivo · haz clic en una barra para ver el detalle</p>
+        <p class="card-caption">Rentabilidad promedio por ejecutivo y participación en el valor mensual · haz clic en la dona para ver el detalle</p>
       </div>
       <span class="ingreso-unidad-badge" id="iuMonedaBadge">USD · vista predeterminada</span>
     </div>
@@ -451,7 +526,7 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
   <div id="vistaInforme" hidden>
   <div class="card nav-destino" id="secInforme" tabindex="-1" role="region" aria-labelledby="tInforme">
     <div class="row-head">
-      <div><h2 class="card-title" id="tInforme">Informe detallado de altas</h2><p class="card-caption" id="capInforme">Todas las altas según los filtros de arriba. Busca en cualquier columna.</p><p class="card-caption" id="detCount"></p><p class="card-caption" id="radCount" style="display:none"></p>
+      <div><h2 class="card-title" id="tInforme">Informe detallado de altas</h2><p class="card-caption" id="capInforme">Todas las altas según los filtros de arriba. Busca en cualquier columna.</p><p class="card-caption" id="detCount"></p>
         <!-- Qué tabla se ve: Altas (siempre al abrir) o Radicaciones en proceso (en vivo, API de preofertas). Lo maneja mostrarTablaRad(). -->
         <div class="inf-tabla" role="group" aria-label="Tabla del informe">
           <button type="button" class="btn" id="tablaAltas" aria-pressed="true">Altas</button>
@@ -543,7 +618,7 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
    ============================================================== */
 const EJECUTIVOS = {
   // ---- Guatemala ----
-  ALONDONO:    { nombre: 'Alexandra Londono', pais: 'GT', activo: true  },
+  ALONDONO:    { nombre: 'Alexandra Londono', pais: 'GT', activo: false },   // inactiva desde el 10/12/2026 (confirmado en la reunión)
   CCHE:        { nombre: 'Cristian Che',      pais: 'GT', activo: true  },
   GHERRERA:    { nombre: 'Gabriela Herrera',  pais: 'GT', activo: true  },
   JFLORES:     { nombre: 'Mabel Flores',      pais: 'GT', activo: true  },
@@ -608,8 +683,8 @@ const paisesQueNoCoinciden = () => Object.keys(PAIS_POR_EJECUTIVO).filter(c => E
    Si resulta que es solo sobre altas, se cambia META_SE_MIDE_SOBRE a 'altas'; si es en ventas y no en
    anexos, también se cambia aquí. Ojo: en meses cerrados «Radicadas» no es una cifra estable (ver la
    nota de la pantalla y docs/ventas-flash-altas/PENDIENTES.md).
-   Un mes incompleto (el mes en curso o uno cortado por el filtro) nunca se compara contra 60 entero:
-   meta del mes = 60 × días de ese mes dentro del período y ya transcurridos ÷ días del mes (metaDelMes). */
+   Desde el 10/12/2026 (lo pidió el ingeniero) la meta es SIEMPRE 60 por mes, también en el mes en curso: ya no hay
+   meta ajustada por día ni por semana (metaDelMes). El mes en curso solo se marca con borde punteado. */
 const META_MENSUAL_POR_EJECUTIVO = 60;
 const META_UMBRAL_CERCA = 40;              // de 40 a 59 = «cerca» (ámbar); menos de 40 = «lejos» (rojo)
 const META_SE_MIDE_SOBRE = 'radicadas';    // 'radicadas' | 'altas'
@@ -625,7 +700,17 @@ let TOTAL_API = null;   // cuántas altas dice datos.json que trae (campo "total
    Esa hora es cuándo bajamos el archivo, no cuándo el robot consultó
    SAN. Acá la reemplazamos por la fecha real de datos.json, SOLO en
    este dashboard: estandar.js es compartido y no se toca.            */
+/* Fecha de corte grande junto al título (10/12/2026): «Datos al 10/12/2026 · 9:40 a. m.» o «Fecha de corte no disponible». */
+function pintarFechaCorte(){
+  const el = document.getElementById('fechaCorte'); if (!el) return;
+  // Solo se escribe si cambió: pintarFechaDatos corre dentro de un MutationObserver de toda la página y escribir el
+  // mismo texto otra vez también cuenta como cambio (eso trababa la página en un ciclo sin fin).
+  const texto = textoCorte(), vacia = !corteGT();
+  if (el.textContent !== texto) el.textContent = texto;
+  if (el.classList.contains('is-vacia') !== vacia) el.classList.toggle('is-vacia', vacia);
+}
 function pintarFechaDatos(){
+  pintarFechaCorte();
   if(!ACTUALIZADO){
     // Hay datos pero no sabemos de cuándo son (copia guardada, o la API
     // respondió sin "actualizado"). Decirlo es mejor que dejar la hora del
@@ -834,6 +919,24 @@ const fmt = n => n.toLocaleString('es-GT', { maximumFractionDigits: 0 });
 const MONEDA = { SV: '$', GT: 'Q' };  // SV en dólares, GT en quetzales: nunca se suman juntos
 const fmtMon = (n, p) => (MONEDA[p] || '') + n.toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nomMes = ym => { const [y, m] = ym.split('-'); return `${MESES[+m - 1]} ${y.slice(2)}`; };
+/* FECHA DE CORTE (10/12/2026, lo pidió el ingeniero: «DIC 26» se leyó como «26 de diciembre»).
+   mesAnio('2026-12') → «Diciembre 2026» (encabezados de «Ejecutivo × mes»).
+   corteGT() → fecha y hora de ACTUALIZADO en hora de Guatemala: { ymd: '2026-12-10', texto: '10/12/2026 · 9:40 a. m.' } o null.
+   datosAl('2026-12-10') → «10 dic 2026». */
+const MESES_ANIO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const mesAnio = ym => { const [y, m] = String(ym).split('-'); return m ? `${MESES_ANIO[+m - 1]} ${y}` : String(ym); };
+function corteGT() {
+  const d = new Date(ACTUALIZADO); if (!ACTUALIZADO || isNaN(d)) return null;
+  const p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Guatemala', day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h12' })
+    .formatToParts(d).forEach(x => { if (x.type !== 'literal') p[x.type] = x.value; });
+  const ampm = String(p.dayPeriod || '').toLowerCase().startsWith('p') ? 'p. m.' : 'a. m.';
+  return { ymd: `${p.year}-${p.month}-${p.day}`, texto: `${p.day}/${p.month}/${p.year} · ${Number(p.hour)}:${p.minute} ${ampm}` };
+}
+const textoCorte = () => { const c = corteGT(); return c ? `Datos al ${c.texto}` : 'Fecha de corte no disponible'; };
+const datosAl = ymd => ymd ? `${Number(ymd.slice(8, 10))} ${MESES[+ymd.slice(5, 7) - 1]} ${ymd.slice(0, 4)}` : '';
+// Hasta qué día hay datos de un mes que no está completo: el día de corte de ACTUALIZADO, el fin del filtro o hoy (el menor).
+const hastaDelMes = m => [corteGT()?.ymd, PERIODO.hasta, infHoyGT()].filter(x => x && x.startsWith(m)).sort()[0] || '';
 // Sin nombre validado en la lista: conservar el código original, sin convertirlo en un nombre inventado.
 const nomVend = c => CONFIG.NOMBRES_EJECUTIVOS[c] || String(c).toUpperCase();
 // Para el globito: «Nombre · CÓDIGO», para cruzarlo con otros sistemas.
@@ -1183,6 +1286,23 @@ function montarModalIngreso() {
   $('iuModalBg').addEventListener('click', e => { if (e.target === $('iuModalBg')) cerrarModalIngreso(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('iuModalBg').hidden) cerrarModalIngreso(); });
 }
+/* «Rentabilidad promedio por ejecutivo» de un país (10/12/2026, Tarea 6). Mismo dibujo de columnas que el ingreso promedio.
+   Dato: rentabilidadPreOferta de las preofertas finalizadas y en proceso del período filtrado (rentabFiltradas), promedio
+   PONDERADO POR ANEXOS (rentabilidadPorEjecutivo). Las de −100 (sin dato) no entran y se dice cuántas. */
+function graficaRentabilidad(pais, colores) {
+  const titulo = '<h3>Rentabilidad promedio por ejecutivo</h3>';
+  if (RAD.estado === 'cargando') return `<section class="iu-bloque"><div class="iu-bloque-head">${titulo}<span>Consultando…</span></div><div class="iu-vacio">Consultando las preofertas de Activaciones…</div></section>`;
+  if (!radOk()) return `<section class="iu-bloque"><div class="iu-bloque-head">${titulo}<span>Sin conexión</span></div><div class="iu-vacio">Sin conexión con la API de preofertas: no se puede calcular la rentabilidad.</div></section>`;
+  const r = rentabilidadPorEjecutivo(rentabFiltradas().filter(x => x.pais === pais));
+  const nota = `<p class="iu-nota-iva">Rentabilidad de la prueba de oferta (Activaciones), promedio ponderado por anexos, de las preofertas finalizadas y en proceso del período.${r.excluidas ? ` No entran ${fmt(r.excluidas)} ${r.excluidas === 1 ? 'preoferta' : 'preofertas'} con −100 o sin dato (sin rentabilidad registrada).` : ''}${r.sinAnexos ? ` ${fmt(r.sinAnexos)} sin anexos no pesan.` : ''}</p>`;
+  if (!r.filas.length) return `<section class="iu-bloque"><div class="iu-bloque-head">${titulo}<span>Sin registros</span></div><div class="iu-vacio">No hay preofertas con rentabilidad para los filtros seleccionados.</div>${nota}</section>`;
+  const pct = v => `${v.toLocaleString('es-GT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+  const max = Math.max(...r.filas.map(x => x.promedio), 1), min = Math.min(0, ...r.filas.map(x => x.promedio));
+  const rango = max - min || 1, ticks = [1, .75, .5, .25, 0];
+  return `<section class="iu-bloque iu-column-block iu-rentab"><div class="iu-bloque-head"><div>${titulo}<p>Promedio ponderado por anexos${r.promedioTotal == null ? '' : ` · ${PAISES[pais]}: ${pct(r.promedioTotal)}`}</p></div><span>${r.filas.length} ejecutivos</span></div>
+    <div class="iu-column-chart"><div class="iu-y-axis">${ticks.map(t => `<span>${pct(min + rango * t)}</span>`).join('')}</div><div class="iu-column-plot"><div class="iu-grid-lines">${ticks.map(() => '<i></i>').join('')}</div><div class="iu-columns">${r.filas.map((o, i) => { const alto = Math.max(2, (o.promedio - min) / rango * 100), nombre = nomVend(o.vendedor);
+      return `<button type="button" class="iu-column-item" aria-label="${esc(nombre)}: ${pct(o.promedio)}" title="${esc(nombre)} · ${pct(o.promedio)} · ${fmt(o.preofertas)} ${o.preofertas === 1 ? 'preoferta' : 'preofertas'} · ${fmt(o.anexos)} anexos" style="--iu-column-height:${alto}%;--iu-column-color:${colores[i % colores.length]};--iu-delay:${i * 65}ms"><span class="iu-column-number">${pct(o.promedio)}</span><span class="iu-column-bar"><i></i><b></b></span><span class="iu-column-name" title="${esc(nombre)}">${esc(nombre)}</span></button>`; }).join('')}</div></div></div>${nota}</section>`;
+}
 function pintarIngresosPorUnidad(F) {
   const paises = ['GT', 'SV'];
   const nombreGrupo = codigo => codigo ? (NOMBRES_JEFES[String(codigo).toUpperCase()] || nomVend(codigo)) : 'Sin grupo asignado';
@@ -1221,10 +1341,11 @@ function pintarIngresosPorUnidad(F) {
   const html = paises.map(pais => {
     const filas = F.filter(r => r.pais === pais);
     if (!filas.length) return '';
-    const grupos = acumular(filas, 'jefe', 'grupo', pais);
     const personas = acumular(filas, 'vendedor', 'ejecutivo', pais);
+    // 10/12/2026 (ingeniero): la gráfica de arriba pasa de «Ingreso promedio por grupo comercial» (columnas(), que se queda
+    // en el código) a «Rentabilidad promedio por ejecutivo» (graficaRentabilidad). La dona de abajo no cambia.
     return `<article class="iu-pais iu-${pais.toLowerCase()}"><header><span class="chip ${pais}">${pais}</span><strong>${PAISES[pais]}</strong><small>${(TC.estado === 'ok' ? monedaDestino() : MONEDA[pais]) === '$' ? 'USD' : 'GTQ'}</small></header>
-      ${columnas(grupos,pais)}
+      ${graficaRentabilidad(pais, colores)}
       ${dona(personas,pais)}
     </article>`;
   }).filter(Boolean).join('');
@@ -1266,27 +1387,26 @@ function diasContados(mes, desde, hasta) {
   if (hoy < b) b = hoy;
   return b < a ? 0 : Number(b.slice(8, 10)) - Number(a.slice(8, 10)) + 1;
 }
-/* Meta de UN ejecutivo en un mes (meta prorrateada, una sola fórmula para todos los casos):
-   60 × días contados ÷ días del mes, redondeada.
-   Mes pasado completo → 60 · mes en curso al día 8 de 31 → 15 · mes cortado por el filtro el día 15 de 30 → 30. */
+/* Meta de UN ejecutivo en un mes: SIEMPRE 60 (decisión del ingeniero, 10/12/2026: ya no hay meta ajustada por día ni
+   por semana). dias / completa se siguen calculando solo para marcar el «mes en curso» (borde punteado), no para la meta. */
 function metaDelMes(mes, desde = PERIODO.desde, hasta = PERIODO.hasta) {
   const diasMes = diasDelMes(mes), dias = diasContados(mes, desde, hasta);
-  return { mes, dias, diasMes, completa: dias === diasMes, meta: Math.round(META_MENSUAL_POR_EJECUTIVO * dias / diasMes) };
+  return { mes, dias, diasMes, completa: dias === diasMes, meta: META_MENSUAL_POR_EJECUTIVO };
 }
-/* Meta de un ejecutivo en todo lo que está en pantalla: la suma de las metas de cada mes incluido.
-   llena = lo que sería con todos esos meses completos (para decir «135 de 180»). */
+/* Meta de un ejecutivo en todo lo que está en pantalla: 60 por cada mes incluido (un mes = 60; oct–dic = 180).
+   llena = lo mismo (se conserva por compatibilidad: ya no hay meta ajustada). */
 function metaDelPeriodo() {
   const meses = mesesEnVista().map(m => metaDelMes(m)).filter(x => x.dias > 0);
   return { meses, meta: meses.reduce((s, x) => s + x.meta, 0), llena: meses.length * META_MENSUAL_POR_EJECUTIVO };
 }
-// «meta: 60» o, si el mes o el período no está completo, «meta ajustada: 15 de 60». Nunca 60 pelado para un mes incompleto.
+// «meta: 60». Desde el 10/12/2026 la meta ya no se ajusta, así que meta y llena son iguales (se deja la función por compatibilidad).
 const textoMeta = (meta, llena) => meta === llena ? `meta: ${fmt(meta)}` : `meta ajustada: ${fmt(meta)} de ${fmt(llena)}`;
-// Para el globito: de qué días sale una meta ajustada.
-const textoDiasMeta = M => M.completa ? 'mes completo' : `${M.dias} de ${M.diasMes} días del mes`;
+// Para el globito: si el mes está completo o va en curso (solo informa; la meta sigue siendo 60).
+const textoDiasMeta = M => M.completa ? 'mes completo' : `mes en curso, ${M.dias} de ${M.diasMes} días`;
 
 /* El semáforo de la meta. Una sola función para la tabla, las gráficas y el perfil.
    ≥ meta → verde «meta cumplida» · ≥ meta × 40/60 → ámbar «cerca» · menos → rojo «lejos».
-   Con una meta ajustada, el umbral de «cerca» se ajusta en la misma proporción.
+   Con una meta de varios meses (por ejemplo 180), el umbral de «cerca» se ajusta en la misma proporción (120).
    Los colores son los del semáforo que ya usaba este tablero (.sem-v, .sem-a, .sem-r). */
 function estadoMeta(valor, meta) {
   if (valor == null || !(meta > 0)) return null;
@@ -1333,7 +1453,7 @@ const AVISO_CONTEO_EJECUTIVOS = 'Ejecutivos = los activos de hoy (en verde) de l
 const avisoConteo = () => { const f = fueraDeLista(), d = paisesQueNoCoinciden(); return AVISO_CONTEO_EJECUTIVOS
   + (d.length ? ` Atención: el país no coincide para ${d.map(c => `${esc(nomVend(c))} (EJECUTIVOS dice ${EJECUTIVOS[c].pais}; PAIS_POR_EJECUTIVO dice ${PAIS_POR_EJECUTIVO[c]})`).join(', ')}. Hay que dejar las dos listas iguales; mientras tanto, para la meta manda PAIS_POR_EJECUTIVO.` : '')
   + (f.length ? ` Atención: ${f.map(v => esc(nomVend(v))).join(', ')} ${f.length === 1 ? 'tiene' : 'tienen'} altas pero no ${f.length === 1 ? 'está' : 'están'} en la lista oficial de ejecutivos: no ${f.length === 1 ? 'suma' : 'suman'} meta hasta que se ${f.length === 1 ? 'agregue' : 'agreguen'}.` : ''); };
-// «meta del país: 2 ejecutivos × 60 = 120» (con la meta ajustada si el período no está completo)
+// «meta del país: 2 ejecutivos × 60 = 120» (desde el 10/12/2026 nunca se ajusta: metaUno siempre es 60 por mes)
 // grupo = la lista de ejecutivosDelGrupo. Si el filtro de ejecutivo incluye a alguien inactivo (gris), suma igual y se avisa.
 const textoMetaEquipo = (quien, grupo, metaUno, llena) => {
   const n = grupo.length, grises = grupo.filter(v => estadoEjecutivo(v) === 'inactivo').length;
@@ -1350,7 +1470,7 @@ function leyendaMeta() {
     + `<span><b class="sem-v"></b>${META_MENSUAL_POR_EJECUTIVO} o más · meta cumplida</span>`
     + `<span><b class="sem-a"></b>${META_UMBRAL_CERCA} a ${META_MENSUAL_POR_EJECUTIVO - 1} · cerca</span>`
     + `<span><b class="sem-r"></b>menos de ${META_UMBRAL_CERCA} · lejos</span>`
-    + `<span><b class="meta-parcial-muestra"></b>mes incompleto: se compara contra la meta ajustada, con los umbrales en la misma proporción</span>`
+    + `<span><b class="meta-parcial-muestra"></b>mes en curso: también se compara contra ${META_MENSUAL_POR_EJECUTIVO}</span>`
     + (COLOREAR_ALTAS_ESCALA_VIEJA ? `<span class="meta-ley-titulo">Columna Altas, semáforo viejo:</span><span><b class="sem-v"></b>${SEMAFORO.verde} o más</span><span><b class="sem-a"></b>${SEMAFORO.amarillo} a ${SEMAFORO.verde - 1}</span><span><b class="sem-r"></b>1 a ${SEMAFORO.amarillo - 1}</span>` : '');
 }
 const claseEscalaVieja = x => !x ? 'sem-0' : x >= SEMAFORO.verde ? 'sem-v' : x >= SEMAFORO.amarillo ? 'sem-a' : 'sem-r';
@@ -1390,21 +1510,34 @@ function pintarMatrizMeta(F) {
   };
   const pill = (n, v, quien) => n ? `<button type="button" class="ab-pill" data-ab-vend="${esc(v)}" title="Ver ${cuantasAb(n)} ${esc(quien)}">${fmt(n)}</button>` : '—';
   const sub = '<th class="n mx-ini">Altas</th><th class="n">En proceso</th><th class="n">Radicadas</th>';
+  // «Total del período» (10/12/2026, Tarea 4): Radicadas | Valor de las altas (valnet, GT en Q y SV en $, nunca sumados).
+  // El botón de «en proceso» (abre las radicaciones del ejecutivo) se queda, dentro de la celda de Radicadas.
+  const subTotal = '<th class="n mx-ini">Radicadas</th><th class="n">Valor de las altas</th><th class="n">Valor en proceso <small>(estimado)</small></th>';
+  // 14/12/2026 (D19): Valor en proceso (estimado) en una columna aparte; no cambia Radicadas ni En proceso.
+  const valEp = valorEnProcesoPorEjecutivo(R), celdaValorEp = o => `<td class="n mx-valor">${hayEp ? textoValorPorPais(o) : '—'}</td>`;
+  const valorAltas = {}; F.forEach(r => { if (universo.has(r.vendedor) && r.valor > 0) { const o = valorAltas[r.vendedor] ||= {}; o[r.pais] = (o[r.pais] || 0) + r.valor; } });
+  const textoValorPais = o => Object.entries(o || {}).filter(([, x]) => x > 0).sort(([a], [b]) => a.localeCompare(b)).map(([p, x]) => fmtMon(x, p)).join('<br>') || '—';
+  const celdaRad = (rad, a, e, botonEp) => `<td class="n mx-ini col-ab"><b>${rad == null ? '—' : fmt(rad)}</b> ${hayEp ? (e > 0 ? `<small class="mx-rad-ep">${botonEp} en proceso</small>` : '') : `<small class="mx-rad-ep">${fmt(a)} altas</small>`}</td>`;
   let h = '<table class="mx mx-meta"><thead><tr><th rowspan="2">Ejecutivo</th>'
-    + meses.map(m => `<th class="n mx-ini" colspan="3">${nomMes(m)}${M[m].completa ? '' : `<small>${textoMeta(M[m].meta, META_MENSUAL_POR_EJECUTIVO)}</small>`}</th>`).join('')
-    + '<th class="n mx-ini" colspan="3">Total<small>sin color</small></th></tr><tr>' + sub.repeat(meses.length + 1) + '</tr></thead><tbody>';
+    + meses.map(m => `<th class="n mx-ini" colspan="3">${mesAnio(m)}${M[m].completa ? '' : `<small>datos al ${datosAl(hastaDelMes(m))}</small>`}</th>`).join('')
+    + '<th class="n mx-ini" colspan="3">Total del período</th></tr><tr>' + sub.repeat(meses.length) + subTotal + '</tr></thead><tbody>';
   let suma = 0;
   filas.forEach(f => {
     suma += f.e;
     h += `<tr${f.conAltas ? '' : ' class="fila-sin-altas"'}><td>${nombrePerfil(f.v)}${f.conAltas || !f.e ? '' : ' <small class="marca-sin-altas" title="Tiene radicaciones en proceso pero ninguna alta con estos filtros">sin altas</small>'}</td>`
       + f.c.map(x => celdaMedida(x.a, x.m, true).replace('<td class="n', '<td class="n mx-ini') + enProc(x.e) + celdaMedida(x.rad, x.m, false)).join('')
-      + `<td class="n mx-ini"><b>${fmt(f.a)}</b></td><td class="n col-ab">${hayEp ? pill(f.e, f.v, 'de ' + nomVend(f.v)) : '—'}</td><td class="n"><b>${f.rad == null ? '—' : fmt(f.rad)}</b></td></tr>`;
+      + celdaRad(f.rad, f.a, f.e, pill(f.e, f.v, 'de ' + nomVend(f.v))) + `<td class="n mx-valor">${textoValorPais(valorAltas[f.v])}</td>` + celdaValorEp(valEp.porVend[f.v]) + '</tr>';
   });
   const sumaMes = (m, k) => filas.reduce((s, f) => s + (f.c.find(x => x.m === m)[k] || 0), 0);
   const totA = filas.reduce((s, f) => s + f.a, 0);
+  const valorTotal = {}; Object.values(valorAltas).forEach(o => Object.entries(o).forEach(([p, x]) => { valorTotal[p] = (valorTotal[p] || 0) + x; }));
   h += '<tr class="tot"><td>Total</td>' + meses.map(m => `<td class="n mx-ini">${fmt(sumaMes(m, 'a'))}</td><td class="n">${hayEp ? fmt(sumaMes(m, 'e')) : '—'}</td><td class="n">${conf ? fmt(sumaMes(m, 'a') + sumaMes(m, 'e')) : '—'}</td>`).join('')
-    + `<td class="n mx-ini">${fmt(totA)}</td><td class="n col-ab">${hayEp ? pill(suma, '*', 'con estos filtros') : '—'}</td><td class="n">${conf ? fmt(totA + suma) : '—'}</td></tr>`;
+    + celdaRad(conf ? totA + suma : null, totA, suma, pill(suma, '*', 'con estos filtros')) + `<td class="n mx-valor">${textoValorPais(valorTotal)}</td>` + celdaValorEp(valEp.total) + '</tr>';
   $('matriz').innerHTML = h + '</tbody></table>';
+  notaAb($('matriz'), 'Valor de las altas = valor mensual de servicios de las altas del período (GT en quetzales y SV en dólares, nunca sumados). Montos sin IVA. En Guatemala y El Salvador los sistemas registran el valor mayormente sin IVA.');
+  if (hayEp) notaAb($('matriz'), notaValorEnProceso(valEp));
+  const yaAltaN = anexosYaAltaFiltrados();
+  if (yaAltaN) notaAb($('matriz'), `${fmt(yaAltaN)} ${yaAltaN === 1 ? 'anexo' : 'anexos'} en proceso sin b800 ya ${yaAltaN === 1 ? 'es' : 'son'} alta en SAN (unidos por folio): ${yaAltaN === 1 ? 'cuenta' : 'cuentan'} solo como alta, no en «En proceso».`);
   if (!hayEp) notaAb($('matriz'), `${motivoSinEnProceso()}: sin En proceso no se puede calcular Radicadas ni comparar contra la meta.`);
   else if (!conf) notaAb($('matriz'), `${NOTA_TECNOLOGIA}: Radicadas y el semáforo quedan en «—».`);
   // El total de En proceso es la suma de las celdas. Tiene que dar lo mismo que la tarjeta; si no, se dice (no se ajusta).
@@ -1416,21 +1549,19 @@ function pintarMatrizMeta(F) {
 const CAPTION_EJEC = 'Ordenado de mayor a menor · separado en nuevas y adiciones';
 const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const mesLargo = ym => MESES_LARGOS[+ym.slice(5, 7) - 1];
-// ¿La meta en pantalla es «a hoy»? (un solo mes, sin completar, que llega hasta hoy)
-const metaEsAHoy = P => P.meses.length === 1 && !P.meses[0].completa && PERIODO.hasta === infHoyGT();
 /* Subtítulo de «Altas por ejecutivo» con la meta. Los números salen de metaDelPeriodo / metaDelMes, sin cambiarlas.
    «Diciembre, día 8 de 31 · meta a hoy: 15 radicadas por ejecutivo (60 en el mes)»
    «Octubre a diciembre · meta del período: 135 radicadas por ejecutivo (180 con los meses completos)» */
+// 10/12/2026: la meta es siempre 60 por mes (sin ajustar). El mes en curso se nombra como tal, pero se compara contra 60.
 function subtituloMetaEjec(P) {
   const META = META_MENSUAL_POR_EJECUTIVO, que = `<b>${fmt(P.meta)} ${nombreMedidaMeta().toLowerCase()}</b> por ejecutivo`;
   if (P.meses.length === 1) {
     const M = P.meses[0], mes = mesLargo(M.mes);
     if (M.completa) return `${mes} completo · meta: ${que}`;
-    const desdeElUno = PERIODO.desde <= `${M.mes}-01`;
-    return `${mes}, ${desdeElUno ? `día ${M.dias} de ${M.diasMes}` : `${M.dias} de ${M.diasMes} días`} · meta ${metaEsAHoy(P) ? 'a hoy' : 'del período'}: ${que} (${fmt(META)} en el mes)`;
+    return `${mes} · mes en curso, datos al ${datosAl(hastaDelMes(M.mes))} · meta: ${que}`;
   }
   const a = P.meses[0].mes, z = P.meses[P.meses.length - 1].mes;
-  return `${mesLargo(a)} a ${mesLargo(z).toLowerCase()} · meta del período: ${que} (${P.meta === P.llena ? `${fmt(META)} por mes` : `${fmt(P.llena)} con los meses completos`})`;
+  return `${mesLargo(a)} a ${mesLargo(z).toLowerCase()} · meta del período: ${que} (${fmt(META)} por mes)`;
 }
 /* «Altas por ejecutivo» con la meta, en «barras limpias» (opción A, aprobada por Keily el 08/12/2026):
    franja gris de 0 a la meta («lo que pide la meta»), una sola línea punteada en la meta, barras apiladas
@@ -1446,7 +1577,7 @@ function pintarEjecutivosMeta(F) {
   if (apilar) Object.keys(porVend).forEach(v => { if (!vistos.has(v)) L.push({ v, altas: 0, nuevas: 0, uni: 0, uniNuevas: 0, cli: new Set(), paises: new Set(R.filter(r => r.vendedor === v).map(r => r.pais).filter(Boolean)) }); });
   L.forEach(o => { o.n = o.nuevas; o.a = o.altas - o.nuevas; o.ep = porVend[o.v] || 0; o.e = apilar ? o.ep : 0; o.valor = valorMeta(o.altas, o.ep); });
   L.sort((x, y) => ((y.valor ?? y.altas) - (x.valor ?? x.altas)) || nomVend(x.v).localeCompare(nomVend(y.v)));
-  const P = metaDelPeriodo(), meta = P.meta, res = $('resEjec'), aHoy = metaEsAHoy(P);
+  const P = metaDelPeriodo(), meta = P.meta, res = $('resEjec');
   $('legEjec').style.display = 'none';   // la leyenda va dentro de la gráfica, junto con la franja de la meta
   $('capEjec').innerHTML = meta > 0 ? subtituloMetaEjec(P) : CAPTION_EJEC;
   if (!L.length) { res.hidden = true; c.innerHTML = '<div class="empty">Sin datos con estos filtros</div>'; return; }
@@ -1454,7 +1585,7 @@ function pintarEjecutivosMeta(F) {
   // Arriba a la derecha: cuántos van al día, una barrita con un segmento por ejecutivo y cuántos van cerca / lejos.
   const J = L.filter(o => o.est), cuantos = k => J.filter(o => o.est.nivel === k).length;
   res.hidden = !J.length;
-  res.innerHTML = !J.length ? '' : `<div class="ejx-res-num"><strong>${cuantos('v')}</strong> <b>de ${J.length}</b> ${aHoy ? 'ya van al día' : 'cumplieron la meta'}</div>`
+  res.innerHTML = !J.length ? '' : `<div class="ejx-res-num"><strong>${cuantos('v')}</strong> <b>de ${J.length}</b> ya cumplieron la meta de ${fmt(meta)}</div>`
     + `<div class="ejx-res-seg" aria-hidden="true">${J.map(o => `<i class="${o.est.nivel}"></i>`).join('')}</div>`
     + `<small>${[cuantos('a') ? `${cuantos('a')} cerca` : '', cuantos('r') ? `${cuantos('r')} lejos` : ''].filter(Boolean).join(' · ') || 'todos con la meta'}</small>`;
   const conEp = apilar && L.some(o => o.e);
@@ -1513,13 +1644,13 @@ function pintarEjecutivosMeta(F) {
     <div class="r"><span><i class="k" style="background:var(--ep)"></i>Anexos en proceso</span><b>${radOk() ? fmt(o.ep) : '—'}</b></div>
     <div class="r"><span>${nombreMedidaMeta()}</span><b>${o.valor == null ? '—' : fmt(o.valor)}</b></div>
     <div class="r"><span>${textoMeta(meta, P.llena).replace(/^m/, 'M')}</span><b>${est ? est.etiqueta : '—'}</b></div>`; });
-  if (meta > 0) notaAb(c, `La franja gris es lo que pide la meta ${aHoy ? 'a hoy' : 'en este período'}. Si la barra de colores la cubre, ese ejecutivo ${aHoy ? 'ya va al día' : 'cumplió la meta'}. El número encima de cada color es cuántas lleva de ese tipo.`);
+  if (meta > 0) notaAb(c, `La franja gris llega a la meta de ${fmt(meta)}${P.meses.length > 1 ? ` (${fmt(META_MENSUAL_POR_EJECUTIVO)} por mes)` : ''}. Si la barra de colores la cubre, ese ejecutivo cumplió la meta. El número encima de cada color es cuántas lleva de ese tipo.`);
   if (META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
 }
 
 /* CAMBIO 3 · «Altas por mes» con la meta del equipo: meta del mes × ejecutivos del grupo (ejecutivosDelGrupo).
    Barra de altas (como siempre) con lo en proceso encima, a escala, y una marca punteada en la meta de cada mes
-   (el mes en curso tiene su meta ajustada). */
+   (desde el 10/12/2026 la meta es la misma todos los meses, también el mes en curso). */
 function pintarMesesMeta(F) {
   const c = $('chMes'), R = radFiltradas(), apilar = apilarEnProceso();
   const epMes = radOk() ? radContar(R, 'mes') : {}, m = {};
@@ -1545,7 +1676,7 @@ function pintarMesesMeta(F) {
     const yBarra = yA - hE - (hE ? 2 : 0) - 5, yMeta = o.metaEq > 0 ? yBase - sy(o.metaEq) : null;
     const yTexto = yMeta != null && Math.abs(yBarra - yMeta) < 12 ? Math.min(yBarra, yMeta - 5) : yBarra;
     s += `<text class="val gx-dot${est ? ' meta-txt-' + est.nivel : ''}" style="--gx-i:${i}" x="${cx}" y="${yTexto}" text-anchor="middle">${fmt(o.t + o.e)}</text>`;
-    s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${band < 46 ? nomMes(o.mes).split(' ')[0] : nomMes(o.mes)}${o.M.completa ? '' : '*'}</text>`;
+    s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${band < 46 ? nomMes(o.mes).split(' ')[0] : nomMes(o.mes)}</text>`;
   });
   s += `<line x1="${pl}" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="var(--axis)"/>`;
   c.innerHTML = `<div class="legend"><span><b style="background:var(--s1)"></b>Altas</span>${apilar ? '<span><b class="ab-leyenda"></b>Anexos en proceso</span>' : ''}<span><b class="meta-leyenda"></b>Meta del equipo</span></div>` + s + '</svg>';
@@ -1556,9 +1687,8 @@ function pintarMesesMeta(F) {
     <div class="r"><span>${nombreMedidaMeta()}</span><b>${o.valor == null ? '—' : fmt(o.valor)}</b></div>
     <div class="r"><span>Meta del equipo (${textoDiasMeta(o.M)})</span><b>${fmt(o.metaEq)}</b></div>
     <div class="r"><span>Semáforo</span><b>${est ? est.etiqueta : '—'}</b></div>`; });
-  const parciales = L.filter(o => !o.M.completa && o.M.dias > 0);
-  notaAb(c, nE ? `${textoMetaEquipo('Meta del equipo por mes completo', grupo, META_MENSUAL_POR_EJECUTIVO, META_MENSUAL_POR_EJECUTIVO)}.`
-      + (parciales.length ? ' ' + parciales.map(o => `${nomMes(o.mes)}* va con ${textoDiasMeta(o.M)}: meta ajustada ${fmt(o.metaEq)} de ${fmt(nE * META_MENSUAL_POR_EJECUTIVO)}.`).join(' ') : '')
+  // 10/12/2026: la meta del equipo es la misma todos los meses (también el mes en curso): sin «meta ajustada».
+  notaAb(c, nE ? `${textoMetaEquipo('Meta del equipo por mes', grupo, META_MENSUAL_POR_EJECUTIVO, META_MENSUAL_POR_EJECUTIVO)}.`
       + ' ' + avisoConteo()
     : 'Sin ejecutivos activos en este grupo: no hay meta del equipo que mostrar.');
 }
@@ -1592,13 +1722,13 @@ function pintarPaisesMeta(F) {
 /* CAMBIO 4 · Perfil del ejecutivo: su meta del mes en curso y si la va cumpliendo, en cuántos meses cerrados
    cumplió, y el avance ACUMULADO por semana del mes en curso (bloques fijos 1-7, 8-14, 15-21, 22-28 y 29-fin).
    Como el resto del perfil, mira el año completo del ejecutivo, sin los filtros de arriba.
-   Lo en proceso sale de RAD.data (ya sin b800, BACKUP ni renovaciones, igual que siempre), por mes de radicación. */
+   Lo en proceso sale de radVigentes() (RAD.data sin b800, BACKUP ni renovaciones, y sin los anexos que ya son alta: D20), por mes de radicación. */
 /* Cómo se mide a un ejecutivo contra la meta en su perfil. Lo usan «Meta mensual» y «Evolución mensual».
    Es el mismo cálculo que antes estaba dentro de seccionMetaPerfil, copiado tal cual: solo se sacó para no repetirlo. */
 function medidorPerfil(v) {
   const hayEp = META_SE_MIDE_SOBRE === 'altas' || radOk();
   const altasHasta = (m, f) => DATA.filter(r => r.vendedor === v && r.mes === m && r.fecha <= f).length;
-  const epHasta = (m, f) => radOk() ? RAD.data.filter(r => r.vendedor === v && r.mes === m && r.fecha && r.fecha <= f).reduce((s, r) => s + anexosDe(r), 0) : 0;
+  const epHasta = (m, f) => radOk() ? radVigentes().filter(r => r.vendedor === v && r.mes === m && r.fecha && r.fecha <= f).reduce((s, r) => s + anexosDe(r), 0) : 0;
   const medir = (m, f) => { const altas = altasHasta(m, f), ep = epHasta(m, f); return { altas, ep, valor: META_SE_MIDE_SOBRE === 'altas' ? altas : hayEp ? altas + ep : null }; };
   return { hayEp, medir };
 }
@@ -1606,7 +1736,7 @@ function medidorPerfil(v) {
    Mes cerrado: estadoMeta(radicadas o altas, según META_SE_MIDE_SOBRE, contra 60) → verde / ámbar / rojo.
    Barra apilada (08/12/2026, Keily): altas abajo con el color del mes y en proceso encima en anaranjado, así lo alto de
    la barra es igual a las radicadas que se comparan con 60; el número de arriba = radicadas.
-   Mes en curso: radicadas hasta hoy, altas en gris con borde punteado, no se juzga. Meses futuros: vacíos, como antes.
+   Mes en curso (10/12/2026): radicadas hasta hoy, con el color contra 60 y borde punteado. Meses futuros: vacíos, como antes.
    Si no hay En proceso (sin la API de preofertas, o si la meta pasa a medirse solo sobre altas): barra = altas, como
    antes. En «Unidades» no hay meta: todo como antes. */
 function evolucionConMeta(v, meses, corte, max) {
@@ -1621,7 +1751,9 @@ function evolucionConMeta(v, meses, corte, max) {
   const mes = (m, altas) => {
     const x = datos[m], ep = apilar ? x.ep : 0, valor = apilar ? x.valor : altas;
     const cuenta = META_SE_MIDE_SOBRE === 'radicadas' && x.valor != null ? `altas ${fmt(x.altas)} + en proceso ${fmt(x.ep)} = radicadas ${fmt(x.valor)}` : `${fmt(altas)} altas`;
-    if (m === enCurso) return { clase: 'en-curso', globo: `${cuenta} · mes en curso, todavía no se juzga`, ep, valor };
+    // 10/12/2026 (ingeniero): el mes en curso también se compara contra 60; solo se marca con el borde punteado.
+    if (m === enCurso) { const e = hayEp ? estadoMeta(x.valor, META) : null;
+      return { clase: e ? `meta-${e.nivel} es-en-curso` : 'en-curso', globo: `${cuenta} · mes en curso · ${e ? e.etiqueta : 'sin En proceso no se juzga'}`, ep, valor }; }
     const est = hayEp ? estadoMeta(x.valor, META) : null;
     return { clase: est ? `meta-${est.nivel}` : '', globo: `${cuenta} · ${est ? est.etiqueta : 'sin En proceso no se juzga'}`, ep, valor };
   };
@@ -1642,8 +1774,8 @@ function seccionMetaPerfil(v, anio, corte) {
   let mes = '', semanas = '';
   if (enCurso) {
     const M = metaDelMes(enCurso, `${enCurso}-01`, corte), hoyMes = medir(enCurso, corte), est = estadoMeta(hoyMes.valor, M.meta);
-    mes = `<article><span>Meta de ${nomMes(enCurso)} (${textoDiasMeta(M)})</span><strong>${fmt(M.meta)}<small> de ${fmt(META_MENSUAL_POR_EJECUTIVO)}</small></strong></article>
-      <article><span>${nombreMedidaMeta()} de ${nomMes(enCurso)} al ${infDmy(corte)}</span><strong>${hoyMes.valor == null ? '—' : fmt(hoyMes.valor)}</strong>${pastillaMeta(est)}${META_SE_MIDE_SOBRE === 'radicadas' && hayEp ? `<small>${fmt(hoyMes.altas)} altas + ${fmt(hoyMes.ep)} en proceso</small>` : ''}</article>`;
+    mes = `<article><span>Meta de ${mesAnio(enCurso)} (mes en curso)</span><strong>${fmt(M.meta)}</strong></article>
+      <article><span>${nombreMedidaMeta()} de ${mesAnio(enCurso)} al ${infDmy(corte)}</span><strong>${hoyMes.valor == null ? '—' : fmt(hoyMes.valor)}</strong>${pastillaMeta(est)}${META_SE_MIDE_SOBRE === 'radicadas' && hayEp ? `<small>${fmt(hoyMes.altas)} altas + ${fmt(hoyMes.ep)} en proceso</small>` : ''}</article>`;
     semanas = graficaSemanasPerfil(enCurso, corte, medir);
   }
   return `<section class="perfil-meta"><div class="perfil-grafica-head"><div><h3>Meta mensual</h3><p>${META_MENSUAL_POR_EJECUTIVO} por mes sobre ${nombreMedidaMeta()}${META_SE_MIDE_SOBRE === 'radicadas' ? ' (altas + anexos en proceso)' : ''} · pendiente de confirmar con los gerentes de ventas</p></div><span>Año completo ${anio}</span></div>
@@ -1678,10 +1810,10 @@ function graficaSemanasPerfil(mes, corte, medir) {
     s += `<text x="${cx}" y="${H - 14}" text-anchor="middle">${etiqueta}</text>${b.enCurso ? `<text x="${cx}" y="${H - 2}" text-anchor="middle">hasta hoy</text>` : ''}</g>`;
   });
   const ym = H - pb - sy(meta);
-  s += `<line class="meta-linea" x1="${pl}" x2="${W}" y1="${ym}" y2="${ym}"/><text class="meta-etq" x="${pl + 4}" y="${ym - 5}">meta del mes: ${fmt(meta)}</text>`;
+  s += `<line class="meta-linea" x1="${pl}" x2="${W}" y1="${ym}" y2="${ym}"/><text class="meta-etq" x="${pl + 4}" y="${ym - 5}">Meta ${fmt(meta)}</text>`;
   s += `<line x1="${pl}" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="var(--axis)"/>`;
-  return `<div class="perfil-semanas"><div class="perfil-grafica-head"><div><h3>${nomMes(mes)} · avance acumulado por semana</h3><p>Cada barra suma desde el día 1 hasta el final de su bloque de días</p></div></div>${s}</svg>
-    <div class="perfil-grafica-leyenda"><span><i></i> Altas</span>${META_SE_MIDE_SOBRE === 'radicadas' ? '<span><i class="ep"></i> Anexos en proceso</span>' : ''}<span>Línea punteada = meta del mes completo</span></div></div>`;
+  return `<div class="perfil-semanas"><div class="perfil-grafica-head"><div><h3>${mesAnio(mes)} · avance acumulado por semana</h3><p>Cada barra suma desde el día 1 hasta el final de su bloque de días</p></div></div>${s}</svg>
+    <div class="perfil-grafica-leyenda"><span><i></i> Altas</span>${META_SE_MIDE_SOBRE === 'radicadas' ? '<span><i class="ep"></i> Anexos en proceso</span>' : ''}<span>Línea punteada = meta ${fmt(META_MENSUAL_POR_EJECUTIVO)}</span></div></div>`;
 }
 
 function pintar() {
@@ -1779,7 +1911,133 @@ function porEjecutivo(F) {
 // Barras de «Altas por ejecutivo»: grosor, espacio entre ejecutivos y, para la barra ámbar de
 // radicaciones en proceso, el espacio entre ella y la barra de altas (el mismo que entre Nueva y Adición).
 const BARRA_EJEC = { grueso: 20, espacio: 12, separacionEnProceso: 2 };
-function pintarEjecutivos(F) {
+/* «ALTAS POR EJECUTIVO» CON TUBOS Y CUADRITOS (nuevo diseño aprobado por Keily el 14/12/2026, mockup_altas_por_ejecutivo).
+   Solo cambia el DIBUJO: usa porEjecutivo, radContar(radFiltradas()), valorMeta, estadoMeta, metaDelPeriodo y
+   ejecutivosDelGrupo tal como están. Cada cuadrito vale «v» radicadas (o equipos en «Unidades»): valorCuadrito.
+   «Unidades»: sin meta ni semáforo (la meta es en anexos); en proceso (anexos) solo en el globo. */
+const TUBO = { alto: 6, espacio: 2, borde: 5, maxCuadritos: 100, maxMeta: 60, anchoMin: 64 };
+/* El valor más chico de la lista con el que la meta cabe en 60 cuadritos y el tubo más alto en 100 (en «Unidades», 60). */
+function valorCuadrito(meta, maximo, unidades) {
+  const tope = unidades ? TUBO.maxMeta : TUBO.maxCuadritos;
+  return [1, 2, 3, 4, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(v => (!meta || meta / v <= TUBO.maxMeta) && maximo / v <= tope) || 1000;
+}
+/* Cuántos cuadritos de cada tipo (redondeo por bordes acumulados: la suma da el total redondeado). */
+function cuadritosDe(n, a, e, v) {
+  const cN = Math.round(n / v), cA = Math.round((n + a) / v) - cN, cE = Math.round((n + a + e) / v) - cN - cA;
+  // Quien tiene algo nunca se ve vacío: si redondea a 0, un cuadrito del tipo que más tiene.
+  if (cN + cA + cE === 0 && n + a + e > 0) {
+    const k = n >= a && n >= e ? 'n' : a >= e ? 'a' : 'e';
+    return { n: +(k === 'n'), a: +(k === 'a'), e: +(k === 'e'), total: 1 };
+  }
+  return { n: cN, a: cA, e: cE, total: cN + cA + cE };
+}
+function pintarEjecutivosTubos(F) {
+  const c = $('chEjec'), unidades = !metaVisible(), R = radFiltradas(), apilar = !unidades && apilarEnProceso();
+  const porVend = radOk() ? radContar(R, 'vendedor') : {}, cargandoEp = RAD.estado === 'cargando';
+  const L = porEjecutivo(F);
+  const vistos = new Set(L.map(o => o.v));
+  // Igual que antes: quien solo tiene anexos en proceso también tiene tubo (si se apilan).
+  if (apilar) Object.keys(porVend).forEach(v => { if (!vistos.has(v)) L.push({ v, altas: 0, nuevas: 0, uni: 0, uniNuevas: 0, cli: new Set(), paises: new Set(R.filter(r => r.vendedor === v).map(r => r.pais).filter(Boolean)) }); });
+  const conDatos = L.length;
+  // Solo dibujo: con meta, los ejecutivos del grupo («N ejecutivos × 60») sin nada en el período también tienen tubo,
+  // vacío y al final, para que el número de tubos cuadre con la meta del equipo. En «Unidades» no (no hay meta).
+  if (!unidades && conDatos) {
+    const ya = new Set(L.map(o => o.v));
+    ejecutivosDelGrupo().filter(v => !ya.has(v)).forEach(v => L.push({ v, altas: 0, nuevas: 0, uni: 0, uniNuevas: 0, cli: new Set(), paises: new Set() }));
+  }
+  L.forEach(o => {
+    o.n = unidades ? o.uniNuevas : o.nuevas; o.a = unidades ? o.uni - o.uniNuevas : o.altas - o.nuevas;
+    o.ep = porVend[o.v] || 0; o.e = apilar ? o.ep : 0;
+    o.valor = unidades ? null : valorMeta(o.altas, o.ep);   // radicadas (o altas, según META_SE_MIDE_SOBRE); null sin En proceso confiable
+    o.tot = o.valor ?? (o.n + o.a + o.e);
+  });
+  L.sort((x, y) => y.tot - x.tot || nomVend(x.v).localeCompare(nomVend(y.v)));
+  const P = metaDelPeriodo(), meta = unidades ? 0 : P.meta, que = unidades ? 'equipo' : nombreMedidaMeta().toLowerCase().replace(/s$/, '');
+  L.forEach(o => { o.est = unidades ? null : estadoMeta(o.valor, meta); });
+  $('legEjec').style.display = 'none'; $('resEjec').hidden = true;
+  if (!conDatos) { $('capEjec').textContent = CAPTION_EJEC; c.innerHTML = '<div class="empty">Sin datos con estos filtros</div>'; return; }
+  const max = Math.max(...L.map(o => o.tot), 1), v = valorCuadrito(meta, max, unidades);
+  const cuadrito = `cada cuadrito = ${fmt(v)} ${v === 1 ? que : que + 's'}`;
+  $('capEjec').innerHTML = unidades ? `Ordenado de mayor a menor · ${cuadrito}` : `${meta > 0 ? subtituloMetaEjec(P) : CAPTION_EJEC} · ${cuadrito}`;
+  const kMeta = meta ? Math.round(meta / v) : 0, kCerca = meta ? Math.round(meta * META_UMBRAL_CERCA / META_MENSUAL_POR_EJECUTIVO / v) : 0;
+  const cap = Math.max(kMeta, ...L.map(o => cuadritosDe(o.n, o.a, o.e, v).total), 1);
+  const yDe = k => TUBO.borde + k * (TUBO.alto + TUBO.espacio) - (k ? TUBO.espacio : 0);   // alto desde el fondo del tubo
+  const altoTubo = yDe(cap) + TUBO.borde, color = est => est ? { v: '#42b998', a: '#e0b52e', r: '#d95f6e' }[est.nivel] : 'var(--ink)';
+  const etiqueta = o => !o.est ? '' : o.est.nivel === 'v' ? '<em class="tb-st v">Cumplió</em>'
+    : `<em class="tb-st ${o.est.nivel}">${o.est.nivel === 'a' ? 'Cerca' : 'Lejos'}\u00a0· faltan\u00a0${fmt(meta - o.valor)}</em>`;   // si no cabe, baja a 2 renglones solo después del «·»
+  const cols = `repeat(${L.length}, minmax(${TUBO.anchoMin}px, 96px))`;
+  const tubos = L.map((o, i) => {
+    const q = cuadritosDe(o.n, o.a, o.e, v), alto = Math.max(cap, 0);
+    let celdas = '';
+    for (let k = 0; k < alto; k++) {
+      const tipo = k < q.n ? 'n' : k < q.n + q.a ? 'a' : k < q.total ? 'p' : 'vacio';
+      celdas += tipo === 'vacio' ? '<i class="tb-c vacio"></i>' : `<i class="tb-c ${tipo}" style="--k:${k}"></i>`;
+    }
+    return `<div class="tb-col" data-i="${i}"><div class="tb-num"><b style="color:${color(o.est)}">${fmt(o.tot)}</b>${etiqueta(o)}</div><div class="tb-tubo" style="height:${altoTubo}px">${celdas}</div></div>`;
+  }).join('');
+  // «inactivo»: sale porque tiene algo en el período, aunque ya no esté activo (por eso los tubos pueden pasar de «N × 60»).
+  const nombres = L.map(o => `<div class="tb-quien">${nombrePerfil(o.v)}<small>${[...o.paises].join(' · ') || paisDeEjecutivo(o.v) || '—'}</small>${EJECUTIVOS_INACTIVOS.has(o.v) ? '<em class="tb-inactivo">inactivo</em>' : ''}</div>`).join('');
+  // Eje: pasos «bonitos» hasta lo más alto del tubo (en radicadas o equipos, no en cuadritos).
+  const tope = cap * v, paso = escala(tope / 6), marcas = [];
+  for (let x = 0; x <= tope + 1e-9; x += paso) marcas.push(x);
+  const eje = marcas.map(x => `<span style="bottom:${yDe(x / v)}px">${fmt(x)}</span>`).join('');
+  const lineas = meta ? `<div class="tb-linea meta" style="bottom:${yDe(kMeta)}px"><span>Meta ${fmt(meta)}</span></div>`
+    + `<div class="tb-linea cerca" style="bottom:${yDe(kCerca)}px"><span>${fmt(Math.round(meta * META_UMBRAL_CERCA / META_MENSUAL_POR_EJECUTIVO))} · cerca</span></div>` : '';
+  const leyenda = `<div class="legend tb-leyenda"><span><b style="background:var(--s1)"></b>Nueva</span><span><b style="background:var(--s2)"></b>Adición</span>`
+    + `${apilar ? '<span><b style="background:var(--ep)"></b>Anexos en proceso</span>' : ''}${meta ? `<span><b class="tb-ley-vacio"></b>Lo que falta para la meta</span>` : ''}</div>`;
+  c.innerHTML = tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) + leyenda
+    + `<div class="tb-grafica"><div class="tb-eje" style="height:${altoTubo}px">${eje}</div><div class="tb-scroll"><div class="tb-plot${meta ? ' con-meta' : ''}" style="grid-template-columns:${cols}">${tubos}${lineas}</div>`
+    + `<div class="tb-nombres${meta ? ' con-meta' : ''}" style="grid-template-columns:${cols}">${nombres}</div></div></div>`;
+  const tipBase = o => {
+    const epTxt = unidades ? (cargandoEp ? 'Consultando radicaciones…' : radOk() ? `${fmt(o.ep)} anexos (no son equipos)` : '—')
+      : cargandoEp ? 'Consultando radicaciones…' : radOk() ? fmt(o.ep) : '—';
+    let h = `<div class="t">${esc(nomVendCod(o.v))} · ${[...o.paises].join(', ') || paisDeEjecutivo(o.v)}</div>
+      <div class="r"><span><i class="k" style="background:var(--s1)"></i>Nuevas</span><b>${fmt(o.n)}</b></div>
+      <div class="r"><span><i class="k" style="background:var(--s2)"></i>Adiciones</span><b>${fmt(o.a)}</b></div>
+      <div class="r"><span><i class="k" style="background:var(--ep)"></i>Anexos en proceso</span><b>${epTxt}</b></div>`;
+    if (unidades) return h + `<div class="r"><span>Total de equipos</span><b>${fmt(o.n + o.a)}</b></div>`;
+    h += `<div class="r"><span>${nombreMedidaMeta()}</span><b>${o.valor == null ? (cargandoEp ? 'Consultando radicaciones…' : '—') : fmt(o.valor)}</b></div>
+      <div class="r"><span>Meta</span><b>${fmt(meta)}</b></div>`;
+    if (o.valor == null || !meta) return h;
+    const pct = Math.round(o.valor * 100 / meta), resto = Math.max(0, meta - o.valor);
+    return h + `<div class="tb-tip-barra"><i style="flex:${o.n};background:var(--s1)"></i><i style="flex:${o.a};background:var(--s2)"></i><i style="flex:${o.e};background:var(--ep)"></i><i style="flex:${resto}"></i></div>`
+      + `<div class="r"><span>${fmt(pct)} % de la meta</span><b style="color:${color(o.est)}">${o.valor >= meta ? 'cumplió' : `faltan ${fmt(resto)}`}</b></div>`;
+  };
+  // 14/12/2026 (D19): al final del globo, el valor de las altas (valnet) y el valor en proceso ESTIMADO (sin IVA).
+  const valAltas = valorAltasPorEjecutivo(F), valEp = radOk() ? valorEnProcesoPorEjecutivo(R) : null;
+  const textoEp = o => cargandoEp ? 'Consultando radicaciones…' : !valEp ? '—' : textoValorPorPais(valEp.porVend[o.v], ' · ');
+  enlazarTips(c.querySelector('.tb-plot'), L, o => tipBase(o)
+    + `<div class="r tb-tip-valor"><span>Valor de las altas</span><b>${textoValorPorPais(valAltas[o.v], ' · ')}</b></div>`
+    + `<div class="r"><span>Valor en proceso <small>(estimado)</small></span><b>${textoEp(o)}</b></div>`);
+  if (meta) notaAb(c, `La línea blanca es la meta de ${fmt(meta)}${P.meses.length > 1 ? ` (${fmt(META_MENSUAL_POR_EJECUTIVO)} por mes)` : ''} y la amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`);
+  if (meta) notaAb(c, `Hay un tubo por cada ejecutivo de «${fmt(ejecutivosDelGrupo().length)} ejecutivos × ${fmt(meta)}»: al final, con el tubo vacío, quienes no tienen nada en el período. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`);
+  if (!unidades && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
+}
+/* Las 4 tarjetas de arriba de «Altas por ejecutivo». En «Unidades» solo «¿De dónde salen?» y «Va adelante». */
+function tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) {
+  const nu = L.reduce((s, o) => s + o.n, 0), ad = L.reduce((s, o) => s + o.a, 0), ep = L.reduce((s, o) => s + o.e, 0), tot = nu + ad + ep;
+  const que = unidades ? 'equipos' : nombreMedidaMeta().toLowerCase();
+  const split = `<div class="tb-kpi"><div class="tx"><span class="lb">¿De dónde salen?</span><div class="tb-split"><i style="width:${tot ? nu * 100 / tot : 0}%;background:var(--s1)"></i><i style="width:${tot ? ad * 100 / tot : 0}%;background:var(--s2)"></i><i style="width:${tot ? ep * 100 / tot : 0}%;background:var(--ep)"></i></div>`
+    + `<div class="tb-split-l"><span><b>${fmt(nu)}</b> nuevas</span><span><b>${fmt(ad)}</b> adiciones</span>${apilar ? `<span><b>${fmt(ep)}</b> en proceso</span>` : ''}</div></div></div>`;
+  const top = L[0], ini = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const avance = top ? (unidades ? `${fmt(top.tot)} equipos` : top.valor == null ? (cargandoEp ? 'Consultando radicaciones…' : `${fmt(top.tot)} altas`)
+    : `${fmt(top.valor)} de ${fmt(meta)} · ${top.valor >= meta ? 'cumplió' : `le faltan ${fmt(meta - top.valor)}`}`) : '';
+  const barraTop = top && !unidades && top.valor != null && meta ? Math.min(top.valor, meta) * 100 / meta : top ? 100 : 0;
+  const adelante = top ? `<div class="tb-kpi"><div class="tb-av">${esc(ini(nomVend(top.v)))}</div><div class="tx"><span class="lb">Va adelante</span><b class="tb-av-nom">${esc(nomVend(top.v))}</b><div class="tb-mini"><i style="width:${barraTop}%"></i></div><span class="ft">${avance}</span></div></div>` : '';
+  if (unidades) return `<div class="tb-kpis dos">${split}${adelante}</div>`;
+  const grupo = ejecutivosDelGrupo(), metaEq = grupo.length * meta, J = L.filter(o => o.est), cuenta = k => J.filter(o => o.est.nivel === k).length;
+  const rad = L.reduce((s, o) => s + (o.valor ?? 0), 0), sinEp = L.every(o => o.valor == null);
+  const C = 2 * Math.PI * 30, base = Math.max(metaEq, tot, 1);
+  const arco = (val, antes, col) => val > 0 ? `<circle cx="35" cy="35" r="30" stroke="${col}" stroke-dasharray="${C * val / base} ${C}" stroke-dashoffset="${-C * antes / base}" transform="rotate(-90 35 35)"/>` : '';
+  const anillo = `<div class="tb-kpi"><svg class="tb-anillo" viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="30" stroke="#11131a"/>${arco(nu, 0, 'var(--s1)')}${arco(ad, nu, 'var(--s2)')}${arco(ep, nu + ad, 'var(--ep)')}<text x="35" y="40" text-anchor="middle">${metaEq && !sinEp ? Math.round(rad * 100 / metaEq) + '%' : '—'}</text></svg>`
+    + `<div class="tx"><span class="lb">${nombreMedidaMeta()} del equipo</span><b>${sinEp ? (cargandoEp ? '…' : '—') : fmt(rad)}<small> de ${fmt(metaEq)}</small></b><span class="ft">${sinEp && cargandoEp ? 'Consultando radicaciones…' : `${fmt(grupo.length)} ${grupo.length === 1 ? 'ejecutivo' : 'ejecutivos'} × ${fmt(meta)}`}</span></div></div>`;
+  const semaforo = `<div class="tb-kpi"><div class="tx"><span class="lb">Semáforo del equipo</span><div class="tb-dots">${J.map(o => `<i class="${o.est.nivel}" title="${esc(nomVend(o.v))}"></i>`).join('') || `<small>${cargandoEp ? 'Consultando radicaciones…' : 'Sin en proceso: no se juzga a nadie'}</small>`}</div>`
+    + `<div class="tb-sem"><span><b class="v">${fmt(cuenta('v'))}</b>cumplió</span><span><b class="a">${fmt(cuenta('a'))}</b>cerca</span><span><b class="r">${fmt(cuenta('r'))}</b>lejos</span></div></div></div>`;
+  return `<div class="tb-kpis">${anillo}${semaforo}${split}${adelante}</div>`;
+}
+function pintarEjecutivos(F) { return pintarEjecutivosTubos(F); }
+/* Diseño anterior (barras), sin uso desde el 14/12/2026: se deja por si hay que volver a él. */
+function pintarEjecutivosBarras(F) {
   if (metaVisible()) return pintarEjecutivosMeta(F);   // «Contar por: Altas»: la versión con la meta (más abajo)
   $('legEjec').style.display = ''; $('capEjec').textContent = CAPTION_EJEC; $('resEjec').hidden = true;   // «Unidades»: como siempre
   const c = $('chEjec');
@@ -1900,7 +2158,7 @@ function pintarMatriz(F) {
     return `<td class="n ${est ? est.clase : !m[v][x] ? 'sem-0' : ''}${M[x].completa ? '' : ' meta-parcial'}"${titulo}>${fmt(m[v][x])}</td>`;
   };
   $('semaforo').innerHTML = leyendaMeta();
-  let h = '<table class="mx"><thead><tr><th>Ejecutivo</th>' + meses.map(x => `<th class="n">${nomMes(x)}${M[x].completa ? '' : `<small class="mx-meta-mes">${textoMeta(M[x].meta, META_MENSUAL_POR_EJECUTIVO)}</small>`}</th>`).join('') + '<th class="n">Total</th></tr></thead><tbody>';
+  let h = '<table class="mx"><thead><tr><th>Ejecutivo</th>' + meses.map(x => `<th class="n">${mesAnio(x)}${M[x].completa ? '' : `<small class="mx-meta-mes">datos al ${datosAl(hastaDelMes(x))}</small>`}</th>`).join('') + '<th class="n">Total</th></tr></thead><tbody>';
   const sinAltas = v => !anexos[v] && ep[v];   // solo anexos en proceso: misma marca que en «Altas»
   vends.forEach(([v, t]) => { h += `<tr${sinAltas(v) ? ' class="fila-sin-altas"' : ''}><td>${nombrePerfil(v)}${sinAltas(v) ? ' <small class="marca-sin-altas" title="Tiene radicaciones en proceso pero ninguna alta con estos filtros">sin altas</small>' : ''}</td>` + meses.map(x => celdaColor(v, x)).join('') + `<td class="n"><b>${fmt(t)}</b></td></tr>`; });
   h += '<tr class="tot"><td>Total</td>' + meses.map(x => `<td class="n">${fmt(vends.reduce((sum, [v]) => sum + m[v][x], 0))}</td>`).join('') + `<td class="n">${fmt(vends.reduce((sum, [, t]) => sum + t, 0))}</td></tr>`;
@@ -2088,6 +2346,44 @@ function pintarDetalle(F) {
 const RAD = { estado: 'cargando', consultado: '', data: [], error: '' };   // estado: cargando | ok | error · consultado = cuándo se pidió a la API
 const radOk = () => RAD.estado === 'ok';
 let RAD_MONTADO = false;   // ya hay altas en pantalla: al llegar la respuesta, se repinta
+/* RENTABILIDAD (10/12/2026, Tarea 6): rentabilidadPreOferta (%) de cada preoferta FINALIZADA o EN PROCESO, de la misma
+   API de preofertas (Workflow de Activaciones). Se guarda aparte: no cambia nada de lo que cuenta «En proceso» (RAD.data). */
+const RENTAB = { data: [] };
+function normalizarRentab(r) {
+  const fecha = leerFecha(String(r.fecha ?? '').trim()), vendedor = String(r.vendedor ?? '').trim() || '(sin vendedor)';
+  const cant = Number(r.cantidad), rent = Number(r.rentabilidadPreOferta);
+  return { fecha, mes: fecha.slice(0, 7), vendedor, pais: PAIS_POR_EJECUTIVO[vendedor.toUpperCase()] || normalizarPais(r.pais),
+    negocio: String(r.negocio ?? ''), estado: String(r.estado ?? '').trim().toLowerCase(),
+    cantidad: Number.isFinite(cant) ? cant : null, rentabilidad: r.rentabilidadPreOferta == null || r.rentabilidadPreOferta === '' || !Number.isFinite(rent) ? null : rent };
+}
+/* Promedio PONDERADO POR ANEXOS (cantidad) de la rentabilidad, por ejecutivo. Función pura (se prueba con datos inventados).
+   - Se excluyen las que traen −100 (sin dato) y las que no traen rentabilidad: se cuentan en «excluidas».
+   - Peso = anexos (cantidad); una preoferta sin anexos (0 o vacío) no pesa y se cuenta en «sinAnexos».
+   Devuelve { filas: [{ vendedor, promedio, anexos, preofertas }] de mayor a menor, excluidas, sinAnexos, promedioTotal }. */
+const RENTAB_SIN_DATO = -100;
+function rentabilidadPorEjecutivo(lista) {
+  let excluidas = 0, sinAnexos = 0;
+  const m = new Map();
+  lista.forEach(r => {
+    if (r.rentabilidad == null || r.rentabilidad === RENTAB_SIN_DATO) { excluidas++; return; }
+    const peso = r.cantidad > 0 ? r.cantidad : 0;
+    if (!peso) { sinAnexos++; return; }
+    const o = m.get(r.vendedor) || { vendedor: r.vendedor, suma: 0, anexos: 0, preofertas: 0 };
+    o.suma += r.rentabilidad * peso; o.anexos += peso; o.preofertas += 1; m.set(r.vendedor, o);
+  });
+  const filas = [...m.values()].map(o => ({ vendedor: o.vendedor, promedio: o.suma / o.anexos, anexos: o.anexos, preofertas: o.preofertas }))
+    .sort((a, b) => b.promedio - a.promedio || a.vendedor.localeCompare(b.vendedor));
+  const anexos = filas.reduce((s, x) => s + x.anexos, 0);
+  return { filas, excluidas, sinAnexos, promedioTotal: anexos ? filas.reduce((s, x) => s + x.promedio * x.anexos, 0) / anexos : null };
+}
+/* Preofertas finalizadas y en proceso del PERÍODO FILTRADO (las mismas reglas de período, país, ejecutivo y tipo de alta
+   que radFiltradas), para la rentabilidad. */
+function rentabFiltradas() {
+  if (!radOk()) return [];
+  const p = FILTRO.op, S = FILTRO.sel, mesLibre = mesesCalendario(DATA).every(m => MESES_SEL.has(m));
+  return RENTAB.data.filter(r => radEnPeriodo(r, mesLibre) && (!S.tipoAlta || S.tipoAlta.has(TIPO_RAD[negocioRad(r)]))
+    && (!p || r.pais === p) && (!S.vendedor || S.vendedor.has(r.vendedor)));
+}
 
 /* Lo mismo que hacía el robot (tools/actualizar-radicaciones.mjs), ahora aquí: de cada registro
    en_proceso, los campos que usa el dashboard y, de proceso.etapaActual, número, nombre, inicio y SLA.
@@ -2125,6 +2421,80 @@ function b800Marcado(r) {
   const p = r.proceso || {};
   return b800Lleno(r.b800) || b800Lleno(p.etapaActual?.b800)
     || (Array.isArray(p.etapas) && p.etapas.some(e => e && b800Lleno(e.b800)));
+}
+/* ===== Valor de lo «en proceso» (ESTIMADO, 14/12/2026, DECISIONES D19). Funciones aparte: no cambian ningún conteo. =====
+   Valor mensual, sin IVA, GT en quetzales y SV en dólares (nunca sumados), como el valor de las altas (valnet).
+   - Una línea de plan (detalle[].valor_plan > 0): valor_plan × cantidad.
+   - Varias líneas: cada anexo (anexosTemporales[]) se asigna a la línea cuyo valor_plan coincide (±1 %) con el precio que
+     trae al final el nombre de su plan (planes[].planam): en GT ese precio viene CON IVA (÷ 1.12), en SV sin IVA. Se suma
+     valor_plan de cada anexo. Si algún anexo no se asigna, no hay anexos o no son tantos como «cantidad»: «sin valor».
+   - Sin valor_plan o sin cantidad: «sin valor».
+   - Los anexos que YA son alta en SAN no están en proceso (D20, radVigentes): el valor es solo de los que quedan.
+   Probado con las finalizadas que ya son alta (unidas por folcod) contra su valnet: ver BITACORA del 14/12/2026. */
+const IVA_EN_NOMBRE_PLAN = { GT: 1.12, SV: 1 };
+const VALOR_EP_DATOS = new Map();   // preOferta → { lineas, cantidad, precios, anexos:[{folio, precio}] } (respuesta cruda de Workflow; también la usa radVigentes, D20)
+function precioNombrePlan(anexo) {
+  const t = (Array.isArray(anexo?.planes) ? anexo.planes : []).map(p => String(p?.planam ?? '')).join(' ').trim();
+  const m = t.match(/(\d+(?:\.\d+)?)$/);
+  return m ? Number(m[1]) : null;
+}
+function guardarDatosValorEp(items) {
+  VALOR_EP_DATOS.clear();
+  items.forEach(r => {
+    if (!r || typeof r !== 'object') return;
+    const anexos = Array.isArray(r.anexosTemporales) ? r.anexosTemporales : [];
+    const cantidad = Number(r.cantidad);
+    VALOR_EP_DATOS.set(String(r.preOferta ?? ''), {
+      lineas: (Array.isArray(r.detalle) ? r.detalle : []).map(d => Number(d?.valor_plan)).filter(x => Number.isFinite(x) && x > 0),
+      cantidad: Number.isFinite(cantidad) && cantidad > 0 ? cantidad : null,
+      precios: anexos.map(precioNombrePlan),
+      anexos: anexos.map(a => ({ folio: String(a?.folcod ?? '').trim(), precio: precioNombrePlan(a) })),
+    });
+  });
+}
+/* Valor de UNA preoferta con sus datos: { valor, tipo: 'una' | 'varias' | null } (valor null = «sin valor»). */
+function valorPreofertaEnProceso(d, pais) {
+  if (!d || !d.lineas.length || !d.cantidad) return { valor: null, tipo: null };
+  if (d.lineas.length === 1) return { valor: d.lineas[0] * d.cantidad, tipo: 'una' };
+  const iva = IVA_EN_NOMBRE_PLAN[pais];
+  if (!iva || d.precios.length !== d.cantidad) return { valor: null, tipo: 'varias' };
+  let valor = 0;
+  for (const precio of d.precios) {
+    const linea = precio == null ? undefined : d.lineas.find(x => Math.abs(x * iva - precio) <= precio * 0.01);
+    if (linea === undefined) return { valor: null, tipo: 'varias' };
+    valor += linea;
+  }
+  return { valor, tipo: 'varias' };
+}
+let FOLIOS_ALTA = { de: null, n: -1, set: new Set() };
+function foliosDeAlta() {   // anexos (folcod) de todas las altas cargadas de SAN
+  if (FOLIOS_ALTA.de !== DATA || FOLIOS_ALTA.n !== DATA.length) FOLIOS_ALTA = { de: DATA, n: DATA.length, set: new Set(DATA.map(r => r.anexo).filter(Boolean)) };
+  return FOLIOS_ALTA.set;
+}
+/* Suma por ejecutivo y país de las preofertas en proceso que YA se cuentan (las mismas de radFiltradas()). */
+function valorEnProcesoPorEjecutivo(R = radFiltradas()) {
+  const porVend = {}, total = {}, folios = foliosDeAlta(); let sinValor = 0, conValor = 0;
+  R.forEach(r => {
+    const d = VALOR_EP_DATOS.get(r.preOferta);
+    // Solo lo que sigue en proceso: «cantidad» ya viene sin los anexos que son alta (D20), y sus precios también.
+    const quedan = d && { ...d, cantidad: r.cantidad, precios: d.anexos.filter(a => !folios.has(a.folio)).map(a => a.precio) };
+    const { valor } = valorPreofertaEnProceso(quedan, r.pais);
+    if (valor == null) { sinValor++; return; }
+    conValor++;
+    const o = porVend[r.vendedor] ||= {}; o[r.pais] = (o[r.pais] || 0) + valor;
+    total[r.pais] = (total[r.pais] || 0) + valor;
+  });
+  return { porVend, total, sinValor, conValor };
+}
+/* Valor de las altas (valnet) por ejecutivo y país, de las altas F (para el globo de los cuadritos). */
+function valorAltasPorEjecutivo(F) {
+  const m = {}; F.forEach(r => { if (r.valor > 0) { const o = m[r.vendedor] ||= {}; o[r.pais] = (o[r.pais] || 0) + r.valor; } });
+  return m;
+}
+const textoValorPorPais = (o, sep = '<br>') => Object.entries(o || {}).filter(([, x]) => x > 0).sort(([a], [b]) => a.localeCompare(b)).map(([p, x]) => fmtMon(x, p)).join(sep) || '—';
+// «Valor en proceso estimado con el valor del plan de Workflow; N preofertas sin valor» (+ las que ya son alta).
+function notaValorEnProceso(v) {
+  return `Valor en proceso estimado con el valor del plan de Workflow; ${fmt(v.sinValor)} ${v.sinValor === 1 ? 'preoferta' : 'preofertas'} sin valor.`;
 }
 async function cargarRadicaciones() {
   // Consulta al proxy del mismo dominio. La credencial nunca se expone al navegador.
@@ -2167,6 +2537,9 @@ async function cargarRadicaciones() {
       return true;
     }).map(r => normalizarRad(r, ahora));
     console.info('Flash: preofertas en_proceso descartadas por regla', descartes);
+    // Rentabilidad: finalizadas y en proceso, sin las reglas de «En proceso» (no cambia RAD.data).
+    RENTAB.data = items.filter(r => r && typeof r === 'object' && ['finalizada', 'en_proceso'].includes(String(r.estado || '').trim().toLowerCase())).map(normalizarRentab);
+    guardarDatosValorEp(items);   // valor estimado de lo «en proceso» (aparte; no cambia RAD.data)
     Object.assign(RAD, { estado: 'ok', consultado, data, error: '', descartes });
   } else {
     console.warn('No se pudieron cargar las radicaciones:', motivo);
@@ -2185,13 +2558,38 @@ async function cargarRadicaciones() {
    Tecnología no se puede aplicar (la API no la trae). */
 /* RENOVACION: valor completo, sin importar acentos, mayúsculas, espacios ni signos («RENOVACION Y ADICION» sí cuenta). */
 const esRenovacion = v => String(v ?? '').toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '') === 'RENOVACION';
+/* REGLA 3 (14/12/2026, DECISIONES D20): cada radicada (1 anexo) cuenta UNA sola vez, como alta o como en proceso.
+   RAD.data no cambia (ya sin b800, BACKUP ni renovaciones). Aquí, a cada preoferta se le quitan los anexos cuyo folio
+   (anexosTemporales[].folcod) YA es alta en SAN aunque no tenga b800: esos cuentan solo como alta.
+   - Si no le queda ningún anexo, sale de «En proceso». Si le quedan algunos, sigue con cantidad = los que faltan.
+   - Si «cantidad» no vino, sale solo cuando TODOS sus anexos ya son alta.
+   Lo usan radFiltradas (tarjetas, gráficas, tablas, informe, PDF), el avance por semana del perfil y la lista. */
+let RAD_VIG = { clave: '', lista: [] };
+function radVigentes() {
+  const clave = [RAD.data.length, DATA.length, VALOR_EP_DATOS.size].join('|');
+  if (RAD_VIG.de === RAD.data && RAD_VIG.altas === DATA && RAD_VIG.clave === clave) return RAD_VIG.lista;
+  const folios = foliosDeAlta(), lista = [];
+  RAD.data.forEach(r => {
+    const d = VALOR_EP_DATOS.get(r.preOferta), ya = d ? d.anexos.filter(a => folios.has(a.folio)).length : 0;
+    if (!ya) { lista.push(r); return; }
+    if (r.cantidad == null) { if (ya < d.anexos.length) lista.push(r); return; }
+    const quedan = Math.max(0, r.cantidad - ya);
+    if (quedan > 0) lista.push({ ...r, cantidad: quedan, anexosYaAlta: r.cantidad - quedan });
+  });
+  RAD_VIG = { de: RAD.data, altas: DATA, clave, lista };
+  return lista;
+}
+// Anexos en proceso (sin b800) que salen por la regla 3, con los filtros actuales.
+const anexosYaAltaFiltrados = () => radOk() ? Math.max(0, totalAnexos(filtrarRad(RAD.data)) - totalAnexos(radFiltradas())) : 0;
 const negocioRad = r => r.negocio.trim().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const TIPO_RAD = { 'VENTA NUEVA': 'NUEVA', 'ADICION': 'ADICION' };
-function radFiltradas() {
+function radFiltradas() { return filtrarRad(radVigentes()); }
+/* Los filtros de siempre (período, tipo de alta, país, ejecutivo) sobre una lista de preofertas en proceso. */
+function filtrarRad(lista) {
   if (!radOk()) return [];
   const p = FILTRO.op, S = FILTRO.sel;
   const mesLibre = mesesCalendario(DATA).every(m => MESES_SEL.has(m));
-  return RAD.data.filter(r => radEnPeriodo(r, mesLibre) && (!S.tipoAlta || S.tipoAlta.has(TIPO_RAD[negocioRad(r)]))
+  return lista.filter(r => radEnPeriodo(r, mesLibre) && (!S.tipoAlta || S.tipoAlta.has(TIPO_RAD[negocioRad(r)]))
     && (!p || r.pais === p) && (!S.vendedor || S.vendedor.has(r.vendedor)));
 }
 /* Regla literal: la fecha tiene que caer entre las fechas del período que se ven en pantalla, también
@@ -2365,7 +2763,7 @@ function mostrarTablaRad(si) {
   $('capInforme').textContent = rad ? 'Las radicaciones que todavía están en proceso, con los filtros de país, período, mes, ejecutivo y tipo de alta de arriba. Busca en cualquier columna.' : TEXTOS_INF.c;
   $('tablaAltas').setAttribute('aria-pressed', !rad); $('tablaRad').setAttribute('aria-pressed', rad);
   [$('detCount'), document.querySelector('.inf-export'), $('buscar'), $('detalle'), $('pagerAltas')].forEach(el => el.style.display = rad ? 'none' : '');
-  [$('radCount'), $('buscarRad'), $('radInforme')].forEach(el => el.style.display = rad ? '' : 'none');
+  [$('buscarRad'), $('radInforme')].forEach(el => el.style.display = rad ? '' : 'none');
   pintarInformeRad(radFiltradas());
 }
 function abrirRadicaciones(vend) {
@@ -2420,7 +2818,7 @@ function pintarInformeRad(R) {
   $('radFecha').title = RAD.consultado ? `Consultado el ${fechaHoraGT(RAD.consultado)}. Para volver a consultar, recarga la página.` : '';
   $('radFiltroVend').innerHTML = vend ? `Solo las de <b>${esc(nomVend(vend))}</b> · <button type="button" class="btn" id="radTodos">Ver todos los ejecutivos</button>` : '';
   $('radFiltroVend').style.display = vend ? '' : 'none';
-  $('radCount').textContent = `${fmt(L.length)} ${L.length === 1 ? 'radicación' : 'radicaciones'}`;
+  // 14/12/2026: ya no se escribe «N radicaciones» (se repetía con el botón «Radicaciones en proceso (N)»).
   const celda = (r, k) => {
     if (k === 'fecha') return infDmy(r.fecha);
     if (k === 'empresa') {
@@ -2437,7 +2835,7 @@ function pintarInformeRad(R) {
     if (k === 'vencida') return textoVencida(r.vencida);
     return esc(r[k]) || '—';
   };
-  const vacio = !RAD.data.length ? 'No hay preofertas en proceso.' : !base.length ? 'No hay preofertas en proceso con estos filtros.' : 'Ninguna preoferta coincide con la búsqueda.';
+  const vacio = !radVigentes().length ? 'No hay preofertas en proceso.' : !base.length ? 'No hay preofertas en proceso con estos filtros.' : 'Ninguna preoferta coincide con la búsqueda.';
   let h = '<table><thead><tr>' + COLS_RAD.map(([, t, n]) => `<th class="${n ? 'n' : ''}">${t}</th>`).join('') + '</tr></thead><tbody>';
   h += L.map(r => `<tr${r.vencida === true ? ' class="fila-vencida"' : ''}>` + COLS_RAD.map(([k, , n]) =>
     `<td class="${[n ? 'n' : '', k === 'vencida' && r.vencida === true ? 'vencida-si' : '', k === 'vencida' && r.vencida == null ? 'muted' : ''].filter(Boolean).join(' ')}">${celda(r, k)}</td>`).join('') + '</tr>').join('');
@@ -2727,7 +3125,8 @@ function fechaHoraGT(iso) {
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
 /* Encabezado del PDF y pastillas de la ventana: una sola fuente. */
-const pdfFiltros = () => [...filtrosLista(), { etiqueta: 'Datos', valor: ORIGEN_DATOS.texto }];
+// 10/12/2026: el PDF lleva la misma fecha de corte que la pantalla («Datos al 10/12/2026 · 9:40 a. m.»).
+const pdfFiltros = () => [{ etiqueta: 'Fecha de corte', valor: textoCorte() }, ...filtrosLista(), { etiqueta: 'Datos', valor: ORIGEN_DATOS.texto }];
 
 /* ---- 01 Indicadores: las tarjetas de arriba (tarjetasAltas e indicadoresDatos, las mismas de pantalla) ----
    El resumen ejecutivo del PDF lleva 6 tarjetas en dos filas de 3 (la rejilla la cambia PDF_CSS_EXTRA):

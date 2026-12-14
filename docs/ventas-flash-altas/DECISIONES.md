@@ -3,6 +3,52 @@
 Decisiones tomadas para Flash de altas, con fecha. Lo más reciente va arriba. Las D1–D10 vienen de la rama
 `ventas-flash-altas` (18/11/2026); aquí quedan solo las que aplican al Flash de `main` (ver la nota al final).
 
+## D20 · 14/12/2026 · Cada radicada cuenta una sola vez: alta o en proceso, nunca las dos
+Decisión de Keily. Un anexo en proceso SIN b800 cuyo folio (`anexosTemporales[].folcod`) ya es alta en SAN cuenta solo
+como alta y sale de «En proceso» (conteo y valor); si una preoferta tiene unos anexos de alta y otros no, solo salen los
+que ya son alta. Es una regla adicional: la b800, BACKUP y RENOVACION siguen igual. Se aplica en `radVigentes()`, que
+alimenta `radFiltradas()`. Una preoferta con b800 que todavía no está en SAN no cuenta en ningún lado (hoy 0 anexos:
+PENDIENTES). El correo diario todavía no tiene esta regla.
+
+## D19 · 14/12/2026 · Valor de lo «en proceso» estimado con el valor del plan de Workflow
+Aprobado por Keily. Valor mensual sin IVA (GT en Q, SV en $, nunca sumados): una línea de plan → `valor_plan × cantidad`;
+varias líneas → reparto de los anexos por el precio al final del nombre de su plan (`planam`; GT ÷ 1.12, SV tal cual,
+±1 %); si algún anexo no se asigna o falta el dato → «sin valor», contada aparte. Una preoferta en proceso con folios que
+ya son alta en SAN queda fuera del valor (no se suma dos veces); su conteo no cambia. (Desde D20 esos anexos ya no están
+en proceso: el valor es solo de los que quedan.) Es un **estimado**: se muestra
+aparte («Valor en proceso (estimado)») y nunca se suma con el valor de las altas. La vía de la oferta SAN queda pendiente.
+
+## D18 · 14/12/2026 · Nuevo diseño de «Altas por ejecutivo», aprobado por Keily el 14/12/2026
+Las barras se cambian por tubos verticales con cuadritos (azul nuevas, morado adiciones, anaranjado en proceso, gris lo
+que falta hasta la meta), líneas «Meta 60» y «40 · cerca», total con el color del semáforo y cuatro tarjetas del equipo
+(en Unidades, dos), según el mockup aprobado. La tarjeta va a todo lo ancho y no lleva botón «Volver a llenar». En
+Unidades no hay meta, líneas ni semáforo. Es solo dibujo: altas, en proceso, radicadas y meta se calculan igual (D14).
+Mismo día: en Altas hay un tubo por cada ejecutivo de «N ejecutivos × 60» (los que no tienen nada, vacíos y al final); un
+inactivo con altas sigue saliendo con la etiqueta «inactivo», aunque así haya más tubos que N. En Unidades, sin tubos vacíos.
+
+## D17 · 10/12/2026 · «Total del período» con el valor de las altas
+En «Ejecutivo × mes», el bloque «Total · sin color» no se entendía. Ahora es «Total del período»: Radicadas | Valor de
+las altas (`valnet`, valor mensual de servicios), GT en quetzales y SV en dólares, nunca sumados, con la nota de IVA.
+El valor de lo «en proceso» no se calcula: la API de preofertas no trae un campo de valor total confirmado (solo
+`detalle[].valor_plan` y `valor_equipo` por línea, sin cantidad por línea). Lo confirma Activaciones (PENDIENTES).
+
+## D16 · 10/12/2026 · Rentabilidad promedio por ejecutivo en lugar del ingreso por grupo
+Pedido del ingeniero: las dos gráficas de ingreso promedio decían casi lo mismo. Arriba de cada país va «Rentabilidad
+promedio por ejecutivo» (campo `rentabilidadPreOferta`, en %, de la prueba de oferta en Workflow de Activaciones).
+Reglas (Keily): preofertas finalizadas y en proceso del período filtrado; se excluyen las de −100 (sin dato) y se dice
+en una nota; promedio **ponderado por anexos** (`cantidad`). La dona «Participación por ejecutivo» se queda igual.
+Rentabilidad no es facturación: es otra variable.
+
+## D15 · 10/12/2026 · Alexandra Londono inactiva
+Confirmado en la reunión con el ingeniero: `ALONDONO` pasa a `activo: false` en `EJECUTIVOS`. Quedan 15 activos (GT 6 ·
+SV 9). Sigue apareciendo en SAN como jefa del grupo de Guatemala (`anajef`), que no depende de esta lista.
+
+## D14 · 10/12/2026 · La meta es siempre 60 por mes (sin meta ajustada)
+Pedido del ingeniero: evaluar siempre contra 60 radicadas al mes por ejecutivo. Se retira la meta prorrateada por día
+que se había puesto el 08/12 (60 × días ÷ días del mes): el mes en curso también se compara contra 60 y solo se marca
+con borde punteado. Semáforo igual para todos los meses: verde 60 o más, ámbar 40–59, rojo menos de 40. Con varios
+meses, la meta es 60 × meses. Equipo y país: «N ejecutivos × 60».
+
 ## D13 · 25/11/2026 · Altas sin «?_=<hora>»
 La página pedía las altas con `?_=<hora>` para que nadie guardara copias. Ahora la dirección es siempre la misma
 (`/api/ventas/flash-altas`), así la red de Vercel guarda la respuesta 10 min (`s-maxage=600`) y no se pide a SAN cada

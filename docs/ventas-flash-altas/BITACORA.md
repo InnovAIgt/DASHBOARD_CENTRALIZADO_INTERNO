@@ -2,6 +2,151 @@
 
 Lo más reciente va arriba.
 
+## 2026-12-14 · Cada radicada cuenta una sola vez: alta o en proceso, nunca las dos (DECISIONES D20)
+
+Decisión de Keily. Regla: cada radicada (1 anexo) cuenta UNA sola vez. Sin nombres de clientes ni llaves.
+
+- **Casos:** (1) b800 y ya en SAN → solo alta (ya funcionaba así, no se tocó). (2) Sin b800 y no en SAN → en proceso (no se
+  tocó). (3) **Nuevo:** sin b800 pero sus folios (`anexosTemporales[].folcod`) ya son alta en SAN → cuenta solo como alta y
+  sale de «En proceso» (conteo y valor); si solo algunos anexos son alta, solo salen esos. (4) Solo revisado: b800 y
+  todavía no en SAN → hoy no cuenta en ningún lado (la b800 la saca de «En proceso» y no es alta); en nov y dic hay 0
+  anexos así (todos los anexos con b800 ya están en SAN: GT dic 36 de 36, SV nov 146 de 146). Queda en PENDIENTES.
+- **Casos reales de la regla 3:** 1 preoferta completa (SV, 8 anexos); mixtas: 0. Ningún folio se repite entre preofertas.
+- **Código:** `radVigentes()` (nueva) toma `RAD.data` (que no cambia) y quita los anexos que ya son alta; `radFiltradas()`
+  ahora es `filtrarRad(radVigentes())` (mismos filtros de siempre). También la usan el avance por semana del perfil y la
+  lista de radicaciones. Sin «cantidad», la preoferta sale solo si todos sus anexos ya son alta. El valor estimado se
+  calcula con los anexos que quedan (se quitó la nota «queda fuera del valor»). Nota nueva en «Ejecutivo × mes»: «N
+  anexos en proceso sin b800 ya son alta en SAN (unidos por folio): cuentan solo como alta, no en «En proceso»».
+- **Conteos con datos reales (código antes → después):**
+
+  | País y mes | Altas | En proceso | Radicadas |
+  |---|---|---|---|
+  | GT nov | 133 → 133 | 6 → 6 | 139 → 139 |
+  | GT dic | 57 → 57 | 6 → 6 | 63 → 63 |
+  | SV nov | 272 → 272 | 0 → 0 | 272 → 272 |
+  | SV dic | 61 → 61 | 21 → 13 | 82 → 74 |
+
+  Las altas son las mismas (mismos folios) en los cuatro.
+- **Pruebas (datos inventados):** prueba nueva de la regla 0 → 23 de 23 (casos 1, 2, 3 completo, 3 mixto de una y de
+  varias líneas, sin cantidad, 4, altas iguales, nota, total, recálculo); valor en proceso 40 de 40 (ajustada a la regla
+  nueva); tubos 80, tareas 37, conteo 13, clics 11, estado 38, IVA 11, servidor 22: iguales; altas y tarjetas contra
+  `main`: «Sin diferencias».
+- **Revisión visual (Chrome, 1366 px, diciembre):** Todos 19 en proceso con la nota de 8 anexos; GT 6 (sin nota); SV 13,
+  con la nota; el ejecutivo de esa preoferta pasa de 33 a 25 radicadas. Sin errores de JavaScript. (La primera carga del
+  portal dio «Workflow tardó demasiado en responder»; al repetir, respondió bien.)
+- **Aviso:** el correo diario (Supabase) usa todavía las reglas de antes: en SV diciembre dará 8 radicadas más que Flash
+  hasta que se le aplique esta regla. Supabase no se tocó (PENDIENTES).
+
+## 2026-12-14 · Valor de lo «en proceso» (estimado) con el valor del plan de Workflow (Tarea 4, DECISIONES D19)
+
+Pedido de Keily: usar la vía de Workflow, en funciones nuevas aparte; ningún cálculo existente cambia (tarjetas de
+arriba y conteos «Sin diferencias»). Sin nombres de clientes ni llaves.
+
+- **Lo que se encontró en Workflow:** `detalle[]` trae `valor_plan` (mensual, sin IVA) por línea de plan, sin decir cuántos
+  anexos lleva cada línea. Los nombres de plan de `detalle[]` (`licencia` / `plan_sim`) y de los anexos
+  (`anexosTemporales[].planes[].planam`) no se pueden unir (0 de 70 líneas). Pero `planam` termina en el precio del
+  plan (1,806 de 1,957 anexos): en GT con IVA (÷ 1.12 ≈ `valnet` del folio en 574 de 685) y en SV sin IVA (≈ `valnet` en
+  1,047 de 1,071). `anexosTemporales[]` también trae `ofrcor` (número de oferta SAN) y `folcod` (el folio de la alta).
+- **Regla (aprobada por Keily):** una línea → `valor_plan × cantidad`; varias líneas → cada anexo se asigna a la línea
+  cuyo `valor_plan` coincide (±1 %) con el precio del nombre de su plan (GT ÷ 1.12, SV tal cual); si algún anexo no se
+  asigna, no hay anexos, no son tantos como `cantidad` o no trae `valor_plan`: «sin valor», contada aparte.
+- **Prueba con las preofertas que ya son alta** (finalizadas unidas por `folcod` a su alta en SAN, contra `valnet`, ±2 %):
+  GT una línea 10 de 11 (estimado 4,830 vs real 4,846); SV una línea 17 de 19 (2,787 vs 2,771); GT varias líneas 6 de 7
+  con valor (2 más quedan sin valor); SV varias líneas 1 de 1 (1 más sin valor). Sin `valor_plan`: GT 93 y SV 115.
+- **No contar dos veces:** de las 14 preofertas en proceso, la regla b800 deja fuera 6 que ya tienen folios de alta en SAN.
+  Pero 1 de SV (8 anexos) tiene folios de alta y NO tiene b800: queda **fuera del valor** y la nota lo dice; su conteo de
+  radicadas no se tocó (posible doble cuenta, en PENDIENTES).
+- **Dónde se ve:** «Ejecutivo × mes → Total del período»: Radicadas | Valor de las altas | Valor en proceso (estimado),
+  por país y nunca sumados, con la nota «Valor en proceso estimado con el valor del plan de Workflow; N preofertas sin
+  valor». En el globo de «Altas por ejecutivo» (también en Unidades): «Valor de las altas» y «Valor en proceso
+  (estimado)». Sin conexión con preofertas, «—»; mientras carga, «Consultando radicaciones…».
+- **Código:** funciones nuevas `guardarDatosValorEp`, `precioNombrePlan`, `valorPreofertaEnProceso`, `foliosDeAlta`,
+  `valorEnProcesoPorEjecutivo`, `valorAltasPorEjecutivo`, `textoValorPorPais` y `notaValorEnProceso`; en
+  `cargarRadicaciones` solo una línea que guarda los datos aparte (no cambia `RAD.data`).
+- **Pruebas antes → después (datos inventados):** prueba nueva del valor 0 → 40 de 40 (una línea, varias que cuadran en GT
+  y SV, ±1 %, varias que no cuadran, sin anexos, menos anexos que cantidad, sin precio en el nombre, sin `valor_plan`, sin
+  cantidad, b800, ya dada de alta, conteos iguales, tabla, nota y globo); tubos 80 → 80; tareas 37 → 37; conteo 13 → 13;
+  clics 11 → 11; estado 38 → 38; IVA 11 → 11; servidor 22 → 22; tarjetas y conteos «Sin diferencias».
+- **Revisión visual (Chrome, 1366 px, datos reales de diciembre):** Todos: $234.00 en proceso, 1 sin valor, 1 fuera por
+  ser ya alta; GT: «—» y 1 sin valor; SV: $234.00 y 1 fuera. Globo con los dos valores. Sin errores de JavaScript.
+
+## 2026-12-14 · Nuevo diseño de «Altas por ejecutivo», aprobado por Keily el 14/12/2026 (rama `flash-tareas-dic`)
+
+Solo cambia el dibujo: altas, en proceso, radicadas y meta se calculan igual que antes (DECISIONES D18). Pruebas antes →
+después (datos inventados): servidor 22 → 22; tarjetas de arriba «Sin diferencias»; clics 11 → 11; conteo 13 → 13;
+IVA y jefes 11 → 11; tareas de diciembre 37 → 37; estado y gráficas 49 → 38 (las 11 revisiones de las barras viejas
+pasaron a la prueba nueva); prueba nueva de los tubos 40 de 40, más 5 de 5 del cuadrito mínimo.
+
+- **Detalles pendientes:** en «Informe detallado → Radicaciones en proceso» se quitó el texto repetido «N radicaciones»
+  (quedan el título grande y el botón «(N)»). Se borró `metaEsAHoy`, que ya nadie usaba.
+- **Tubos con cuadritos:** un tubo por ejecutivo, de mayor a menor. Azul = nuevas, morado = adiciones, anaranjado =
+  anexos en proceso, gris = lo que falta para la meta. Línea blanca punteada «Meta 60» y amarilla «40 · cerca» (con
+  varios meses, «Meta 180» y «120 · cerca»), eje a la izquierda. Arriba, el total con el color del semáforo y
+  «Cumplió», «Cerca · faltan N» o «Lejos · faltan N». Debajo, el nombre (el clic abre el perfil, como antes) y el país.
+- **Escala:** cada cuadrito vale 1, 2, 3, 4, 5, 10… para que el tubo no pase de 100 cuadritos (noviembre: 2; octubre a
+  diciembre: 3). Quien tiene algo nunca queda con el tubo vacío: si redondea a 0, se le dibuja 1 cuadrito. Con más de
+  10 ejecutivos la gráfica se desplaza hacia el lado.
+- **Cuatro tarjetas arriba:** Radicadas del equipo (anillo, «N de M», «N ejecutivos × 60»), Semáforo del equipo (un
+  punto por ejecutivo juzgado), ¿De dónde salen? (nuevas, adiciones y en proceso) y Va adelante.
+- **Globo:** nuevas, adiciones, anexos en proceso, radicadas y meta, con una barrita de avance y «N % de la meta».
+  Mientras llegan las preofertas dice «Consultando radicaciones…»; sin conexión, «—». Al pasar el mouse los demás
+  tubos se apagan. Los cuadritos se llenan con una animación corta, que no corre si la computadora pide «reducir
+  movimiento». No hay botón «Volver a llenar».
+- **Unidades:** los mismos tubos, solo con nuevas y adiciones en equipos; sin meta, sin líneas ni semáforo. Los anexos
+  en proceso salen solo en el globo («anexos (no son equipos)»). Solo las tarjetas «¿De dónde salen?» y «Va adelante».
+- **Acomodo:** «Altas por ejecutivo» va a todo lo ancho; debajo, lado a lado, «Altas por mes» y «Altas por país».
+- **Arreglo durante la revisión:** sin conexión con preofertas, la tarjeta «Semáforo del equipo» se quedaba en
+  «Consultando radicaciones…»; ahora dice «Sin en proceso: no se juzga a nadie».
+- **Revisión visual (Chrome, 1366 px, portal local):** Todos, GT y SV en diciembre; Todos en noviembre; octubre a
+  diciembre; Unidades en noviembre y SV en diciembre; el globo. En local no hay conexión con preofertas: el anaranjado y
+  el semáforo se revisaron cargando preofertas inventadas en la página. Sin errores de JavaScript.
+- La función de las barras de antes quedó como `pintarEjecutivosBarras` (sin uso), por si hay que volver atrás.
+- **Tubos vacíos (pedido de Keily, mismo día):** al final, con el tubo vacío y por nombre, los ejecutivos de «N ejecutivos ×
+  60» que no tienen nada en el período (dicen «0 · Lejos · faltan 60»), para que el número de tubos cuadre con la meta del
+  equipo. Salen de `ejecutivosDelGrupo()` (país y filtro de ejecutivo); no cambia ningún cálculo. En «Unidades» no hay
+  tubos vacíos. Un inactivo con altas en el período sigue saliendo, ahora con la etiqueta «inactivo» debajo del país
+  («(sin vendedor)» sin etiqueta); por eso puede haber más tubos que «N × 60», y la nota de abajo lo dice. El semáforo del
+  equipo cuenta a los vacíos como «lejos». Si no hay nada en el período, sigue «Sin datos con estos filtros».
+  Acomodo para que quepan: la etiqueta baja a dos renglones solo después del «·» («Lejos ·» / «faltan 60»), espacio a la
+  derecha para los letreros «Meta» y «cerca», y 6 px entre columnas (caben 16 tubos a 1366 px sin desplazarse).
+  Pruebas: tubos 40 → 80 (con la copia de antes, la prueba nueva da 68 de 80: fallan las 12 nuevas, como se
+  esperaba); las demás iguales. Visual con datos reales: Todos dic 15 tubos = «15 × 60», GT 6, SV 9, oct–dic 15,
+  septiembre 16 (Alexandra con «inactivo»), Unidades 7; sin errores de JavaScript.
+
+## 2026-12-10 · Tareas del ingeniero: meta 60, fecha de corte, Alexandra, valor y rentabilidad (rama `flash-tareas-dic`)
+
+Rama nueva desde `origin/main` (sin seguir a main). Pruebas antes → después: servidor 22 → 22; tarjetas de arriba
+«Sin diferencias»; clics 11 → 11; conteo 13 → 13; IVA y jefes 12 → 11 (se quitó la revisión de la gráfica por grupo,
+que ya no existe); estado y gráficas 43 de 49 (6 fallaban por la fecha) → 49 de 49; pruebas nuevas 37 de 37.
+
+- **Meta siempre 60 (Tarea 1, DECISIONES D14):** `metaDelMes` devuelve 60 en todos los meses, también el mes en curso
+  (antes, 60 × días ÷ días del mes); `metaDelPeriodo` = 60 × meses. Se quitaron «meta ajustada», la leyenda «mes
+  incompleto…», el «*» de «Altas por mes» y la meta ajustada del equipo y el país. El mes en curso conserva el borde
+  punteado («mes en curso: también se compara contra 60»). «Altas por ejecutivo»: «Meta 60», franja hasta 60 y «X de N
+  ya cumplieron la meta de 60» (con varios meses, «de 180»). Perfil: «Meta de Diciembre 2026 (mes en curso): 60»; la
+  «Evolución mensual» colorea el mes en curso contra 60 (antes «todavía no se juzga»); el avance por semana ya comparaba
+  contra 60. Funciones viejas sin borrar: `metaEsAHoy` quedó sin uso (se puede quitar si Keily dice).
+- **Fecha de corte (Tarea 2):** junto al título, en grande, «Datos al 10/12/2026 · 10:24 a. m.» (de `ACTUALIZADO`, hora
+  de Guatemala) o «Fecha de corte no disponible». El PDF lleva la misma fecha. «Ejecutivo × mes» (altas y unidades):
+  «DIC 26» → «Diciembre 2026», y el mes en curso dice «datos al 10 dic 2026»; también el perfil. Título duplicado en
+  «En proceso»: en «Informe detallado → Radicaciones en proceso» se repite el nombre tres veces (título grande, botón
+  «Radicaciones en proceso (7)» y «7 radicaciones»). No se quitó: falta saber cuál quiere quitar el ingeniero.
+- **Arreglo durante la revisión:** la fecha de corte trababa la página: `pintarFechaDatos` corre dentro de un
+  `MutationObserver` de toda la página y escribir el mismo texto otra vez también cuenta como cambio. Ahora solo se
+  escribe si cambió. Las pruebas con datos inventados no lo detectaban (no tienen ese vigilante); se vio en Chrome.
+- **Alexandra (Tarea 3):** `ALONDONO` con `activo: false`. Activos: 15 (GT 6 · SV 9). Probado: «Activos» no la incluye,
+  «Inactivos» sí, «Todos» todos; con un mes y con varios meses; la meta del equipo de GT = 6 × 60.
+- **Total del período (Tarea 4, D17):** «Total · sin color» → «Total del período» con Radicadas | Valor de las altas
+  (`valnet`, GT en Q y SV en $, nunca sumados) y la nota de IVA. El botón de «en proceso» se quedó dentro de Radicadas.
+  El valor de lo «en proceso» no se calcula (PENDIENTES).
+- **Rentabilidad (Tarea 6, D16):** arriba de cada país, «Ingreso promedio por grupo comercial» → «Rentabilidad promedio
+  por ejecutivo»: `rentabilidadPreOferta` de las preofertas finalizadas y en proceso del período, ponderada por anexos,
+  sin las de −100 (dicho en la nota). Funciones nuevas `normalizarRentab`, `rentabilidadPorEjecutivo`, `rentabFiltradas`
+  y `graficaRentabilidad`; `columnas()` (ingreso por grupo) sigue en el código. La dona no cambió. Real, diciembre al
+  10: GT 14.3 % · SV 20.3 %; noviembre: GT 24.0 % · SV 8.9 %.
+- **Revisado a la vista (local, 1366 px, datos reales):** Todos, GT y SV en diciembre; Todos en noviembre; perfil de un
+  ejecutivo. Sin errores de JavaScript. Diciembre: GT 57 radicadas (12 + 45) · SV 53 (33 + 20).
+
 ## 2026-12-08 · Ingreso promedio: nota de IVA, nombre de jefe y etiqueta de moneda (rama `flash-meta`)
 
 - **IVA:** el monto sale de `valnet` («VALOR TOTAL SERVICIOS»); ni el código ni SAN dicen si trae IVA. Decisión de
