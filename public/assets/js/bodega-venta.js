@@ -51,7 +51,49 @@
       return stockOrder||ap-bp||String(a.producto).localeCompare(String(b.producto),'es')||a.pais.localeCompare(b.pais);
     });
   }
-  const api={priorityCodes,models,category,condition,eligible,prepare,select,status};
+  function mergeCountry(items){
+    if(!items.length)return null;
+    const existencia=items.reduce((sum,item)=>sum+Number(item.existencia||0),0);
+    const saleModels=[...new Set(items.flatMap(item=>item.saleModels||[]))];
+    const salePriority=Math.min(...items.map(item=>item.salePriority<0?999:item.salePriority));
+    return {...items[0],existencia,saleModels,salePriority:salePriority===999?-1:salePriority};
+  }
+  // Una fila por código, con GT y SV separados. Un país sin registro queda en null: no es existencia cero.
+  function compare(records,options={}){
+    const byCode=new Map();
+    records.filter(item=>item.pais==='GT'||item.pais==='SV').forEach(item=>{
+      const key=code(item);
+      if(!byCode.has(key))byCode.set(key,[]);
+      byCode.get(key).push(item);
+    });
+    const q=fold(options.search).trim();
+    const pairs=[...byCode.entries()].map(([codigo,items])=>{
+      const gt=mergeCountry(items.filter(item=>item.pais==='GT'));
+      const sv=mergeCountry(items.filter(item=>item.pais==='SV'));
+      const sample=gt||sv;
+      const priorities=[gt,sv].filter(Boolean).map(item=>item.salePriority<0?999:item.salePriority);
+      const best=Math.min(...priorities);
+      return {codigo,gt,sv,producto:sample.producto,salePriority:best===999?-1:best,saleModels:[...new Set([...(gt?.saleModels||[]),...(sv?.saleModels||[])])]};
+    }).filter(pair=>{
+      const sides=[pair.gt,pair.sv].filter(Boolean);
+      if(options.category&&!sides.some(item=>item.grupoInventario===options.category))return false;
+      if(options.condition&&!sides.some(item=>item.inventarioClasificado===options.condition))return false;
+      if(options.status&&!sides.some(item=>status(item).key===options.status))return false;
+      if(!q)return true;
+      return fold([pair.codigo,...sides.map(item=>item.producto),...pair.saleModels].join(' ')).includes(q);
+    });
+    const rank=pair=>{
+      const qty=[pair.gt,pair.sv].filter(Boolean).map(item=>item.existencia);
+      if(!qty.length)return 0;
+      return options.order==='stock-asc'?Math.min(...qty):Math.max(...qty);
+    };
+    return pairs.sort((a,b)=>{
+      const stockOrder=options.order==='stock-asc'?rank(a)-rank(b):options.order==='stock-desc'?rank(b)-rank(a):0;
+      const ap=a.salePriority<0?999:a.salePriority,bp=b.salePriority<0?999:b.salePriority;
+      return stockOrder||ap-bp||String(a.producto).localeCompare(String(b.producto),'es')||a.codigo.localeCompare(b.codigo);
+    });
+  }
+  const api={priorityCodes,models,category,condition,eligible,prepare,select,compare,status};
   if(typeof module!=='undefined')module.exports=api;
   root.BodegaVenta=api;
 })(typeof window!=='undefined'?window:globalThis);
