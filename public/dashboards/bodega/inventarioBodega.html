@@ -17,8 +17,8 @@
   <script src="../../assets/js/filtros-guia.js?v=20261021tokens"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="../../assets/js/bodega-excel-export.js?v=20261021tokens"></script>
-<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261210ventas">
-<script src="../../assets/js/bodega-venta.js?v=20261209sort"></script>
+<link rel="stylesheet" href="../../assets/css/bodega-operacion.css?v=20261214comparar">
+<script src="../../assets/js/bodega-venta.js?v=20261214comparar"></script>
 <script src="../../assets/js/bodega-avances.js?v=20261208monthly"></script>
 </head>
 
@@ -53,9 +53,22 @@
       <section class="warehouse-card sale-inventory" aria-labelledby="saleTitle">
         <div class="sale-heading"><div><span class="warehouse-kicker">Disponibilidad comercial</span><h2 id="saleTitle">Inventario para venta</h2><p class="operation-note">B16 de GT y SV. Mínimo configurado: 100 unidades por artículo y país.</p></div><button class="btn" id="saleExport" type="button">Exportar vista</button></div>
         <div class="inventory-rank-filters" role="group" aria-label="Tipo de inventario para venta"><button type="button" data-sale-category="Equipos" aria-pressed="true">Equipos</button><button type="button" data-sale-category="Accesorios" aria-pressed="false">Accesorios</button><button type="button" data-sale-category="SIMs" aria-pressed="false">SIMs</button></div>
-        <div class="sale-sort-toolbar"><button type="button" class="btn" id="saleSortToggle" aria-label="Cambiar a menor stock primero">Mayor stock primero ↓</button></div><div class="sale-controls"><label>Buscar artículo o modelo<input type="search" id="saleSearch" placeholder="Código o descripción"></label><label>País<select id="saleCountry"><option value="">GT + SV</option><option>GT</option><option>SV</option></select></label><label>Condición<select id="saleCondition"><option value="">Todas</option><option>Nuevo</option><option>Usado</option><option>Refurbished</option></select></label><label>Estado<select id="saleStatus"><option value="">Todos</option><option value="empty">Sin existencias</option><option value="low">Existencias insuficientes</option><option value="near">Cerca del mínimo</option><option value="sufficient">Stock suficiente</option></select></label></div>
+        <div class="sale-sort-toolbar"><button type="button" class="btn" id="saleSortToggle" aria-label="Cambiar a menor stock primero">Mayor stock primero ↓</button></div><div class="sale-controls"><label>Buscar artículo o modelo<input type="search" id="saleSearch" placeholder="Código o descripción"></label><label>País<select id="saleCountry"><option value="">GT + SV</option><option value="compare">Comparar GT y SV</option><option>GT</option><option>SV</option></select></label><label>Condición<select id="saleCondition"><option value="">Todas</option><option>Nuevo</option><option>Usado</option><option>Refurbished</option></select></label><label>Estado<select id="saleStatus"><option value="">Todos</option><option value="empty">Sin existencias</option><option value="low">Existencias insuficientes</option><option value="near">Cerca del mínimo</option><option value="sufficient">Stock suficiente</option></select></label></div>
         <p id="saleScope" class="operation-note" role="status">Cargando inventario B16…</p><p id="saleMissing" class="sale-missing" hidden></p>
-        <div class="sale-table-wrap"><table class="warehouse-table"><thead><tr><th>País</th><th>Código</th><th>Producto</th><th>Condición</th><th>Existencia</th><th>Mínimo</th><th>Faltante</th><th>Estado</th></tr></thead><tbody id="saleRows"><tr><td colspan="8">Esperando la consulta de B16.</td></tr></tbody></table></div>
+        <div class="sale-table-wrap" id="saleSingleWrap"><table class="warehouse-table"><thead><tr><th>País</th><th>Código</th><th>Producto</th><th>Condición</th><th>Existencia</th><th>Mínimo</th><th>Faltante</th><th>Estado</th></tr></thead><tbody id="saleRows"><tr><td colspan="8">Esperando la consulta de B16.</td></tr></tbody></table></div>
+        <div id="saleCompare" class="sale-compare-scroll" hidden>
+          <p class="operation-note sale-compare-note">El mismo código queda en la misma fila. El número en ámbar es la existencia más baja. «Sin registro» no cuenta como cero.</p>
+          <div class="sale-compare">
+            <section class="sale-compare-col" aria-label="Inventario de Guatemala">
+              <h3>Guatemala · GT</h3>
+              <div class="sale-table-wrap"><table class="warehouse-table"><thead><tr><th>Código</th><th>Producto</th><th>Condición</th><th>Existencia</th><th>Mínimo</th><th>Faltante</th><th>Estado</th></tr></thead><tbody id="saleRowsGt"></tbody></table></div>
+            </section>
+            <section class="sale-compare-col" aria-label="Inventario de El Salvador">
+              <h3>El Salvador · SV</h3>
+              <div class="sale-table-wrap"><table class="warehouse-table"><thead><tr><th>Código</th><th>Producto</th><th>Condición</th><th>Existencia</th><th>Mínimo</th><th>Faltante</th><th>Estado</th></tr></thead><tbody id="saleRowsSv"></tbody></table></div>
+            </section>
+          </div>
+        </div>
         <div class="minimum-pagination"><span id="salePageInfo"></span><button type="button" class="btn" id="salePrev">Anterior</button><button type="button" class="btn" id="saleNext">Siguiente</button></div>
         <p class="operation-note" id="saleCategoryNote"></p><p class="operation-note" id="saleExportStatus" role="status"></p>
       </section>
@@ -640,17 +653,58 @@
       document.getElementById('conditionDialogPrev').addEventListener('click',()=>{conditionDetailPage--;renderConditionDetail();});
       document.getElementById('conditionDialogNext').addEventListener('click',()=>{conditionDetailPage++;renderConditionDetail();});
 
-      let saleCategory='Equipos',salePage=1,saleVisibleRows=[],saleStockDescending=true;
+      let saleCategory='Equipos',salePage=1,saleVisibleRows=[],saleComparePairs=[],saleStockDescending=true;
+      function saleStatusParts(item){const state=window.BodegaVenta.status(item);return [state.label,state.color];}
+      function saleCompareRow(item,missing,lower){
+        if(missing)return '<tr class="sale-compare-missing"><td><strong>'+escapeValue(item.codigo)+'</strong></td><td>'+escapeValue(item.producto)+'<small class="warehouse-shortfall">Sin registro en B16</small></td><td>'+escapeValue(item.inventarioClasificado||'')+'</td><td>—</td><td>—</td><td>—</td><td><span class="warehouse-status is-neutral">Sin registro</span></td></tr>';
+        const [label,color]=saleStatusParts(item);
+        return '<tr'+(item.salePriority>=0?' class="sale-priority-row"':'')+'><td><strong>'+escapeValue(item.codigo)+'</strong></td><td>'+escapeValue(item.producto)+(item.saleModels&&item.saleModels.length?'<small class="warehouse-shortfall">'+escapeValue(item.saleModels.join(', '))+'</small>':'')+'</td><td>'+escapeValue(item.inventarioClasificado)+'</td><td'+(lower?' class="sale-compare-lower"':'')+'>'+formatValue(item.existencia)+'</td><td>100</td><td>'+formatValue(Math.max(0,100-item.existencia))+'</td><td><span class="warehouse-status '+color+'">'+label+'</span></td></tr>';
+      }
+      function alignSaleCompareRows(){
+        const left=[...document.querySelectorAll('#saleRowsGt tr')];
+        const right=[...document.querySelectorAll('#saleRowsSv tr')];
+        left.forEach((row,index)=>{row.style.height='';if(right[index])right[index].style.height='';});
+        left.forEach((row,index)=>{
+          const other=right[index];
+          if(!other)return;
+          const height=Math.max(row.getBoundingClientRect().height,other.getBoundingClientRect().height);
+          row.style.height=other.style.height=height+'px';
+        });
+      }
       function renderSaleInventory(){
+        const comparing=document.getElementById('saleCountry').value==='compare';
+        document.getElementById('saleSingleWrap').hidden=comparing;
+        document.getElementById('saleCompare').hidden=!comparing;
         if(!inventoryRecords.length&&inventoryLoading){document.getElementById('saleScope').textContent='Consultando inventario B16 de los países seleccionados…';document.getElementById('saleRows').innerHTML='<tr><td colspan="8">Cargando artículos de B16…</td></tr>';document.getElementById('saleMissing').hidden=true;return;}
-        const query={order:saleStockDescending?'stock-desc':'stock-asc',category:saleCategory,country:document.getElementById('saleCountry').value,condition:document.getElementById('saleCondition').value,status:document.getElementById('saleStatus').value,search:document.getElementById('saleSearch').value};
-        const rows=window.BodegaVenta.select(inventoryRecords,query);saleVisibleRows=rows;
-        const pages=Math.max(1,Math.ceil(rows.length/50));salePage=Math.max(1,Math.min(salePage,pages));
-        document.getElementById('saleScope').textContent=formatValue(rows.length)+' registros · '+formatValue(rows.reduce((sum,item)=>sum+item.existencia,0))+' unidades en B16 · '+(saleCategory==='Equipos'?'Equipos ordenados por existencias.':saleCategory==='Accesorios'?'Accesorios relacionados por modelo con los equipos priorizados.':'SIMs identificadas por descripción o indicador del artículo.');
+        const query={order:saleStockDescending?'stock-desc':'stock-asc',category:saleCategory,country:comparing?'':document.getElementById('saleCountry').value,condition:document.getElementById('saleCondition').value,status:document.getElementById('saleStatus').value,search:document.getElementById('saleSearch').value};
+        const categoryNote=saleCategory==='Equipos'?'Equipos ordenados por existencias.':saleCategory==='Accesorios'?'Accesorios relacionados por modelo con los equipos priorizados.':'SIMs identificadas por descripción o indicador del artículo.';
         document.querySelectorAll('[data-sale-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.saleCategory===saleCategory)));
-        const status=item=>{const state=window.BodegaVenta.status(item);return [state.label,state.color];};
-        document.getElementById('saleRows').innerHTML=rows.slice((salePage-1)*50,salePage*50).map(item=>{const [label,color]=status(item);return '<tr'+(item.salePriority>=0?' class="sale-priority-row"':'')+'><td>'+escapeValue(item.pais)+'</td><td><strong>'+escapeValue(item.codigo)+'</strong></td><td>'+escapeValue(item.producto)+(item.saleModels.length?'<small class="warehouse-shortfall">'+escapeValue(item.saleModels.join(', '))+'</small>':'')+'</td><td>'+escapeValue(item.inventarioClasificado)+'</td><td>'+formatValue(item.existencia)+'</td><td>100</td><td>'+formatValue(Math.max(0,100-item.existencia))+'</td><td><span class="warehouse-status '+color+'">'+label+'</span></td></tr>';}).join('')||'<tr><td colspan="8">Sin artículos para estos filtros en B16.</td></tr>';
-        document.getElementById('salePageInfo').textContent='Página '+(rows.length?salePage:0)+' de '+(rows.length?pages:0);
+        let pageCount=0;
+        if(comparing){
+          const pairs=window.BodegaVenta.compare(inventoryRecords,query);saleComparePairs=pairs;saleVisibleRows=[];
+          const pages=Math.max(1,Math.ceil(pairs.length/50));salePage=Math.max(1,Math.min(salePage,pages));pageCount=pairs.length;
+          const slice=pairs.slice((salePage-1)*50,salePage*50);
+          const units=side=>pairs.reduce((sum,pair)=>sum+(pair[side]?pair[side].existencia:0),0);
+          document.getElementById('saleScope').textContent=formatValue(pairs.length)+' productos en la misma fila · GT '+formatValue(units('gt'))+' unidades · SV '+formatValue(units('sv'))+' unidades · '+categoryNote;
+          const placeholder='<tr><td colspan="7">Sin artículos para estos filtros en B16.</td></tr>';
+          document.getElementById('saleRowsGt').innerHTML=slice.map(pair=>{
+            const lower=pair.gt&&pair.sv&&pair.gt.existencia<pair.sv.existencia;
+            return pair.gt?saleCompareRow(pair.gt,false,lower):saleCompareRow({codigo:pair.codigo,producto:(pair.sv&&pair.sv.producto)||pair.producto,inventarioClasificado:(pair.sv&&pair.sv.inventarioClasificado)||''},true);
+          }).join('')||placeholder;
+          document.getElementById('saleRowsSv').innerHTML=slice.map(pair=>{
+            const lower=pair.gt&&pair.sv&&pair.sv.existencia<pair.gt.existencia;
+            return pair.sv?saleCompareRow(pair.sv,false,lower):saleCompareRow({codigo:pair.codigo,producto:(pair.gt&&pair.gt.producto)||pair.producto,inventarioClasificado:(pair.gt&&pair.gt.inventarioClasificado)||''},true);
+          }).join('')||placeholder;
+          requestAnimationFrame(alignSaleCompareRows);
+        }else{
+          saleComparePairs=[];
+          const rows=window.BodegaVenta.select(inventoryRecords,query);saleVisibleRows=rows;
+          const pages=Math.max(1,Math.ceil(rows.length/50));salePage=Math.max(1,Math.min(salePage,pages));pageCount=rows.length;
+          document.getElementById('saleScope').textContent=formatValue(rows.length)+' registros · '+formatValue(rows.reduce((sum,item)=>sum+item.existencia,0))+' unidades en B16 · '+categoryNote;
+          document.getElementById('saleRows').innerHTML=rows.slice((salePage-1)*50,salePage*50).map(item=>{const [label,color]=saleStatusParts(item);return '<tr'+(item.salePriority>=0?' class="sale-priority-row"':'')+'><td>'+escapeValue(item.pais)+'</td><td><strong>'+escapeValue(item.codigo)+'</strong></td><td>'+escapeValue(item.producto)+(item.saleModels.length?'<small class="warehouse-shortfall">'+escapeValue(item.saleModels.join(', '))+'</small>':'')+'</td><td>'+escapeValue(item.inventarioClasificado)+'</td><td>'+formatValue(item.existencia)+'</td><td>100</td><td>'+formatValue(Math.max(0,100-item.existencia))+'</td><td><span class="warehouse-status '+color+'">'+label+'</span></td></tr>';}).join('')||'<tr><td colspan="8">Sin artículos para estos filtros en B16.</td></tr>';
+        }
+        const pages=Math.max(1,Math.ceil(pageCount/50));
+        document.getElementById('salePageInfo').textContent='Página '+(pageCount?salePage:0)+' de '+(pageCount?pages:0);
         document.getElementById('salePrev').disabled=salePage<=1;document.getElementById('saleNext').disabled=salePage>=pages;
         const countries=[...new Set(inventoryRecords.map(item=>item.pais))].filter(country=>!query.country||query.country===country);
         const missing=saleCategory==='Equipos'?countries.flatMap(country=>window.BodegaVenta.priorityCodes.filter(code=>!inventoryRecords.some(item=>item.pais===country&&item.codigo===code)).map(code=>country+' '+code)):[];
@@ -667,7 +721,21 @@
       });
       ['saleSearch','saleCountry','saleCondition','saleStatus'].forEach(id=>document.getElementById(id).addEventListener(id==='saleSearch'?'input':'change',()=>{salePage=1;renderSaleInventory();}));
       document.getElementById('salePrev').addEventListener('click',()=>{salePage--;renderSaleInventory();});document.getElementById('saleNext').addEventListener('click',()=>{salePage++;renderSaleInventory();});
-      document.getElementById('saleExport').addEventListener('click',()=>{try{window.BodegaExcelExport.exportTable({headers:['País','Bodega','Código','Producto','Condición','Existencia','Mínimo configurado','Faltante','Estado','Modelos relacionados'],rows:saleVisibleRows.map(item=>[item.pais,'B16',item.codigo,item.producto,item.inventarioClasificado,item.existencia,100,Math.max(0,100-item.existencia),window.BodegaVenta.status(item).label,item.saleModels.join(', ')]),numericColumns:[5,6,7],sheetName:'Venta B16',filename:'inventario-venta-b16.xlsx',title:'Inventario para venta',subtitle:'B16 GT y SV. Solo registros recibidos; excluye 3G.'});document.getElementById('saleExportStatus').textContent='Vista exportada.';}catch(error){document.getElementById('saleExportStatus').textContent=error.message;}});
+      window.addEventListener('resize',()=>{if(!document.getElementById('saleCompare').hidden)alignSaleCompareRows();});
+      document.getElementById('saleExport').addEventListener('click',()=>{try{
+        if(document.getElementById('saleCountry').value==='compare'){
+          const side=(item,field)=>item?item[field]:'Sin registro';
+          window.BodegaExcelExport.exportTable({headers:['Código','Producto','Condición','Existencia GT','Faltante GT','Estado GT','Existencia SV','Faltante SV','Estado SV'],rows:saleComparePairs.map(pair=>{
+            const sample=pair.gt||pair.sv;
+            const faltante=item=>item?Math.max(0,100-item.existencia):'Sin registro';
+            const estado=item=>item?window.BodegaVenta.status(item).label:'Sin registro';
+            return [pair.codigo,sample.producto,sample.inventarioClasificado,side(pair.gt,'existencia'),faltante(pair.gt),estado(pair.gt),side(pair.sv,'existencia'),faltante(pair.sv),estado(pair.sv)];
+          }),numericColumns:[3,4,6,7],sheetName:'Comparar GT y SV',filename:'inventario-venta-b16-comparar.xlsx',title:'Inventario para venta · comparar países',subtitle:'Mismo código en una fila. Sin registro no es existencia cero.'});
+        }else{
+          window.BodegaExcelExport.exportTable({headers:['País','Bodega','Código','Producto','Condición','Existencia','Mínimo configurado','Faltante','Estado','Modelos relacionados'],rows:saleVisibleRows.map(item=>[item.pais,'B16',item.codigo,item.producto,item.inventarioClasificado,item.existencia,100,Math.max(0,100-item.existencia),window.BodegaVenta.status(item).label,item.saleModels.join(', ')]),numericColumns:[5,6,7],sheetName:'Venta B16',filename:'inventario-venta-b16.xlsx',title:'Inventario para venta',subtitle:'B16 GT y SV. Solo registros recibidos; excluye 3G.'});
+        }
+        document.getElementById('saleExportStatus').textContent='Vista exportada.';
+      }catch(error){document.getElementById('saleExportStatus').textContent=error.message;}});
       function renderWarehouseDashboard(summaryOnly = false) {
         const hasInventory = inventoryLoadedCountry === document.getElementById('inventoryCountry').value;
         const total = inventoryRecords.reduce((sum, item) => sum + item.existencia, 0);
