@@ -2,6 +2,96 @@
 
 Lo más reciente va arriba.
 
+## 2026-12-14 · «Altas por mes» y «Altas por país» con cuadritos (rama `flash-clic-rentabilidad`)
+
+Pedido de Keily según `mockup_altas_mes_pais.html`. Solo dibujo: meta, altas y en proceso se calculan igual (conteos y
+tarjetas «Sin diferencias»). Sin brillo (`estandar.css`: «Gráficas sin brillo»), aunque el mockup lo traía.
+
+- **Altas por mes (con «Contar por: Altas»):** un mes → «X de META · mes» y «N % de la meta», una fila de cuadritos hasta la
+  meta del equipo (altas #4A90D9, en proceso naranja, vacíos gris oscuro, línea punteada en la meta), escala 0 / mitad /
+  Meta y debajo altas, en proceso, faltan y promedio por ejecutivo (de 60). Varios meses → columnas de cuadritos con la
+  línea «Meta N», número y % encima, mes en curso punteado y globo con altas, en proceso y meta (%).
+- **Altas por país:** una fila por país con la MISMA escala (la meta más grande define el ancho), línea de meta, «X / meta ·
+  %» y la etiqueta del semáforo (único lugar con rojo/ámbar/verde), debajo altas, en proceso, ejecutivos y promedio por
+  ejecutivo; al final «GT va N puntos más cerca de su meta que SV». SV azul y GT verde azulado (los de antes). Con el
+  filtro de un país, el otro queda en un renglón: «fuera del filtro de país: sin meta».
+- **Valor del cuadrito (aprobado por Keily):** 10 en un mes y por país, 50 en varios meses; cambia solo si la meta es muy
+  chica (1, 2, 5…) o muy grande (20, 25…); la leyenda siempre dice cuánto vale. Ej.: GT oct–dic → 25; país oct–dic → 20.
+- **ⓘ:** los textos largos (meta del equipo, conteo de ejecutivos, «las metas no son comparables…») pasan completos a un
+  botón ⓘ con globo. Los avisos de estado (sin conexión, notas de en proceso) se quedan visibles.
+- **Sin cambio:** «Unidades» sigue con el dibujo de antes (no tiene meta). Las funciones de antes quedaron como
+  `pintarMesesMetaAnterior` y `pintarPaisesMetaAnterior` (sin uso). `pastillasMeses` ahora usa los meses de la vista
+  también sin la gráfica SVG (si no, pondría una nota falsa de «no tienen barra»).
+- **Títulos:** no se achicaron: `estandar.css` fija todos los títulos de tarjeta del portal con `!important` (pendiente de
+  que Keily decida si estas dos tarjetas deben salirse del estándar).
+- **Pruebas (datos inventados):** prueba nueva 0 → 41 de 41 (valor del cuadrito, un mes, varios meses, globo, misma escala
+  por país, semáforo, comparación, filtro de país, ⓘ con el texto completo, sin brillo, colores, Unidades igual, sin nota
+  falsa); 2 revisiones existentes pasadas al dibujo nuevo con los mismos números (`clics`: «Altas por país → Informe de
+  altas»; `tubos-ejec`: acomodo con la clase `card-mp`); las demás iguales: panel 37 y 36, regla de una sola cuenta 23,
+  valor en proceso 40, tubos 80, tareas 37, conteo 13, clics 11, estado 38, IVA 11, servidor 22.
+- **Revisión visual (Chrome, 1366 px, datos reales):** diciembre Todos «137 de 900 · 15 %», SV «74 / 540 · 14 % lejos», GT «63 /
+  360 · 18 % lejos», «GT va 4 puntos más cerca de su meta que SV»; GT y SV solos; oct–dic Todos 293 / 411 / 137 (33 %, 46 %,
+  15 %), «SV va 2 puntos más cerca…»; GT y SV solos. La línea de la meta queda justo sobre el último cuadrito de la meta
+  (medido). ⓘ abre su globo. Sin errores de JavaScript.
+
+## 2026-12-14 · Panel de rentabilidad con el dibujo del mockup, «Ya es alta» y «sin valor» (rama `flash-clic-rentabilidad`)
+
+Pedido de Keily, solo dibujo: ningún cálculo cambió (el promedio del panel sigue siendo el de la barra). Sin nombres de
+clientes. Según `mockup_detalle_rentabilidad.html` (la etiqueta del país va en azul gris, no en verde: el verde, el ámbar
+y el rojo son solo del semáforo de meta).
+
+- **Panel:** % grande con una barrita que lo compara con el promedio del país (el mismo de la gráfica) y «X pts arriba /
+  debajo del promedio de …»; chips de preofertas, anexos y excluidas; «¿Qué pesa más en el promedio?» (un bloque por
+  preoferta, ancho = anexos, Nueva #4A90D9 / Adición #7a52c7, tono más oscuro si el tipo se repite seguido, globo con
+  número, anexos, rentabilidad y peso); tabla ordenada por peso con etiqueta de estado, puntito de tipo y barritas de
+  rentabilidad y peso; «✓ Ninguna excluida» cuando no hay; «Cómo se calcula» con los números del ejecutivo (rentabilidad a
+  1 decimal; más de 8 → «+ N más»); botón «Ver perfil de … →». En el encabezado, la etiqueta del país y el período.
+- **A · Estado:** una preoferta en proceso cuyos anexos ya son alta en SAN (los mismos folios que `radVigentes`) dice «Ya
+  es alta» (etiqueta azul); si solo una parte, «En proceso · N ya alta». Nueva función `anexosYaAltaDe` (solo para mostrar).
+- **B · «Valor en proceso (estimado)»** en «Ejecutivo × mes → Total del período»: sin en proceso «—»; en proceso sin valor
+  «sin valor» en gris con globo del motivo («N preofertas con varias líneas de plan; no se puede repartir el valor» o «sin
+  valor del plan en Workflow»); parte y parte, el valor y debajo «+ N sin valor». Encabezado con salto de línea.
+  `valorEnProcesoPorEjecutivo` devuelve además cuántas sin valor y por qué (no cambia ninguna suma).
+- **Ajustes en la revisión:** el globo de Flash quedaba debajo del modal (capa 40 contra 1200): con el modal abierto sube a
+  1300. La tabla no cabía en el modal de 590 px: este panel usa hasta 760 px (como el mockup; el de ingresos sigue igual).
+  El paréntesis del promedio del país no se parte. El botón de perfil es compacto, a la derecha.
+- **Preoferta 8259 (GT), diagnóstico pedido:** 3 líneas de plan (valor_plan 138.39286, 151.78571 y 71.42857; con IVA 155.00,
+  170.00 y 80.00) y cantidad 6, pero todavía sin anexos en `anexosTemporales`: sin precios de anexos no se puede repartir
+  (por eso «sin valor»).
+- **Pruebas (datos inventados):** prueba nueva del dibujo, A y B 0 → 37 de 37; panel 36 de 36 (8 revisiones del dibujo
+  anterior pasadas al nuevo: orden por peso, «Ninguna excluida», subtítulo con la etiqueta, barritas, botón; las de números
+  sin cambios); valor en proceso 40 de 40 (4 pasadas al dibujo nuevo: encabezado con salto y «+ N sin valor»); las demás
+  iguales: regla de una sola cuenta 23, tubos 80, tareas 37, conteo 13, clics 11, estado 38, IVA 11, servidor 22; conteos y
+  tarjetas «Sin diferencias».
+- **Revisión visual (Chrome, 1366 px, diciembre):** GT · Obed: barra 13.7 % = panel 13.7 %, «1.5 pts debajo del promedio de
+  Guatemala (15.2 %)»; 8249 «Ya es alta», 8259 «En proceso», 8247 «Finalizada»; fórmula «(10.1 × 35 + 23.4 × 6 + 27.2 × 5) ÷ 46
+  anexos = 13.7 %»; globo visible sobre el modal; en «Ejecutivo × mes» su valor en proceso dice «sin valor» con el globo del
+  motivo. SV: barra 23.7 % = panel, «4.1 pts arriba del promedio de El Salvador (19.5 %)». Sin errores de JavaScript.
+
+## 2026-12-14 · Clic en «Rentabilidad promedio por ejecutivo»: panel de detalle (rama `flash-clic-rentabilidad`, D21)
+
+Rama nueva desde `flash-tareas-dic` (ya con commit y push), con `--no-track`. Ningún cálculo cambió. Sin nombres de clientes.
+
+- **Qué hace:** en GT y SV, un clic en la barra o en el nombre de un ejecutivo abre un panel (el mismo modal del ingreso
+  promedio, `iuModalBg`: se cierra con X, Esc o clic afuera) con: nombre y país; rentabilidad ponderada; preofertas y
+  anexos que entran en el promedio, excluidas y preofertas del período; una tabla por preoferta (número, fecha, estado,
+  tipo, anexos, rentabilidad % y peso = anexos ÷ total); aparte, las excluidas por −100 o sin dato (y las sin anexos, que no
+  pesan); la línea «Promedio ponderado: suma de (rentabilidad × anexos) ÷ total de anexos» y el enlace al perfil.
+- **Mismo dato que la barra:** `detalleRentabilidad` usa `rentabFiltradas()` (período, país, ejecutivo y tipo) y la misma
+  `rentabilidadPorEjecutivo`: el promedio del panel siempre es el de la barra. Único dato agregado: `preOferta` en
+  `normalizarRentab` (no entra en ningún cálculo). El título pequeño del modal ahora lo pone cada panel («DETALLE DE
+  INGRESOS» / «DETALLE DE RENTABILIDAD»). El nombre en esta gráfica ya no abre el perfil directo: se abre desde el panel.
+- **Arreglo en la revisión:** la tabla no cabía en el modal (los encabezados llevan el icono de ordenar): va en una caja con
+  desplazamiento lateral y la columna se llama «Peso» (al pasar el mouse: «Peso en el promedio: anexos ÷ total de anexos»;
+  la explicación también lo dice).
+- **Pruebas (datos inventados):** prueba nueva 0 → 36 de 36 (promedio del panel = barra, exclusión −100 y sin dato, sin
+  anexos, ejecutivo con 1 sola preoferta = peso 100 %, filtros de período, país y tipo, columnas, sin clientes, título del
+  modal, clic, cierre); las demás iguales: regla de una sola cuenta 23, valor en proceso 40, tubos 80, tareas 37, conteo 13,
+  clics 11, estado 38, IVA 11, servidor 22; conteos y tarjetas contra `main` «Sin diferencias».
+- **Revisión visual (Chrome, 1366 px, diciembre, clics de verdad):** GT, clic en la barra: barra 28.8 % = panel 28.8 %
+  (3 preofertas, 5 anexos); se cerró con Esc. SV, clic en el nombre: barra 23.7 % = panel 23.7 % (4 preofertas, 29
+  anexos); se cerró con clic afuera y con la X. Sin errores de JavaScript.
+
 ## 2026-12-14 · Cada radicada cuenta una sola vez: alta o en proceso, nunca las dos (DECISIONES D20)
 
 Decisión de Keily. Regla: cada radicada (1 anexo) cuenta UNA sola vez. Sin nombres de clientes ni llaves.

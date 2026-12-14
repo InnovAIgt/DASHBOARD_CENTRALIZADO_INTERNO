@@ -3,6 +3,11 @@
 Decisiones tomadas para Flash de altas, con fecha. Lo más reciente va arriba. Las D1–D10 vienen de la rama
 `ventas-flash-altas` (18/11/2026); aquí quedan solo las que aplican al Flash de `main` (ver la nota al final).
 
+## D21 · 14/12/2026 · Detalle de la rentabilidad por ejecutivo al dar clic
+Aprobado por Keily. Clic en la barra o en el nombre de «Rentabilidad promedio por ejecutivo» (GT y SV) → panel con el
+detalle por preoferta, en el mismo modal del ingreso promedio. Usa las mismas preofertas y la misma función que la barra
+(el promedio es el mismo). No muestra clientes. El perfil del ejecutivo se abre desde el enlace del panel.
+
 ## D20 · 14/12/2026 · Cada radicada cuenta una sola vez: alta o en proceso, nunca las dos
 Decisión de Keily. Un anexo en proceso SIN b800 cuyo folio (`anexosTemporales[].folcod`) ya es alta en SAN cuenta solo
 como alta y sale de «En proceso» (conteo y valor); si una preoferta tiene unos anexos de alta y otros no, solo salen los
