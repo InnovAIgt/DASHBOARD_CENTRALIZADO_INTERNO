@@ -2,6 +2,26 @@
 
 Lo más reciente va arriba.
 
+## 2026-12-14 · Menú lateral escondido en Flash, igual que en Canales de marketing (rama `portal-menu-flash`)
+
+Pedido de Keily. Rama desde `flash-clic-rentabilidad`, con `--no-track`. Ningún cálculo cambió.
+
+- **Qué hace:** en Flash el menú del portal está escondido; al acercar el mouse al borde izquierdo aparece y el dashboard se
+  corre 280 px para que no lo tape; al salir el mouse se esconde y Flash vuelve a usar todo el ancho (transición de 0.3 s).
+- **Código:** `PortalLayout.tsx` tiene una sola lista, `PAGINAS_MENU_OCULTO` (`marketing-v2` y `flash-altas`); de ahí salen
+  `menuOculto` y la clase de empuje `mkv2-menu-empuja`. Se reusan los estilos que ya existían (en `marketing-v2.css` solo
+  cambió el comentario; `flujo-ventas-v2.css` no se tocó).
+- **Redibujo sin repetir animaciones:** Flash ya se redibujaba al cambiar el ancho, pero repetía las animaciones de entrada.
+  Ahora `pintarPorAncho` deja las gráficas completas de una vez. Al cargar y al filtrar se animan como siempre.
+- **A 1366 px con el menú asomado** quedan 1086 px: los 15 tubos de «Altas por ejecutivo» se desplazan hacia el lado
+  (aceptado por Keily); al esconderse el menú vuelven a caber todos.
+- **Pruebas antes → después:** las 11 de Flash iguales, servidor 22, Canales de marketing 120, `tsc` 0 errores → 0; conteos y
+  tarjetas «Sin diferencias».
+- **Revisión visual (Chrome, mouse real, 1366 px):** Flash 0–1366 → 280–1366 → 0–1366, sin tarjetas fuera de la pantalla; un
+  redibujo por cada cambio y 0 animaciones repetidas (antes 177). Canales de marketing: mismas clases y medidas. Ingresos,
+  SAC, Bodega y Flujo de ventas: menú fijo, como siempre. Celular (390 px): sin franja y con el botón ☰. Sin errores de
+  JavaScript. Se montó el componente del portal en una página local de prueba, sin iniciar sesión.
+
 ## 2026-12-14 · «Altas por mes» y «Altas por país» con cuadritos (rama `flash-clic-rentabilidad`)
 
 Pedido de Keily según `mockup_altas_mes_pais.html`. Solo dibujo: meta, altas y en proceso se calculan igual (conteos y

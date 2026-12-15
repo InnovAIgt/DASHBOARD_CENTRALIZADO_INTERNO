@@ -25,6 +25,10 @@ interface NavSectionDef {
   }[];
 }
 
+// Páginas con el menú lateral escondido: se asoma al acercar el mouse al borde izquierdo y el dashboard se corre para que
+// no lo tape (estilos: fv2-menu-oculto en flujo-ventas-v2.css y mkv2-menu-empuja en marketing-v2.css). Las demás no cambian.
+const PAGINAS_MENU_OCULTO = new Set(['marketing-v2', 'flash-altas']);
+
 export const PortalLayout: React.FC = () => {
   const { currentUser, logout } = useAuth();
   const { isFirebaseConnected } = useReport();
@@ -48,9 +52,7 @@ export const PortalLayout: React.FC = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [bankSubView, setBankSubView] = useState<string>('overview');
-  // Flujo de ventas v2 y Canales de marketing: el menú lateral se esconde y se asoma al acercar el mouse al borde
-  // izquierdo, y el dashboard usa todo el ancho. En Canales de marketing, al asomarse el menú el dashboard se corre
-  // (mkv2-menu-empuja, marketing-v2.css) para que el menú no tape nada. Solo en esas páginas; los demás no cambian (estilos en flujo-ventas-v2.css).
+  // ¿El menú está asomado? Solo cuenta en las páginas de PAGINAS_MENU_OCULTO.
   const [menuAsomado, setMenuAsomado] = useState(false);
   const [filterToast, setFilterToast] = useState<{ visible: boolean; status: 'updating' | 'done'; text: string }>({
     visible: false,
@@ -416,11 +418,11 @@ export const PortalLayout: React.FC = () => {
     );
   };
 
-  const menuOculto = activePage === 'marketing-v2';
+  const menuOculto = PAGINAS_MENU_OCULTO.has(activePage);
 
   return (
-    <div className={`portal-app ${menuOculto ? 'fv2-menu-oculto' : ''} ${menuOculto && menuAsomado ? 'is-menu-asomado' : ''} ${activePage === 'marketing-v2' ? 'mkv2-menu-empuja' : ''}`}>
-      {/* Flujo de ventas v2: franja invisible en el borde izquierdo que hace asomar el menú */}
+    <div className={`portal-app ${menuOculto ? 'fv2-menu-oculto' : ''} ${menuOculto && menuAsomado ? 'is-menu-asomado' : ''} ${menuOculto ? 'mkv2-menu-empuja' : ''}`}>
+      {/* Franja invisible en el borde izquierdo que hace asomar el menú */}
       {menuOculto && (
         <div
           className="fv2-zona-menu"

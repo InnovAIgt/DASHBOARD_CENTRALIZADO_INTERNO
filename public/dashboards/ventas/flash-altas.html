@@ -1840,6 +1840,12 @@ function pintarEjecutivosMeta(F) {
   if (META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
 }
 
+/* Redibujo por cambio de ANCHO (ventana, o el menú del portal que se asoma y se esconde; 14/12/2026): las gráficas salen ya
+   completas, sin repetir las animaciones de entrada. Al cargar y al filtrar se animan como siempre (pintar). */
+function pintarPorAncho() {
+  pintar();
+  if (document.getAnimations) document.getAnimations().forEach(a => { try { a.finish(); } catch (_) { /* las que no terminan (infinitas) siguen igual */ } });
+}
 /* «Altas por mes» y «Altas por país» con CUADRITOS (14/12/2026, mockup_altas_mes_pais aprobado). SOLO DIBUJO: los
    números son los mismos de antes (altas por mes/país, en proceso de radFiltradas, meta = ejecutivosDelGrupo × 60,
    valorMeta para las radicadas). Sin brillo (estandar.css). Rojo/ámbar/verde solo en la etiqueta del semáforo.
@@ -3690,7 +3696,7 @@ document.addEventListener('keydown', e => {
     montarTema(); montarFiltros(); montarEnProceso(); montarNavegacion(); pintar();
     $('fxPdf').disabled = false;   // ya hay datos: se puede exportar
     pintarFechaDatos();
-    let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(pintar, 150); });
+    let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(pintarPorAncho, 150); });
   } catch (e) {
     // Solo el mensaje claro: sin detalles técnicos (quedan en la consola) y sin datos de otro día.
     if (e && e.message !== MENSAJE_SIN_ALTAS) console.error('Flash: error al arrancar:', e);
