@@ -19,7 +19,7 @@ export const DESDE_POR_DEFECTO = '2026-01'
 /** Mismo orden que el robot: primero todos los meses de SV, luego los de GT. */
 export const PAISES_FLASH = ['SV', 'GT']
 /** Los 16 campos que publica el robot (no IMEI ni otros datos técnicos). */
-export const CAMPOS_FLASH = ['altcod', 'folpai', 'fecalt', 'vndcod', 'anajef', 'clinam', 'clicod', 'folcod', 'tipalt', 'tngnam', 'nomeqp', 'tipeqp', 'cnteqp', 'cntsim', 'valnet', 'cntmes']
+export const CAMPOS_FLASH = ['altcod', 'folpai', 'fecalt', 'vndcod', 'anajef', 'clinam', 'clicod', 'folcod', 'tipalt', 'tngnam', 'nomeqp', 'tipeqp', 'cnteqp', 'cntsim', 'valnet', 'cntmes', 'nomser', 'disnom']   // nomser y disnom: nombre del plan (D23)
 export const CACHE_CERRADO_MS = 6 * 3600 * 1000
 export const CACHE_ACTUAL_MS = 15 * 60 * 1000
 export const CDN_SEGUNDOS = 600

@@ -3,6 +3,12 @@
 Decisiones tomadas para Flash de altas, con fecha. Lo más reciente va arriba. Las D1–D10 vienen de la rama
 `ventas-flash-altas` (18/11/2026); aquí quedan solo las que aplican al Flash de `main` (ver la nota al final).
 
+## D23 · 15/12/2026 · Detalle del valor por ejecutivo y moneda real
+Aprobado por Keily. El clic en un tubo o en una celda de valor abre el detalle por anexo (SAN) y por preoferta (Workflow), con los
+mismos totales que la tabla y siempre en la moneda del país. En «Ingreso mensual promedio por equipo» la conversión se queda, y la
+etiqueta dice «· convertido» cuando el monto no está en la moneda del país. Para mostrar el plan, el servidor manda `nomser` y
+`disnom`; no se manda ningún otro dato nuevo.
+
 ## D22 · 14/12/2026 · «Altas por ejecutivo» compacta: quien no tiene radicadas no lleva tubo
 Aprobado por Keily. Reemplaza a D18 en un punto: ya no hay un tubo por cada ejecutivo. Los que tienen 0 en el período salen en una
 línea debajo de la gráfica, y siguen contando en «N ejecutivos × 60» y en el semáforo. Tubos de 185 px, nombres

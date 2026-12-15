@@ -2,6 +2,27 @@
 
 Lo más reciente va arriba.
 
+## 2026-12-15 · Detalle del valor por ejecutivo, moneda real y activos sin barra (rama `flash-detalle-valor`, D23)
+
+Pedido de Keily. Rama desde `main` actualizado (8cb3bef), con `--no-track`. Ningún cálculo cambió. Sin clientes.
+
+- **Panel «Detalle del valor»** (mismo modal que el de rentabilidad): se abre con clic o Enter en un tubo de «Altas por ejecutivo» y
+  en las celdas «Valor de las altas» y «Valor en proceso (estimado)» de «Ejecutivo × mes». El nombre sigue abriendo el perfil.
+  Pestaña «Altas» (anexo, fecha, tipo, plan, valor) y «En proceso» (preoferta, fecha, anexos, planes, precio, valor o «sin valor» con
+  el motivo). Las preofertas que ya son alta van aparte y no suman. Siempre en la moneda del país.
+- **Mismos totales que la tabla:** usa las mismas filas y funciones. La cuenta de cada preoferta quedó en `valorDeRad`, que usan la
+  tabla, el globo y el panel. El total lleva todos los decimales; si la suma de las filas difiere en centavos, el panel lo dice.
+- **Servidor:** `CAMPOS_FLASH` suma `nomser` y `disnom` (nombre del plan). Ningún valor cambia. 4,765 de 4,803 altas lo traen.
+- **«Ingreso mensual promedio por equipo»:** la etiqueta de cada país dice la moneda real: «GTQ» o «USD» si no se convierte, «… ·
+  convertido» si el selector de arriba convierte. Antes decía solo «USD» en Guatemala, aunque el monto venía convertido.
+- **Rentabilidad:** debajo de cada gráfica, «Sin preofertas en el período: …» y, aparte, «Solo con preofertas sin rentabilidad: …».
+- **Hallazgo:** con valor 0 en SAN hay 32 de las 63 altas de GT en diciembre (todas de un ejecutivo), 12 de 111 en octubre y 0 en
+  noviembre; en SV, 4 de 505 de octubre a diciembre. Por eso su «Valor de las altas» sale bajo. Queda en PENDIENTES.
+- **Pruebas:** nueva 33 de 33 (totales del panel contra la tabla con 5 filtros, GT en Q y SV en $, sin valor, sin en proceso, ya es alta,
+  sin conexión, moneda); `iva-jefes` adaptada a «convertido»; las demás, iguales. Servidor 22. «Sin diferencias» en conteos.
+- **Revisión visual (Chrome, en el portal, datos reales):** los totales de los 19 ejecutivos, idénticos a la tabla en diciembre (Todos,
+  GT, SV) y octubre a diciembre. Sin errores de JavaScript. El tipo de cambio no respondió en local: se probó con uno fijo.
+
 ## 2026-12-14 · «Altas por ejecutivo» aún más compacta (rama `flash-tubos-compactos`, D22)
 
 Pedido de Keily («¿no se puede compactar más?»). Solo dibujo. Alto de la tarjeta a 1366 px, diciembre, Todos: 603 → 439 px

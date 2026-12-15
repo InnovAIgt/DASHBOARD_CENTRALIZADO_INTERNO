@@ -2,6 +2,7 @@
 
 | Pendiente | Quién | Fecha | Estado |
 |---|---|---|---|
+| **Altas con valor 0 en SAN:** en diciembre, 32 de las 63 altas de GT (todas de un ejecutivo) tienen `valnet` 0 aunque llevan plan; en octubre, 12 de 111. «Valor de las altas» sale bajo por eso. Confirmar si es correcto (por ejemplo, meses sin cobro) o si falta cargar el valor en SAN | Keily → Activaciones / SAN | 2026-12-15 | Pendiente |
 | **Detalle de la rentabilidad por ejecutivo (clic en la barra o el nombre):** **Resuelto el 14/12/2026** en la rama `flash-clic-rentabilidad` (DECISIONES D21). Falta solo la revisión de Keily y su commit | Keily | 2026-12-14 | Resuelto (14/12) |
 | **Valor de lo «en proceso» (Tarea 4):** **Resuelto el 14/12/2026 con un estimado** (DECISIONES D19): `valor_plan` de Workflow; con varias líneas, reparto por el precio del nombre del plan del anexo. Queda como «sin valor» lo que no se puede repartir. Probado contra `valnet`: una línea GT 10 de 11 y SV 17 de 19; varias líneas GT 6 de 7 y SV 1 de 1 | Keily → Activaciones | 2026-12-10 | Resuelto (14/12, estimado) |
 | **Valor por la oferta SAN (otra vía):** unir la preoferta con su oferta de SAN (`anexosTemporales[].ofrcor` → `consultaofertassan`) para tener el precio de la oferta. No se pudo revisar: `SAP_API_KEY` no está en este equipo y el portal guarda solo equipos y SIM de cada oferta (no se sabe si trae precio). Necesita que Keily ponga la llave en `.env.local` para leer la respuesta completa | Keily | 2026-12-14 | Pendiente |
