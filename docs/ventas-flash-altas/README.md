@@ -31,9 +31,9 @@ Dashboard **Ventas → Flash de altas** (`public/dashboards/ventas/flash-altas.h
 
 - Pide a SAN un país y un mes a la vez (SV y GT, desde `FLASH_DESDE` hasta el mes actual en hora de Guatemala), de 4
   en 4.
-- Devuelve **exactamente** lo mismo que el `datos.json` del robot: `{ ok, actualizado, total, data }`, con los mismos
-  16 campos (`altcod, folpai, fecalt, vndcod, anajef, clinam, clicod, folcod, tipalt, tngnam, nomeqp, tipeqp, cnteqp,
-  cntsim, valnet, cntmes`). Por eso en la pantalla solo cambió la línea `API_URL`.
+- Devuelve lo mismo que el `datos.json` del robot, `{ ok, actualizado, total, data }`, más el nombre del plan (D23):
+  18 campos (`altcod, folpai, fecalt, vndcod, anajef, clinam, clicod, folcod, tipalt, tngnam, nomeqp, tipeqp, cnteqp,
+  cntsim, valnet, cntmes, nomser, disnom`). Por eso en la pantalla solo cambió la línea `API_URL`.
 - `actualizado` = cuándo se pidió a SAN el mes actual.
 - **Caché** (en la memoria del servidor): meses cerrados **6 h**, mes actual **15 min**. Además la red de Vercel guarda
   la respuesta 10 min (`s-maxage=600`): la página pide siempre la misma dirección, sin `?_=<hora>` (D13).
