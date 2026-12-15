@@ -1,11 +1,14 @@
 // Canales de marketing · Mailing · Leads de Prospekt (calificados) atribuidos a campañas (MAILING.md, sección 11).
-//  - TarjetaLeads: el bloque «Leads» de Resultados generales (total, exactos, estimados, sin campaña, cerrados y el
-//    espacio de «No calificados», pendiente).
+//  - TarjetaLeads: el bloque «Leads» de Resultados generales (total, exactos, estimados, cerrados y el espacio de
+//    «No calificados», pendiente).
+// 15/12/2026: solo cuentan los leads asignados a una campaña lanzada desde el 01/11/2026 (datos/corteMailing.js). Por eso
+// se quitaron «Sin campaña» (siempre daría 0) y el interruptor «Ver leads de todos los orígenes».
 //  - LeadsMailing: la sub-pestaña «Leads», con la tabla (código, fecha, país, asesor, etapa, campaña y tipo).
 // Las filas vienen ya filtradas con los filtros de Mailing (datos/leads.js) y NUNCA traen correo ni teléfono.
 import { useMemo, useState } from 'react'
 import { Bandera, Insignia } from '../../../flujo-ventas-v2/pantalla/comunes.jsx'
-import { fechaHora, numero, paginar, pct, porcentaje } from '../../datos/calculos.js'
+import { fechaCorta, fechaHora, numero, paginar, pct, porcentaje } from '../../datos/calculos.js'
+import { INICIO_MAILING } from '../../datos/corteMailing.js'
 import { CRUCE_ASESOR, ETAPA_CERRADO, MOTIVO_EXACTA, notaLeads, porEtapa, resumenLeads, STATUS_LEAD, TEXTO_NO_CALIFICADOS, textoCampanaLead, TIPOS_ATRIBUCION } from '../../datos/leads.js'
 import { Buscador, Paginacion, Selector } from './Correos.jsx'
 import { Aviso, Bloque, COLOR_MAILING, Enfoque, FilaBarra, Numero, Tarjeta, TablaOrdenable, TarjetaBajita } from './piezas.jsx'
@@ -13,6 +16,9 @@ import { Aviso, Bloque, COLOR_MAILING, Enfoque, FilaBarra, Numero, Tarjeta, Tabl
 const TONO_TIPO = { exacta: 'verde', estimada: 'amarillo', sin_campana: 'neutro' }
 const COLOR_TIPO = { exacta: COLOR_MAILING.entregados, estimada: COLOR_MAILING.amarillo, sin_campana: COLOR_MAILING.gris }
 const textoEtapa = (etapa) => (etapa == null ? 'Sin etapa' : `Etapa ${etapa}`)
+/** Tipos de atribución que se ven (los «sin campaña» ya no cuentan en Mailing). */
+const TIPOS_VISIBLES = Object.entries(TIPOS_ATRIBUCION).filter(([k]) => k !== 'sin_campana')
+const TEXTO_SOLO_CAMPANAS = `Solo leads asignados a una campaña lanzada desde el ${fechaCorta(`${INICIO_MAILING}T12:00:00`)} (exacta o estimada)`
 
 /** Avisos de la fuente: cargando, sin llave, error o copia anterior. Devuelve null si los datos están bien. */
 export function EstadoLeads({ leads, reintentar }) {
@@ -21,21 +27,8 @@ export function EstadoLeads({ leads, reintentar }) {
   return null
 }
 
-/**
- * Interruptor «Ver leads de todos los orígenes» (apagado por defecto): con él apagado, Mailing cuenta SOLO los leads
- * de Mailing (con campaña asignada u origen «PostIAlo Mailing»). Es el mismo en la tarjeta, la sub-pestaña y Comparar.
- */
-export function InterruptorOrigenes({ leads }) {
-  if (!leads?.cambiarOrigenes) return null
-  const on = Boolean(leads.todosOrigenes)
-  return <button type="button" role="switch" aria-checked={on} className={`mkv2-interruptor-pill ${on ? 'is-on' : ''}`} onClick={() => leads.cambiarOrigenes(!on)}
-    data-tip={on ? 'Se ven todos los leads de Prospekt (Redes, Web, PBX, Manual…), solo para revisión. Clic para ver solo los de Mailing.' : 'Solo se cuentan los leads de Mailing: con campaña asignada o con origen «PostIAlo Mailing». Clic para ver todos los orígenes (revisión).'}>
-    <i aria-hidden="true" />Ver leads de todos los orígenes
-  </button>
-}
-
 /** Nota corta: «Leads de correo: X. Solo N de M leads de Prospekt traen correo». */
-export const NotaLeads = ({ leads }) => (leads?.nota ? <p className="mkv2-nota"><b>{notaLeads(leads.nota)}.</b>{leads.todosOrigenes ? ' Se están viendo todos los orígenes (revisión).' : ''}</p> : null)
+export const NotaLeads = ({ leads }) => (leads?.nota ? <p className="mkv2-nota"><b>{notaLeads(leads.nota)}.</b> {TEXTO_SOLO_CAMPANAS}.</p> : null)
 
 /** Avisos secundarios (copia anterior, Brevo, Supabase o Cumplimiento sin responder). */
 const AvisosLeads = ({ leads }) => (leads.avisos ?? []).map((a) => <Aviso key={a} titulo="Aviso de leads" texto={a} />)
@@ -49,23 +42,20 @@ export function TarjetaLeads({ leads, filas, total, abrir, reintentar }) {
   const ver = (tipo, titulo, etapa = null) => () => abrir({ vista: 'leads', tipo, etapa, titulo })
   const estado = <EstadoLeads leads={leads} reintentar={reintentar} />
   const listo = leads.fuente === 'prospekt' && !leads.cargando
-  // Base sin filtros: los de Mailing (o todos, con el interruptor).
-  const base = leads.todosOrigenes ? total : leads.nota?.deCorreo ?? total
+  // Base sin filtros: los leads de Mailing (asignados a campañas desde el 01/11/2026).
+  const base = leads.nota?.deCorreo ?? total
   return <>
     <Bloque titulo="Leads" />
-    <Tarjeta titulo={leads.todosOrigenes ? 'Leads calificados de Prospekt (todos los orígenes)' : 'Leads de Mailing'}
-      sub={`Con campaña asignada (exacta o estimada) o con origen «PostIAlo Mailing» · ${listo && filas.length !== base ? `${numero(filas.length)} de ${numero(base)} con los filtros` : 'clic en una cifra para ver la lista'}`}
-      acciones={listo ? <InterruptorOrigenes leads={leads} /> : undefined}>
+    <Tarjeta titulo="Leads de Mailing"
+      sub={`Con campaña asignada (exacta o estimada) · ${listo && filas.length !== base ? `${numero(filas.length)} de ${numero(base)} con los filtros` : 'clic en una cifra para ver la lista'}`}>
       {!listo ? estado : <>
-        <div className="mkv2-bajitas mkv2-bajitas6">
-          <TarjetaBajita valor={<Numero n={r.total} />} titulo="Leads" sub={leads.todosOrigenes ? 'todos los orígenes' : 'de Mailing'} color={COLOR_MAILING.enviados}
-            tip={`Leads calificados ${leads.todosOrigenes ? 'de Prospekt (todos los orígenes)' : 'de Mailing'}: ${numero(r.total)}\nClic para ver la lista`} onClick={ver('', 'Todos los leads')} />
+        <div className="mkv2-bajitas mkv2-bajitas5">
+          <TarjetaBajita valor={<Numero n={r.total} />} titulo="Leads" sub="de Mailing" color={COLOR_MAILING.enviados}
+            tip={`Leads calificados de Mailing: ${numero(r.total)}\nClic para ver la lista`} onClick={ver('', 'Todos los leads')} />
           <TarjetaBajita valor={<Numero n={r.exactas} />} titulo="Exactos" sub={pct(porcentaje(r.exactas, r.total))} color={COLOR_TIPO.exacta}
             tip={`${TIPOS_ATRIBUCION.exacta.tip}\nClic para ver la lista`} onClick={ver('exacta', 'Leads con atribución exacta')} />
           <TarjetaBajita valor={<Numero n={r.estimadas} />} titulo="Estimados" sub={pct(porcentaje(r.estimadas, r.total))} color={COLOR_TIPO.estimada}
             tip={`${TIPOS_ATRIBUCION.estimada.tip}\nClic para ver la lista`} onClick={ver('estimada', 'Leads con atribución estimada')} />
-          <TarjetaBajita valor={<Numero n={r.sinCampana} />} titulo="Sin campaña" sub={pct(porcentaje(r.sinCampana, r.total))} color={COLOR_TIPO.sin_campana}
-            tip={`${TIPOS_ATRIBUCION.sin_campana.tip}\nClic para ver la lista`} onClick={ver('sin_campana', 'Leads sin campaña')} />
           <TarjetaBajita valor={<Numero n={r.cerrados} />} titulo="Cerrados" sub="etapa 6" color={COLOR_MAILING.clic}
             tip={`Leads en la etapa 6 de Prospekt: ${numero(r.cerrados)}\nPendiente confirmar si la etapa 6 es venta ganada.\nClic para ver la lista`} onClick={ver('', 'Leads cerrados (etapa 6)', ETAPA_CERRADO)} />
           <TarjetaBajita valor="—" titulo="No calificados" sub="pendiente" color={COLOR_MAILING.gris}
@@ -136,8 +126,8 @@ export function LeadsMailing({ campanas, leads, foco, limpiarFoco, volver, reint
       <div className="mkv2-duo">
         <Tarjeta titulo="Atribución a campañas" sub="Clic en un tipo para ver solo esos leads" className="mkv2-compacta">
           <div className="mkv2-embudo">
-            {Object.entries(TIPOS_ATRIBUCION).map(([k, t]) => {
-              const n = r[k === 'exacta' ? 'exactas' : k === 'estimada' ? 'estimadas' : 'sinCampana']
+            {TIPOS_VISIBLES.map(([k, t]) => {
+              const n = r[k === 'exacta' ? 'exactas' : 'estimadas']
               return <FilaBarra key={k} nombre={t.label} valor={n} max={r.total || 1} color={COLOR_TIPO[k]} detalle={pct(porcentaje(n, r.total))}
                 tip={`${t.label}: ${numero(n)} de ${numero(r.total)}\n${t.tip}`} activa={tipo === k} onClick={() => { setTipo(tipo === k ? '' : k); setPagina(1) }} />
             })}
@@ -153,10 +143,9 @@ export function LeadsMailing({ campanas, leads, foco, limpiarFoco, volver, reint
           </div>
         </Tarjeta>
       </div>
-      <div className="mkv2-rank-herramientas"><InterruptorOrigenes leads={leads} /></div>
-      <Tarjeta titulo={`${leads.todosOrigenes ? 'Leads calificados (todos los orígenes)' : 'Leads de Mailing'} · ${numero(lista.length)}`} sub="Con los filtros de Mailing: país del lead, período por fecha de creación, campaña / cargo / asunto por la campaña asignada · sin correo ni teléfono"
+      <Tarjeta titulo={`Leads de Mailing · ${numero(lista.length)}`} sub="Con los filtros de Mailing: país del lead, período por fecha de creación, campaña / cargo / asunto por la campaña asignada · sin correo ni teléfono"
         acciones={<>
-          <Selector etiqueta="Atribución" valor={tipo} onCambio={(v) => { setTipo(v); setPagina(1) }} opciones={Object.entries(TIPOS_ATRIBUCION).map(([k, t]) => [k, t.label])} todos="Todas" />
+          <Selector etiqueta="Atribución" valor={tipo} onCambio={(v) => { setTipo(v); setPagina(1) }} opciones={TIPOS_VISIBLES.map(([k, t]) => [k, t.label])} todos="Todas" />
           <Selector etiqueta="Etapa" valor={etapa} onCambio={(v) => { setEtapa(v); setPagina(1) }} opciones={etapas.map((e) => [String(e.etapa ?? 'sin'), textoEtapa(e.etapa)])} todos="Todas" />
           <Buscador valor={texto} onCambio={(v) => { setTexto(v); setPagina(1) }} placeholder="Buscar código, asesor, origen o campaña" />
         </>}>

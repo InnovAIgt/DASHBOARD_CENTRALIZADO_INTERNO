@@ -6,6 +6,7 @@
 // Con datos reales de las rutas de Mailing y los filtros aplicados. El módulo «Correos por corregir» incluye las
 // direcciones (decisión de Keily).
 import { textosCampana } from './campana.js'
+import { INICIO_MAILING } from './corteMailing.js'
 import { fechaCorta, fechaHora, NOMBRE_CARGO, numero, pct, porcentaje, sumarTotales } from './calculos.js'
 
 const RECURSOS = [
@@ -49,12 +50,24 @@ const cargo = (c) => NOMBRE_CARGO[c] ?? c ?? 'Sin clasificar'
 const campanaHtml = (c, id) => { const t = textosCampana(c, id); return `<b>${esc(t.titulo)}</b><br><span style="color:#7b8797">${esc(t.linea)}</span>` }
 const tabla = (encabezados, filas) => `<table><thead><tr>${encabezados.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${filas.length ? filas.join('') : `<tr><td colspan="${encabezados.length}">Sin datos con los filtros actuales.</td></tr>`}</tbody></table>`
 
-/** Chips de filtros (para la ventana del PDF y el encabezado). */
-export function chipsFiltros(filtros, campanaElegida) {
+/**
+ * Texto de las campañas marcadas en el filtro: «Todas», la campaña («Asunto · #74») o «3 campañas: #74, #75, #80».
+ * elegidas = las campañas marcadas (objetos); si una no se encuentra, se usa su número.
+ */
+export function textoCampanasElegidas(ids = [], elegidas = []) {
+  if (!ids?.length) return 'Todas'
+  const porId = new Map((elegidas ?? []).filter(Boolean).map((c) => [String(c.id), c]))
+  if (ids.length === 1) return textosCampana(porId.get(String(ids[0])) ?? null, ids[0]).corto
+  return `${ids.length} campañas: ${ids.map((id) => `#${id}`).join(', ')}`
+}
+
+/** Chips de filtros (para la ventana del PDF y el encabezado). elegidas = campañas marcadas en el filtro. */
+export function chipsFiltros(filtros, elegidas = []) {
   return [
     { label: 'País cliente', value: filtros.pais || 'Todos' },
-    { label: 'Período', value: filtros.desde || filtros.hasta ? `${filtros.desde ? fechaCorta(`${filtros.desde}T12:00:00`) : 'inicio'} – ${filtros.hasta ? fechaCorta(`${filtros.hasta}T12:00:00`) : 'hoy'}` : 'Todo' },
-    { label: 'Campaña', value: filtros.campana ? textosCampana(campanaElegida, filtros.campana).corto : 'Todas' },
+    // Mailing solo cuenta campañas desde INICIO_MAILING (datos/corteMailing.js): sin período, el PDF lo dice.
+    { label: 'Período', value: `${fechaCorta(`${filtros.desde || INICIO_MAILING}T12:00:00`)} – ${filtros.hasta ? fechaCorta(`${filtros.hasta}T12:00:00`) : 'hoy'}` },
+    { label: 'Campaña', value: textoCampanasElegidas(filtros.campanas, elegidas) },
     { label: 'Cargo', value: filtros.cargo ? cargo(filtros.cargo) : 'Todos' },
     { label: 'Asunto', value: filtros.asunto || 'Todos' },
     { label: 'Empresa / cliente', value: filtros.cliente || 'Todas' },

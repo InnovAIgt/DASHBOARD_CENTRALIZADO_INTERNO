@@ -2,12 +2,15 @@
 // se leyó; no se toca) y de la maqueta de tarjetas compactas. Misma lógica de filtros de Mailing:
 //   País cliente (Todos · GT · SV) · Período (desde–hasta + ↺) · «Filtros ▾» (Campaña, Cargo, Asunto, Buscar
 //   empresa/cliente y campañas de prueba) · PDF (herramienta compartida del portal) · ↺ redondo = limpiar todo.
+// 15/12/2026: Campaña con casillas (varias a la vez, con fecha; pantalla/mailing/SelectorCampanas.jsx) y el Período no
+// deja elegir antes del 01/11/2026 (Mailing solo cuenta campañas desde esa fecha: datos/corteMailing.js).
 // Sin tipo de cambio. País y Cliente salen del cruce con Cumplimiento y aplican a las vistas por correo.
 import { useState } from 'react'
 import { CalendarDays, ChevronDown, Download, ListFilter, RotateCcw } from 'lucide-react'
 import { Bandera } from '../../../flujo-ventas-v2/pantalla/comunes.jsx'
-import { FILTROS_INICIALES, NOMBRE_CARGO, OPCIONES_CARGO, SIN_CLASIFICAR } from '../../datos/calculos.js'
-import { textosCampana } from '../../datos/campana.js'
+import { FILTROS_INICIALES, filtroPuesto, NOMBRE_CARGO, OPCIONES_CARGO, SIN_CLASIFICAR } from '../../datos/calculos.js'
+import { INICIO_MAILING } from '../../datos/corteMailing.js'
+import { SelectorCampanas } from './SelectorCampanas.jsx'
 
 export const ID_BOTON_PDF = 'mkv2-boton-pdf'
 export const TEXTO_PAIS_INACTIVO = 'Los totales de Brevo no se separan por país'
@@ -17,8 +20,8 @@ const NOTA_CLIENTES = 'Sale del cruce con Cumplimiento de Clientes: aplica a Cor
 export function BarraFiltros({ filtros, cambiar, opciones, ocultas, pdfListo, paisActivo = true }) {
   const [abierto, setAbierto] = useState(false)
   const poner = (clave) => (e) => cambiar({ ...filtros, [clave]: e.target.value })
-  const enPanel = [filtros.campana, filtros.cargo, filtros.asunto, filtros.cliente].filter(Boolean).length + (filtros.mostrarPrueba ? 1 : 0)
-  const hayFiltros = Object.keys(FILTROS_INICIALES).some((k) => filtros[k] !== FILTROS_INICIALES[k])
+  const enPanel = [filtros.campanas.length, filtros.cargo, filtros.asunto, filtros.cliente].filter(Boolean).length + (filtros.mostrarPrueba ? 1 : 0)
+  const hayFiltros = Object.keys(FILTROS_INICIALES).some((k) => filtroPuesto(filtros, k))
   const pais = (valor, contenido) => <button type="button" className={`mkv2-chip-pais ${filtros.pais === valor ? 'is-activo' : ''}`} disabled={!paisActivo}
     aria-pressed={filtros.pais === valor} onClick={() => cambiar({ ...filtros, pais: valor })} data-tip={paisActivo ? NOTA_CLIENTES : TEXTO_PAIS_INACTIVO}>{contenido}</button>
 
@@ -35,9 +38,9 @@ export function BarraFiltros({ filtros, cambiar, opciones, ocultas, pdfListo, pa
     <div className="mkv2-barra-fila">
       <div className="mkv2-barra-grupo">
         <span className="mkv2-barra-periodo"><CalendarDays size={15} aria-hidden="true" />Período</span>
-        <input className="mkv2-fecha" type="date" aria-label="Fecha de envío desde" value={filtros.desde} max={filtros.hasta || undefined} onChange={poner('desde')} />
+        <input className="mkv2-fecha" type="date" aria-label="Fecha de envío desde" value={filtros.desde} min={INICIO_MAILING} max={filtros.hasta || undefined} onChange={poner('desde')} />
         <span className="mkv2-barra-guion">—</span>
-        <input className="mkv2-fecha" type="date" aria-label="Fecha de envío hasta" value={filtros.hasta} min={filtros.desde || undefined} onChange={poner('hasta')} />
+        <input className="mkv2-fecha" type="date" aria-label="Fecha de envío hasta" value={filtros.hasta} min={filtros.desde || INICIO_MAILING} onChange={poner('hasta')} />
         <button type="button" className="mkv2-boton-icono" onClick={() => cambiar({ ...filtros, desde: '', hasta: '' })} disabled={!filtros.desde && !filtros.hasta}
           data-tip="Limpiar el período" aria-label="Limpiar el período"><RotateCcw size={15} /></button>
       </div>
@@ -50,13 +53,7 @@ export function BarraFiltros({ filtros, cambiar, opciones, ocultas, pdfListo, pa
         data-tip="Limpiar todos los filtros" aria-label="Limpiar todos los filtros"><RotateCcw size={16} /></button>
     </div>
     {abierto && <div className="mkv2-panel-filtros">
-      <label className="mkv2-campo-v">
-        <span>Campaña</span>
-        <select className="mkv2-control" value={filtros.campana} onChange={poner('campana')}>
-          <option value="">Todas las campañas</option>
-          {opciones.campanas.map((c) => <option key={c.id} value={c.id}>{textosCampana(c).unaLinea}</option>)}
-        </select>
-      </label>
+      <SelectorCampanas campanas={opciones.campanas} elegidas={filtros.campanas} cambiar={(campanas) => cambiar({ ...filtros, campanas })} />
       <label className="mkv2-campo-v">
         <span>Cargo</span>
         <select className="mkv2-control" value={filtros.cargo} onChange={poner('cargo')}>
@@ -77,7 +74,7 @@ export function BarraFiltros({ filtros, cambiar, opciones, ocultas, pdfListo, pa
       </label>
       <label className="mkv2-interruptor mkv2-panel-prueba" data-tip="Campañas con [VALIDACIÓN], [TEST] o [PRUEBA] entre corchetes, o con TEST o PRUEBA en el nombre">
         <input type="checkbox" className="fv2-casilla" checked={filtros.mostrarPrueba}
-          onChange={(e) => cambiar({ ...filtros, mostrarPrueba: e.target.checked, campana: '' })} />
+          onChange={(e) => cambiar({ ...filtros, mostrarPrueba: e.target.checked, campanas: [] })} />
         <span>Mostrar campañas de prueba{!filtros.mostrarPrueba && ocultas > 0 ? ` (${ocultas} ocultas)` : ''}</span>
       </label>
     </div>}

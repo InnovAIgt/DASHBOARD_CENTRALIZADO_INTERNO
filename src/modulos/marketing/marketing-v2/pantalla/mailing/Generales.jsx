@@ -169,7 +169,7 @@ function PorCargo({ campanas, abrir, filtrar }) {
 function PorCampana({ campanas, resumen, abrir, filtrar }) {
   const filas = [...campanas].sort((a, b) => (Date.parse(b.fecha) || 0) - (Date.parse(a.fecha) || 0))
   const enviada = (c) => c.estado === 'enviada'
-  const abrirCifra = (c, x) => () => { filtrar({ campana: String(c.id) }); abrir({ vista: 'detalle', estado: x.estado, titulo: `${x.label} · ${textosCampana(c).corto}` }) }
+  const abrirCifra = (c, x) => () => { filtrar({ campanas: [String(c.id)] }); abrir({ vista: 'detalle', estado: x.estado, titulo: `${x.label} · ${textosCampana(c).corto}` }) }
   const cifra = (c, x) => (enviada(c)
     ? <Cifra n={c.totales[x.id]} onClick={abrirCifra(c, x)} tip={`${x.label} · ${textosCampana(c).unaLinea}: ${numero(c.totales[x.id])} — clic para ver los destinatarios`} />
     : <Gris texto="—" />)
@@ -203,7 +203,7 @@ function PorCampana({ campanas, resumen, abrir, filtrar }) {
   return <Tarjeta titulo="Resultado por campaña" sub="Clic en una campaña para ver solo esa en todo el dashboard · clic en una cifra para ver sus destinatarios · «Por corregir» solo con detalle del webhook"
     acciones={<button type="button" className="fv2-pildora" onClick={csv} disabled={!filas.length}><Download size={13} aria-hidden="true" />Descargar resumen CSV</button>}>
     <TablaOrdenable columnas={columnas} filas={tabla.filas} orden={tabla.orden} onOrden={tabla.onOrden} clave={(c) => c.id} vacio="Sin campañas con los filtros actuales."
-      onFila={(c) => filtrar({ campana: String(c.id) })} tituloFila={(c) => `Ver solo «${textosCampana(c).corto}»`} />
+      onFila={(c) => filtrar({ campanas: [String(c.id)] })} tituloFila={(c) => `Ver solo «${textosCampana(c).corto}»`} />
   </Tarjeta>
 }
 
@@ -222,7 +222,7 @@ function Programadas({ campanas, filtrar }) {
   const tabla = useOrdenTabla(columnas, lista)
   return <Tarjeta titulo={`Programadas en Brevo · ${numero(lista.length)}`} sub="Campañas en cola de envío · se leen de Brevo (solo lectura) cada 10 minutos · clic para ver solo esa campaña">
     {lista.length
-      ? <TablaOrdenable columnas={columnas} filas={tabla.filas} orden={tabla.orden} onOrden={tabla.onOrden} clave={(c) => c.id} onFila={(c) => filtrar({ campana: String(c.id) })} tituloFila={() => 'Ver solo esta campaña en todo el dashboard'} vacio="" />
+      ? <TablaOrdenable columnas={columnas} filas={tabla.filas} orden={tabla.orden} onOrden={tabla.onOrden} clave={(c) => c.id} onFila={(c) => filtrar({ campanas: [String(c.id)] })} tituloFila={() => 'Ver solo esta campaña en todo el dashboard'} vacio="" />
       : <Aviso icono="info" titulo="No hay campañas programadas" texto="Con los filtros actuales no hay campañas en cola en Brevo. Cuando Marketing programe una, aparece aquí con su fecha de envío." />}
   </Tarjeta>
 }

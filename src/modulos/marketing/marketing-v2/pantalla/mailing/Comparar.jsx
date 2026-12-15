@@ -273,8 +273,8 @@ function Detallada({ lista, campanas, verCampana, leads }) {
 }
 
 export function CompararCampanas({ campanas, resumen, detalle, detalleTodo, leads, foco, abrir, limpiarFoco, volver, filtrar, filtros, reintentar }) {
-  const verCampana = (c) => { filtrar({ campana: String(c.id) }); volver() }
-  const verCorreos = (c) => { filtrar({ campana: String(c.id) }); abrir({ vista: 'detalle', estado: 'todos', titulo: `Correos de ${textosCampana(c).corto}` }) }
+  const verCampana = (c) => { filtrar({ campanas: [String(c.id)] }); volver() }
+  const verCorreos = (c) => { filtrar({ campanas: [String(c.id)] }); abrir({ vista: 'detalle', estado: 'todos', titulo: `Correos de ${textosCampana(c).corto}` }) }
   // Detalle de una campaña: sus filas por correo SIN filtro de país (la gráfica «Por campaña» no se separa por país).
   const porCampana = useMemo(() => {
     const m = new Map()

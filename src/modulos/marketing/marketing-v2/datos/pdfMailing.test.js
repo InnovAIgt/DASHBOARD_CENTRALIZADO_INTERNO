@@ -26,7 +26,11 @@ test('construirReporteMailing: estructura que pide la herramienta, solo los mód
 
 test('módulos, chips y nombre de archivo', () => {
   assert.deepEqual(MODULOS_PDF_MAILING.map((m) => m.id), ['generales', 'campanas', 'comparar', 'corregir'])
-  const chips = chipsFiltros({ ...FILTROS_INICIALES, pais: 'GT', campana: '74' }, C)
+  const chips = chipsFiltros({ ...FILTROS_INICIALES, pais: 'GT', campanas: ['74'] }, [C])
   assert.equal(chips.find((c) => c.label === 'Campaña').value, 'Asunto <inventado> · #74')
+  assert.equal(chipsFiltros({ ...FILTROS_INICIALES, campanas: ['74', '80'] }, [C]).find((c) => c.label === 'Campaña').value, '2 campañas: #74, #80')
+  assert.equal(chipsFiltros(FILTROS_INICIALES, []).find((c) => c.label === 'Campaña').value, 'Todas')
+  // Sin período: el PDF dice desde cuándo cuenta Mailing (corte del 01/11/2026).
+  assert.match(chipsFiltros(FILTROS_INICIALES, []).find((c) => c.label === 'Período').value, /^01\/11\/2026 – hoy$/)
   assert.equal(nombreArchivoPdf({ pais: 'SV' }, new Date('2026-11-23T18:00:00Z')), 'Mailing_SV_2026-11-23.pdf')
 })

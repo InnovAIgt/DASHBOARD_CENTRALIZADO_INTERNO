@@ -24,7 +24,11 @@ test('filtrar: las de prueba se ocultan por defecto y se ven con la opción', ()
 
 test('filtrar: campaña, cargo, asunto y fechas (en hora de Guatemala)', () => {
   const f = (extra) => filtrarCampanas(CAMPANAS, { ...FILTROS_INICIALES, ...extra }).map((c) => c.id)
-  assert.deepEqual(f({ campana: '2' }), [2])
+  assert.deepEqual(f({ campanas: ['2'] }), [2])
+  // Varias campañas a la vez (15/12/2026): una sola da lo mismo que antes; dos = las dos; vacío = todas.
+  assert.deepEqual(f({ campanas: ['1', '2'] }), [1, 2])
+  assert.deepEqual(f({ campanas: [] }), [1, 2, 4])
+  assert.deepEqual(f({ campanas: ['3'] }), [], 'una de prueba marcada no aparece si están ocultas')
   assert.deepEqual(f({ cargo: 'GG' }), [1])
   assert.deepEqual(f({ cargo: 'GG', mostrarPrueba: true }), [1, 3])
   assert.deepEqual(f({ asunto: 'Asunto A', mostrarPrueba: true }), [1, 3])
@@ -37,6 +41,17 @@ test('opciones de los menús sin las de prueba (salvo que se pidan)', () => {
   assert.deepEqual(opcionesFiltros(CAMPANAS).asuntos, ['Asunto A', 'Asunto B', 'Asunto C'])
   assert.equal(opcionesFiltros(CAMPANAS).campanas.length, 3)
   assert.equal(opcionesFiltros(CAMPANAS, true).campanas.length, 4)
+  // La más reciente arriba (por fecha de lanzamiento).
+  const fechas = opcionesFiltros(CAMPANAS, true).campanas.map((c) => Date.parse(c.fecha))
+  assert.deepEqual(fechas, [...fechas].sort((a, b) => b - a))
+})
+
+test('filtroPuesto: las listas cuentan solo si tienen algo', async () => {
+  const { filtroPuesto } = await import('./calculos.js')
+  assert.equal(filtroPuesto({ ...FILTROS_INICIALES }, 'campanas'), false)
+  assert.equal(filtroPuesto({ ...FILTROS_INICIALES, campanas: [] }, 'campanas'), false)
+  assert.equal(filtroPuesto({ ...FILTROS_INICIALES, campanas: ['7'] }, 'campanas'), true)
+  assert.equal(filtroPuesto({ ...FILTROS_INICIALES, cargo: 'GG' }, 'cargo'), true)
 })
 
 test('sumarTotales: solo enviadas; tasas y semáforo con las sumas', () => {
