@@ -2,6 +2,14 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-15 · Mailing: fecha de envío en «Resultado por campaña»
+
+- Pedido de Keily (rama `mailing-fecha-campanas`): columna nueva **«Enviada»** después de Campaña, con fecha y hora de
+  envío (hora de Guatemala); las programadas dicen «Programada · fecha». Se ordena con un clic. La fecha se quitó de la
+  línea de abajo del nombre (ahí se cortaba con «…»). No cambia ninguna cifra; el CSV y el PDF ya traían la fecha.
+- Pruebas: Marketing 125 de 125, `tsc` sin errores, `vite build` bien; captura con datos inventados a 1366 px sin
+  desbordarse.
+
 ## 2026-12-15 · Mailing: filtro de campañas con casillas y solo campañas desde el 01/11/2026
 
 - Pedido de Keily (rama `mailing-filtro-campanas`): el filtro de Campaña ahora es una lista con **casillas** (varias a
