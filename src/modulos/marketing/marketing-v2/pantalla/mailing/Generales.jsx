@@ -175,9 +175,13 @@ function PorCampana({ campanas, resumen, abrir, filtrar }) {
     : <Gris texto="—" />)
   const columnas = [
     { id: 'campana', label: 'Campaña', clase: 'mkv2-celda-campana', valor: (c) => textosCampana(c).corto, celda: (c) => <span className="mkv2-campana-con-marcas">
-      <TituloCampana campana={c} />
+      <TituloCampana campana={c} fecha={false} />
       {(c.esPrueba || !enviada(c)) && <small className="mkv2-marca-campana">{c.esPrueba ? 'prueba' : ''}{c.esPrueba && !enviada(c) ? ' · ' : ''}{!enviada(c) ? 'programada' : ''}</small>}
     </span> },
+    // Fecha de envío en su propia columna (15/12/2026): en la línea de abajo del nombre se cortaba con «…».
+    { id: 'fecha', label: 'Enviada', valor: (c) => (c.fecha ? Date.parse(c.fecha) : null), celda: (c) => (c.fecha
+      ? <span className="fv2-sin-salto" data-tip="Hora de Guatemala">{enviada(c) ? fechaHora(c.fecha) : `Programada · ${fechaCorta(c.fecha)}`}</span>
+      : <Gris texto="—" />) },
     { id: 'cargo', label: 'Cargo', valor: (c) => NOMBRE_CARGO[c.cargo] ?? c.cargo, celda: (c) => <InsigniaCargo cargo={c.cargo} title={c.cargoManual ? 'Elegido a mano' : c.cargoSugerido ? 'Sugerido por el nombre' : 'Sin clasificar'} /> },
     ...CIFRAS.filter((x) => x.id !== 'aperturas').slice(0, 2).map((x) => ({ id: x.id, label: x.label, num: true, valor: (c) => (enviada(c) ? c.totales[x.id] : null), celda: (c) => cifra(c, x) })),
     { id: 'aperturas', label: 'Aperturas', num: true, valor: (c) => (enviada(c) ? c.totales.aperturas : null), celda: (c) => (enviada(c)
