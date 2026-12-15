@@ -2,6 +2,41 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-15 · Redes: «Rendimiento de publicaciones» compacto (mockup v9)
+
+- Pedido de Keily (misma rama `redes-rendimiento`): la sección ocupaba demasiado. Solo cambió el diseño:
+  - Top 3 en una franja de 3 tarjetas horizontales del mismo tamaño (imagen de 92 px con medalla 1-2-3 y la red;
+    marca · fecha · «Mejor de», título en 2 líneas y los números en un renglón). Borde dorado y brillo solo para la
+    ganadora real por leads; ordenando por Clics o Vistas, la primera lleva la medalla «1» sin borde dorado.
+  - Se quitaron de la #1 el mini recorrido y la nota larga amarilla. La nota de empate pasó al encabezado del Top 3 en
+    una línea corta («#1 empata en 1 lead con la #2 y gana por alcance»).
+  - Las 4 destacadas son renglones delgados (mini imagen, texto en una línea, número a la derecha).
+  - Tabla: miniatura de 40 px con el ícono de la red, la red en texto y filas más bajas; 5 visibles y «Ver todas».
+  - La ventana de detalle no cambió. No se agregó la franja de 5 números ni «#1 del mes» en la tabla (decisión de Keily).
+- Con datos inventados, el ranking, los leads, las destacadas y el «Total del mes» dan igual. La sección pasó de unos
+  1 130 px de alto a unos 760 px (a 1366 px de ancho).
+
+## 2026-12-15 · Redes: «Rendimiento de publicaciones» y ventana de detalle nueva (mockup v8)
+
+- Pedido de Keily (rama `redes-rendimiento`): en Publicaciones, una sola sección **«Rendimiento de publicaciones ·
+  <mes>»** reemplaza a «¿Qué publicación funcionó mejor?», «Leads calificados por publicación» y «Detalle de cada
+  publicación». Tiene filtros propios de red (Todas / Facebook / Instagram; solo afectan a esta sección) y de orden
+  (Leads / Clics / Vistas), top 3 en tarjetas con imagen, 4 destacadas (más clics, más alcance, más interacciones y
+  «Requiere atención») y «Todas las publicaciones» con miniatura, 5 visibles y «Ver todas». Se mantienen el orden por
+  columna, «Total del mes», «Mejor de <marca>» y «Recién publicada». Medalla «#1 del mes» solo para la ganadora por leads.
+- **Ventana de detalle nueva** de una publicación (la misma desde Publicaciones y desde el Resumen: Top 5, Alcance por
+  semana, tabla de hechas y semanas). Muestra la publicación como se ve en la red, «Abrir en Facebook/Instagram», sus
+  datos, la misma pieza en la otra red, ▲/▼ frente al promedio del mes, recorrido, interacciones, comparación con el
+  mes y la tabla de leads atribuidos (estimado). Lo que Meta no da dice «sin dato» o se oculta; no hay «vistas por día».
+- **Sin comentarios de Facebook** por ahora: falta el token nuevo con `pages_read_user_content` (dicen «sin dato»).
+- Servidor: Meta ahora también da imagen, texto completo, hora y minutos, comentarios (Instagram), compartidos y
+  guardados (Instagram, consulta aparte que si falla no rompe nada). No se pidieron permisos nuevos ni cambió el token.
+- Corregida la comilla suelta al inicio de algunos títulos («"⚠ ¿Tu flota…»).
+- No cambió ningún cálculo: con datos inventados, el ranking, los leads por publicación, las destacadas y el «Total del
+  mes» dan igual antes y después (con y sin filtros de país y red). El PDF no cambió.
+- Pruebas: Marketing 134 de 134 (antes 125), servidor 32 de 32 (antes 30), `tsc` sin errores y `vite build` bien.
+  Revisión visual con datos inventados (el navegador no llamó a Meta ni a Prospekt), sin errores.
+
 ## 2026-12-15 · Mailing: fecha de envío en «Resultado por campaña»
 
 - Pedido de Keily (rama `mailing-fecha-campanas`): columna nueva **«Enviada»** después de Campaña, con fecha y hora de

@@ -39,10 +39,11 @@ export const vaciarCacheRedes = () => { cache.clear(); cacheAnio.clear() }
 const responder = (status, cuerpo, cabeceras = CABECERAS) => ({ status, headers: cabeceras, body: JSON.stringify(cuerpo) })
 const mesGt = (ahora) => new Date(ahora.getTime() - 6 * 3600 * 1000).toISOString().slice(0, 7)
 
-const CAMPOS_FB = ['id', 'created_time', 'message', 'permalink_url', 'status_type', 'scheduled_publish_time', 'attachments{media_type,type}',
+// full_picture, media_url y thumbnail_url: imagen de la publicación para la ventana de detalle (15/12/2026).
+const CAMPOS_FB = ['id', 'created_time', 'message', 'permalink_url', 'status_type', 'scheduled_publish_time', 'attachments{media_type,type}', 'full_picture',
   // Sin reactions/comments.summary: piden pages_read_user_content (24/11/2026). Las reacciones salen de las estadísticas.
   'shares', `insights.metric(${METRICAS.facebookPost.join(',')})`].join(',')
-const CAMPOS_IG = ['id', 'timestamp', 'caption', 'media_type', 'media_product_type', 'permalink', 'like_count', 'comments_count',
+const CAMPOS_IG = ['id', 'timestamp', 'caption', 'media_type', 'media_product_type', 'permalink', 'like_count', 'comments_count', 'media_url', 'thumbnail_url',
   `insights.metric(${METRICAS.instagram.join(',')})`].join(',')
 
 /** Token de la página (lo exigen las métricas de página), pedido con el token del usuario del sistema. */
@@ -167,8 +168,13 @@ export async function mediaInstagram(id, desde, hasta, op, maxPaginas = 40) {
   }
   const salida = []
   for (let i = 0; i < enRango.length; i += 50) {
-    const d = await llamarMeta('/', { ids: enRango.slice(i, i + 50).join(','), fields: CAMPOS_IG }, op)
-    salida.push(...Object.values(d ?? {}))
+    const ids = enRango.slice(i, i + 50).join(',')
+    const d = await llamarMeta('/', { ids, fields: CAMPOS_IG }, op)
+    // Compartidos y guardados (ventana de detalle, 15/12/2026) en una consulta APARTE: si Meta la rechaza, las
+    // publicaciones salen igual y esos dos datos quedan «sin dato» (nunca se pierde lo que ya funcionaba).
+    let extra = {}
+    try { extra = await llamarMeta('/', { ids, fields: `insights.metric(${METRICAS.instagramDetalle.join(',')})` }, op) ?? {} } catch { extra = {} }
+    salida.push(...Object.values(d ?? {}).map((m) => (extra[m.id]?.insights ? { ...m, extra: extra[m.id].insights } : m)))
   }
   return salida
 }

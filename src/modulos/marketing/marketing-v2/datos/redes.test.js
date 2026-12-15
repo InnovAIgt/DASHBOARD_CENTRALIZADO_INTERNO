@@ -123,6 +123,10 @@ test('Resumen: nombre de campaña sin el año ni mayúsculas y título sin emoji
   assert.equal(nombreCampana('Noviembre 18'), 'Noviembre 18', 'si ya tiene minúsculas no se toca')
   assert.equal(tituloLimpio('🔥 ¡Gana pases VIP! 🎟️'), '¡Gana pases VIP!')
   assert.equal(tituloLimpio('Radios 📻 en cuotas'), 'Radios 📻 en cuotas', 'los del medio se quedan')
+  // 15/12/2026: sin la comilla suelta antes del ícono («"⚠ ¿Tu flota…»).
+  assert.equal(tituloLimpio('"⚠️ ¿Tu flota inventada está en movimiento?'), '¿Tu flota inventada está en movimiento?')
+  assert.equal(tituloLimpio('“Texto inventado entre comillas”'), 'Texto inventado entre comillas')
+  assert.equal(tituloLimpio('Dijo "hola" en medio'), 'Dijo "hola" en medio')
 })
 
 test('Pauta: menos de 5 mensajes = «pocos datos», sin semáforo y al final', async () => {

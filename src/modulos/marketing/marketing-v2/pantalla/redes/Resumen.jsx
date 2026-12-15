@@ -9,10 +9,11 @@ import {
   resumenPublicaciones, seguidores, separarReclutamiento, serieSemanal, TEXTO_IG_SIN_PROGRAMADAS, tituloLimpio, totalesAnuncios,
 } from '../../datos/redes.js'
 import { detalleCampana, detalleCostoLead, detalleIndicador, detalleListaLeads, detalleMarca, detallePublicacion } from '../../datos/redesDetalle.js'
-import { costoPorLead, leadsDelMes, leadsDePublicacion, leadsPorMarca, resumenLeadsRedes, TEXTO_CERRADOS } from '../../datos/redesLeads.js'
+import { costoPorLead, leadsDelMes, leadsPorMarca, resumenLeadsRedes, TEXTO_CERRADOS } from '../../datos/redesLeads.js'
 import { diaDeCorte, loImportante, META_COSTO_MENSAJE, mismoPeriodo, pautaPorCampana, programadoVsPublicado, topPublicaciones, variacion } from '../../datos/redesVista.js'
 import { COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
+import { useDetallePublicacion } from './DetallePublicacion.jsx'
 import { AnioRedes } from './Anio.jsx'
 import { useAnioRedes } from '../../datos/useRedesDatos.js'
 import { avisoSinLeads, tarjetasPorPais } from '../../datos/tarjetasPais.js'
@@ -239,7 +240,9 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const ctx = { items: base, cuentas, mes: filtros.mes, marcas, anuncios, reclutamiento, alcanceMarca: alcMarca, textoAnt, alcanceAnt: mcAnt?.alcanceDiario ?? null }
   const abrirMarca = (m) => abrir({ ...detalleMarca(m, { items: base, cuentas, mes: filtros.mes, alcance: alcMarca[m] ?? 0, alcanceAnt: alcMarcaAnt?.[m] ?? null, textoAnt,
     leads: leads.delMes.filter((l) => (m === 'gt' ? l.pais === 'GT' : l.marca === m)) }), acciones: [{ texto: filtros.marca === m ? 'Ver todas las marcas' : 'Filtrar por esta marca', alHacer: () => filtrar({ marca: filtros.marca === m ? '' : m }) }] })
-  const abrirPub = (p) => abrir(detallePublicacion(p, leadsDePublicacion(leads.delMes, p.id)))
+  // Publicadas: la ventana nueva (15/12/2026, la misma de Publicaciones). Las que «no salieron» siguen con la de antes.
+  const detalleDe = useDetallePublicacion({ items: base, leadsMes: leads.delMes, leadsListos: listos, actualizado: datos.actualizado })
+  const abrirPub = (p) => abrir(detalleDe(p))
 
   if (vista === 'anio') {
     return <>{selectorVista}<AnioRedes anio={anio} leads={leadsRedes?.leads ?? []} leadsListos={listos} filtros={{ ...filtros, mesActual }}
@@ -273,7 +276,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
 
     <Tarjeta titulo="Publicaciones hechas por país y marca · meta 14 al mes" sub={`${nombreMes(filtros.mes)} · 3 por semana + 2 flotantes = 14 por marca · Facebook e Instagram cuentan por separado · clic en una marca para ver el detalle`}>
       <TablaHechasMeta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} leads={leads} alAbrirMarca={abrirMarca}
-        detalleDe={(p) => detallePublicacion(p, leadsDePublicacion(leads.delMes, p.id))} />
+        detalleDe={detalleDe} />
     </Tarjeta>
 
     <div className="mkv2-redes-importantes" aria-label="Lo importante del mes">
@@ -319,7 +322,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
           const pubs = base.filter((p) => p.estado === 'publicada' && Number(p.fecha.slice(8, 10)) >= s.desde && Number(p.fecha.slice(8, 10)) <= s.hasta && redes.includes(p.red))
           abrir({ etiqueta: 'Semana', titulo: `Días ${s.desde}–${s.hasta} · ${numero(pubs.length)} publicaciones`,
             kpis: redes.map((rd) => ({ t: `Alcance ${REDES[rd]}`, v: numero(s[rd]), c: COLOR_RED[rd] })),
-            bloques: [{ t: 'Publicaciones', vacio: 'Sin publicaciones esa semana', filas: pubs.sort((a, b) => b.alcance - a.alcance).map((p) => ({ l: tituloLimpio(p.titulo), tip: p.titulo, v: numero(p.alcance), n: p.alcance, c: COLOR_RED[p.red], sub: `${MARCAS[p.marca]?.corto} · ${REDES[p.red]} · ${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}`, ir: detallePublicacion(p, leadsDePublicacion(leads.delMes, p.id)) })) }] })
+            bloques: [{ t: 'Publicaciones', vacio: 'Sin publicaciones esa semana', filas: pubs.sort((a, b) => b.alcance - a.alcance).map((p) => ({ l: tituloLimpio(p.titulo), tip: p.titulo, v: numero(p.alcance), n: p.alcance, c: COLOR_RED[p.red], sub: `${MARCAS[p.marca]?.corto} · ${REDES[p.red]} · ${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}`, ir: detalleDe(p) })) }] })
         }} />
       </Tarjeta>
     </div>
@@ -359,7 +362,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
         </div>}>
         <div className="mkv2-redes-lista mkv2-redes-lista-llena">
           {lista === 'top' || !conPlan
-            ? (top.length ? top.map((p, i) => <div key={p.id} className="mkv2-redes-li mkv2-redes-clic" style={{ animationDelay: `${i * 0.05}s` }} data-tip={p.titulo} {...clicDetalle(abrir, () => detallePublicacion(p, leadsDePublicacion(leads.delMes, p.id)))}>
+            ? (top.length ? top.map((p, i) => <div key={p.id} className="mkv2-redes-li mkv2-redes-clic" style={{ animationDelay: `${i * 0.05}s` }} data-tip={p.titulo} {...clicDetalle(abrir, () => detalleDe(p))}>
               <span className={`mkv2-redes-li-n ${i === 0 ? 'is-oro' : ''}`}>{i + 1}</span>
               <span className="mkv2-redes-li-t"><b className="mkv2-dos-lineas">{tituloLimpio(p.titulo)}</b><small>{MARCAS[p.marca]?.corto} · <span className={`mkv2-redes-red is-${p.red}`}>{p.red === 'fb' ? 'FB' : 'IG'}</span> · {FORMATOS[p.formato] ?? p.formato}</small></span>
               <span className="mkv2-redes-li-v">{numero(p.interacciones)}<small>{pct(p.alcance ? (p.interacciones / p.alcance) * 100 : null)}</small></span>
