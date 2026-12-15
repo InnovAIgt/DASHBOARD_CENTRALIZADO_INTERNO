@@ -362,7 +362,7 @@ export const PortalLayout: React.FC = () => {
           id: 'cumplimiento-jornada',
           label: 'Cumplimiento de jornada',
           hasData: true,
-          archivo: '/dashboards/GPS/index.html'
+          archivo: 'https://reddtrack.netlify.app/integraciones/dashboard'
         }
       ]
     }
