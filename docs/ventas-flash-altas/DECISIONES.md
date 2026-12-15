@@ -5,8 +5,9 @@ Decisiones tomadas para Flash de altas, con fecha. Lo más reciente va arriba. L
 
 ## D22 · 14/12/2026 · «Altas por ejecutivo» compacta: quien no tiene radicadas no lleva tubo
 Aprobado por Keily. Reemplaza a D18 en un punto: ya no hay un tubo por cada ejecutivo. Los que tienen 0 en el período salen en una
-línea debajo de la gráfica, y siguen contando en «N ejecutivos × 60» y en el semáforo. Tubos a la mitad de alto (245 px), nombres
-cortos en un renglón y textos largos en el botón ⓘ. Solo dibujo: ningún cálculo cambió.
+línea debajo de la gráfica, y siguen contando en «N ejecutivos × 60» y en el semáforo. Tubos de 185 px, nombres
+cortos en un renglón y textos largos en el botón ⓘ. Las 4 tarjetas de arriba van en una franja delgada con los mismos datos. Sobre
+cada tubo, el número y «faltan N» con el color del semáforo; «cerca» o «lejos», en el globo. Solo dibujo: ningún cálculo cambió.
 
 ## D21 · 14/12/2026 · Detalle de la rentabilidad por ejecutivo al dar clic
 Aprobado por Keily. Clic en la barra o en el nombre de «Rentabilidad promedio por ejecutivo» (GT y SV) → panel con el

@@ -2,6 +2,22 @@
 
 Lo más reciente va arriba.
 
+## 2026-12-14 · «Altas por ejecutivo» aún más compacta (rama `flash-tubos-compactos`, D22)
+
+Pedido de Keily («¿no se puede compactar más?»). Solo dibujo. Alto de la tarjeta a 1366 px, diciembre, Todos: 603 → 439 px
+(931 al principio).
+
+- **Tubos:** cuadritos de 2 px siempre: 185 px para los 60 (antes 245); con el máximo de 100, 305 px.
+- **Las 4 tarjetas en una franja delgada (48 px, antes 96):** mismas cifras y barras en dos renglones; sin el anillo grande (ahora
+  es una barra) ni el círculo con las iniciales. En ventanas angostas o con el menú abierto llevan un nombre corto («Origen»,
+  «Semáforo», «1.º»…), con el completo al pasar el mouse.
+- **Leyenda e ⓘ** en el renglón del subtítulo.
+- **Número y etiqueta juntos:** «46 · faltan 14» con el color del semáforo; «cerca» o «lejos» sale en el globo.
+- **Pruebas:** `tubos-ejec` 98 de 98, 22 revisiones pasadas al dibujo nuevo; la comparación con la versión anterior exige las mismas
+  cifras, textos, puntos y barras en 8 vistas. Las otras 10 de Flash y el servidor (22), iguales. «Sin diferencias» en conteos.
+- **Revisión visual (Chrome, en el portal):** 14 vistas a 1366 px y a 1258 px, con el menú escondido y asomado. Nada cortado ni
+  encimado; a 1258 px con el menú abierto y 10 tubos, el país de un nombre baja a un segundo renglón. Sin errores de JavaScript.
+
 ## 2026-12-14 · «Altas por ejecutivo» compacta (rama `flash-tubos-compactos`, D22)
 
 Pedido de Keily. Rama desde `main` actualizado (b1c4bfa), con `--no-track`. Solo dibujo: meta, semáforo y conteos igual.

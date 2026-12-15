@@ -335,31 +335,30 @@ svg text.meta-txt-v{fill:#42b998} svg text.meta-txt-a{fill:#e0b52e} svg text.met
 svg .ejx-franja{fill:color-mix(in srgb,var(--ink-2) 16%,transparent)}
 svg .ejx-meta-linea{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
 /* «Altas por ejecutivo» con tubos y cuadritos (14/12/2026, mockup_altas_por_ejecutivo aprobado por Keily). */
-.tb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 14px}
+/* Franja delgada: el ancho de cada tarjeta va según cuánto texto lleva. */
+.tb-kpis{display:grid;grid-template-columns:1.1fr 1.2fr 1.35fr .95fr;gap:8px;margin:4px 0 10px}
 .tb-kpis.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
-.tb-kpi{display:flex;gap:14px;align-items:center;min-height:96px;padding:12px 14px;border:1px solid var(--line,#2a2f3f);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.01))}
-.tb-kpi .tx{flex:1;min-width:0}
-.tb-kpi .lb{display:block;margin-bottom:2px;font-size:12px;color:var(--ink-2)}
-.tb-kpi b{display:block;font-size:24px;font-weight:900;line-height:1.1;color:var(--ink)}
-.tb-kpi b small{font-size:13px;font-weight:500;color:var(--ink-2)}
-.tb-kpi .ft{font-size:12px;color:var(--ink-2)}
-.tb-anillo{flex:none;width:68px;height:68px}
-.tb-anillo circle{fill:none;stroke-width:9}
-.tb-anillo text{font:800 14px Inter,system-ui,sans-serif;fill:var(--ink)}
-.tb-dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.tb-dots i{width:13px;height:13px;border-radius:50%}
+.tb-kpi{min-width:0;padding:6px 11px 7px;border:1px solid var(--line,#2a2f3f);border-radius:10px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.01))}
+.tb-l1{display:flex;align-items:baseline;justify-content:space-between;gap:8px;height:18px;font-size:11px;color:var(--ink-2);white-space:nowrap}
+.tb-l2{display:flex;align-items:center;gap:8px;height:13px;margin-top:2px;white-space:nowrap}
+.tb-kpi .lb{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tb-kpi b{font-size:14px;font-weight:800;color:var(--ink)}
+.tb-kpi .ft{flex:none;font-size:10.5px;color:var(--ink-2)}
+.tb-dots{display:flex;gap:3px;min-width:0;font-size:10.5px;color:var(--ink-2)}
+.tb-dots i{flex:0 1 8px;width:8px;height:8px;border-radius:50%}
 .tb-dots i.v,.tb-sem b.v{background:#42b998;color:#42b998}.tb-dots i.a,.tb-sem b.a{background:#e0b52e;color:#e0b52e}.tb-dots i.r,.tb-sem b.r{background:#d95f6e;color:#d95f6e}
-.tb-sem{display:flex;gap:10px;margin-top:6px;font-size:12px;color:var(--ink-2)}
-.tb-sem b{display:inline;font-size:13px;font-weight:800;margin-right:3px;background:none!important}
-.tb-split{display:flex;height:10px;margin:8px 0 6px;overflow:hidden;border-radius:6px;background:#11131a}
+.tb-sem{display:flex;flex:none;gap:8px}
+.tb-kpi .tb-sem b{margin-right:3px;background:none!important}.tb-kpi .tb-sem b.v{color:#42b998}.tb-kpi .tb-sem b.a{color:#e0b52e}.tb-kpi .tb-sem b.r{color:#d95f6e}
+.tb-split{display:flex;flex:1;height:6px;min-width:24px;overflow:hidden;border-radius:4px;background:#11131a}
 .tb-split i{height:100%}
-.tb-split-l{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--ink-2)}
-.tb-split-l b{display:inline;font-size:15px;font-weight:800;color:var(--ink)}
-.tb-av{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;font-weight:900;font-size:16px;color:#fff;background:linear-gradient(135deg,var(--s1),var(--s2))}
-.tb-kpi b.tb-av-nom{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tb-mini{height:6px;margin-top:6px;overflow:hidden;border-radius:4px;background:#11131a}
+.tb-split-l{display:flex;flex:none;gap:8px}.tb-rad{flex:none}
+.tb-kpi b.tb-av-nom{min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.tb-mini{flex:1;height:6px;min-width:24px;overflow:hidden;border-radius:4px;background:#11131a}
 .tb-mini i{display:block;height:100%;background:linear-gradient(90deg,var(--s1),var(--s2))}
 .tb-leyenda b.tb-ley-vacio{background:#2b3041}
+/* Leyenda e ⓘ en el renglón del subtítulo; si no caben, bajan a su propio renglón. */
+.ejx-cab:has(.tb-cab:not(:empty)){display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 16px}
+.tb-cab{display:flex;align-items:center;gap:10px;margin:0 0 8px auto}.tb-cab:empty{display:none}.tb-cab .legend{margin:0;font-size:11px;gap:4px 12px}
 .tb-grafica{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-top:8px}
 .tb-eje{position:relative;align-self:start;margin-top:calc(var(--tb-num) + 6px);font-size:10px;color:var(--muted)}
 .tb-eje span{position:absolute;right:0;transform:translateY(50%)}
@@ -369,12 +368,13 @@ svg .ejx-meta-linea{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;poin
 .tb-col{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:opacity .15s}
 .tb-plot:hover .tb-col:not(:hover){opacity:.38}
 .tb-num{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:var(--tb-num);justify-content:flex-end;text-align:center;line-height:1}
+.tb-plot.juntos .tb-num{flex-direction:row;justify-content:center;align-items:center;gap:5px}
 .tb-num b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
 .tb-st{font-style:normal;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:9px;white-space:normal;max-width:100%;line-height:1.25}
 .tb-st.v{background:rgba(63,191,147,.16);color:#6fe0b9}.tb-st.a{background:rgba(224,178,48,.16);color:#f0cb5d}.tb-st.r{background:rgba(224,90,111,.16);color:#f2879a}
 .tb-tubo{display:flex;flex-direction:column-reverse;gap:1px;width:100%;max-width:48px;padding:3px;box-sizing:border-box;border-radius:8px;background:linear-gradient(90deg,#20242f,#2b3041 50%,#20242f);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -2px 6px rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s}
 .tb-col:hover .tb-tubo{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 2px rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.35);transform:translateY(-2px)}
-.tb-c{display:block;flex:none;height:var(--tb-alto,3px);border-radius:1px}
+.tb-c{display:block;flex:none;height:var(--tb-alto,2px);border-radius:1px}
 .tb-c.n{background:var(--s1)}.tb-c.a{background:var(--s2)}.tb-c.p{background:var(--ep)}
 .tb-c.vacio{background:rgba(255,255,255,.035)}
 .tb-c:not(.vacio){animation:tb-llenar .22s ease both;animation-delay:calc(var(--k) * 22ms);transform-origin:bottom}
@@ -397,7 +397,11 @@ svg .ejx-meta-linea{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;poin
 .tb-quien small{padding:0 3px;font-size:9px;font-weight:700;color:var(--ink-2);border:1px solid var(--line,#2a2f3f);border-radius:5px}
 .tb-tip-valor{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
 .tb-tip-barra{display:flex;height:6px;margin:8px 0 2px;overflow:hidden;border-radius:4px;background:#232736}
-@media (max-width:980px){.tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1191px) and (max-width:1330px){.tb-kpis:not(.dos) .tb-kpi:nth-child(3) .lb{font-size:0}.tb-kpis:not(.dos) .tb-kpi:nth-child(3) .lb::after{content:attr(data-corto);font-size:11px}}
+/* Con el menú del portal abierto: nombre corto de cada tarjeta (el completo, al pasar el mouse). */
+@media (min-width:941px) and (max-width:1190px){.tb-kpi .lb{font-size:0}.tb-kpi .lb::after{content:attr(data-corto);font-size:10.5px}
+  .tb-kpis:not(.dos){grid-template-columns:1fr 1.18fr 1.5fr 1fr}.tb-kpi{padding:6px 8px 7px}.tb-l1{gap:5px;font-size:10.5px}.tb-kpi b{font-size:13px}.tb-kpi b.tb-av-nom{font-size:12px}.tb-sem,.tb-split-l{gap:6px}}
+@media (max-width:940px){.tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.tb-kpis,.tb-kpis.dos{grid-template-columns:minmax(0,1fr)}}
 /* Con #chEjec delante: flashAltas.css pone gris todo el texto de esta gráfica (#chEjec text:not(.val):not(.lab)). */
 #chEjec svg text.ejx-meta-etq.ejx-meta-etq{fill:var(--ink-2);font-size:10.5px;font-weight:700}
@@ -517,7 +521,7 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
   <!-- 14/12/2026: «Altas por ejecutivo» (tubos con cuadritos) va a todo lo ancho; debajo, «Altas por mes» y «Altas por país» lado a lado. -->
   <div class="card card-ejec-ancho" data-nav="matriz" data-nav-titulo="tEjec">
       <div class="ejx-cab"><div><h2 class="card-title" id="tEjec">Altas por ejecutivo</h2>
-      <p class="card-caption" id="capEjec">Ordenado de mayor a menor · separado en nuevas y adiciones</p></div><div class="ejx-resumen" id="resEjec" hidden></div></div>
+      <p class="card-caption" id="capEjec">Ordenado de mayor a menor · separado en nuevas y adiciones</p></div><div class="ejx-resumen" id="resEjec" hidden></div><div class="tb-cab" id="cabEjec"></div></div>
       <div class="legend" id="legEjec"><span><b style="background:var(--s1)"></b>Nueva</span><span><b style="background:var(--s2)"></b>Adición</span><span id="legAbEjec" style="display:none"><b class="ab-leyenda"></b>Anexos en proceso</span></div>
       <div id="chEjec"></div>
   </div>
@@ -2210,9 +2214,8 @@ const BARRA_EJEC = { grueso: 20, espacio: 12, separacionEnProceso: 2 };
    Solo cambia el DIBUJO: usa porEjecutivo, radContar(radFiltradas()), valorMeta, estadoMeta, metaDelPeriodo y
    ejecutivosDelGrupo tal como están. Cada cuadrito vale «v» radicadas (o equipos en «Unidades»): valorCuadrito.
    «Unidades»: sin meta ni semáforo (la meta es en anexos); en proceso (anexos) solo en el globo. */
-/* Compacto (14/12/2026, D22): 60 cuadritos de 3 px + 1 px = 245 px de alto (antes 488). Si alguien pasa de 75 cuadritos, bajan a
-   2 px: la gráfica nunca pasa de 305 px. */
-const TUBO = { alto: 3, altoMuchos: 2, muchos: 75, espacio: 1, borde: 3, maxCuadritos: 100, maxMeta: 60, anchoMin: 64, anchoMax: 110 };
+/* Compacto (14/12/2026, D22): 60 cuadritos de 2 px + 1 px = 185 px de alto (al principio, 488). Con el máximo de 100, 305 px. */
+const TUBO = { alto: 2, espacio: 1, borde: 3, maxCuadritos: 100, maxMeta: 60, anchoMin: 64, anchoMax: 110 };
 /* Nombres cortos para un renglón: «Obed H.». De una sola palabra, «(sin vendedor)» y los códigos sin nombre, enteros; si dos
    personas de la lista coinciden, las dos con el nombre completo. Devuelve { código: texto }. */
 function nombresCortos(codigos) {
@@ -2258,7 +2261,7 @@ function pintarEjecutivosTubos(F) {
   L.sort((x, y) => y.tot - x.tot || nomVend(x.v).localeCompare(nomVend(y.v)));
   const P = metaDelPeriodo(), meta = unidades ? 0 : P.meta, que = unidades ? 'equipo' : nombreMedidaMeta().toLowerCase().replace(/s$/, '');
   L.forEach(o => { o.est = unidades ? null : estadoMeta(o.valor, meta); });
-  $('legEjec').style.display = 'none'; $('resEjec').hidden = true;
+  $('legEjec').style.display = 'none'; $('resEjec').hidden = true; $('cabEjec').innerHTML = '';
   if (!conDatos) { $('capEjec').textContent = CAPTION_EJEC; c.innerHTML = '<div class="empty">Sin datos con estos filtros</div>'; return; }
   const V = L.filter(o => o.tot > 0), ceros = L.filter(o => !(o.tot > 0));   // V = con tubo · ceros = en la línea de abajo
   const max = Math.max(...L.map(o => o.tot), 1), v = valorCuadrito(meta, max, unidades);
@@ -2266,15 +2269,14 @@ function pintarEjecutivosTubos(F) {
   $('capEjec').innerHTML = unidades ? `Ordenado de mayor a menor · ${cuadrito}` : `${meta > 0 ? subtituloMetaEjec(P) : CAPTION_EJEC} · ${cuadrito}`;
   const kMeta = meta ? Math.round(meta / v) : 0, kCerca = meta ? Math.round(meta * META_UMBRAL_CERCA / META_MENSUAL_POR_EJECUTIVO / v) : 0;
   const cap = Math.max(kMeta, ...V.map(o => cuadritosDe(o.n, o.a, o.e, v).total), 1);
-  const altoC = cap > TUBO.muchos ? TUBO.altoMuchos : TUBO.alto;
-  const yDe = k => TUBO.borde + k * (altoC + TUBO.espacio) - (k ? TUBO.espacio : 0);   // alto desde el fondo del tubo
+  const yDe = k => TUBO.borde + k * (TUBO.alto + TUBO.espacio) - (k ? TUBO.espacio : 0);   // alto desde el fondo del tubo
   const altoTubo = yDe(cap) + TUBO.borde, color = est => est ? { v: '#42b998', a: '#e0b52e', r: '#d95f6e' }[est.nivel] : 'var(--ink)';
-  const etiqueta = o => !o.est ? '' : o.est.nivel === 'v' ? '<em class="tb-st v">Cumplió</em>'
-    : `<em class="tb-st ${o.est.nivel}">${o.est.nivel === 'a' ? 'Cerca' : 'Lejos'}\u00a0· faltan\u00a0${fmt(meta - o.valor)}</em>`;   // si no cabe, baja a 2 renglones solo después del «·»
+  // El color dice «cerca» o «lejos»; la palabra va en el globo.
+  const etiqueta = o => !o.est ? '' : `<em class="tb-st ${o.est.nivel}">${o.est.nivel === 'v' ? 'Cumplió' : `faltan\u00a0${fmt(meta - o.valor)}`}</em>`;
   const cols = `repeat(${V.length}, minmax(${TUBO.anchoMin}px, ${TUBO.anchoMax}px))`;
-  // ¿La etiqueta («Lejos · faltan 26») cabe en un renglón? Según el ancho de cada columna (34 + 8 del eje, 66 de los letreros, 6 entre columnas).
+  // ¿El número y «faltan 26» caben juntos en un renglón? Según el ancho de cada columna (34 + 8 del eje, 66 de los letreros, 6 entre columnas).
   const anchoCol = ((c.clientWidth || 1218) - 42 - (meta ? 66 : 0) - 6 * (V.length - 1)) / Math.max(V.length, 1);
-  const altoNum = unidades || !V.some(o => o.est) ? 18 : anchoCol >= 100 ? 36 : 48;
+  const juntos = anchoCol >= 96, altoNum = unidades || !V.some(o => o.est) || juntos ? 18 : 35;
   const tubos = V.map((o, i) => {
     const q = cuadritosDe(o.n, o.a, o.e, v), alto = Math.max(cap, 0);
     let celdas = '';
@@ -2301,8 +2303,9 @@ function pintarEjecutivosTubos(F) {
       + `<br><br>La meta del equipo cuenta a los ${fmt(ejecutivosDelGrupo().length)} ejecutivos × ${fmt(meta)}. Quienes no tienen ${nombreMedidaMeta().toLowerCase()} en el período no llevan tubo: salen en la línea de abajo y también cuentan en el semáforo. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`;
   // Sin En proceso confiable no se sabe si tienen algo en proceso: se dice «Sin altas».
   const lineaCeros = !ceros.length ? '' : `<p class="tb-ceros">Sin ${ceros.some(o => o.valor == null) ? 'altas' : nombreMedidaMeta().toLowerCase()} en el período: ${ceros.map(o => nombrePerfil(o.v, corto[o.v])).join(', ')}</p>`;
-  c.innerHTML = tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) + `<div class="mp-top">${leyenda}${mpInfo(info)}</div>`
-    + `<div class="tb-grafica" style="--tb-alto:${altoC}px;--tb-num:${altoNum}px"><div class="tb-eje" style="height:${altoTubo}px">${eje}</div><div class="tb-scroll"><div class="tb-plot${meta ? ' con-meta' : ''}" style="grid-template-columns:${cols}">${tubos}${lineas}</div>`
+  $('cabEjec').innerHTML = leyenda + mpInfo(info);
+  c.innerHTML = tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) 
+    + `<div class="tb-grafica" style="--tb-alto:${TUBO.alto}px;--tb-num:${altoNum}px"><div class="tb-eje" style="height:${altoTubo}px">${eje}</div><div class="tb-scroll"><div class="tb-plot${meta ? ' con-meta' : ''}${juntos ? ' juntos' : ''}" style="grid-template-columns:${cols}">${tubos}${lineas}</div>`
     + `<div class="tb-nombres${meta ? ' con-meta' : ''}${anchoCol < 90 ? ' angosto' : ''}" style="grid-template-columns:${cols}">${nombres}</div></div></div>${lineaCeros}`;
   const tipBase = o => {
     const epTxt = unidades ? (cargandoEp ? 'Consultando radicaciones…' : radOk() ? `${fmt(o.ep)} anexos (no son equipos)` : '—')
@@ -2317,7 +2320,7 @@ function pintarEjecutivosTubos(F) {
     if (o.valor == null || !meta) return h;
     const pct = Math.round(o.valor * 100 / meta), resto = Math.max(0, meta - o.valor);
     return h + `<div class="tb-tip-barra"><i style="flex:${o.n};background:var(--s1)"></i><i style="flex:${o.a};background:var(--s2)"></i><i style="flex:${o.e};background:var(--ep)"></i><i style="flex:${resto}"></i></div>`
-      + `<div class="r"><span>${fmt(pct)} % de la meta</span><b style="color:${color(o.est)}">${o.valor >= meta ? 'cumplió' : `faltan ${fmt(resto)}`}</b></div>`;
+      + `<div class="r"><span>${fmt(pct)} % de la meta</span><b style="color:${color(o.est)}">${o.valor >= meta ? 'cumplió' : `${o.est.etiqueta} · faltan ${fmt(resto)}`}</b></div>`;
   };
   // 14/12/2026 (D19): al final del globo, el valor de las altas (valnet) y el valor en proceso ESTIMADO (sin IVA).
   const valAltas = valorAltasPorEjecutivo(F), valEp = radOk() ? valorEnProcesoPorEjecutivo(R) : null;
@@ -2331,23 +2334,24 @@ function pintarEjecutivosTubos(F) {
 function tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) {
   const nu = L.reduce((s, o) => s + o.n, 0), ad = L.reduce((s, o) => s + o.a, 0), ep = L.reduce((s, o) => s + o.e, 0), tot = nu + ad + ep;
   const que = unidades ? 'equipos' : nombreMedidaMeta().toLowerCase();
-  const split = `<div class="tb-kpi"><div class="tx"><span class="lb">¿De dónde salen?</span><div class="tb-split"><i style="width:${tot ? nu * 100 / tot : 0}%;background:var(--s1)"></i><i style="width:${tot ? ad * 100 / tot : 0}%;background:var(--s2)"></i><i style="width:${tot ? ep * 100 / tot : 0}%;background:var(--ep)"></i></div>`
-    + `<div class="tb-split-l"><span><b>${fmt(nu)}</b> nuevas</span><span><b>${fmt(ad)}</b> adiciones</span>${apilar ? `<span><b>${fmt(ep)}</b> en proceso</span>` : ''}</div></div></div>`;
-  const top = L[0], ini = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  // Franja delgada (14/12/2026, D22): arriba el nombre y las cifras; abajo la barra o los puntos. Los mismos datos de antes.
+  const barras = base => `<div class="tb-split"><i style="width:${nu * 100 / base}%;background:var(--s1)"></i><i style="width:${ad * 100 / base}%;background:var(--s2)"></i><i style="width:${ep * 100 / base}%;background:var(--ep)"></i></div>`;
+  const tarjeta = (nombre, cifras, abajo, corto = nombre) => `<div class="tb-kpi"><div class="tb-l1"><span class="lb" data-corto="${corto}" title="${nombre}">${nombre}</span>${cifras}</div><div class="tb-l2">${abajo}</div></div>`;
+  const split = tarjeta('¿De dónde salen?', `<span class="tb-split-l"><span><b>${fmt(nu)}</b> nuevas</span><span><b>${fmt(ad)}</b> adiciones</span>${apilar ? `<span><b>${fmt(ep)}</b> en proceso</span>` : ''}</span>`, barras(tot || 1), 'Origen');
+  const top = L[0];
   const avance = top ? (unidades ? `${fmt(top.tot)} equipos` : top.valor == null ? (cargandoEp ? 'Consultando radicaciones…' : `${fmt(top.tot)} altas`)
     : `${fmt(top.valor)} de ${fmt(meta)} · ${top.valor >= meta ? 'cumplió' : `le faltan ${fmt(meta - top.valor)}`}`) : '';
   const barraTop = top && !unidades && top.valor != null && meta ? Math.min(top.valor, meta) * 100 / meta : top ? 100 : 0;
-  const adelante = top ? `<div class="tb-kpi"><div class="tb-av">${esc(ini(nomVend(top.v)))}</div><div class="tx"><span class="lb">Va adelante</span><b class="tb-av-nom">${esc(nomVend(top.v))}</b><div class="tb-mini"><i style="width:${barraTop}%"></i></div><span class="ft">${avance}</span></div></div>` : '';
+  const adelante = top ? tarjeta('Va adelante', `<b class="tb-av-nom" title="${esc(nomVend(top.v))}">${esc(nomVend(top.v))}</b>`, `<div class="tb-mini"><i style="width:${barraTop}%"></i></div><span class="ft">${avance}</span>`, '1.º') : '';
   if (unidades) return `<div class="tb-kpis dos">${split}${adelante}</div>`;
   const grupo = ejecutivosDelGrupo(), metaEq = grupo.length * meta, J = L.filter(o => o.est), cuenta = k => J.filter(o => o.est.nivel === k).length;
   const rad = L.reduce((s, o) => s + (o.valor ?? 0), 0), sinEp = L.every(o => o.valor == null);
-  const C = 2 * Math.PI * 30, base = Math.max(metaEq, tot, 1);
-  const arco = (val, antes, col) => val > 0 ? `<circle cx="35" cy="35" r="30" stroke="${col}" stroke-dasharray="${C * val / base} ${C}" stroke-dashoffset="${-C * antes / base}" transform="rotate(-90 35 35)"/>` : '';
-  const anillo = `<div class="tb-kpi"><svg class="tb-anillo" viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="30" stroke="#11131a"/>${arco(nu, 0, 'var(--s1)')}${arco(ad, nu, 'var(--s2)')}${arco(ep, nu + ad, 'var(--ep)')}<text x="35" y="40" text-anchor="middle">${metaEq && !sinEp ? Math.round(rad * 100 / metaEq) + '%' : '—'}</text></svg>`
-    + `<div class="tx"><span class="lb">${nombreMedidaMeta()} del equipo</span><b>${sinEp ? (cargandoEp ? '…' : '—') : fmt(rad)}<small> de ${fmt(metaEq)}</small></b><span class="ft">${sinEp && cargandoEp ? 'Consultando radicaciones…' : `${fmt(grupo.length)} ${grupo.length === 1 ? 'ejecutivo' : 'ejecutivos'} × ${fmt(meta)}`}</span></div></div>`;
-  const semaforo = `<div class="tb-kpi"><div class="tx"><span class="lb">Semáforo del equipo</span><div class="tb-dots">${J.map(o => `<i class="${o.est.nivel}" title="${esc(nomVend(o.v))}"></i>`).join('') || `<small>${cargandoEp ? 'Consultando radicaciones…' : 'Sin en proceso: no se juzga a nadie'}</small>`}</div>`
-    + `<div class="tb-sem"><span><b class="v">${fmt(cuenta('v'))}</b>cumplió</span><span><b class="a">${fmt(cuenta('a'))}</b>cerca</span><span><b class="r">${fmt(cuenta('r'))}</b>lejos</span></div></div></div>`;
-  return `<div class="tb-kpis">${anillo}${semaforo}${split}${adelante}</div>`;
+  const equipo = tarjeta(`${nombreMedidaMeta()} del equipo`,
+    `<span class="tb-rad"><b>${sinEp ? (cargandoEp ? '…' : '—') : fmt(rad)}</b> de ${fmt(metaEq)}${metaEq && !sinEp ? ` · <b>${Math.round(rad * 100 / metaEq)}%</b>` : ''}</span>`,
+    `${barras(Math.max(metaEq, tot, 1))}<span class="ft">${sinEp && cargandoEp ? 'Consultando radicaciones…' : `${fmt(grupo.length)} ${grupo.length === 1 ? 'ejecutivo' : 'ejecutivos'} × ${fmt(meta)}`}</span>`, nombreMedidaMeta());
+  const semaforo = tarjeta('Semáforo del equipo', `<span class="tb-sem"><span><b class="v">${fmt(cuenta('v'))}</b>cumplió</span><span><b class="a">${fmt(cuenta('a'))}</b>cerca</span><span><b class="r">${fmt(cuenta('r'))}</b>lejos</span></span>`,
+    `<div class="tb-dots">${J.map(o => `<i class="${o.est.nivel}" title="${esc(nomVend(o.v))}"></i>`).join('') || `<small>${cargandoEp ? 'Consultando radicaciones…' : 'Sin en proceso: no se juzga a nadie'}</small>`}</div>`, 'Semáforo');
+  return `<div class="tb-kpis">${equipo}${semaforo}${split}${adelante}</div>`;
 }
 function pintarEjecutivos(F) { return pintarEjecutivosTubos(F); }
 /* Diseño anterior (barras), sin uso desde el 14/12/2026: se deja por si hay que volver a él. */
