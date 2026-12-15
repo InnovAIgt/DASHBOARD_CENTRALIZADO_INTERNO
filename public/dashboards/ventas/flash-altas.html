@@ -361,20 +361,20 @@ svg .ejx-meta-linea{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;poin
 .tb-mini i{display:block;height:100%;background:linear-gradient(90deg,var(--s1),var(--s2))}
 .tb-leyenda b.tb-ley-vacio{background:#2b3041}
 .tb-grafica{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-top:8px}
-.tb-eje{position:relative;align-self:start;margin-top:66px;font-size:11px;color:var(--muted)}
+.tb-eje{position:relative;align-self:start;margin-top:calc(var(--tb-num) + 6px);font-size:10px;color:var(--muted)}
 .tb-eje span{position:absolute;right:0;transform:translateY(50%)}
 .tb-scroll{overflow-x:auto;padding-bottom:4px}
 .tb-plot,.tb-nombres{display:grid;justify-content:space-around;column-gap:6px;min-width:min-content}
 .tb-plot{position:relative;align-items:end}
-.tb-col{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:opacity .15s}
+.tb-col{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:opacity .15s}
 .tb-plot:hover .tb-col:not(:hover){opacity:.38}
-.tb-num{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;justify-content:flex-end;text-align:center;line-height:1}
-.tb-num b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
-.tb-st{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:9px;white-space:normal;max-width:100%;line-height:1.25}
+.tb-num{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:var(--tb-num);justify-content:flex-end;text-align:center;line-height:1}
+.tb-num b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+.tb-st{font-style:normal;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:9px;white-space:normal;max-width:100%;line-height:1.25}
 .tb-st.v{background:rgba(63,191,147,.16);color:#6fe0b9}.tb-st.a{background:rgba(224,178,48,.16);color:#f0cb5d}.tb-st.r{background:rgba(224,90,111,.16);color:#f2879a}
-.tb-tubo{display:flex;flex-direction:column-reverse;gap:2px;width:100%;max-width:56px;padding:5px;box-sizing:border-box;border-radius:14px;background:linear-gradient(90deg,#20242f,#2b3041 50%,#20242f);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -2px 6px rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s}
+.tb-tubo{display:flex;flex-direction:column-reverse;gap:1px;width:100%;max-width:48px;padding:3px;box-sizing:border-box;border-radius:8px;background:linear-gradient(90deg,#20242f,#2b3041 50%,#20242f);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -2px 6px rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s}
 .tb-col:hover .tb-tubo{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 2px rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.35);transform:translateY(-2px)}
-.tb-c{display:block;flex:none;height:6px;border-radius:2px}
+.tb-c{display:block;flex:none;height:var(--tb-alto,3px);border-radius:1px}
 .tb-c.n{background:var(--s1)}.tb-c.a{background:var(--s2)}.tb-c.p{background:var(--ep)}
 .tb-c.vacio{background:rgba(255,255,255,.035)}
 .tb-c:not(.vacio){animation:tb-llenar .22s ease both;animation-delay:calc(var(--k) * 22ms);transform-origin:bottom}
@@ -383,15 +383,18 @@ svg .ejx-meta-linea{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;poin
 .tb-linea{position:absolute;left:0;right:0;pointer-events:none;transform:translateY(50%)}
 .tb-linea.meta{border-top:2px dashed rgba(255,255,255,.7)}
 .tb-linea.cerca{border-top:1px dashed rgba(224,178,48,.6)}
-.tb-linea span{position:absolute;right:0;top:-20px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:800;white-space:nowrap;background:var(--card,#181b25)}
+.tb-linea span{position:absolute;right:0;top:-17px;padding:0 6px;border-radius:5px;font-size:10px;font-weight:800;white-space:nowrap;background:var(--card,#181b25)}
 .tb-linea.meta span{color:var(--ink)}.tb-linea.cerca span{color:#e0b52e}
-.tb-nombres{margin-top:8px}
+.tb-nombres{margin-top:6px;align-items:start}
+.tb-ceros{margin:8px 0 0;font-size:11.5px;line-height:1.6;color:var(--muted)}.tb-ceros .perfil-nombre{font-size:11.5px;white-space:nowrap}
 /* Con meta: espacio a la derecha para los letreros «Meta 60» y «40 · cerca» (no tapan la etiqueta del último tubo). */
 .tb-plot.con-meta,.tb-nombres.con-meta{padding-right:66px}
-.tb-quien{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.2}
-.tb-quien .perfil-nombre{font-size:12.5px;white-space:normal}
-.tb-quien .tb-inactivo{margin-top:3px;font-size:9.5px;font-style:normal;font-weight:600;letter-spacing:.03em;color:var(--ink-2);opacity:.75}
-.tb-quien small{margin-top:4px;padding:0 5px;font-size:10px;font-weight:700;color:var(--ink-2);border:1px solid var(--line,#2a2f3f);border-radius:5px}
+/* Un renglón: nombre corto y el país al lado; «inactivo», debajo. */
+.tb-quien{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 4px;text-align:center;line-height:1.2}
+.tb-quien .perfil-nombre{font-size:11px;white-space:nowrap}
+.tb-nombres.angosto .tb-quien{gap:0 2px}.tb-nombres.angosto .perfil-nombre{font-size:10px}
+.tb-quien .tb-inactivo{flex-basis:100%;margin-top:2px;font-size:9.5px;font-style:normal;font-weight:600;letter-spacing:.03em;color:var(--ink-2);opacity:.75}
+.tb-quien small{padding:0 3px;font-size:9px;font-weight:700;color:var(--ink-2);border:1px solid var(--line,#2a2f3f);border-radius:5px}
 .tb-tip-valor{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
 .tb-tip-barra{display:flex;height:6px;margin:8px 0 2px;overflow:hidden;border-radius:4px;background:#232736}
 @media (max-width:980px){.tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1033,7 +1036,7 @@ const coincideEstado = (v, estado) => estado === 'todos' || (!!EJECUTIVOS[v] && 
 // Los códigos de Activos o Inactivos salen de la lista EJECUTIVOS completa (no solo de quien tiene altas): así también
 // entra quien solo tiene anexos en proceso, y «Activos» son exactamente los activos de la lista.
 const codigosDelEstado = estado => Object.keys(EJECUTIVOS).filter(v => coincideEstado(v, estado));
-const nombrePerfil = v => `<button type="button" class="perfil-nombre estado-${estadoEjecutivo(v)}" data-perfil="${esc(v)}" title="Ver perfil anual de ${esc(nomVendCod(v))}" aria-label="Ver estado y rendimiento anual de ${esc(nomVend(v))}">${esc(nomVend(v))}</button>`;
+const nombrePerfil = (v, texto = nomVend(v)) => `<button type="button" class="perfil-nombre estado-${estadoEjecutivo(v)}" data-perfil="${esc(v)}" title="Ver perfil anual de ${esc(nomVendCod(v))}" aria-label="Ver estado y rendimiento anual de ${esc(nomVend(v))}">${esc(texto)}</button>`;
 
 let DATA = [], medida = 'altas', pagina = 0, orden = { k: 'fecha', dir: -1 };
 const valorDe = r => medida === 'altas' ? 1 : r.cantEquipo;
@@ -2115,7 +2118,6 @@ function pintar() {
   $('tMx').textContent = `Ejecutivo × mes · ${palabra().toLowerCase()}`;
   pintarKpis(F); pintarPodio(F); pintarEjecutivos(F); pintarMeses(F); pintarPaises(F); pintarIngresosPorUnidad(F); pintarMatriz(F); pintarDetalle(F);
   pintarEnProceso(F);   // radicaciones en proceso: se agregan encima de lo ya dibujado, sin tocar las altas
-  if (!metaVisible()) notaAb($('chEjec'), NOTA_UNIDADES);   // en Unidades no hay meta: se dice
 }
 
 /* Cifras de los KPIs: aparecen directo, como en los demás dashboards (sin conteo animado). */
@@ -2208,7 +2210,16 @@ const BARRA_EJEC = { grueso: 20, espacio: 12, separacionEnProceso: 2 };
    Solo cambia el DIBUJO: usa porEjecutivo, radContar(radFiltradas()), valorMeta, estadoMeta, metaDelPeriodo y
    ejecutivosDelGrupo tal como están. Cada cuadrito vale «v» radicadas (o equipos en «Unidades»): valorCuadrito.
    «Unidades»: sin meta ni semáforo (la meta es en anexos); en proceso (anexos) solo en el globo. */
-const TUBO = { alto: 6, espacio: 2, borde: 5, maxCuadritos: 100, maxMeta: 60, anchoMin: 64 };
+/* Compacto (14/12/2026, D22): 60 cuadritos de 3 px + 1 px = 245 px de alto (antes 488). Si alguien pasa de 75 cuadritos, bajan a
+   2 px: la gráfica nunca pasa de 305 px. */
+const TUBO = { alto: 3, altoMuchos: 2, muchos: 75, espacio: 1, borde: 3, maxCuadritos: 100, maxMeta: 60, anchoMin: 64, anchoMax: 110 };
+/* Nombres cortos para un renglón: «Obed H.». De una sola palabra, «(sin vendedor)» y los códigos sin nombre, enteros; si dos
+   personas de la lista coinciden, las dos con el nombre completo. Devuelve { código: texto }. */
+function nombresCortos(codigos) {
+  const corto = v => { const n = nomVend(v), p = n.trim().split(/\s+/); return n === String(v).toUpperCase() || p.length < 2 ? n : `${p[0]} ${p[p.length - 1][0]}.`; };
+  const veces = {}; codigos.forEach(v => { const t = corto(v); veces[t] = (veces[t] || 0) + 1; });
+  return Object.fromEntries(codigos.map(v => [v, veces[corto(v)] > 1 ? nomVend(v) : corto(v)]));
+}
 /* El valor más chico de la lista con el que la meta cabe en 60 cuadritos y el tubo más alto en 100 (en «Unidades», 60). */
 function valorCuadrito(meta, maximo, unidades) {
   const tope = unidades ? TUBO.maxMeta : TUBO.maxCuadritos;
@@ -2232,8 +2243,8 @@ function pintarEjecutivosTubos(F) {
   // Igual que antes: quien solo tiene anexos en proceso también tiene tubo (si se apilan).
   if (apilar) Object.keys(porVend).forEach(v => { if (!vistos.has(v)) L.push({ v, altas: 0, nuevas: 0, uni: 0, uniNuevas: 0, cli: new Set(), paises: new Set(R.filter(r => r.vendedor === v).map(r => r.pais).filter(Boolean)) }); });
   const conDatos = L.length;
-  // Solo dibujo: con meta, los ejecutivos del grupo («N ejecutivos × 60») sin nada en el período también tienen tubo,
-  // vacío y al final, para que el número de tubos cuadre con la meta del equipo. En «Unidades» no (no hay meta).
+  // Con meta, los ejecutivos del grupo («N ejecutivos × 60») sin nada en el período también están en la lista: cuentan en las
+  // tarjetas de arriba (meta del equipo y semáforo), pero sin tubo: salen en la línea de abajo (D22). En «Unidades» no hay meta.
   if (!unidades && conDatos) {
     const ya = new Set(L.map(o => o.v));
     ejecutivosDelGrupo().filter(v => !ya.has(v)).forEach(v => L.push({ v, altas: 0, nuevas: 0, uni: 0, uniNuevas: 0, cli: new Set(), paises: new Set() }));
@@ -2249,17 +2260,22 @@ function pintarEjecutivosTubos(F) {
   L.forEach(o => { o.est = unidades ? null : estadoMeta(o.valor, meta); });
   $('legEjec').style.display = 'none'; $('resEjec').hidden = true;
   if (!conDatos) { $('capEjec').textContent = CAPTION_EJEC; c.innerHTML = '<div class="empty">Sin datos con estos filtros</div>'; return; }
+  const V = L.filter(o => o.tot > 0), ceros = L.filter(o => !(o.tot > 0));   // V = con tubo · ceros = en la línea de abajo
   const max = Math.max(...L.map(o => o.tot), 1), v = valorCuadrito(meta, max, unidades);
   const cuadrito = `cada cuadrito = ${fmt(v)} ${v === 1 ? que : que + 's'}`;
   $('capEjec').innerHTML = unidades ? `Ordenado de mayor a menor · ${cuadrito}` : `${meta > 0 ? subtituloMetaEjec(P) : CAPTION_EJEC} · ${cuadrito}`;
   const kMeta = meta ? Math.round(meta / v) : 0, kCerca = meta ? Math.round(meta * META_UMBRAL_CERCA / META_MENSUAL_POR_EJECUTIVO / v) : 0;
-  const cap = Math.max(kMeta, ...L.map(o => cuadritosDe(o.n, o.a, o.e, v).total), 1);
-  const yDe = k => TUBO.borde + k * (TUBO.alto + TUBO.espacio) - (k ? TUBO.espacio : 0);   // alto desde el fondo del tubo
+  const cap = Math.max(kMeta, ...V.map(o => cuadritosDe(o.n, o.a, o.e, v).total), 1);
+  const altoC = cap > TUBO.muchos ? TUBO.altoMuchos : TUBO.alto;
+  const yDe = k => TUBO.borde + k * (altoC + TUBO.espacio) - (k ? TUBO.espacio : 0);   // alto desde el fondo del tubo
   const altoTubo = yDe(cap) + TUBO.borde, color = est => est ? { v: '#42b998', a: '#e0b52e', r: '#d95f6e' }[est.nivel] : 'var(--ink)';
   const etiqueta = o => !o.est ? '' : o.est.nivel === 'v' ? '<em class="tb-st v">Cumplió</em>'
     : `<em class="tb-st ${o.est.nivel}">${o.est.nivel === 'a' ? 'Cerca' : 'Lejos'}\u00a0· faltan\u00a0${fmt(meta - o.valor)}</em>`;   // si no cabe, baja a 2 renglones solo después del «·»
-  const cols = `repeat(${L.length}, minmax(${TUBO.anchoMin}px, 96px))`;
-  const tubos = L.map((o, i) => {
+  const cols = `repeat(${V.length}, minmax(${TUBO.anchoMin}px, ${TUBO.anchoMax}px))`;
+  // ¿La etiqueta («Lejos · faltan 26») cabe en un renglón? Según el ancho de cada columna (34 + 8 del eje, 66 de los letreros, 6 entre columnas).
+  const anchoCol = ((c.clientWidth || 1218) - 42 - (meta ? 66 : 0) - 6 * (V.length - 1)) / Math.max(V.length, 1);
+  const altoNum = unidades || !V.some(o => o.est) ? 18 : anchoCol >= 100 ? 36 : 48;
+  const tubos = V.map((o, i) => {
     const q = cuadritosDe(o.n, o.a, o.e, v), alto = Math.max(cap, 0);
     let celdas = '';
     for (let k = 0; k < alto; k++) {
@@ -2269,7 +2285,8 @@ function pintarEjecutivosTubos(F) {
     return `<div class="tb-col" data-i="${i}"><div class="tb-num"><b style="color:${color(o.est)}">${fmt(o.tot)}</b>${etiqueta(o)}</div><div class="tb-tubo" style="height:${altoTubo}px">${celdas}</div></div>`;
   }).join('');
   // «inactivo»: sale porque tiene algo en el período, aunque ya no esté activo (por eso los tubos pueden pasar de «N × 60»).
-  const nombres = L.map(o => `<div class="tb-quien">${nombrePerfil(o.v)}<small>${[...o.paises].join(' · ') || paisDeEjecutivo(o.v) || '—'}</small>${EJECUTIVOS_INACTIVOS.has(o.v) ? '<em class="tb-inactivo">inactivo</em>' : ''}</div>`).join('');
+  const corto = nombresCortos(L.map(o => o.v));
+  const nombres = V.map(o => `<div class="tb-quien">${nombrePerfil(o.v, corto[o.v])}<small>${[...o.paises].join(' · ') || paisDeEjecutivo(o.v) || '—'}</small>${EJECUTIVOS_INACTIVOS.has(o.v) ? '<em class="tb-inactivo">inactivo</em>' : ''}</div>`).join('');
   // Eje: pasos «bonitos» hasta lo más alto del tubo (en radicadas o equipos, no en cuadritos).
   const tope = cap * v, paso = escala(tope / 6), marcas = [];
   for (let x = 0; x <= tope + 1e-9; x += paso) marcas.push(x);
@@ -2278,9 +2295,15 @@ function pintarEjecutivosTubos(F) {
     + `<div class="tb-linea cerca" style="bottom:${yDe(kCerca)}px"><span>${fmt(Math.round(meta * META_UMBRAL_CERCA / META_MENSUAL_POR_EJECUTIVO))} · cerca</span></div>` : '';
   const leyenda = `<div class="legend tb-leyenda"><span><b style="background:var(--s1)"></b>Nueva</span><span><b style="background:var(--s2)"></b>Adición</span>`
     + `${apilar ? '<span><b style="background:var(--ep)"></b>Anexos en proceso</span>' : ''}${meta ? `<span><b class="tb-ley-vacio"></b>Lo que falta para la meta</span>` : ''}</div>`;
-  c.innerHTML = tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) + leyenda
-    + `<div class="tb-grafica"><div class="tb-eje" style="height:${altoTubo}px">${eje}</div><div class="tb-scroll"><div class="tb-plot${meta ? ' con-meta' : ''}" style="grid-template-columns:${cols}">${tubos}${lineas}</div>`
-    + `<div class="tb-nombres${meta ? ' con-meta' : ''}" style="grid-template-columns:${cols}">${nombres}</div></div></div>`;
+  // Los textos largos van al botón ⓘ (completos); los avisos de estado siguen visibles debajo.
+  const info = unidades ? NOTA_UNIDADES : !meta ? ''
+    : `La línea blanca es la meta de ${fmt(meta)}${P.meses.length > 1 ? ` (${fmt(META_MENSUAL_POR_EJECUTIVO)} por mes)` : ''} y la amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`
+      + `<br><br>La meta del equipo cuenta a los ${fmt(ejecutivosDelGrupo().length)} ejecutivos × ${fmt(meta)}. Quienes no tienen ${nombreMedidaMeta().toLowerCase()} en el período no llevan tubo: salen en la línea de abajo y también cuentan en el semáforo. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`;
+  // Sin En proceso confiable no se sabe si tienen algo en proceso: se dice «Sin altas».
+  const lineaCeros = !ceros.length ? '' : `<p class="tb-ceros">Sin ${ceros.some(o => o.valor == null) ? 'altas' : nombreMedidaMeta().toLowerCase()} en el período: ${ceros.map(o => nombrePerfil(o.v, corto[o.v])).join(', ')}</p>`;
+  c.innerHTML = tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) + `<div class="mp-top">${leyenda}${mpInfo(info)}</div>`
+    + `<div class="tb-grafica" style="--tb-alto:${altoC}px;--tb-num:${altoNum}px"><div class="tb-eje" style="height:${altoTubo}px">${eje}</div><div class="tb-scroll"><div class="tb-plot${meta ? ' con-meta' : ''}" style="grid-template-columns:${cols}">${tubos}${lineas}</div>`
+    + `<div class="tb-nombres${meta ? ' con-meta' : ''}${anchoCol < 90 ? ' angosto' : ''}" style="grid-template-columns:${cols}">${nombres}</div></div></div>${lineaCeros}`;
   const tipBase = o => {
     const epTxt = unidades ? (cargandoEp ? 'Consultando radicaciones…' : radOk() ? `${fmt(o.ep)} anexos (no son equipos)` : '—')
       : cargandoEp ? 'Consultando radicaciones…' : radOk() ? fmt(o.ep) : '—';
@@ -2299,11 +2322,9 @@ function pintarEjecutivosTubos(F) {
   // 14/12/2026 (D19): al final del globo, el valor de las altas (valnet) y el valor en proceso ESTIMADO (sin IVA).
   const valAltas = valorAltasPorEjecutivo(F), valEp = radOk() ? valorEnProcesoPorEjecutivo(R) : null;
   const textoEp = o => cargandoEp ? 'Consultando radicaciones…' : !valEp ? '—' : textoValorPorPais(valEp.porVend[o.v], ' · ');
-  enlazarTips(c.querySelector('.tb-plot'), L, o => tipBase(o)
+  enlazarTips(c.querySelector('.tb-plot'), V, o => tipBase(o)
     + `<div class="r tb-tip-valor"><span>Valor de las altas</span><b>${textoValorPorPais(valAltas[o.v], ' · ')}</b></div>`
     + `<div class="r"><span>Valor en proceso <small>(estimado)</small></span><b>${textoEp(o)}</b></div>`);
-  if (meta) notaAb(c, `La línea blanca es la meta de ${fmt(meta)}${P.meses.length > 1 ? ` (${fmt(META_MENSUAL_POR_EJECUTIVO)} por mes)` : ''} y la amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`);
-  if (meta) notaAb(c, `Hay un tubo por cada ejecutivo de «${fmt(ejecutivosDelGrupo().length)} ejecutivos × ${fmt(meta)}»: al final, con el tubo vacío, quienes no tienen nada en el período. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`);
   if (!unidades && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
 }
 /* Las 4 tarjetas de arriba de «Altas por ejecutivo». En «Unidades» solo «¿De dónde salen?» y «Va adelante». */

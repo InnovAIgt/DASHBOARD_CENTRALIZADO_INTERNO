@@ -2,6 +2,26 @@
 
 Lo más reciente va arriba.
 
+## 2026-12-14 · «Altas por ejecutivo» compacta (rama `flash-tubos-compactos`, D22)
+
+Pedido de Keily. Rama desde `main` actualizado (b1c4bfa), con `--no-track`. Solo dibujo: meta, semáforo y conteos igual.
+
+- **Tubos:** 60 cuadritos de 3 px + 1 px = 245 px (antes 488). Con más de 75 cuadritos bajan a 2 px, para que la gráfica nunca
+  pase de 305 px. Mismo valor de cuadrito, mismas líneas de meta y «cerca», mismos colores.
+- **Ejecutivos en 0:** sin tubo; salen en una línea debajo, «Sin radicadas en el período: Chelsea F., …», con clic al perfil.
+  Siguen contando en la meta del equipo y en el semáforo. Sin conexión con preofertas (o mientras cargan), «Sin altas…».
+- **Nombres:** un renglón, «Obed H.» con el país al lado (`nombresCortos`); el completo, en el globo. Si dos coinciden, los dos
+  completos. «inactivo» sigue debajo.
+- **ⓘ:** los textos largos (y la nota de «Unidades») pasan al botón ⓘ de la leyenda. La nota de los tubos vacíos se cambió,
+  porque ya no hay. Los avisos de estado siguen visibles.
+- **Alto de la tarjeta (1366 px, Todos):** diciembre 931 → 603 px; octubre a diciembre 1067 → 594 px.
+- **Pruebas:** `tubos-ejec` 80 → 98: 18 revisiones leían el dibujo anterior y se pasaron al nuevo; se agregaron las de lo
+  compacto y una comparación con la versión anterior en 8 vistas (4 tarjetas, números y globos idénticos). Las otras 10 de Flash y
+  el servidor (22), iguales. Conteos y tarjetas: «Sin diferencias».
+- **Revisión visual (Chrome, en el portal, datos reales):** diciembre y octubre a diciembre, Todos / GT / SV, con el menú escondido
+  y asomado; septiembre (inactivo) y Unidades. Sin desplazamiento lateral, nombres en un renglón, nada encimado ni cortado; ⓘ,
+  globo y los dos clics al perfil funcionan. Sin errores de JavaScript.
+
 ## 2026-12-14 · Menú lateral escondido en Flash, igual que en Canales de marketing (rama `portal-menu-flash`)
 
 Pedido de Keily. Rama desde `flash-clic-rentabilidad`, con `--no-track`. Ningún cálculo cambió.
