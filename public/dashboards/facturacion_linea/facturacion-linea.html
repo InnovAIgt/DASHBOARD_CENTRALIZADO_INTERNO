@@ -7,10 +7,10 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261021tokens">
-<link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261021tokens">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261211hover">
+<link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
-<script src="../../assets/js/estandar.js?v=20261021barras"></script>
+<script src="../../assets/js/estandar.js?v=20261210perf"></script>
 <script src="../../assets/js/dashboard-pdf-logo.js?v=20261021tokens"></script>
 <script src="../../assets/js/dashboard-pdf.js?v=20261021tokens"></script>
 </head>
@@ -66,15 +66,26 @@
           </div>
         </div>
 
+        <!-- GRUPO ESTADO CLIENTE (CARTERA ACTIVA VS INACTIVOS) -->
+        <div class="op-control-group" id="clientStatusGroup" title="Filtrar facturas según clientes activos en cartera SAP o clientes inactivos">
+          <span class="op-label">CLIENTES</span>
+          <div class="op-btn-group">
+            <button type="button" class="op-btn client-status-btn active" data-client-status="ALL" id="btnCliTodos">Todos</button>
+            <button type="button" class="op-btn client-status-btn" data-client-status="ACTIVO" id="btnCliActivos">Activos</button>
+            <button type="button" class="op-btn client-status-btn" data-client-status="INACTIVO" id="btnCliInactivos">Inactivos</button>
+          </div>
+        </div>
+
         <!-- CONTROL DE DIVISA / FX -->
-        <div class="fx-control">
+        <div class="fx-control is-locked-usd" id="fxControlGroup" title="En Todos (GT + SV) todos los montos de Guatemala (GTQ) se convierten a USD automáticamente">
           <span class="fx-rate-text" id="fxRateText">1 USD = Q 7.63856</span>
           <span class="fx-currency-lbl active" id="lblUSD">$</span>
           <label class="switch-wrap">
-            <input type="checkbox" id="currencyToggle" aria-label="Activar conversión de dólares a quetzales" />
+            <input type="checkbox" id="currencyToggle" disabled aria-label="Activar conversión de dólares a quetzales" />
             <span class="switch-slider"></span>
           </label>
           <span class="fx-currency-lbl" id="lblGTQ">Q</span>
+          <span class="fx-lock-note" id="fxLockNote">Consolidado en USD</span>
         </div>
 
         <!-- CONTROL DE PERÍODO -->
@@ -214,81 +225,37 @@
     <!-- RESUMEN DE CLIENTES Y FACTURAS POR LÍNEA DE NEGOCIO -->
     <div id="linesSummaryContainer"></div>
 
-    <!-- GRÁFICA DE CÍRCULO (DONUT) Y BARRAS MENSUALES -->
+    <!-- GRÁFICA PRINCIPAL DE BARRAS MENSUALES TIPO FAJAS + DESGLOSE DE VENCIDO (ACTIVOS VS INACTIVOS) -->
     <section class="bill-grid">
-      <!-- PANEL DONUT: FONDOS FACTURADOS VS COBRADOS POR MES Y ESTADO -->
-      <article class="bill-card bill-panel">
-        <div class="bill-panel-tag">Estado de cobro</div>
-        <p class="bill-eyebrow">ESTADO DE COBRO</p>
-        <h2>Fondos facturados vs. cobrados</h2>
-        <span class="caption" id="donutCaption">Desglose por mes y estado del período · pasa el mouse o haz clic para ver detalle</span>
+      <article class="bill-card bill-panel" id="monthBarsCard">
+        <div class="bill-panel-tag" id="monthBarsTag">Comparativo</div>
+        <p class="bill-eyebrow" id="monthBarsEyebrow">COMPARATIVO MENSUAL</p>
+        <h2 id="monthBarsTitle">Facturación mensual y cobro</h2>
+        <span class="caption" id="monthBarsCaption">Monto pagado, pendiente y vencido por período</span>
 
-        <div class="bill-donut-wrap">
-          <!-- Figura del Círculo Donut SVG por Mes y Estado -->
-          <div class="bill-donut-stage">
-            <div class="bill-donut-hover-tip" id="donutHoverTip">
-              <div class="bill-donut-tip-head">
-                <span id="donutTipMonth">—</span>
-                <span id="donutTipStatus" style="font-size:10px;padding:1px 6px;border-radius:4px;">—</span>
-              </div>
-              <div class="bill-donut-tip-amt" id="donutTipAmount">$0.00</div>
-              <div class="bill-donut-tip-sub" id="donutTipSub">0 facturas · clic para ver detalle</div>
-            </div>
-            <div class="bill-donut-svg-wrap" id="donutFigureWrap">
-              <svg class="bill-donut-svg" id="donutSvg" viewBox="0 0 260 260" role="img" aria-label="Fondos facturados por mes y estado"></svg>
-              <div class="bill-donut-center is-svg">
-                <strong id="donutRate">$0.00</strong>
-                <small id="donutSummary">0 facturas</small>
-              </div>
-            </div>
-          </div>
-
-          <!-- Desglose Lateral -->
-          <div class="bill-donut-side">
-            <div class="bill-donut-side-row is-clickable" data-drill-status="pagada" title="Clic para ver facturas con monto pagado">
-              <div class="label"><span class="dot green"></span>Pagado al corte</div>
-              <div class="value" id="donutClosedValue">$0.00</div>
-            </div>
-            <div class="bill-donut-side-row is-clickable" data-drill-status="pendiente" title="Clic para ver facturas con saldo pendiente vigente">
-              <div class="label"><span class="dot coral"></span>Pendiente</div>
-              <div class="value" id="donutOpenValue">$0.00</div>
-            </div>
-            <div class="bill-donut-side-row is-clickable" data-drill-status="vencida" title="Clic para ver facturas vencidas">
-              <div class="label"><span class="dot red"></span>Vencido</div>
-              <div class="value" id="donutOverdueValue">$0.00</div>
-            </div>
-            <div class="bill-donut-tooltip" id="donutTooltip">Saldo pendiente: $0.00</div>
-          </div>
-        </div>
-        <div class="bill-donut-months-strip" id="donutMonthsStrip"></div>
-      </article>
-
-      <!-- PANEL COMPARATIVO POR MES -->
-      <article class="bill-card bill-panel">
-        <div class="bill-panel-tag">Comparativo</div>
-        <p class="bill-eyebrow">COMPARATIVO</p>
-        <h2>Facturación por mes</h2>
-        <span class="caption">Monto emitido y saldo por período</span>
         <div class="bill-bars" id="monthBars"></div>
+
+        <!-- LISTA DESPLEGABLE DE CLIENTES CON SALDO VENCIDO AL HACER CLIC EN VENCIDO -->
+        <div class="bill-overdue-drawer" id="overdueClientsDrawer" hidden></div>
       </article>
     </section>
 
-    <!-- GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (MES A MES SIN FILTRAR LÍNEA POR LÍNEA) -->
-    <section class="bill-card bill-panel bill-line-monthly-card">
+    <!-- GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (MES A MES CON LÍNEA PROMEDIO Y PAGADO/PENDIENTE/VENCIDO) -->
+    <section class="bill-card bill-panel bill-line-monthly-card" id="monthlyLineCard">
       <div class="bill-line-monthly-head">
         <div>
-          <p class="bill-eyebrow">DESGLOSE MENSUAL POR LÍNEA DE NEGOCIO</p>
-          <h2>Facturación mensual por línea de negocio</h2>
-          <span class="caption">Comparativa mes a mes de DATARED, INFRA y Red PTT · pasa el mouse o haz clic en una barra para ver el detalle</span>
+          <p class="bill-eyebrow" id="monthlyLineEyebrow">DESGLOSE MENSUAL POR LÍNEA DE NEGOCIO</p>
+          <h2 id="monthlyLineTitle">Facturación mensual por línea de negocio</h2>
+          <span class="caption" id="monthlyLineCaption">Comparativa mes a mes con línea promedio y detalle al pasar sobre cada barra</span>
         </div>
-        <div class="bill-line-monthly-legend" id="monthlyLineLegend">
-          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#4f8fd8;"></span>DATARED</span>
-          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c59600;"></span>INFRA</span>
-          <span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#2f8f76;"></span>Red PTT</span>
-        </div>
+        <div class="bill-line-monthly-legend" id="monthlyLineLegend"></div>
       </div>
       <div class="bill-line-monthly-scroll">
-        <div class="bill-line-monthly-grid" id="monthlyLineChart"></div>
+        <div class="bill-line-monthly-plot">
+          <div class="bill-lm-stage" id="monthlyLineStage">
+            <div class="bill-line-monthly-grid" id="monthlyLineChart"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -296,8 +263,8 @@
     <section class="bill-card bill-panel bill-unbilled-card" id="unbilledClientsSection">
       <div class="bill-unbilled-head">
         <div>
-          <p class="bill-eyebrow">CRUCE DE CARTERA ACTIVA</p>
-          <h2>Clientes activos no facturados en el período</h2>
+          <p class="bill-eyebrow" id="unbilledEyebrow">CRUCE DE CARTERA ACTIVA</p>
+          <h2 id="unbilledTitle">Clientes activos no facturados en el período</h2>
           <span class="caption" id="unbilledSubtitle">Comparación entre clientes asignados a cobros y facturas emitidas del período y líneas activas</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -339,13 +306,13 @@
         <table id="tableUnbilledClients">
           <thead>
             <tr>
-              <th style="width: 12%;">Código</th>
-              <th style="width: 30%;">Cliente / Razón Social</th>
-              <th style="width: 8%;">País</th>
-              <th style="width: 14%;">Línea de negocio</th>
-              <th style="width: 16%;">Vendedor / Cobrador</th>
+              <th style="width: 11%;">Código</th>
+              <th style="width: 28%;">Cliente / Razón Social</th>
+              <th style="width: 7%;">País</th>
+              <th style="width: 17%;">Línea (histórico SAP)</th>
+              <th style="width: 15%;">Vendedor / Cobrador</th>
               <th style="width: 10%;">Estado</th>
-              <th style="width: 10%;">Asignado</th>
+              <th style="width: 12%;">Última factura SAP</th>
             </tr>
           </thead>
           <tbody id="unbilledRows">
@@ -353,6 +320,7 @@
           </tbody>
         </table>
       </div>
+      <div class="bill-pager" id="unbilledTablePager" hidden></div>
     </section>
 
     <!-- HERRAMIENTA DE BÚSQUEDA -->
@@ -361,9 +329,9 @@
     </div>
 
     <!-- TABLA DE DOCUMENTOS EMITIDOS -->
-    <section class="bill-card bill-panel bill-table">
-      <p class="bill-eyebrow">DETALLE DE FACTURAS</p>
-      <h2>Documentos emitidos</h2>
+    <section class="bill-card bill-panel bill-table" id="issuedTableCard">
+      <p class="bill-eyebrow" id="issuedTableEyebrow">DETALLE DE FACTURAS</p>
+      <h2 id="issuedTableTitle">Documentos emitidos</h2>
       <span class="caption" id="summary">0 registros</span>
       
       <div class="bill-table-wrap">
@@ -386,6 +354,7 @@
           </tbody>
         </table>
       </div>
+      <div class="bill-pager" id="issuedTablePager" hidden></div>
     </section>
     </div><!-- FIN #viewFacturacion -->
 
@@ -495,6 +464,7 @@
               </tbody>
             </table>
           </div>
+          <div class="bill-pager" id="informeClientesPager" hidden></div>
         </div>
 
         <!-- SUB-VISTA B: TABLA DINÁMICA POR FACTURA -->
@@ -520,6 +490,7 @@
               </tbody>
             </table>
           </div>
+          <div class="bill-pager" id="informeFacturasPager" hidden></div>
         </div>
 
         <!-- Totales / Footer del Informe Detallado -->
@@ -660,6 +631,9 @@
     { value: 'vencida', label: 'Vencidas', color: '#c43c50' }
   ];
   let selectedPayStatuses = PAY_STATUS_OPTIONS.map(p => p.value);
+  let selectedClientStatus = 'ALL'; // 'ALL' | 'ACTIVO' | 'INACTIVO'
+  let overdueDrawerGroup = null; // null | 'ACTIVO' | 'INACTIVO'
+  let overdueDrawerSearch = '';
   let chartDrillFilter = null; // null | { monthKey: string, monthLabel: string, status: 'pagada' | 'pendiente' | 'vencida' | 'ALL', line?: string }
   
   let searchLineasText = '';
@@ -671,6 +645,70 @@
   const invoiceDateIndex = new WeakMap();
   const invoiceDueDateIndex = new WeakMap();
   const invoicePaymentDateIndex = new WeakMap();
+  const dateTextCache = new Map();
+
+  // Paginación por defecto para mantener tablas rápidas con rangos grandes (miles de facturas)
+  let issuedPage = 1;
+  let issuedPageSize = 150;
+  let informeCliPage = 1;
+  let informeCliPageSize = 150;
+  let informeFactPage = 1;
+  let informeFactPageSize = 150;
+  let unbilledPage = 1;
+  let unbilledPageSize = 150;
+  let filterRenderSeq = 0;
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function renderPagerBar(containerId, totalItems, page, pageSize, onPageChange, onSizeChange) {
+    const el = $(containerId);
+    if (!el) return { sliceStart: 0, sliceEnd: totalItems, safePage: 1 };
+    const safeSize = Number(pageSize) > 0 ? Number(pageSize) : 150;
+    const totalPages = Math.max(1, Math.ceil(totalItems / safeSize));
+    const safePage = Math.max(1, Math.min(page, totalPages));
+    const sliceStart = (safePage - 1) * safeSize;
+    const sliceEnd = Math.min(totalItems, sliceStart + safeSize);
+
+    if (totalItems <= 0) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return { sliceStart: 0, sliceEnd: 0, safePage: 1 };
+    }
+
+    el.hidden = false;
+    el.innerHTML = `
+      <div>Mostrando <b>${(sliceStart + 1).toLocaleString('es-SV')}–${sliceEnd.toLocaleString('es-SV')}</b> de <b>${totalItems.toLocaleString('es-SV')}</b></div>
+      <div class="bill-pager-controls">
+        <label style="display:inline-flex;align-items:center;gap:6px;">
+          <span>Filas:</span>
+          <select class="bill-select bill-pager-size" aria-label="Filas por página" style="padding:4px 8px;font-size:12px;">
+            ${[150, 300, 500].map(sz => `<option value="${sz}" ${sz === safeSize ? 'selected' : ''}>${sz}</option>`).join('')}
+          </select>
+        </label>
+        <button type="button" class="bill-pager-btn bill-pager-prev" ${safePage <= 1 ? 'disabled' : ''}>← Anterior</button>
+        <span class="bill-pager-info">Pág. ${safePage} / ${totalPages}</span>
+        <button type="button" class="bill-pager-btn bill-pager-next" ${safePage >= totalPages ? 'disabled' : ''}>Siguiente →</button>
+      </div>
+    `;
+
+    const sel = el.querySelector('.bill-pager-size');
+    if (sel) sel.addEventListener('change', (e) => onSizeChange(Number(e.target.value) || 150));
+    const prev = el.querySelector('.bill-pager-prev');
+    if (prev && safePage > 1) prev.addEventListener('click', () => onPageChange(safePage - 1));
+    const next = el.querySelector('.bill-pager-next');
+    if (next && safePage < totalPages) next.addEventListener('click', () => onPageChange(safePage + 1));
+
+    return { sliceStart, sliceEnd, safePage };
+  }
 
   const CLIENTES_ASIGNADOS_ENDPOINT = '/api/facturacion/clientes-asignados';
   const assignedClientsState = {
@@ -733,10 +771,15 @@
   }
 
   function dateText(value) {
+    if (!value) return '—';
+    const key = String(value);
+    if (dateTextCache.has(key)) return dateTextCache.get(key);
     const date = parseDate(value);
-    return date && !Number.isNaN(date.getTime()) 
+    const formatted = date && !Number.isNaN(date.getTime())
       ? invoiceDateFormatter.format(date)
-      : value || '—';
+      : (key || '—');
+    if (dateTextCache.size < 4000) dateTextCache.set(key, formatted);
+    return formatted;
   }
 
   function getInvoiceDate(row) {
@@ -856,7 +899,7 @@
   async function fetchOfficialExchangeRate() {
     const fxEl = $('fxRateText');
     try {
-      const res = await fetch(`${FX_API_URL}?_=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetchWithTimeout(`${FX_API_URL}?_=${Date.now()}`, { cache: 'no-store' }, 6000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const rate = Number(data && data.rate_gtq_per_usd);
@@ -881,6 +924,35 @@
     };
   }
 
+  // SINCRONIZAR DIVISA CUANDO SE SELECCIONA AMBOS PAÍSES (ALL => USD FORZADO GTQ→USD + SV USD)
+  function syncCurrencyControlForCountry() {
+    const fxGroup = $('fxControlGroup');
+    const toggle = $('currencyToggle');
+    const lblUSD = $('lblUSD');
+    const lblGTQ = $('lblGTQ');
+    const lockNote = $('fxLockNote');
+
+    if (currentCountry === 'ALL') {
+      currentCurrency = 'USD';
+      if (toggle) {
+        toggle.checked = false;
+        toggle.disabled = true;
+      }
+      if (fxGroup) fxGroup.classList.add('is-locked-usd');
+      if (lockNote) lockNote.style.display = 'inline-block';
+    } else {
+      if (toggle) toggle.disabled = false;
+      if (fxGroup) fxGroup.classList.remove('is-locked-usd');
+      if (lockNote) lockNote.style.display = 'none';
+      if (currentCountry === 'SV' && !toggle?.checked) currentCurrency = 'USD';
+    }
+    if (lblUSD && lblGTQ) {
+      const isGtq = currentCurrency === 'GTQ';
+      lblGTQ.classList.toggle('active', isGtq);
+      lblUSD.classList.toggle('active', !isGtq);
+    }
+  }
+
   // SINCRONIZAR LÍNEAS DE NEGOCIO SEGÚN PAÍS
   function syncCountryLines() {
     const allowed = BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL;
@@ -895,6 +967,7 @@
     if (selectedLines.length < allowedLines.length) activeFilters++;
     if (selectedFacturas.length < FACTURA_OPTIONS.length) activeFilters++;
     if (selectedPayStatuses.length < PAY_STATUS_OPTIONS.length) activeFilters++;
+    if (selectedClientStatus !== 'ALL') activeFilters++;
     if (activeFilters > 0) {
       badge.textContent = String(activeFilters);
       badge.style.display = 'inline-flex';
@@ -976,11 +1049,11 @@
     const bust = Date.now();
     const results = await Promise.all(countries.map(async (p) => {
       const url = `https://sapapi.red.com.sv/api/Cliente/clienteasignadocobros?var_pais=${encodeURIComponent(p)}&_=${bust}`;
-      const res = await fetch(url, {
+      const res = await fetchWithTimeout(url, {
         method: 'GET',
         headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' },
         cache: 'no-store'
-      });
+      }, 12000);
       if (!res.ok) throw new Error(`SAP (${p}) HTTP ${res.status}`);
       const json = await res.json();
       const arr = Array.isArray(json) ? json : (json?.data || json?.clientes || json?.result || []);
@@ -1004,6 +1077,7 @@
       assignedClientsState.loading = false;
       assignedClientsState.loaded = true;
       assignedClientsState.error = '';
+      rebuildPortfolioIndex();
       renderUnbilledClientsSection();
       return;
     }
@@ -1018,11 +1092,11 @@
       try {
         const qs = new URLSearchParams({ pais: targetPais, _: String(Date.now()) });
         if (forceReload) qs.set('refresh', '1');
-        const res = await fetch(`${CLIENTES_ASIGNADOS_ENDPOINT}?${qs.toString()}`, {
+        const res = await fetchWithTimeout(`${CLIENTES_ASIGNADOS_ENDPOINT}?${qs.toString()}`, {
           method: 'GET',
           headers: { 'Accept': 'application/json' },
           cache: 'no-store'
-        });
+        }, 9000);
         const body = await res.json().catch(() => null);
         if (res.ok) {
           list = Array.isArray(body?.data) ? body.data : (Array.isArray(body) ? body : []);
@@ -1044,27 +1118,32 @@
       }
       assignedClientsState.loaded = true;
       assignedClientsState.error = warningMsg;
+      rebuildPortfolioIndex();
     } catch (err) {
       if (reqSeq !== assignedFetchSeq) return;
       assignedClientsState.error = err && err.message ? err.message : 'No se pudo consultar clientes asignados.';
     } finally {
       if (reqSeq === assignedFetchSeq) {
         assignedClientsState.loading = false;
-        renderUnbilledClientsSection();
+        rebuildPortfolioIndex();
+        if (rawRecords.length > 0) render();
+        else renderUnbilledClientsSection();
       }
     }
   }
 
   async function fetchInvoices(forceReload = false) {
     syncCountryLines();
+    syncCurrencyControlForCountry();
     updateFilterBadge();
     const loading = $('loading');
     const content = $('content');
     const errorEl = $('error');
 
-    const cacheValido = cachedMasterRecords && cachedMasterRecords.length > 0 && (Date.now() - cachedMasterAt < 60 * 1000);
+    const cacheValido = cachedMasterRecords && cachedMasterRecords.length > 0 && (Date.now() - cachedMasterAt < 5 * 60 * 1000);
     if (cacheValido && !forceReload) {
       rawRecords = cachedMasterRecords;
+      rebuildClientHistoryIndex();
       render();
       fetchAssignedClients(false);
       return;
@@ -1090,9 +1169,9 @@
         const directUrl = `https://sapapi.red.com.sv/api/procesos/facturasemitidas?lineanegocio=${encodeURIComponent(line)}&var_pais=${encodeURIComponent(pais)}&_=${bust}`;
         const proxyUrl = `/api/procesos/facturasemitidas?lineanegocio=${encodeURIComponent(line)}&var_pais=${encodeURIComponent(pais)}&_=${bust}`;
 
-        return fetch(directUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' })
+        return fetchWithTimeout(directUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' }, 15000)
           .then(r => r.ok ? r.json() : Promise.reject(new Error('Status ' + r.status)))
-          .catch(() => fetch(proxyUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' })
+          .catch(() => fetchWithTimeout(proxyUrl, { headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' }, cache: 'no-store' }, 15000)
             .then(r => r.ok ? r.json() : Promise.reject(new Error('Proxy ' + r.status))))
           .then(data => {
             const arr = Array.isArray(data) ? data : (data.data || []);
@@ -1114,6 +1193,7 @@
 
       if (fetched.length > 0) {
         rawRecords = fetched;
+        rebuildClientHistoryIndex();
         if (allSucceeded) {
           cachedMasterRecords = fetched;
           cachedMasterAt = Date.now();
@@ -1124,6 +1204,7 @@
         }
       } else {
         rawRecords = [];
+        rebuildClientHistoryIndex();
         if (errorEl) {
           errorEl.style.display = 'block';
           errorEl.textContent = 'No se recibieron facturas desde la API de SAP (https://sapapi.red.com.sv/api/procesos/facturasemitidas). Verifica la conexión a la red o API Key.';
@@ -1135,6 +1216,7 @@
       if (reqSeq !== billFetchSeq) return;
       console.error('Error al consultar SAP API:', err);
       rawRecords = [];
+      rebuildClientHistoryIndex();
       if (errorEl) {
         errorEl.style.display = 'block';
         errorEl.textContent = 'Error al consultar SAP API: ' + err.message;
@@ -1145,6 +1227,102 @@
         if (content) content.hidden = false;
       }
     }
+  }
+
+  // ÍNDICES DE CARTERA ACTIVA (ACTIVO VS INACTIVO) E HISTORIAL DE LÍNEAS POR CLIENTE
+  let portfolioCodeSet = new Set();
+  let portfolioNameSet = new Set();
+  let clientHistoryMap = new Map();
+  let clientHistoryNameMap = new Map();
+  let clientHistorySourceRef = null;
+  let portfolioActiveWeakMap = new WeakMap();
+
+  function rebuildPortfolioIndex() {
+    portfolioCodeSet = new Set();
+    portfolioNameSet = new Set();
+    portfolioActiveWeakMap = new WeakMap();
+    const list = assignedClientsState.byCountry.COMBINED
+      || [...(assignedClientsState.byCountry.SV || []), ...(assignedClientsState.byCountry.GT || [])];
+    list.forEach((c) => {
+      const p = String(c.pais || '').trim().toUpperCase();
+      const cod = String(c.codigo || '').trim().toUpperCase();
+      const nom = normalizeClientNameMatch(c.cliente);
+      if (cod) {
+        portfolioCodeSet.add(p ? `${p}:${cod}` : cod);
+        portfolioCodeSet.add(`CODE:${cod}`);
+      }
+      if (nom) {
+        portfolioNameSet.add(p ? `${p}:${nom}` : nom);
+        portfolioNameSet.add(`NAME:${nom}`);
+      }
+    });
+  }
+
+  function rebuildClientHistoryIndex() {
+    if (clientHistorySourceRef === rawRecords && clientHistoryMap.size > 0) return;
+    clientHistorySourceRef = rawRecords;
+    clientHistoryMap = new Map();
+    clientHistoryNameMap = new Map();
+    const addInv = (map, key, inv) => {
+      if (!key) return;
+      let entry = map.get(key);
+      if (!entry) {
+        entry = { lines: new Set(), lastIso: '', lastType: '', count: 0 };
+        map.set(key, entry);
+      }
+      const l = normalizeBusinessLine(inv.linea_negocio);
+      if (l) entry.lines.add(l);
+      entry.count += 1;
+      const dIso = getInvoiceDate(inv);
+      if (dIso && (!entry.lastIso || dIso >= entry.lastIso)) {
+        entry.lastIso = dIso;
+        const cat = getInvoiceCategory(inv);
+        entry.lastType = cat === 'REFACTURACION' ? 'Refacturación' : (cat === 'CICLICA MANUAL' ? 'Manual' : 'Cíclica');
+      }
+    };
+    rawRecords.forEach((inv) => {
+      const p = String(inv.pais || '').trim().toUpperCase();
+      const cod = String(inv.codigo || '').trim().toUpperCase();
+      const nom = normalizeClientNameMatch(inv.cliente);
+      if (cod) addInv(clientHistoryMap, p ? `${p}:${cod}` : cod, inv);
+      if (nom) addInv(clientHistoryNameMap, p ? `${p}:${nom}` : nom, inv);
+    });
+  }
+
+  function resolveClientHistory(clientRow) {
+    const p = String(clientRow?.pais || '').trim().toUpperCase();
+    const cod = String(clientRow?.codigo || '').trim().toUpperCase();
+    const nom = normalizeClientNameMatch(clientRow?.cliente);
+    return (cod && clientHistoryMap.get(p ? `${p}:${cod}` : cod))
+      || (nom && clientHistoryNameMap.get(p ? `${p}:${nom}` : nom))
+      || null;
+  }
+
+  function hasAssignedPortfolioLoaded() {
+    const list = assignedClientsState.byCountry.COMBINED
+      || [...(assignedClientsState.byCountry.SV || []), ...(assignedClientsState.byCountry.GT || [])];
+    return assignedClientsState.loaded && list.length > 0;
+  }
+
+  function isClientActiveInPortfolio(row) {
+    if (!hasAssignedPortfolioLoaded()) return true;
+    if (row && typeof row === 'object') {
+      const cached = portfolioActiveWeakMap.get(row);
+      if (cached !== undefined) return cached;
+    }
+    const p = String(row?.pais || '').trim().toUpperCase();
+    const cod = String(row?.codigo || '').trim().toUpperCase();
+    let result = false;
+    if (cod && ((p && portfolioCodeSet.has(`${p}:${cod}`)) || portfolioCodeSet.has(`CODE:${cod}`))) {
+      result = true;
+    } else {
+      const nom = normalizeClientNameMatch(row?.cliente);
+      if (nom && ((p && portfolioNameSet.has(`${p}:${nom}`)) || portfolioNameSet.has(`NAME:${nom}`))) {
+        result = true;
+      }
+    }
+    if (row && typeof row === 'object') portfolioActiveWeakMap.set(row, result);
+    return result;
   }
 
   function rowMatchesDateRange(row, from, to) {
@@ -1183,7 +1361,7 @@
     });
   }
 
-  // FILTRADO REACTIVO (INCLUYE TIPO DE FACTURA Y ESTADO DE PAGO: PAGADAS / PENDIENTES / VENCIDAS)
+  // FILTRADO REACTIVO (INCLUYE TIPO DE FACTURA, ESTADO DE PAGO Y CLIENTES ACTIVOS/INACTIVOS)
   function filtered() {
     if (selectedLines.length === 0 || selectedFacturas.length === 0 || selectedPayStatuses.length === 0) {
       return [];
@@ -1196,225 +1374,22 @@
         const st = billStatus(row, todayStart);
         if (!selectedPayStatuses.includes(st)) return false;
       }
+      if (selectedClientStatus !== 'ALL' && hasAssignedPortfolioLoaded()) {
+        const active = isClientActiveInPortfolio(row);
+        if (selectedClientStatus === 'ACTIVO' && !active) return false;
+        if (selectedClientStatus === 'INACTIVO' && active) return false;
+      }
       return true;
     });
   }
 
-  // HELPERS DE GEOMETRÍA SVG Y COLORES POR ESTADO
+  // COLORES POR ESTADO Y LÍNEA
   const BILL_STATUS_META = {
     pagada: { label: 'Pagado', color: '#2f8f76', badgeBg: 'rgba(47,143,118,0.18)', badgeColor: '#42b998' },
     pendiente: { label: 'Pendiente', color: '#c59600', badgeBg: 'rgba(197,150,0,0.18)', badgeColor: '#e0b52e' },
     vencida: { label: 'Vencido', color: '#c43c50', badgeBg: 'rgba(196,60,80,0.2)', badgeColor: '#f07b8a' },
     ALL: { label: 'Todos los estados', color: '#4f8fd8', badgeBg: 'rgba(79,143,216,0.18)', badgeColor: '#7fb0f0' }
   };
-
-  function polarToCartesian(cx, cy, r, angleDeg) {
-    const rad = (angleDeg - 90) * (Math.PI / 180);
-    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
-  }
-
-  function buildAnnularArcPath(cx, cy, rOuter, rInner, startDeg, endDeg) {
-    const startOuter = polarToCartesian(cx, cy, rOuter, startDeg);
-    const endOuter = polarToCartesian(cx, cy, rOuter, endDeg);
-    const startInner = polarToCartesian(cx, cy, rInner, endDeg);
-    const endInner = polarToCartesian(cx, cy, rInner, startDeg);
-    const largeArc = endDeg - startDeg > 180 ? 1 : 0;
-    return [
-      `M ${startOuter.x.toFixed(2)} ${startOuter.y.toFixed(2)}`,
-      `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${endOuter.x.toFixed(2)} ${endOuter.y.toFixed(2)}`,
-      `L ${startInner.x.toFixed(2)} ${startInner.y.toFixed(2)}`,
-      `A ${rInner} ${rInner} 0 ${largeArc} 0 ${endInner.x.toFixed(2)} ${endInner.y.toFixed(2)}`,
-      'Z'
-    ].join(' ');
-  }
-
-  function buildMonthStatusDonutGeometry(monthsList, cx, cy, rOuter, rInner) {
-    const activeMonths = (monthsList || []).filter(m => m.total > 0);
-    const grandTotal = activeMonths.reduce((s, m) => s + m.total, 0);
-    if (!activeMonths.length || grandTotal <= 0) return { slices: [], labels: [], grandTotal: 0 };
-
-    const multiYear = new Set(activeMonths.map(m => m.year)).size > 1;
-    const gapDeg = activeMonths.length > 1 ? Math.min(3.5, 42 / activeMonths.length) : 0;
-    const drawableDeg = 360 - gapDeg * activeMonths.length;
-    const slices = [];
-    const labels = [];
-    let cursor = 0;
-
-    activeMonths.forEach((mo) => {
-      const moDeg = (mo.total / grandTotal) * drawableDeg;
-      const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
-      const moFullLabel = mo.fullLabel || moTag;
-      const moStart = cursor;
-
-      if (moDeg >= 16) {
-        const midAngle = moStart + moDeg / 2;
-        const pos = polarToCartesian(cx, cy, rOuter + 16, midAngle);
-        labels.push({
-          monthKey: mo.sortKey,
-          text: moTag,
-          x: pos.x,
-          y: pos.y + 3.5
-        });
-      }
-
-      const parts = [
-        { status: 'pagada', value: mo.pagado, count: mo.paidDocs || 0 },
-        { status: 'pendiente', value: mo.pendiente, count: mo.pendingDocs || 0 },
-        { status: 'vencida', value: mo.vencido, count: mo.overdueDocs || 0 }
-      ].filter(p => p.value > 0.0001);
-
-      let subCursor = moStart;
-      parts.forEach((part, idx) => {
-        const isLast = idx === parts.length - 1;
-        const partDeg = isLast ? (moStart + moDeg - subCursor) : (part.value / mo.total) * moDeg;
-        if (partDeg <= 0.15) {
-          subCursor += partDeg;
-          return;
-        }
-        const drawArc = (a0, a1) => {
-          const midRad = (((a0 + a1) / 2) - 90) * (Math.PI / 180);
-          slices.push({
-            monthKey: mo.sortKey,
-            monthTag: moTag,
-            monthFull: moFullLabel,
-            status: part.status,
-            amount: part.value,
-            monthTotal: mo.total,
-            grandTotal,
-            count: part.count,
-            totalDocs: mo.count,
-            color: BILL_STATUS_META[part.status].color,
-            path: buildAnnularArcPath(cx, cy, rOuter, rInner, a0, a1),
-            dx: Math.cos(midRad) * 8,
-            dy: Math.sin(midRad) * 8
-          });
-        };
-
-        if (partDeg >= 359.5) {
-          const half = subCursor + partDeg / 2;
-          drawArc(subCursor, half);
-          drawArc(half, subCursor + partDeg);
-        } else {
-          drawArc(subCursor, subCursor + partDeg);
-        }
-        subCursor += partDeg;
-      });
-
-      cursor += moDeg + gapDeg;
-    });
-
-    return { slices, labels, grandTotal };
-  }
-
-  function renderMonthlyStatusDonut(monthlySorted, grandTotal, totalCount) {
-    const svg = $('donutSvg');
-    const strip = $('donutMonthsStrip');
-    const tip = $('donutHoverTip');
-    if (!svg) return;
-
-    const multiYear = new Set((monthlySorted || []).map(m => m.year)).size > 1;
-    const { slices, labels } = buildMonthStatusDonutGeometry(monthlySorted, 130, 130, 96, 65);
-
-    if (!slices.length || grandTotal <= 0) {
-      svg.innerHTML = `<circle cx="130" cy="130" r="80.5" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="31" />`;
-      if (strip) strip.innerHTML = '';
-      if (tip) tip.classList.remove('is-visible');
-      return;
-    }
-
-    const baseTrack = `<circle cx="130" cy="130" r="80.5" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="31" />`;
-    const slicesHtml = slices.map((s, idx) => `
-      <path
-        class="bill-donut-slice"
-        data-slice-idx="${idx}"
-        data-month-key="${escapeHTML(s.monthKey)}"
-        data-month-label="${escapeHTML(s.monthFull)}"
-        data-status="${s.status}"
-        d="${s.path}"
-        fill="${s.color}"
-        style="--dx:${s.dx.toFixed(2)}px; --dy:${s.dy.toFixed(2)}px;"
-      />
-    `).join('');
-
-    const labelsHtml = labels.map(l => `
-      <text class="bill-donut-month-lbl" x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" text-anchor="middle">${escapeHTML(l.text)}</text>
-    `).join('');
-
-    svg.innerHTML = baseTrack + slicesHtml + labelsHtml;
-
-    const showSliceTip = (s) => {
-      if (!tip) return;
-      const meta = BILL_STATUS_META[s.status];
-      const pctOfMonth = s.monthTotal > 0 ? ((s.amount / s.monthTotal) * 100).toFixed(1) : '0.0';
-      const pctOfTotal = s.grandTotal > 0 ? ((s.amount / s.grandTotal) * 100).toFixed(1) : '0.0';
-      safeText('donutTipMonth', s.monthFull);
-      const stEl = $('donutTipStatus');
-      if (stEl) {
-        stEl.textContent = meta.label;
-        stEl.style.background = meta.badgeBg;
-        stEl.style.color = meta.badgeColor;
-      }
-      safeText('donutTipAmount', formatMoney(s.amount));
-      safeText('donutTipSub', `${pctOfMonth}% del mes · ${pctOfTotal}% del filtro · ${s.count} fact. (clic para detalle)`);
-      tip.classList.add('is-visible');
-    };
-
-    const hideSliceTip = () => {
-      svg.classList.remove('has-hover');
-      if (tip) tip.classList.remove('is-visible');
-    };
-
-    svg.querySelectorAll('.bill-donut-slice').forEach(pathEl => {
-      const idx = Number(pathEl.getAttribute('data-slice-idx'));
-      const slice = slices[idx];
-      if (!slice) return;
-      pathEl.addEventListener('mouseenter', () => {
-        svg.classList.add('has-hover');
-        showSliceTip(slice);
-      });
-      pathEl.addEventListener('mouseleave', hideSliceTip);
-      pathEl.addEventListener('click', () => {
-        openChartDrillDown(slice.monthKey, slice.monthFull, slice.status);
-      });
-    });
-
-    if (strip) {
-      const activeMonths = (monthlySorted || []).filter(m => m.total > 0);
-      strip.innerHTML = activeMonths.map(mo => {
-        const tag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
-        const pPct = mo.total > 0 ? (mo.pagado / mo.total) * 100 : 0;
-        const dPct = mo.total > 0 ? (mo.pendiente / mo.total) * 100 : 0;
-        const vPct = mo.total > 0 ? (mo.vencido / mo.total) * 100 : 0;
-        return `
-          <button type="button" class="bill-month-chip" data-chip-month="${escapeHTML(mo.sortKey)}" data-chip-label="${escapeHTML(mo.fullLabel)}" title="Clic para ver todas las facturas de ${escapeHTML(mo.fullLabel)}">
-            <span class="bill-month-chip-dots">
-              ${pPct > 0 ? `<span style="width:${pPct}%;background:#2f8f76;"></span>` : ''}
-              ${dPct > 0 ? `<span style="width:${dPct}%;background:#c59600;"></span>` : ''}
-              ${vPct > 0 ? `<span style="width:${vPct}%;background:#c43c50;"></span>` : ''}
-            </span>
-            <span>${escapeHTML(tag)}</span>
-            <b>${formatMoney(mo.total)}</b>
-          </button>
-        `;
-      }).join('');
-
-      strip.querySelectorAll('.bill-month-chip').forEach(btn => {
-        const mk = btn.getAttribute('data-chip-month');
-        const ml = btn.getAttribute('data-chip-label');
-        btn.addEventListener('mouseenter', () => {
-          svg.classList.add('has-hover');
-          svg.querySelectorAll('.bill-donut-slice').forEach(p => {
-            p.classList.toggle('is-active', p.getAttribute('data-month-key') === mk);
-          });
-        });
-        btn.addEventListener('mouseleave', () => {
-          svg.classList.remove('has-hover');
-          svg.querySelectorAll('.bill-donut-slice').forEach(p => p.classList.remove('is-active'));
-        });
-        btn.addEventListener('click', () => openChartDrillDown(mk, ml, 'ALL'));
-      });
-    }
-  }
 
   function getOrCreateBarTip() {
     let tip = $('billBarHoverTip');
@@ -1427,8 +1402,388 @@
     return tip;
   }
 
-  // BARRAS MENSUALES (FAJAS INTERACTIVAS: PAGADO EN VERDE, PENDIENTE EN AMARILLO, VENCIDO EN ROJO)
-  function renderMonthBars(monthsList) {
+  function positionBarTip(tip, clientX, clientY) {
+    if (!tip) return;
+    tip.style.display = 'block';
+    const w = tip.offsetWidth || 235;
+    const h = tip.offsetHeight || 110;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const left = (clientX + 16 + w > vw - 12)
+      ? Math.max(12, clientX - w - 14)
+      : Math.max(12, clientX + 14);
+    const top = (clientY - h - 14 < 12)
+      ? Math.min(vh - h - 12, clientY + 18)
+      : Math.max(12, clientY - h - 14);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+
+  function hideBarTip() {
+    const tip = $('billBarHoverTip');
+    if (tip) tip.style.display = 'none';
+  }
+
+  // CONTEXTO DINÁMICO PARA TÍTULOS DE GRÁFICOS Y TABLAS
+  function getDynamicFilterDescriptors() {
+    const fromVal = $('dateFrom') ? $('dateFrom').value : '';
+    const toVal = $('dateTo') ? $('dateTo').value : '';
+    const fmt = (iso) => iso ? iso.split('-').reverse().join('/') : '';
+    const periodTxt = (fromVal || toVal)
+      ? `${fmt(fromVal) || 'Inicio'} – ${fmt(toVal) || 'Hoy'}`
+      : 'Todas las fechas';
+
+    const countryTitle = currentCountry === 'ALL'
+      ? 'GT + SV (USD)'
+      : (currentCountry === 'GT' ? `Guatemala (${currentCurrency})` : `El Salvador (${currentCurrency})`);
+    const countryFull = currentCountry === 'ALL'
+      ? 'Guatemala + El Salvador (GTQ→USD + USD)'
+      : (currentCountry === 'GT' ? 'Guatemala' : 'El Salvador');
+
+    const allowedLines = BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL;
+    const linesTxt = selectedLines.length === 0
+      ? 'Sin líneas'
+      : (selectedLines.length === allowedLines.length ? `Todas (${allowedLines.join(', ')})` : selectedLines.join(', '));
+    const linesShort = selectedLines.length === 0
+      ? 'Sin líneas'
+      : selectedLines.join(', ');
+
+    const typesTxt = selectedFacturas.length === FACTURA_OPTIONS.length
+      ? 'Todos los tipos'
+      : (selectedFacturas.length === 0
+        ? 'Sin tipo'
+        : FACTURA_OPTIONS.filter(f => selectedFacturas.includes(f.value)).map(f => f.label).join(', '));
+
+    const payLabels = PAY_STATUS_OPTIONS.filter(p => selectedPayStatuses.includes(p.value)).map(p => p.label);
+    const payTxt = selectedPayStatuses.length === PAY_STATUS_OPTIONS.length
+      ? 'Pagadas, Pendientes y Vencidas'
+      : (payLabels.length ? payLabels.join(', ') : 'Sin estado');
+
+    const clientStatusLabel = selectedClientStatus === 'ACTIVO'
+      ? 'Clientes activos'
+      : (selectedClientStatus === 'INACTIVO' ? 'Clientes inactivos' : 'Todos los clientes');
+
+    const q = ($('query') ? $('query').value : '').trim();
+
+    return {
+      periodTxt,
+      countryTitle,
+      countryFull,
+      linesTxt,
+      linesShort,
+      typesTxt,
+      payTxt,
+      payLabels,
+      clientStatusLabel,
+      queryTxt: q
+    };
+  }
+
+  function updateDynamicTitles() {
+    const d = getDynamicFilterDescriptors();
+    const safeText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
+
+    // Gráfico 1: Barras tipo fajas (Facturación / Cobro mensual + Vencido Activos vs Inactivos)
+    const statusVerb = selectedPayStatuses.length === 1
+      ? (selectedPayStatuses[0] === 'vencida' ? 'Cartera vencida por mes' : (selectedPayStatuses[0] === 'pendiente' ? 'Saldo pendiente por mes' : 'Cobros aplicados por mes'))
+      : (selectedPayStatuses.length === PAY_STATUS_OPTIONS.length ? 'Facturación mensual y cobro' : `Facturación (${d.payTxt}) por mes`);
+    const clientSuffix = selectedClientStatus === 'ALL' ? '' : ` · ${d.clientStatusLabel}`;
+    safeText('monthBarsEyebrow', `COMPARATIVO MENSUAL · ${d.countryTitle}`);
+    safeText('monthBarsTitle', `${statusVerb}${clientSuffix} — ${d.countryFull}`);
+    safeText(
+      'monthBarsCaption',
+      `Período: ${d.periodTxt} · Líneas: ${d.linesShort} · Tipo: ${d.typesTxt} · Estado: ${d.payTxt} · Cartera: ${d.clientStatusLabel}${d.queryTxt ? ` · Búsqueda: "${d.queryTxt}"` : ''}`
+    );
+    safeText('monthBarsTag', currentCountry === 'ALL' ? 'USD Consolidado' : currentCurrency);
+
+    // Gráfico 2: Facturación mensual por línea de negocio
+    const lineAction = selectedPayStatuses.length === 1
+      ? `Cobro (${d.payLabels[0]}) mensual por línea`
+      : 'Facturación mensual por línea de negocio';
+    safeText('monthlyLineEyebrow', `DESGLOSE MENSUAL POR LÍNEA · ${d.countryTitle}`);
+    safeText('monthlyLineTitle', `${lineAction} (${d.linesShort})${clientSuffix} — ${d.countryFull}`);
+    safeText(
+      'monthlyLineCaption',
+      `Período: ${d.periodTxt} · Estado: ${d.payTxt} · Cartera: ${d.clientStatusLabel} · Tipo: ${d.typesTxt} · Línea punteada = promedio por línea/mes`
+    );
+
+    // Sección 3: Cruce de cartera activa
+    safeText('unbilledEyebrow', `CRUCE DE CARTERA ACTIVA · ${d.countryTitle}`);
+    safeText('unbilledTitle', `Clientes activos no facturados — ${d.countryFull} (${d.periodTxt})`);
+    safeText(
+      'unbilledSubtitle',
+      `Cartera activa SAP vs. facturas emitidas (${d.linesShort} · ${d.periodTxt}). Todas las facturas SAP tienen línea; se resuelve la línea histórica de cada cliente.`
+    );
+
+    // Tabla documentos emitidos
+    safeText('issuedTableEyebrow', `DETALLE DE FACTURAS · ${d.countryTitle}`);
+    safeText('issuedTableTitle', `Documentos emitidos — ${d.countryFull}${clientSuffix}${selectedPayStatuses.length < PAY_STATUS_OPTIONS.length ? ` · ${d.payTxt}` : ''}`);
+  }
+
+  // BULLETS Y LISTA DESPLEGABLE DE DEUDA VENCIDA: CLIENTES ACTIVOS VS INACTIVOS
+  function buildOverdueGroups(list) {
+    const todayStart = getGuatemalaTodayInfo().todayStart;
+    const makeGroup = () => ({
+      clients: new Map(),
+      overdueAmount: 0,
+      pendingAmount: 0,
+      totalSaldo: 0,
+      overdueDocs: 0,
+      pendingDocs: 0
+    });
+    const groups = { ACTIVO: makeGroup(), INACTIVO: makeGroup() };
+
+    (list || []).forEach(row => {
+      const sal = Math.max(rowSaldo(row), 0);
+      if (sal <= 0.0001) return;
+      const tot = rowTotal(row);
+      const isAct = isClientActiveInPortfolio(row);
+      const grpKey = isAct ? 'ACTIVO' : 'INACTIVO';
+      const grp = groups[grpKey];
+      const overdueBool = isOverdue(row, todayStart);
+
+      if (overdueBool) {
+        grp.overdueAmount += sal;
+        grp.overdueDocs += 1;
+      } else {
+        grp.pendingAmount += sal;
+        grp.pendingDocs += 1;
+      }
+      grp.totalSaldo += sal;
+
+      const cKey = clientKey(row) || `SIN_COD:${String(row.cliente || 'SIN_REGISTRO').trim().toUpperCase()}`;
+      let cli = grp.clients.get(cKey);
+      if (!cli) {
+        cli = {
+          key: cKey,
+          codigo: row.codigo || '—',
+          cliente: row.cliente || 'Cliente Sin Registro',
+          pais: row.pais || '',
+          lines: new Set(),
+          overdueAmount: 0,
+          pendingAmount: 0,
+          totalSaldo: 0,
+          totalFacturado: 0,
+          overdueDocs: 0,
+          pendingDocs: 0
+        };
+        grp.clients.set(cKey, cli);
+      }
+      const l = normalizeBusinessLine(row.linea_negocio);
+      if (l) cli.lines.add(l);
+      cli.totalFacturado += tot;
+      cli.totalSaldo += sal;
+      if (overdueBool) {
+        cli.overdueAmount += sal;
+        cli.overdueDocs += 1;
+      } else {
+        cli.pendingAmount += sal;
+        cli.pendingDocs += 1;
+      }
+    });
+
+    const sortClients = (map) => Array.from(map.values())
+      .filter(c => c.overdueAmount > 0.0001)
+      .sort((a, b) => b.overdueAmount - a.overdueAmount || b.totalSaldo - a.totalSaldo);
+
+    return {
+      ACTIVO: { ...groups.ACTIVO, overdueClientsList: sortClients(groups.ACTIVO.clients) },
+      INACTIVO: { ...groups.INACTIVO, overdueClientsList: sortClients(groups.INACTIVO.clients) }
+    };
+  }
+
+  function renderOverdueClientsDrawer(groups) {
+    const drawer = $('overdueClientsDrawer');
+    if (!drawer) return;
+    if (!overdueDrawerGroup) {
+      drawer.hidden = true;
+      drawer.innerHTML = '';
+      return;
+    }
+
+    const isAct = overdueDrawerGroup === 'ACTIVO';
+    const grp = groups[overdueDrawerGroup] || groups.ACTIVO;
+    const actGrp = groups.ACTIVO || { overdueAmount: 0, overdueClientsList: [] };
+    const inactGrp = groups.INACTIVO || { overdueAmount: 0, overdueClientsList: [] };
+    const rowsAll = grp.overdueClientsList || [];
+    const q = overdueDrawerSearch.trim().toLowerCase();
+    const visible = q
+      ? rowsAll.filter(c =>
+          String(c.codigo || '').toLowerCase().includes(q) ||
+          String(c.cliente || '').toLowerCase().includes(q) ||
+          String(c.pais || '').toLowerCase().includes(q) ||
+          Array.from(c.lines).join(' ').toLowerCase().includes(q)
+        )
+      : rowsAll;
+
+    drawer.hidden = false;
+    drawer.innerHTML = `
+      <div class="bill-overdue-drawer-head">
+        <div>
+          <h3>${isAct ? 'Clientes activos con saldo vencido (en cartera SAP)' : 'Clientes inactivos con saldo vencido (fuera de cartera activa)'}</h3>
+          <span class="caption">${rowsAll.length} ${rowsAll.length === 1 ? 'cliente' : 'clientes'} · Vencido: <strong style="color:#f07b8a;">${formatMoney(grp.overdueAmount)}</strong> (${grp.overdueDocs} fact.)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="bill-ob-tabs">
+            <button type="button" class="bill-ob-tab ${isAct ? 'is-active' : ''}" data-ob-switch="ACTIVO">
+              <span class="bill-ob-dot" style="background:#c43c50;"></span>
+              Activos (${actGrp.overdueClientsList.length}) · ${formatMoney(actGrp.overdueAmount)}
+            </button>
+            <button type="button" class="bill-ob-tab is-inactive-tab ${!isAct ? 'is-active' : ''}" data-ob-switch="INACTIVO">
+              <span class="bill-ob-dot" style="background:#8b909e;"></span>
+              Inactivos (${inactGrp.overdueClientsList.length}) · ${formatMoney(inactGrp.overdueAmount)}
+            </button>
+          </div>
+          <button type="button" class="bill-drill-clear-btn" id="btnCloseOverdueDrawer">✕ Ocultar</button>
+        </div>
+      </div>
+      <div class="bill-overdue-drawer-tools">
+        <input type="search" class="bill-query" id="overdueDrawerSearchInput" placeholder="Buscar cliente, código, país o línea..." value="${escapeHTML(overdueDrawerSearch)}">
+        <span class="caption">${visible.length} de ${rowsAll.length} clientes</span>
+      </div>
+      <div class="bill-table-wrap" style="max-height:300px;overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:11%;">Código</th>
+              <th style="width:31%;">Cliente / Razón Social</th>
+              <th style="width:7%;">País</th>
+              <th style="width:14%;">Línea(s)</th>
+              <th style="width:10%;text-align:center;">Fact. venc.</th>
+              <th style="width:14%;text-align:right;" class="num">Monto vencido</th>
+              <th style="width:13%;text-align:right;" class="num">Saldo total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${visible.length === 0
+              ? `<tr><td colspan="7" style="text-align:center;padding:22px;color:var(--text-muted);">${rowsAll.length === 0 ? 'No hay clientes con saldo vencido en este grupo con los filtros actuales.' : 'Sin coincidencias para la búsqueda.'}</td></tr>`
+              : visible.map(c => `
+                <tr class="bill-ob-cli-row" data-cli-search="${escapeHTML(c.codigo !== '—' ? c.codigo : c.cliente)}" style="cursor:pointer;" title="Clic para ver facturas de ${escapeHTML(c.cliente)} en Informe Detallado">
+                  <td class="code-text">${escapeHTML(c.codigo)}</td>
+                  <td><strong style="color:#ffffff;">${escapeHTML(c.cliente)}</strong></td>
+                  <td><span class="bill-status" style="background:rgba(79,143,216,0.16);color:#7fb0f0;">${escapeHTML(c.pais || '—')}</span></td>
+                  <td>${escapeHTML(Array.from(c.lines).join(', ') || '—')}</td>
+                  <td style="text-align:center;"><b style="color:#f07b8a;">${c.overdueDocs}</b></td>
+                  <td class="num"><b style="color:#f07b8a;">${formatMoney(c.overdueAmount)}</b></td>
+                  <td class="num"><b style="color:#e8eaf0;">${formatMoney(c.totalSaldo)}</b></td>
+                </tr>
+              `).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const closeBtn = $('btnCloseOverdueDrawer');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        overdueDrawerGroup = null;
+        renderOverdueClientsDrawer(groups);
+      });
+    }
+    drawer.querySelectorAll('[data-ob-switch]').forEach(tabBtn => {
+      tabBtn.addEventListener('click', () => {
+        overdueDrawerGroup = tabBtn.getAttribute('data-ob-switch') || 'ACTIVO';
+        overdueDrawerSearch = '';
+        renderOverdueClientsDrawer(groups);
+      });
+    });
+    const searchEl = $('overdueDrawerSearchInput');
+    if (searchEl) {
+      searchEl.addEventListener('input', (e) => {
+        overdueDrawerSearch = e.target.value || '';
+        renderOverdueClientsDrawer(groups);
+        const ref = $('overdueDrawerSearchInput');
+        if (ref) { ref.focus(); ref.setSelectionRange(ref.value.length, ref.value.length); }
+      });
+    }
+    drawer.querySelectorAll('.bill-ob-cli-row').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const term = tr.getAttribute('data-cli-search') || '';
+        informeSearchText = term;
+        const infSearch = $('informeSearchInput');
+        if (infSearch) infSearch.value = term;
+        chartDrillFilter = null;
+        switchModule('informe');
+        switchInformeSubTab('clientes');
+      });
+    });
+  }
+
+  let listForBarsCache = [];
+  let overdueGroupsCache = null;
+
+  function renderMonthBarsAndOverdue(list, monthlySortedOpt = null) {
+    listForBarsCache = list || [];
+    const groups = buildOverdueGroups(listForBarsCache);
+    overdueGroupsCache = groups;
+    if (overdueDrawerGroup) renderOverdueClientsDrawer(groups);
+    else {
+      const drawer = $('overdueClientsDrawer');
+      if (drawer) { drawer.hidden = true; drawer.innerHTML = ''; }
+    }
+
+    if (monthlySortedOpt) {
+      renderMonthBars(monthlySortedOpt, groups);
+      return;
+    }
+
+    const todayStart = getGuatemalaTodayInfo().todayStart;
+    const monthlyMap = new Map();
+    listForBarsCache.forEach((row) => {
+      const date = parseDate(row.fecha);
+      if (!date || Number.isNaN(date.getTime())) return;
+      const y = date.getFullYear();
+      const m = date.getMonth();
+      const sortKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+      if (!monthlyMap.has(sortKey)) {
+        const shortName = invoiceMonthFormatter.format(date).replace('.', '').toUpperCase();
+        const fullName = new Intl.DateTimeFormat('es-SV', { month: 'long' }).format(date);
+        monthlyMap.set(sortKey, {
+          sortKey, year: y, monthNum: m, label: shortName,
+          fullLabel: `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`,
+          total: 0, saldo: 0, pagado: 0, pendiente: 0, vencido: 0,
+          count: 0, paidDocs: 0, pendingDocs: 0, overdueDocs: 0,
+          ovActAmt: 0, ovActDocs: 0, ovActClients: new Set(),
+          ovInactAmt: 0, ovInactDocs: 0, ovInactClients: new Set()
+        });
+      }
+      const mEntry = monthlyMap.get(sortKey);
+      const rowTot = rowTotal(row);
+      const rowSal = Math.max(rowSaldo(row), 0);
+      const rowPag = Math.max(rowTot - rowSal, 0);
+      mEntry.total += rowTot;
+      mEntry.saldo += rowSal;
+      mEntry.pagado += rowPag;
+      if (rowPag > 0.0001) mEntry.paidDocs += 1;
+      if (rowSal > 0.0001) {
+        if (isOverdue(row, todayStart)) {
+          mEntry.vencido += rowSal;
+          mEntry.overdueDocs += 1;
+          const isAct = isClientActiveInPortfolio(row);
+          const ck = clientKey(row) || String(row.cliente || 'SIN_REGISTRO').trim().toUpperCase();
+          if (isAct) {
+            mEntry.ovActAmt += rowSal;
+            mEntry.ovActDocs += 1;
+            mEntry.ovActClients.add(ck);
+          } else {
+            mEntry.ovInactAmt += rowSal;
+            mEntry.ovInactDocs += 1;
+            mEntry.ovInactClients.add(ck);
+          }
+        } else {
+          mEntry.pendiente += rowSal;
+          mEntry.pendingDocs += 1;
+        }
+      }
+      mEntry.count += 1;
+    });
+    const monthlySorted = Array.from(monthlyMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    renderMonthBars(monthlySorted, groups);
+  }
+
+  // BARRAS MENSUALES (FAJAS INTERACTIVAS: PAGADO EN VERDE, PENDIENTE EN AMARILLO, VENCIDO EN ROJO + HOVER ACTIVO/INACTIVO EN VENCIDO)
+  function renderMonthBars(monthsList, groups = null) {
     const monthBars = $('monthBars');
     if (!monthBars) return;
 
@@ -1437,52 +1792,65 @@
       return;
     }
 
+    const showPaid = selectedPayStatuses.includes('pagada');
+    const showPending = selectedPayStatuses.includes('pendiente');
+    const showOverdue = selectedPayStatuses.includes('vencida');
+
     const max = Math.max(...monthsList.map((v) => v.total), 1);
     const multiYear = new Set(monthsList.map(m => m.year)).size > 1;
+    const legendItems = [];
+    if (showPaid) {
+      legendItems.push(`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#2f8f76;display:inline-block;"></span><span style="color:#e8eaf0;">Pagado</span></span>`);
+    }
+    if (showPending) {
+      legendItems.push(`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#c59600;display:inline-block;"></span><span style="color:#e8eaf0;">Pendiente</span></span>`);
+    }
+    if (showOverdue) {
+      legendItems.push(`<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#c43c50;display:inline-block;"></span><span style="color:#e8eaf0;">Vencido</span></span>`);
+    }
 
     monthBars.innerHTML = `
       <div class="bill-bars-legend" style="display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:11px;color:var(--text-muted);flex-wrap:wrap;">
-        <span style="display:inline-flex;align-items:center;gap:5px;">
-          <span style="width:8px;height:8px;border-radius:50%;background:#2f8f76;display:inline-block;"></span>
-          <span style="color:#e8eaf0;">Pagado</span>
-        </span>
-        <span style="display:inline-flex;align-items:center;gap:5px;">
-          <span style="width:8px;height:8px;border-radius:50%;background:#c59600;display:inline-block;"></span>
-          <span style="color:#e8eaf0;">Pendiente</span>
-        </span>
-        <span style="display:inline-flex;align-items:center;gap:5px;">
-          <span style="width:8px;height:8px;border-radius:50%;background:#c43c50;display:inline-block;"></span>
-          <span style="color:#e8eaf0;">Vencido</span>
-        </span>
+        ${legendItems.join('')}
+        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Pasa sobre una faja para ver el detalle${showOverdue ? ' · clic en Vencido para ver clientes' : ''}</span>
       </div>
       <div class="bill-bars-list" style="display:grid;gap:14px;">
         ${monthsList.map((mo) => {
           const totalWidthPct = Math.min((mo.total / max) * 100, 100);
-          const paidSharePct = mo.total > 0 ? (mo.pagado / mo.total) * 100 : 0;
-          const pendSharePct = mo.total > 0 ? (mo.pendiente / mo.total) * 100 : 0;
-          const overSharePct = mo.total > 0 ? (mo.vencido / mo.total) * 100 : 0;
+          const segPag = showPaid ? mo.pagado : 0;
+          const segPen = showPending ? mo.pendiente : 0;
+          const segVen = showOverdue ? mo.vencido : 0;
+          const segDenom = (segPag + segPen + segVen) > 0 ? (segPag + segPen + segVen) : 1;
+          const paidSharePct = segPag > 0 ? (segPag / segDenom) * 100 : 0;
+          const pendSharePct = segPen > 0 ? (segPen / segDenom) * 100 : 0;
+          const overSharePct = segVen > 0 ? (segVen / segDenom) * 100 : 0;
+          const paidPctOfMonth = mo.total > 0 ? ((mo.pagado / mo.total) * 100).toFixed(1) : '0.0';
+          const pendPctOfMonth = mo.total > 0 ? ((mo.pendiente / mo.total) * 100).toFixed(1) : '0.0';
+          const overPctOfMonth = mo.total > 0 ? ((mo.vencido / mo.total) * 100).toFixed(1) : '0.0';
           const moText = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
-          const subColor = mo.vencido > 0.0001 ? '#d95f6e' : (mo.pendiente > 0.0001 ? '#e0b52e' : 'var(--text-muted)');
-          const subText = mo.saldo > 0.0001
-            ? (mo.vencido > 0.0001 ? `Vencido: ${formatMoney(mo.vencido)}` : `Pendiente: ${formatMoney(mo.pendiente)}`)
-            : '100% Pagado';
+          const ovActCliCount = mo.ovActClients ? mo.ovActClients.size : 0;
+          const ovInactCliCount = mo.ovInactClients ? mo.ovInactClients.size : 0;
+          const subColor = (showOverdue && mo.vencido > 0.0001) ? '#d95f6e' : ((showPending && mo.pendiente > 0.0001) ? '#e0b52e' : 'var(--text-muted)');
+          const subHtml = (showOverdue && mo.vencido > 0.0001)
+            ? `<button type="button" class="bill-bar-overdue-btn" style="color:${subColor};" data-ov-month="${escapeHTML(mo.sortKey)}" data-ov-label="${escapeHTML(mo.fullLabel)}" data-ov-amt="${mo.vencido}" data-ov-pct="${overPctOfMonth}" data-ov-docs="${mo.overdueDocs}" data-ov-act-amt="${mo.ovActAmt || 0}" data-ov-act-cli="${ovActCliCount}" data-ov-act-docs="${mo.ovActDocs || 0}" data-ov-inact-amt="${mo.ovInactAmt || 0}" data-ov-inact-cli="${ovInactCliCount}" data-ov-inact-docs="${mo.ovInactDocs || 0}">Vencido: ${formatMoney(mo.vencido)}</button>`
+            : `<span style="color:${subColor};">${mo.saldo > 0.0001 && showPending ? `Pendiente: ${formatMoney(mo.pendiente)}` : '100% Pagado'}</span>`;
 
           return `
-            <div class="bill-bar" style="display:grid;grid-template-columns:110px 1fr 135px;align-items:center;gap:12px;">
+            <div class="bill-bar" style="display:grid;grid-template-columns:110px 1fr 145px;align-items:center;gap:12px;">
               <button type="button" class="bill-bar-month-btn" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" title="Clic para ver todas las facturas de ${escapeHTML(mo.fullLabel)}">
                 <label style="font-weight:700;font-size:13px;letter-spacing:0.05em;cursor:pointer;">${moText}</label>
                 <span style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">${mo.count} ${mo.count === 1 ? 'factura' : 'facturas'}</span>
               </button>
-              <div class="bill-track" style="height:13px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden;border:1px solid rgba(255,255,255,0.06);">
+              <div class="bill-track" style="height:14px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden;border:1px solid rgba(255,255,255,0.06);">
                 <div style="display:flex;height:100%;width:${Math.max(totalWidthPct, 2)}%;">
-                  ${paidSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pagada" data-bar-amt="${mo.pagado}" data-bar-pct="${paidSharePct.toFixed(1)}" data-bar-docs="${mo.paidDocs}" style="width:${paidSharePct}%;background:#2f8f76;"></div>` : ''}
-                  ${pendSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pendiente" data-bar-amt="${mo.pendiente}" data-bar-pct="${pendSharePct.toFixed(1)}" data-bar-docs="${mo.pendingDocs}" style="width:${pendSharePct}%;background:#c59600;"></div>` : ''}
-                  ${overSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="vencida" data-bar-amt="${mo.vencido}" data-bar-pct="${overSharePct.toFixed(1)}" data-bar-docs="${mo.overdueDocs}" style="width:${overSharePct}%;background:#c43c50;"></div>` : ''}
+                  ${paidSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pagada" data-bar-amt="${mo.pagado}" data-bar-pct="${paidPctOfMonth}" data-bar-docs="${mo.paidDocs}" style="width:${paidSharePct}%;background:#2f8f76;"></div>` : ''}
+                  ${pendSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pendiente" data-bar-amt="${mo.pendiente}" data-bar-pct="${pendPctOfMonth}" data-bar-docs="${mo.pendingDocs}" style="width:${pendSharePct}%;background:#c59600;"></div>` : ''}
+                  ${overSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="vencida" data-bar-amt="${mo.vencido}" data-bar-pct="${overPctOfMonth}" data-bar-docs="${mo.overdueDocs}" data-ov-act-amt="${mo.ovActAmt || 0}" data-ov-act-cli="${ovActCliCount}" data-ov-act-docs="${mo.ovActDocs || 0}" data-ov-inact-amt="${mo.ovInactAmt || 0}" data-ov-inact-cli="${ovInactCliCount}" data-ov-inact-docs="${mo.ovInactDocs || 0}" style="width:${overSharePct}%;background:#c43c50;"></div>` : ''}
                 </div>
               </div>
               <div style="text-align:right;line-height:1.25;">
                 <b style="font-family:var(--font-mono);font-size:13px;color:#ffffff;display:block;">${formatMoney(mo.total)}</b>
-                <span style="font-size:10px;font-family:var(--font-mono);color:${subColor};">${subText}</span>
+                <span style="font-size:10px;font-family:var(--font-mono);">${subHtml}</span>
               </div>
             </div>
           `;
@@ -1491,45 +1859,110 @@
     `;
 
     const tip = getOrCreateBarTip();
+    const buildOverdueHoverHtml = (el, isBtn = false) => {
+      const ml = el.getAttribute(isBtn ? 'data-ov-label' : 'data-bar-label');
+      const amt = Number(el.getAttribute(isBtn ? 'data-ov-amt' : 'data-bar-amt')) || 0;
+      const pct = el.getAttribute(isBtn ? 'data-ov-pct' : 'data-bar-pct') || '0.0';
+      const docs = el.getAttribute(isBtn ? 'data-ov-docs' : 'data-bar-docs') || '0';
+      const actAmt = Number(el.getAttribute('data-ov-act-amt')) || 0;
+      const actCli = Number(el.getAttribute('data-ov-act-cli')) || 0;
+      const actDocs = Number(el.getAttribute('data-ov-act-docs')) || 0;
+      const inactAmt = Number(el.getAttribute('data-ov-inact-amt')) || 0;
+      const inactCli = Number(el.getAttribute('data-ov-inact-cli')) || 0;
+      const inactDocs = Number(el.getAttribute('data-ov-inact-docs')) || 0;
+      const meta = BILL_STATUS_META.vencida;
+      return `
+        <div class="bill-donut-tip-head">
+          <span>${escapeHTML(ml)}</span>
+          <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${meta.badgeBg};color:${meta.badgeColor};">${meta.label}</span>
+        </div>
+        <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+        <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact.</div>
+        <div class="bill-bar-tip-breakdown">
+          <div class="bill-bar-tip-row">
+            <span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#c43c50;display:inline-block;"></span>Activos (${actCli} cli · ${actDocs} f.)</span>
+            <span class="val" style="color:#f07b8a;">${formatMoney(actAmt)}</span>
+          </div>
+          <div class="bill-bar-tip-row">
+            <span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#8b909e;display:inline-block;"></span>Inactivos (${inactCli} cli · ${inactDocs} f.)</span>
+            <span class="val" style="color:#cbd5e1;">${formatMoney(inactAmt)}</span>
+          </div>
+          <div style="font-size:10px;color:#7fb0f0;margin-top:2px;">Clic para desplegar lista de clientes</div>
+        </div>
+      `;
+    };
+
     monthBars.querySelectorAll('.bill-bar-seg').forEach(seg => {
       seg.addEventListener('mouseenter', (e) => {
         const st = seg.getAttribute('data-bar-status');
-        const meta = BILL_STATUS_META[st] || BILL_STATUS_META.ALL;
-        const ml = seg.getAttribute('data-bar-label');
-        const amt = Number(seg.getAttribute('data-bar-amt')) || 0;
-        const pct = seg.getAttribute('data-bar-pct') || '0.0';
-        const docs = seg.getAttribute('data-bar-docs') || '0';
-        tip.innerHTML = `
-          <div class="bill-donut-tip-head">
-            <span>${escapeHTML(ml)}</span>
-            <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${meta.badgeBg};color:${meta.badgeColor};">${meta.label}</span>
-          </div>
-          <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
-          <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para detalle</div>
-        `;
-        tip.style.display = 'block';
-        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 220)}px`;
-        tip.style.top = `${Math.max(e.clientY - 70, 12)}px`;
+        if (st === 'vencida') {
+          tip.innerHTML = buildOverdueHoverHtml(seg, false);
+        } else {
+          const meta = BILL_STATUS_META[st] || BILL_STATUS_META.ALL;
+          const ml = seg.getAttribute('data-bar-label');
+          const amt = Number(seg.getAttribute('data-bar-amt')) || 0;
+          const pct = seg.getAttribute('data-bar-pct') || '0.0';
+          const docs = seg.getAttribute('data-bar-docs') || '0';
+          tip.innerHTML = `
+            <div class="bill-donut-tip-head">
+              <span>${escapeHTML(ml)}</span>
+              <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${meta.badgeBg};color:${meta.badgeColor};">${meta.label}</span>
+            </div>
+            <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+            <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para detalle</div>
+          `;
+        }
+        positionBarTip(tip, e.clientX, e.clientY);
       });
       seg.addEventListener('mousemove', (e) => {
-        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 220)}px`;
-        tip.style.top = `${Math.max(e.clientY - 70, 12)}px`;
+        positionBarTip(tip, e.clientX, e.clientY);
       });
-      seg.addEventListener('mouseleave', () => {
-        tip.style.display = 'none';
-      });
+      seg.addEventListener('mouseleave', hideBarTip);
       seg.addEventListener('click', () => {
-        tip.style.display = 'none';
+        hideBarTip();
+        const st = seg.getAttribute('data-bar-status');
+        if (st === 'vencida') {
+          const ovGroups = groups || overdueGroupsCache || buildOverdueGroups(listForBarsCache);
+          const hasAct = ovGroups.ACTIVO.overdueClientsList.length > 0;
+          overdueDrawerGroup = (hasAct || ovGroups.INACTIVO.overdueClientsList.length === 0) ? 'ACTIVO' : 'INACTIVO';
+          overdueDrawerSearch = '';
+          renderOverdueClientsDrawer(ovGroups);
+          return;
+        }
         openChartDrillDown(
           seg.getAttribute('data-bar-month'),
           seg.getAttribute('data-bar-label'),
-          seg.getAttribute('data-bar-status')
+          st
         );
+      });
+    });
+
+    monthBars.querySelectorAll('.bill-bar-overdue-btn').forEach(btn => {
+      btn.addEventListener('mouseenter', (e) => {
+        tip.innerHTML = buildOverdueHoverHtml(btn, true);
+        positionBarTip(tip, e.clientX, e.clientY);
+      });
+      btn.addEventListener('mousemove', (e) => {
+        positionBarTip(tip, e.clientX, e.clientY);
+      });
+      btn.addEventListener('mouseleave', hideBarTip);
+      btn.addEventListener('click', () => {
+        hideBarTip();
+        const ovGroups = groups || overdueGroupsCache || buildOverdueGroups(listForBarsCache);
+        const hasAct = ovGroups.ACTIVO.overdueClientsList.length > 0;
+        if (overdueDrawerGroup) {
+          overdueDrawerGroup = null;
+        } else {
+          overdueDrawerGroup = (hasAct || ovGroups.INACTIVO.overdueClientsList.length === 0) ? 'ACTIVO' : 'INACTIVO';
+          overdueDrawerSearch = '';
+        }
+        renderOverdueClientsDrawer(ovGroups);
       });
     });
 
     monthBars.querySelectorAll('.bill-bar-month-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        hideBarTip();
         openChartDrillDown(
           btn.getAttribute('data-bar-month'),
           btn.getAttribute('data-bar-label'),
@@ -1539,34 +1972,62 @@
     });
   }
 
-  // GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (MES A MES SIN FILTRAR LÍNEA POR LÍNEA)
+  // GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (CON LÍNEA PROMEDIO Y BULLET FLOTANTE SEGÚN FILTROS)
   const BILL_LINE_COLORS = {
     DATARED: '#4f8fd8',
-    INFRA: '#c59600',
-    'Red PTT': '#2f8f76'
+    INFRA: '#e0b52e',
+    'Red PTT': '#7fb0f0'
+  };
+  const BILL_LINE_SHORT = {
+    DATARED: 'DR',
+    INFRA: 'INF',
+    'Red PTT': 'PTT'
   };
 
   function renderMonthlyLineChart(list) {
+    const stage = $('monthlyLineStage');
     const container = $('monthlyLineChart');
     const legendEl = $('monthlyLineLegend');
     if (!container) return;
 
+    const showPaid = selectedPayStatuses.includes('pagada');
+    const showPending = selectedPayStatuses.includes('pendiente');
+    const showOverdue = selectedPayStatuses.includes('vencida');
+
     const activeLines = BILL_LINE_ORDER.filter(l => selectedLines.includes(l));
     if (legendEl) {
-      legendEl.innerHTML = activeLines.map(l => `
-        <span class="bill-line-legend-item">
-          <span class="bill-line-legend-swatch" style="background:${BILL_LINE_COLORS[l] || '#8b909e'};"></span>
-          ${escapeHTML(l)}
-        </span>
-      `).join('');
+      const items = [];
+      if (showPaid) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#2f8f76;"></span>Pagado</span>');
+      if (showPending) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c59600;"></span>Pendiente</span>');
+      if (showOverdue) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c43c50;"></span>Vencido</span>');
+      items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-avg"></span>Promedio</span>');
+      activeLines.forEach(l => {
+        items.push(`
+          <span class="bill-line-legend-item" style="border-left:1px solid rgba(255,255,255,0.12);padding-left:10px;">
+            <span class="bill-line-legend-swatch" style="background:${BILL_LINE_COLORS[l] || '#8b909e'};"></span>
+            ${escapeHTML(BILL_LINE_SHORT[l] || l)} = ${escapeHTML(l)}
+          </span>
+        `);
+      });
+      legendEl.innerHTML = items.join('');
     }
 
+    const oldAvg = stage ? stage.querySelector('.bill-lm-avg-line') : null;
+    if (oldAvg) oldAvg.remove();
+
     if (!list || list.length === 0 || activeLines.length === 0) {
-      container.innerHTML = '<span style="color:var(--text-muted);font-size:12px;margin:auto;">Sin facturas para graficar por línea en el período.</span>';
+      container.innerHTML = '<span style="color:var(--text-muted);font-size:12px;margin:auto;">Sin facturas para graficar por línea con los filtros seleccionados.</span>';
       return;
     }
 
+    const todayStart = getGuatemalaTodayInfo().todayStart;
+    const makeLineBucket = () => ({
+      total: 0, pagado: 0, pendiente: 0, vencido: 0, saldo: 0,
+      docs: 0, paidDocs: 0, pendingDocs: 0, overdueDocs: 0
+    });
+
     const monthMap = new Map();
+
     list.forEach(row => {
       const date = parseDate(row.fecha);
       if (!date || Number.isNaN(date.getTime())) return;
@@ -1576,28 +2037,37 @@
       if (!monthMap.has(sortKey)) {
         const shortName = invoiceMonthFormatter.format(date).replace('.', '').toUpperCase();
         const fullName = new Intl.DateTimeFormat('es-SV', { month: 'long' }).format(date);
+        const linesObj = {};
+        activeLines.forEach(l => { linesObj[l] = makeLineBucket(); });
         monthMap.set(sortKey, {
           sortKey,
           year: y,
           label: shortName,
           fullLabel: `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`,
           total: 0,
-          lines: {
-            DATARED: { total: 0, saldo: 0, docs: 0 },
-            INFRA: { total: 0, saldo: 0, docs: 0 },
-            'Red PTT': { total: 0, saldo: 0, docs: 0 }
-          }
+          lines: linesObj
         });
       }
       const entry = monthMap.get(sortKey);
       const lineKey = normalizeBusinessLine(row.linea_negocio);
-      if (!entry.lines[lineKey]) entry.lines[lineKey] = { total: 0, saldo: 0, docs: 0 };
+      if (!entry.lines[lineKey]) entry.lines[lineKey] = makeLineBucket();
+
       const rTot = rowTotal(row);
       const rSal = Math.max(rowSaldo(row), 0);
+      const rPag = Math.max(rTot - rSal, 0);
+      const isOv = rSal > 0.0001 && isOverdue(row, todayStart);
+
+      const b = entry.lines[lineKey];
+      b.total += rTot;
+      b.saldo += rSal;
+      b.pagado += rPag;
+      b.docs += 1;
+      if (rPag > 0.0001) b.paidDocs += 1;
+      if (rSal > 0.0001) {
+        if (isOv) { b.vencido += rSal; b.overdueDocs += 1; }
+        else { b.pendiente += rSal; b.pendingDocs += 1; }
+      }
       entry.total += rTot;
-      entry.lines[lineKey].total += rTot;
-      entry.lines[lineKey].saldo += rSal;
-      entry.lines[lineKey].docs += 1;
     });
 
     const months = Array.from(monthMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
@@ -1608,12 +2078,23 @@
 
     const multiYear = new Set(months.map(m => m.year)).size > 1;
     let maxBarVal = 1;
+    let barValuesSum = 0;
+    let barSlotsCount = 0;
+    let monthTotalSum = 0;
     months.forEach(mo => {
+      monthTotalSum += mo.total;
       activeLines.forEach(l => {
         const v = mo.lines[l]?.total || 0;
         if (v > maxBarVal) maxBarVal = v;
+        if (v > 0) {
+          barValuesSum += v;
+          barSlotsCount += 1;
+        }
       });
     });
+
+    const avgPerBar = barSlotsCount > 0 ? barValuesSum / barSlotsCount : 0;
+    const avgPerMonth = months.length > 0 ? monthTotalSum / months.length : 0;
 
     const fmtCompact = (val) => {
       if (val <= 0) return '';
@@ -1626,13 +2107,20 @@
     container.innerHTML = months.map(mo => {
       const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
       return `
-        <div class="bill-lm-col">
+        <div class="bill-lm-col" style="min-width:${Math.max(105, activeLines.length * 44)}px;">
           <div class="bill-lm-bars">
             ${activeLines.map(lineName => {
-              const info = mo.lines[lineName] || { total: 0, saldo: 0, docs: 0 };
+              const info = mo.lines[lineName] || makeLineBucket();
               const pctH = info.total > 0 ? Math.max((info.total / maxBarVal) * 100, 4) : 2;
               const sharePct = mo.total > 0 ? ((info.total / mo.total) * 100).toFixed(1) : '0.0';
-              const col = BILL_LINE_COLORS[lineName] || '#4f8fd8';
+              const sPag = showPaid ? info.pagado : 0;
+              const sPen = showPending ? info.pendiente : 0;
+              const sVen = showOverdue ? info.vencido : 0;
+              const segSum = sPag + sPen + sVen;
+              const pPct = segSum > 0 ? (sPag / segSum) * 100 : 0;
+              const dPct = segSum > 0 ? (sPen / segSum) * 100 : 0;
+              const vPct = segSum > 0 ? (sVen / segSum) * 100 : 0;
+              const lineCol = BILL_LINE_COLORS[lineName] || '#4f8fd8';
               return `
                 <div
                   class="bill-lm-bar"
@@ -1640,16 +2128,26 @@
                   data-lm-label="${escapeHTML(mo.fullLabel)}"
                   data-lm-line="${escapeHTML(lineName)}"
                   data-lm-total="${info.total}"
+                  data-lm-pagado="${info.pagado}"
+                  data-lm-pendiente="${info.pendiente}"
+                  data-lm-vencido="${info.vencido}"
                   data-lm-saldo="${info.saldo}"
                   data-lm-docs="${info.docs}"
                   data-lm-share="${sharePct}"
-                  style="height:${pctH.toFixed(1)}%;background:${col};opacity:${info.total > 0 ? '1' : '0.18'};"
-                  title="${escapeHTML(lineName)} · ${escapeHTML(mo.fullLabel)}: ${formatMoney(info.total)}"
+                  style="height:${pctH.toFixed(1)}%;border-top:3px solid ${lineCol};opacity:${info.total > 0 ? '1' : '0.22'};"
                 >
+                  ${pPct > 0 ? `<span class="bill-lm-seg is-paid" style="height:${pPct.toFixed(2)}%;"></span>` : ''}
+                  ${dPct > 0 ? `<span class="bill-lm-seg is-pending" style="height:${dPct.toFixed(2)}%;"></span>` : ''}
+                  ${vPct > 0 ? `<span class="bill-lm-seg is-overdue" style="height:${vPct.toFixed(2)}%;"></span>` : ''}
                   ${info.total > 0 ? `<span class="bill-lm-bar-val">${escapeHTML(fmtCompact(info.total))}</span>` : ''}
                 </div>
               `;
             }).join('')}
+          </div>
+          <div class="bill-lm-tags">
+            ${activeLines.map(lineName => `
+              <span class="bill-lm-line-tag" style="color:${BILL_LINE_COLORS[lineName] || '#cbd5e1'};">${escapeHTML(BILL_LINE_SHORT[lineName] || lineName)}</span>
+            `).join('')}
           </div>
           <div class="bill-lm-month">${escapeHTML(moTag)}</div>
           <div class="bill-lm-total">${formatMoney(mo.total)}</div>
@@ -1657,37 +2155,59 @@
       `;
     }).join('');
 
+    // Dibujar línea punteada horizontal de promedio exactamente alineada a la altura de 175px de .bill-lm-bars
+    if (stage && avgPerBar > 0) {
+      const PLOT_H = 175;
+      const avgY = Math.max(2, Math.min(PLOT_H - 2, PLOT_H * (1 - (avgPerBar / maxBarVal))));
+      const avgEl = document.createElement('div');
+      avgEl.className = 'bill-lm-avg-line';
+      avgEl.style.top = `${avgY.toFixed(1)}px`;
+      const pillCls = avgY < 26 ? 'bill-lm-avg-pill is-below' : 'bill-lm-avg-pill';
+      avgEl.innerHTML = `<span class="${pillCls}">Promedio: ${escapeHTML(formatMoney(avgPerBar))}/línea · Mes: ${escapeHTML(formatMoney(avgPerMonth))}</span>`;
+      stage.appendChild(avgEl);
+    }
+
     const tip = getOrCreateBarTip();
     container.querySelectorAll('.bill-lm-bar').forEach(barEl => {
       barEl.addEventListener('mouseenter', (e) => {
         const lineName = barEl.getAttribute('data-lm-line');
         const ml = barEl.getAttribute('data-lm-label');
         const amt = Number(barEl.getAttribute('data-lm-total')) || 0;
-        const sal = Number(barEl.getAttribute('data-lm-saldo')) || 0;
+        const pag = Number(barEl.getAttribute('data-lm-pagado')) || 0;
+        const pen = Number(barEl.getAttribute('data-lm-pendiente')) || 0;
+        const ven = Number(barEl.getAttribute('data-lm-vencido')) || 0;
         const docs = barEl.getAttribute('data-lm-docs') || '0';
         const share = barEl.getAttribute('data-lm-share') || '0.0';
         const color = BILL_LINE_COLORS[lineName] || '#7fb0f0';
+
+        const statusRows = [];
+        if (showPaid) {
+          statusRows.push(`<div class="bill-bar-tip-row"><span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#2f8f76;display:inline-block;"></span>Pagado</span><span class="val" style="color:#42b998;">${formatMoney(pag)}</span></div>`);
+        }
+        if (showPending) {
+          statusRows.push(`<div class="bill-bar-tip-row"><span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#c59600;display:inline-block;"></span>Pendiente</span><span class="val" style="color:#e0b52e;">${formatMoney(pen)}</span></div>`);
+        }
+        if (showOverdue) {
+          statusRows.push(`<div class="bill-bar-tip-row"><span class="lbl"><span style="width:7px;height:7px;border-radius:50%;background:#c43c50;display:inline-block;"></span>Vencido</span><span class="val" style="color:#f07b8a;">${formatMoney(ven)}</span></div>`);
+        }
+
         tip.innerHTML = `
           <div class="bill-donut-tip-head">
             <span>${escapeHTML(ml)}</span>
             <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.1);color:${color};font-weight:800;">${escapeHTML(lineName)}</span>
           </div>
           <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
-          <div class="bill-donut-tip-sub">${share}% del mes · Saldo: ${formatMoney(sal)} · ${docs} fact.</div>
+          <div class="bill-donut-tip-sub">${share}% del mes · ${docs} fact. · clic para detalle</div>
+          ${statusRows.length ? `<div class="bill-bar-tip-breakdown">${statusRows.join('')}</div>` : ''}
         `;
-        tip.style.display = 'block';
-        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 230)}px`;
-        tip.style.top = `${Math.max(e.clientY - 74, 12)}px`;
+        positionBarTip(tip, e.clientX, e.clientY);
       });
       barEl.addEventListener('mousemove', (e) => {
-        tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - 230)}px`;
-        tip.style.top = `${Math.max(e.clientY - 74, 12)}px`;
+        positionBarTip(tip, e.clientX, e.clientY);
       });
-      barEl.addEventListener('mouseleave', () => {
-        tip.style.display = 'none';
-      });
+      barEl.addEventListener('mouseleave', hideBarTip);
       barEl.addEventListener('click', () => {
-        tip.style.display = 'none';
+        hideBarTip();
         const mk = barEl.getAttribute('data-lm-month');
         const ml = barEl.getAttribute('data-lm-label');
         const lineName = barEl.getAttribute('data-lm-line');
@@ -1698,14 +2218,20 @@
   }
 
   // CRUCE DE CLIENTES ACTIVOS VS FACTURADOS (CLIENTES NO FACTURADOS)
+  const normalizedClientNameCache = new Map();
   function normalizeClientNameMatch(name) {
-    return String(name || '')
+    const raw = String(name || '');
+    if (!raw) return '';
+    if (normalizedClientNameCache.has(raw)) return normalizedClientNameCache.get(raw);
+    const cleaned = raw
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toUpperCase()
       .replace(/\b(S\.?A\.?\s*DE\s*C\.?V\.?|S\.?A\.?|LTDA\.?|DE\s*C\.?V\.?|SOCIEDAD\s+ANONIMA|LIMITADA)\b/g, ' ')
       .replace(/[^A-Z0-9]+/g, ' ')
       .trim();
+    if (normalizedClientNameCache.size < 5000) normalizedClientNameCache.set(raw, cleaned);
+    return cleaned;
   }
 
   function computeUnbilledCrossRef() {
@@ -1713,10 +2239,34 @@
     const rawAssigned = assignedClientsState.byCountry[targetPais]
       || (currentCountry !== 'ALL' ? assignedClientsState.byCountry.COMBINED : null)
       || [];
-    const activeAssigned = rawAssigned.filter(c => {
-      if (currentCountry !== 'ALL' && c.pais && c.pais !== currentCountry) return false;
-      if (c.linea && selectedLines.length && !selectedLines.includes(c.linea)) return false;
-      return true;
+
+    const allowedCountryLines = BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL;
+    const isLineSubset = selectedLines.length > 0 && selectedLines.length < allowedCountryLines.length;
+
+    // Enriquecer cada cliente asignado con sus líneas reales de facturación SAP (clienteasignadocobros no trae columna linea)
+    const enrichedAssigned = rawAssigned
+      .filter(c => !(currentCountry !== 'ALL' && c.pais && c.pais !== currentCountry))
+      .map(c => {
+        const hist = resolveClientHistory(c);
+        const explicitLine = c.linea ? [c.linea] : [];
+        const histLines = hist ? Array.from(hist.lines) : [];
+        const inferredGt = (!explicitLine.length && !histLines.length && c.pais === 'GT') ? ['Red PTT'] : [];
+        const resolvedLines = Array.from(new Set([...explicitLine, ...histLines, ...inferredGt]));
+        return {
+          ...c,
+          resolvedLines,
+          lineaDisplay: resolvedLines.length ? resolvedLines.join(' · ') : 'Cartera SV (sin fact. en 2026)',
+          lastInvoiceIso: hist ? hist.lastIso : '',
+          lastInvoiceType: hist ? hist.lastType : ''
+        };
+      });
+
+    const activeAssigned = enrichedAssigned.filter(c => {
+      if (selectedLines.length === 0) return false;
+      if (!isLineSubset) return true;
+      // Si se filtró por una línea específica (ej. DATARED), filtrar clientes cuya línea conocida coincida
+      if (c.resolvedLines.length === 0) return false;
+      return c.resolvedLines.some(l => selectedLines.includes(l));
     });
 
     let gtActivos = 0;
@@ -1765,6 +2315,7 @@
       svActivos,
       totalFacturados: billedMatches,
       unbilled,
+      isLineSubset,
       coberturaPct: activeAssigned.length > 0 ? Math.round((billedMatches / activeAssigned.length) * 100) : 0
     };
   }
@@ -1813,6 +2364,10 @@
         noticeEl.hidden = false;
         noticeEl.classList.add('is-warn');
         noticeEl.textContent = `Aviso cartera asignada: ${assignedClientsState.error}`;
+      } else if (cross.unbilled.length > 0) {
+        noticeEl.hidden = false;
+        noticeEl.classList.remove('is-warn');
+        noticeEl.textContent = `Nota de conciliación: El 100% de facturas emitidas en SAP tienen línea asignada. Estos ${cross.unbilled.length.toLocaleString('es-SV')} clientes están en cartera activa de cobros sin factura emitida aún dentro del rango seleccionado (p. ej. ciclo mensual posterior al corte o facturación manual).`;
       } else {
         noticeEl.hidden = true;
       }
@@ -1823,7 +2378,7 @@
       ? cross.unbilled.filter(c =>
           String(c.codigo || '').toLowerCase().includes(q) ||
           String(c.cliente || '').toLowerCase().includes(q) ||
-          String(c.linea || c.lineaRaw || '').toLowerCase().includes(q) ||
+          String(c.lineaDisplay || c.linea || c.lineaRaw || '').toLowerCase().includes(q) ||
           String(c.vendedor || '').toLowerCase().includes(q) ||
           String(c.pais || '').toLowerCase().includes(q)
         )
@@ -1838,34 +2393,55 @@
 
     if (!tbody) return;
     if (assignedClientsState.loading && cross.totalActivos === 0) {
+      renderPagerBar('unbilledTablePager', 0, 1, unbilledPageSize, () => {}, () => {});
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Consultando cartera de clientes activos asignados...</td></tr>';
       return;
     }
     if (cross.totalActivos === 0) {
+      renderPagerBar('unbilledTablePager', 0, 1, unbilledPageSize, () => {}, () => {});
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">${escapeHTML(assignedClientsState.error || 'No se encontraron clientes asignados para el país o líneas seleccionadas.')}</td></tr>`;
       return;
     }
     if (visible.length === 0) {
+      renderPagerBar('unbilledTablePager', 0, 1, unbilledPageSize, () => {}, () => {});
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#42b998;">Todos los clientes activos asignados en este filtro tienen facturación registrada en el período.</td></tr>';
       return;
     }
 
-    tbody.innerHTML = visible.map(c => `
-      <tr>
-        <td class="code-text">${escapeHTML(c.codigo || '—')}</td>
-        <td><strong style="color:#ffffff;">${escapeHTML(c.cliente || '—')}</strong></td>
-        <td><span class="bill-status" style="background:rgba(79,143,216,0.16);color:#7fb0f0;">${escapeHTML(c.pais || '—')}</span></td>
-        <td>${escapeHTML(c.linea || c.lineaRaw || 'Sin línea')}</td>
-        <td>${escapeHTML(c.vendedor || '—')}</td>
-        <td><span class="bill-status pending">${escapeHTML(c.estado || 'Activo')}</span></td>
-        <td style="color:var(--text-muted);font-size:12px;">${escapeHTML(c.fechaAsignacion ? dateText(c.fechaAsignacion) : '—')}</td>
-      </tr>
-    `).join('');
+    const unbPager = renderPagerBar(
+      'unbilledTablePager',
+      visible.length,
+      unbilledPage,
+      unbilledPageSize,
+      (newP) => { unbilledPage = newP; renderUnbilledClientsSection(); },
+      (newSz) => { unbilledPageSize = newSz; unbilledPage = 1; renderUnbilledClientsSection(); }
+    );
+    unbilledPage = unbPager.safePage;
+    const pagedUnbilled = visible.slice(unbPager.sliceStart, unbPager.sliceEnd);
+
+    tbody.innerHTML = pagedUnbilled.map(c => {
+      const lastTxt = c.lastInvoiceIso
+        ? `${dateText(c.lastInvoiceIso)}${c.lastInvoiceType ? ` · ${c.lastInvoiceType}` : ''}`
+        : 'Sin fact. en ventana SAP';
+      return `
+        <tr>
+          <td class="code-text">${escapeHTML(c.codigo || '—')}</td>
+          <td><strong style="color:#ffffff;">${escapeHTML(c.cliente || '—')}</strong></td>
+          <td><span class="bill-status" style="background:rgba(79,143,216,0.16);color:#7fb0f0;">${escapeHTML(c.pais || '—')}</span></td>
+          <td>${escapeHTML(c.lineaDisplay || '—')}</td>
+          <td>${escapeHTML(c.vendedor || '—')}</td>
+          <td><span class="bill-status pending">${escapeHTML(c.estado || 'Activo')}</span></td>
+          <td style="color:var(--text-muted);font-size:12px;">${escapeHTML(lastTxt)}</td>
+        </tr>
+      `;
+    }).join('');
   }
 
   // RENDER GENERAL DEL DASHBOARD
   function render() {
+    syncCurrencyControlForCountry();
     updateFilterBadge();
+    updateDynamicTitles();
     const xfPanelEl = $('xfPanel');
     if (xfPanelEl && !xfPanelEl.classList.contains('hidden')) {
       const actId = document.activeElement?.id;
@@ -1922,23 +2498,19 @@
       lineMap[line].total += rTotal;
     });
     const paid = Math.max(total - balance, 0);
-    const pendingDue = Math.max(balance - overdueAmount, 0);
 
     const safeText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
 
     safeText('invoiceCount', list.length.toLocaleString('es-SV'));
     updateSvIssuedCardState();
     safeText('totalClientsCount', allUniqueClients.size.toLocaleString('es-SV'));
-    safeText('clientsSub', `${allUniqueClients.size} clientes únicos`);
+    safeText('clientsSub', `${allUniqueClients.size} clientes únicos${selectedClientStatus !== 'ALL' ? ` (${selectedClientStatus.toLowerCase()}s)` : ''}`);
     safeText('totalAmount', formatMoney(total));
     safeText('paidAmount', formatMoney(paid));
     safeText('balanceAmount', formatMoney(balance));
     safeText('paidCount', `${paidCount} facturas saldadas`);
     safeText('overdueCount', `${overdueCount} vencidas`);
     safeText('overdueBadge', `Vencido: ${formatMoney(overdueAmount)}`);
-
-    const safeTextOrHtml = safeText;
-    void safeTextOrHtml;
 
     // Resumen de Clientes y Facturas por línea de negocio + Desglose por tipo (incluye Refacturación)
     const baseWithoutType = list.length === 0 ? baseFilteredWithoutFactura() : null;
@@ -1950,6 +2522,7 @@
       });
     }
 
+    const dynDesc = getDynamicFilterDescriptors();
     const linesSummaryEl = $('linesSummaryContainer');
     if (linesSummaryEl) {
       const orderedLines = BILL_LINE_ORDER.filter(k => lineMap[k]).concat(Object.keys(lineMap).filter(k => !BILL_LINE_ORDER.includes(k)));
@@ -1982,16 +2555,16 @@
         const manPct = total > 0 ? ((typeSummary['CICLICA MANUAL'].total / total) * 100).toFixed(1) : '0.0';
         const refPct = total > 0 ? ((typeSummary.REFACTURACION.total / total) * 100).toFixed(1) : '0.0';
         const fxNote = currentCountry === 'ALL'
-          ? `<div class="fl-summary-fx">Consolidado GT (GTQ→USD) + SV (USD) · 1 USD = Q ${CURRENCY_RATE.toFixed(5)}</div>`
+          ? `<div class="fl-summary-fx">Consolidado GT (GTQ→USD) + SV (USD) · 1 USD = Q ${CURRENCY_RATE.toFixed(5)} · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`
           : (currentCountry === 'GT'
-            ? `<div class="fl-summary-fx">Origen SAP GT en GTQ · Vista en ${currentCurrency} (1 USD = Q ${CURRENCY_RATE.toFixed(5)})</div>`
-            : '');
+            ? `<div class="fl-summary-fx">Origen SAP GT en GTQ · Vista en ${currentCurrency} (1 USD = Q ${CURRENCY_RATE.toFixed(5)}) · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`
+            : `<div class="fl-summary-fx">El Salvador · Vista en ${currentCurrency} · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`);
 
         linesSummaryEl.innerHTML = `
           <div class="fl-summary-panel">
             <div class="fl-summary-section">
               <div class="fl-summary-head">
-                <div class="fl-summary-title">Clientes por línea de negocio</div>
+                <div class="fl-summary-title">Clientes por línea de negocio · ${escapeHTML(dynDesc.countryFull)}</div>
                 ${fxNote}
               </div>
               <div class="fl-lines-grid">
@@ -2012,7 +2585,7 @@
 
             <div class="fl-summary-section">
               <div class="fl-summary-head">
-                <div class="fl-summary-title">Desglose por tipo de facturación</div>
+                <div class="fl-summary-title">Desglose por tipo de facturación · ${escapeHTML(dynDesc.periodTxt)}</div>
               </div>
               <div class="fl-types-grid">
                 <div class="fl-sum-card is-ciclica">
@@ -2046,89 +2619,35 @@
       }
     }
 
-    safeText('donutRate', formatMoney(total));
-    safeText('donutSummary', `${list.length} facturas`);
-    safeText('donutClosedValue', formatMoney(paid));
-    safeText('donutOpenValue', formatMoney(pendingDue));
-    safeText('donutOverdueValue', formatMoney(overdueAmount));
-
-    const tooltip = $('donutTooltip');
-    if (tooltip) tooltip.textContent = `Saldo pendiente: ${formatMoney(balance)}`;
-
-    // Agrupación mensual cronológica ordenada según el calendario (con Pagado, Pendiente y Vencido)
-    const monthlyMap = new Map();
-    list.forEach((row) => {
-      const date = parseDate(row.fecha);
-      if (!date || Number.isNaN(date.getTime())) return;
-
-      const y = date.getFullYear();
-      const m = date.getMonth();
-      const sortKey = `${y}-${String(m + 1).padStart(2, '0')}`;
-
-      if (!monthlyMap.has(sortKey)) {
-        const shortName = invoiceMonthFormatter.format(date).replace('.', '').toUpperCase();
-        const fullName = new Intl.DateTimeFormat('es-SV', { month: 'long' }).format(date);
-        const fullLabel = `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`;
-        monthlyMap.set(sortKey, {
-          sortKey,
-          year: y,
-          monthNum: m,
-          label: shortName,
-          fullLabel,
-          total: 0,
-          saldo: 0,
-          pagado: 0,
-          pendiente: 0,
-          vencido: 0,
-          count: 0,
-          paidDocs: 0,
-          pendingDocs: 0,
-          overdueDocs: 0
-        });
-      }
-
-      const mEntry = monthlyMap.get(sortKey);
-      const rowTot = rowTotal(row);
-      const rowSal = Math.max(rowSaldo(row), 0);
-      const rowPag = Math.max(rowTot - rowSal, 0);
-      const rowOverdue = isOverdue(row, todayStart);
-
-      mEntry.total += rowTot;
-      mEntry.saldo += rowSal;
-      mEntry.pagado += rowPag;
-      if (rowPag > 0.0001) mEntry.paidDocs += 1;
-      if (rowSal > 0.0001) {
-        if (rowOverdue) {
-          mEntry.vencido += rowSal;
-          mEntry.overdueDocs += 1;
-        } else {
-          mEntry.pendiente += rowSal;
-          mEntry.pendingDocs += 1;
-        }
-      }
-      mEntry.count += 1;
-    });
-
-    const monthlySorted = Array.from(monthlyMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-    renderMonthlyStatusDonut(monthlySorted, total, list.length);
-    renderMonthBars(monthlySorted);
+    renderMonthBarsAndOverdue(list);
     renderMonthlyLineChart(list);
     renderUnbilledClientsSection();
     if (currentModule === 'informe') renderInformeDetallado();
 
-    // Tabla de documentos
+    // Tabla de documentos (paginada para mantener fluidez incluso con miles de facturas)
     safeText('summary', `${list.length.toLocaleString('es-SV')} registros filtrados de ${rawRecords.length.toLocaleString('es-SV')}`);
     safeText('footerCount', list.length.toLocaleString('es-SV'));
 
     const rowsEl = $('rows');
     if (rowsEl) {
       if (list.length === 0) {
+        renderPagerBar('issuedTablePager', 0, 1, issuedPageSize, () => {}, () => {});
         const emptyMsg = (baseWithoutType && baseWithoutType.length > 0 && selectedFacturas.length < FACTURA_OPTIONS.length)
           ? `Sin coincidencias para el filtro de tipo actual (disponibles en el período: Cíclica ${baseTypeCounts.CICLICA.toLocaleString('es-SV')}, Manuales ${baseTypeCounts['CICLICA MANUAL'].toLocaleString('es-SV')}, Refacturación ${baseTypeCounts.REFACTURACION.toLocaleString('es-SV')}).`
           : 'No hay facturas con los filtros seleccionados.';
         rowsEl.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:28px;color:var(--text-muted);">${emptyMsg}</td></tr>`;
       } else {
-        rowsEl.innerHTML = list.map(item => {
+        const { sliceStart, sliceEnd, safePage } = renderPagerBar(
+          'issuedTablePager',
+          list.length,
+          issuedPage,
+          issuedPageSize,
+          (newP) => { issuedPage = newP; render(); },
+          (newSz) => { issuedPageSize = newSz; issuedPage = 1; render(); }
+        );
+        issuedPage = safePage;
+        const pageRows = list.slice(sliceStart, sliceEnd);
+        rowsEl.innerHTML = pageRows.map(item => {
           const dispTotal = rowTotal(item);
           const dispSaldo = Math.max(rowSaldo(item), 0);
           const overdueBool = isOverdue(item, todayStart);
@@ -2197,11 +2716,11 @@
     renderSvDteModal();
 
     try {
-      const res = await fetch(`${SV_DTE_ENDPOINT}?_=${Date.now()}`, {
+      const res = await fetchWithTimeout(`${SV_DTE_ENDPOINT}?_=${Date.now()}`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
         cache: 'no-store'
-      });
+      }, 12000);
       const payload = await res.json().catch(() => null);
       if (!res.ok) {
         const msg = payload && payload.error ? payload.error : `Error HTTP ${res.status}`;
@@ -2560,6 +3079,11 @@
     const counts = { pagada: 0, pendiente: 0, vencida: 0 };
     baseFilteredWithoutFactura().forEach(r => {
       if (selectedFacturas.length && !selectedFacturas.includes(getInvoiceCategory(r))) return;
+      if (selectedClientStatus !== 'ALL' && hasAssignedPortfolioLoaded()) {
+        const active = isClientActiveInPortfolio(r);
+        if (selectedClientStatus === 'ACTIVO' && !active) return;
+        if (selectedClientStatus === 'INACTIVO' && active) return;
+      }
       const st = billStatus(r, todayStart);
       if (counts[st] !== undefined) counts[st] += 1;
     });
@@ -2846,11 +3370,23 @@
     if (!tbody) return;
 
     if (clients.length === 0) {
+      renderPagerBar('informeClientesPager', 0, 1, informeCliPageSize, () => {}, () => {});
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:36px;color:var(--text-muted);"><div style="font-size:22px;margin-bottom:6px;">🔍</div><b>No se encontraron clientes con los filtros actuales</b></td></tr>';
       return;
     }
 
-    tbody.innerHTML = clients.map(c => {
+    const cliPager = renderPagerBar(
+      'informeClientesPager',
+      clients.length,
+      informeCliPage,
+      informeCliPageSize,
+      (newP) => { informeCliPage = newP; renderInformeClientes(list); },
+      (newSz) => { informeCliPageSize = newSz; informeCliPage = 1; renderInformeClientes(list); }
+    );
+    informeCliPage = cliPager.safePage;
+    const pagedClients = clients.slice(cliPager.sliceStart, cliPager.sliceEnd);
+
+    tbody.innerHTML = pagedClients.map(c => {
       const isExpanded = expandedInformeClients.has(c.key);
       const pctNum = Math.round(c.pct * 100);
       const debeColor = c.saldo <= 0.0001 ? '#8b909e' : (c.vencido > 0.0001 ? 'var(--intelfon-red)' : '#e0b52e');
@@ -2989,11 +3525,23 @@
     if (!rowsInforme) return;
 
     if (list.length === 0) {
+      renderPagerBar('informeFacturasPager', 0, 1, informeFactPageSize, () => {}, () => {});
       rowsInforme.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:36px;color:var(--text-muted);"><div style="font-size:22px;margin-bottom:6px;">🔍</div><b>No se encontraron facturas con los criterios de búsqueda</b></td></tr>';
       return;
     }
 
-    rowsInforme.innerHTML = list.map(item => {
+    const factPager = renderPagerBar(
+      'informeFacturasPager',
+      list.length,
+      informeFactPage,
+      informeFactPageSize,
+      (newP) => { informeFactPage = newP; renderInformeDetallado(); },
+      (newSz) => { informeFactPageSize = newSz; informeFactPage = 1; renderInformeDetallado(); }
+    );
+    informeFactPage = factPager.safePage;
+    const pagedInformeRows = list.slice(factPager.sliceStart, factPager.sliceEnd);
+
+    rowsInforme.innerHTML = pagedInformeRows.map(item => {
       const dispTotal = rowTotal(item, currentCurrency);
       const dispSaldo = Math.max(rowSaldo(item, currentCurrency), 0);
       const dispPagado = Math.max(dispTotal - dispSaldo, 0);
@@ -3539,22 +4087,8 @@
       const gtNow = getGuatemalaTodayInfo();
       const todayStart = gtNow.todayStart;
 
-      // ---- Dona: Fondos facturados por mes y estado ----
-      const pdfMonths = months.map(mo => ({
-        sortKey: mo.key,
-        year: mo.year,
-        label: mo.short,
-        fullLabel: mo.label,
-        total: mo.stats.total,
-        pagado: mo.stats.pagado,
-        pendiente: mo.stats.pendiente,
-        vencido: mo.stats.vencido,
-        count: mo.stats.n
-      }));
-      const { slices: pdfSlices } = buildMonthStatusDonutGeometry(pdfMonths, 50, 50, 44, 30);
-      const donut = pdfSlices.length
-        ? pdfSlices.map(s => `<path d="${s.path}" fill="${s.color}" />`).join('')
-        : '<circle cx="50" cy="50" r="38" fill="none" stroke="#e8eaf0" stroke-width="13" />';
+      // ---- Desglose vencido Activos vs Inactivos para PDF ----
+      const pdfGroups = buildOverdueGroups(list);
 
       // ---- Barras: Facturación por mes (fajas pagado verde / pendiente amarillo / vencido rojo) ----
       const maxMonth = Math.max(...months.map(x => x.stats.total), 1);
@@ -3657,6 +4191,7 @@
           return option ? option.label : value;
         }).join(', ')
         : 'Ninguno';
+      const cliStatusPdf = selectedClientStatus === 'ACTIVO' ? 'Clientes activos' : (selectedClientStatus === 'INACTIVO' ? 'Clientes inactivos' : 'Todos');
       const searchTerms = [
         $('query') && $('query').value.trim() ? `Búsqueda: ${$('query').value.trim()}` : '',
         informeSearchText ? `Búsqueda del informe: ${informeSearchText}` : ''
@@ -3691,10 +4226,10 @@
       .period-kpi .num { font-size: 18px; font-weight: 900; margin-top: 8px; white-space: nowrap; }
       .period-kpi .sub { font-size: 9px; color: #8b909e; margin-top: 6px; line-height: 1.35; }
       .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
-      .box { border: 1px solid #e8eaf0; border-radius: 8px; padding: 12px 14px; page-break-inside: avoid; }
+      .box { border: 1px solid #e8eaf0; border-radius: 8px; padding: 12px 14px; background: #fff; page-break-inside: avoid; }
       .box h3 { font-size: 13px; margin: 0 0 8px; }
-      .sit { display: flex; align-items: center; gap: 18px; }
-      .sit ul { list-style: none; margin: 0; padding: 0; line-height: 1.9; font-size: 12px; }
+      .sit { display: flex; flex-direction: column; gap: 8px; }
+      .sit ul { list-style: none; margin: 0; padding: 0; line-height: 1.8; font-size: 12px; }
       .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
       .bar { display: grid; grid-template-columns: 52px 1fr 100px; align-items: center; gap: 10px; margin-top: 8px; font-size: 11px; }
       .bar label { font-weight: 800; }
@@ -3729,7 +4264,7 @@
         <div>
           <div class="eyebrow">RED INTELFON · TELECOMUNICACIONES · FINANZAS</div>
           <div class="title">Reporte de Facturación por Línea</div>
-          <div class="filtro">Filtros aplicados: <b>${esc(periodo)}</b> | País: <b>${esc(operacion)}</b> | Líneas: <b>${esc(lineasSel)}</b> | Tipo: <b>${esc(typesTxt)}</b> | Moneda: <b>${esc(ctx.monedaTxt)}</b>${searchTerms.length ? ` | ${esc(searchTerms.join(' | '))}` : ''}</div>
+          <div class="filtro">Filtros aplicados: <b>${esc(periodo)}</b> | País: <b>${esc(operacion)}</b> | Clientes: <b>${esc(cliStatusPdf)}</b> | Líneas: <b>${esc(lineasSel)}</b> | Tipo: <b>${esc(typesTxt)}</b> | Moneda: <b>${esc(ctx.monedaTxt)}</b>${searchTerms.length ? ` | ${esc(searchTerms.join(' | '))}` : ''}</div>
         </div>
       </div>
       <div class="head-right">
@@ -3750,21 +4285,17 @@
       <div class="period-kpi" style="border-top-color:#4f8fd8;"><div class="lbl">Porcentaje cobrado</div><div class="num" style="color:#4f8fd8;">${cobradoPct}%</div><div class="sub">${m(st.pagado)} cobrados del total</div></div>
     </div>
 
-    <h2>2. Estado de cobro y facturación mensual</h2>
+    <h2>2. Estado de cobro (Activos vs. Inactivos) y facturación mensual</h2>
     <div class="grid2">
       <div class="box">
-        <h3>Fondos facturados vs. cobrados</h3>
+        <h3>Resumen de cobro y cartera vencida</h3>
         <div class="sit">
-          <svg width="130" height="130" viewBox="0 0 100 100">
-            ${donut}
-            <text x="50" y="51" text-anchor="middle" font-size="14" font-weight="800" fill="#151821">${cobradoPct}%</text>
-            <text x="50" y="61" text-anchor="middle" font-size="6" fill="#8b909e">cobrado</text>
-          </svg>
           <ul>
             <li><span class="dot" style="background:#2f8f76;"></span>Pagado al corte: <b>${m(st.pagado)}</b> (${pctOf(st.pagado)}%)</li>
             <li><span class="dot" style="background:#c59600;"></span>Pendiente: <b>${m(st.pendiente)}</b> (${pctOf(st.pendiente)}%)</li>
-            <li><span class="dot" style="background:#c43c50;"></span>Vencido: <b>${m(st.vencido)}</b> (${pctOf(st.vencido)}%)</li>
-            <li style="color:#8b909e;">Saldo pendiente total: <b>${m(st.saldo)}</b></li>
+            <li><span class="dot" style="background:#c43c50;"></span>Vencido total: <b>${m(st.vencido)}</b> (${pctOf(st.vencido)}%)</li>
+            <li style="margin-top:4px;padding-top:4px;border-top:1px solid #e8eaf0;"><span class="dot" style="background:#c43c50;"></span>Vencido Clientes activos: <b>${m(pdfGroups.ACTIVO.overdueAmount)}</b> (${pdfGroups.ACTIVO.overdueClientsList.length} clientes)</li>
+            <li><span class="dot" style="background:#8b909e;"></span>Vencido Clientes inactivos: <b>${m(pdfGroups.INACTIVO.overdueAmount)}</b> (${pdfGroups.INACTIVO.overdueClientsList.length} clientes)</li>
           </ul>
         </div>
       </div>
@@ -3819,7 +4350,7 @@
 
   function bindEvents() {
   // 1. Botones de Operación (Todos, GT, SV)
-  const opBtns = document.querySelectorAll('.op-btn');
+  const opBtns = document.querySelectorAll('#btnOpTodos, #btnOpGT, #btnOpSV');
   opBtns.forEach(btn => {
     btn.addEventListener('click', (e) => {
       opBtns.forEach(b => b.classList.remove('active'));
@@ -3833,19 +4364,47 @@
       // ALL: DATARED, INFRA, Red PTT
       selectedLines = [...(BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL)];
       chartDrillFilter = null;
+      issuedPage = 1;
+      informeCliPage = 1;
+      informeFactPage = 1;
+      unbilledPage = 1;
+      syncCurrencyControlForCountry();
       updateSvIssuedCardState();
       renderChecklistCols();
       fetchInvoices();
     });
   });
 
-  // 2. Switch Divisa ($ / Q)
+  // 1b. Botones de Estado de Cliente (Todos, Activos, Inactivos)
+  const cliStatusBtns = document.querySelectorAll('.client-status-btn');
+  cliStatusBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      cliStatusBtns.forEach(b => b.classList.remove('active'));
+      const target = e.currentTarget;
+      target.classList.add('active');
+      selectedClientStatus = target.getAttribute('data-client-status') || 'ALL';
+      chartDrillFilter = null;
+      issuedPage = 1;
+      informeCliPage = 1;
+      informeFactPage = 1;
+      unbilledPage = 1;
+      updateFilterBadge();
+      render();
+      if (typeof window.avisarFiltroActualizado === 'function') window.avisarFiltroActualizado('Data cargada');
+    });
+  });
+
+  // 2. Switch Divisa ($ / Q) — en 'ALL' permanece fijo en USD consolidado
     const currToggle = $('currencyToggle');
     const lblUSD = $('lblUSD');
     const lblGTQ = $('lblGTQ');
 
     if (currToggle) {
       currToggle.addEventListener('change', (e) => {
+        if (currentCountry === 'ALL') {
+          syncCurrencyControlForCountry();
+          return;
+        }
         currentCurrency = e.target.checked ? 'GTQ' : 'USD';
         if (lblUSD && lblGTQ) {
           lblGTQ.classList.toggle('active', e.target.checked);
@@ -3855,35 +4414,63 @@
       });
     }
 
-    // 3. Fechas (re-render inmediato y refresco si la caché supera 60s para capturar pagos recientes)
+    // 3. Fechas (re-render fluido con debounce y caché maestro de 5 min para evitar recargas lentas)
     const fromEl = $('dateFrom');
     const toEl = $('dateTo');
     const resetPeriod = $('btnResetPeriod');
+    let dateDebounceTimer = null;
+
+    const resetPages = () => {
+      issuedPage = 1;
+      informeCliPage = 1;
+      informeFactPage = 1;
+      unbilledPage = 1;
+    };
+
+    const scheduleRender = () => {
+      const seq = ++filterRenderSeq;
+      requestAnimationFrame(() => {
+        if (seq !== filterRenderSeq) return;
+        render();
+      });
+    };
 
     const onDateChange = () => {
-      chartDrillFilter = null;
-      if (Date.now() - cachedMasterAt > 60 * 1000) fetchInvoices(false);
-      else render();
+      clearTimeout(dateDebounceTimer);
+      dateDebounceTimer = setTimeout(() => {
+        chartDrillFilter = null;
+        resetPages();
+        if (Date.now() - cachedMasterAt > 5 * 60 * 1000) fetchInvoices(false);
+        else scheduleRender();
+      }, 180);
     };
     if (fromEl) fromEl.addEventListener('change', onDateChange);
     if (toEl) toEl.addEventListener('change', onDateChange);
 
     if (resetPeriod) {
       resetPeriod.addEventListener('click', () => {
+        clearTimeout(dateDebounceTimer);
         const range = currentMonthRange();
         if (fromEl) fromEl.value = range.from;
         if (toEl) toEl.value = range.to;
         chartDrillFilter = null;
-        render();
+        resetPages();
+        scheduleRender();
       });
     }
 
     // 3c. Buscador y refresco de Clientes Activos No Facturados
     const unbilledQueryEl = $('unbilledQuery');
+    let unbilledDebounceTimer = null;
     if (unbilledQueryEl) {
       unbilledQueryEl.addEventListener('input', (e) => {
-        assignedClientsState.search = e.target.value || '';
-        renderUnbilledClientsSection();
+        const val = e.target.value || '';
+        clearTimeout(unbilledDebounceTimer);
+        unbilledDebounceTimer = setTimeout(() => {
+          assignedClientsState.search = val;
+          unbilledPage = 1;
+          renderUnbilledClientsSection();
+        }, 150);
       });
     }
     const btnRefreshAssigned = $('btnRefreshAssigned');
@@ -3891,17 +4478,15 @@
       btnRefreshAssigned.addEventListener('click', () => fetchAssignedClients(true));
     }
 
+    window.addEventListener('scroll', hideBarTip, { passive: true });
+    document.querySelectorAll('.bill-line-monthly-scroll').forEach(el => {
+      el.addEventListener('scroll', hideBarTip, { passive: true });
+    });
+
     const btnClearDrill = $('btnClearChartDrill');
     if (btnClearDrill) {
       btnClearDrill.addEventListener('click', clearChartDrillFilter);
     }
-
-    document.querySelectorAll('.bill-donut-side-row.is-clickable').forEach(rowEl => {
-      rowEl.addEventListener('click', () => {
-        const st = rowEl.getAttribute('data-drill-status');
-        if (st) openChartDrillDown('ALL', 'Todos los meses del filtro', st);
-      });
-    });
 
     // 4. Panel Desplegable (.xf-panel)
     const btnToggle = $('btnToggleFilters');
@@ -3939,12 +4524,17 @@
         selectedLines = [...allowed];
         selectedFacturas = FACTURA_OPTIONS.map(f => f.value);
         selectedPayStatuses = PAY_STATUS_OPTIONS.map(p => p.value);
+        selectedClientStatus = 'ALL';
+        document.querySelectorAll('.client-status-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-client-status') === 'ALL');
+        });
         searchLineasText = '';
         searchFacturasText = '';
         searchPayStatusText = '';
         chartDrillFilter = null;
+        resetPages();
         renderChecklistCols();
-        render();
+        scheduleRender();
       });
     }
 
@@ -3953,13 +4543,23 @@
         if (xfPanel) xfPanel.classList.add('hidden');
         if (btnToggle) btnToggle.classList.remove('open');
         chartDrillFilter = null;
-        render();
+        resetPages();
+        scheduleRender();
       });
     }
 
-    // 6. Buscador de texto en tabla
+    // 6. Buscador de texto en tabla (con debounce para no congelar mientras escribes)
     const queryEl = $('query');
-    if (queryEl) queryEl.addEventListener('input', () => render());
+    let queryDebounceTimer = null;
+    if (queryEl) {
+      queryEl.addEventListener('input', () => {
+        clearTimeout(queryDebounceTimer);
+        queryDebounceTimer = setTimeout(() => {
+          resetPages();
+          scheduleRender();
+        }, 160);
+      });
+    }
 
     // 7. Botón circular reload
     const btnRefresh = $('btnGlobalRefresh');
@@ -4011,6 +4611,7 @@
     document.querySelectorAll('#informeClientStatusPills .informe-filter-chip').forEach(chip => {
       chip.addEventListener('click', () => {
         informeClientStatus = chip.getAttribute('data-cli-status') || 'ALL';
+        informeCliPage = 1;
         document.querySelectorAll('#informeClientStatusPills .informe-filter-chip').forEach(c => {
           c.classList.toggle('active', c === chip);
         });
@@ -4022,6 +4623,7 @@
     if (cliSortEl) {
       cliSortEl.addEventListener('change', (e) => {
         informeClientSort = e.target.value || 'saldo_desc';
+        informeCliPage = 1;
         renderInformeDetallado();
       });
     }
@@ -4043,21 +4645,28 @@
       });
     }
 
-    // Buscador en Informe Detallado
+    // Buscador en Informe Detallado (con debounce)
     const infSearch = $('informeSearchInput');
+    let infSearchTimer = null;
     if (infSearch) {
       infSearch.addEventListener('input', (e) => {
-        informeSearchText = (e.target.value || '').trim();
-        renderInformeDetallado();
+        const val = (e.target.value || '').trim();
+        clearTimeout(infSearchTimer);
+        infSearchTimer = setTimeout(() => {
+          informeSearchText = val;
+          informeCliPage = 1;
+          informeFactPage = 1;
+          renderInformeDetallado();
+        }, 160);
       });
     }
 
     // Filtros de columna en Informe Detallado
     const infEst = $('informeFilterEstado');
-    if (infEst) infEst.addEventListener('change', (e) => { informeFilterEstado = e.target.value; renderInformeDetallado(); });
+    if (infEst) infEst.addEventListener('change', (e) => { informeFilterEstado = e.target.value; informeFactPage = 1; renderInformeDetallado(); });
 
     const infPais = $('informeFilterPais');
-    if (infPais) infPais.addEventListener('change', (e) => { informeFilterPais = e.target.value; renderInformeDetallado(); });
+    if (infPais) infPais.addEventListener('change', (e) => { informeFilterPais = e.target.value; informeFactPage = 1; renderInformeDetallado(); });
 
     const btnCleanInf = $('btnCleanInformeFilters');
     if (btnCleanInf) {
@@ -4065,6 +4674,8 @@
         informeSearchText = '';
         informeFilterEstado = 'ALL';
         informeFilterPais = 'ALL';
+        informeCliPage = 1;
+        informeFactPage = 1;
         if (infSearch) infSearch.value = '';
         if (infEst) infEst.value = 'ALL';
         if (infPais) infPais.value = 'ALL';
@@ -4105,8 +4716,12 @@
         const paySummary = selectedPayStatuses.length === PAY_STATUS_OPTIONS.length
           ? 'Todos los estados'
           : selectedSummary(payLabels);
+        const cliSummary = selectedClientStatus === 'ACTIVO'
+          ? 'Activos'
+          : (selectedClientStatus === 'INACTIVO' ? 'Inactivos' : 'Todos');
         return [
           { label: 'País', value: country },
+          { label: 'Clientes', value: cliSummary },
           { label: 'Período', value: `${dateLabel(from)} – ${dateLabel(to)}` },
           { label: 'Líneas', value: selectedSummary(lineLabels), tooltip: `Líneas: ${lineLabels.join(', ') || 'Ninguna'}` },
           { label: 'Tipo', value: selectedSummary(invoiceLabels), tooltip: `Tipo de factura: ${invoiceLabels.join(', ') || 'Ninguna'}` },
@@ -4198,6 +4813,6 @@
   });
 </script>
 <!-- Estándar visual (Ingresos / SIMs): va al final para prevalecer sobre los estilos propios -->
-<link rel="stylesheet" href="../../assets/css/estandar.css?v=20261021tokens">
+<link rel="stylesheet" href="../../assets/css/estandar.css?v=20261210perf">
 </body>
 </html>

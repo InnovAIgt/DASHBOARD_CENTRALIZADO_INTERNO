@@ -307,13 +307,14 @@
   document.documentElement.classList.add('std-anim');
   const io = new IntersectionObserver(entradas => entradas.forEach(e => {
     const el = e.target;
-    if (e.isIntersecting) {
+    const muyAlto = e.boundingClientRect && window.innerHeight && e.boundingClientRect.height > window.innerHeight * 0.75;
+    if (e.isIntersecting || muyAlto) {
       const entra = !el.classList.contains('std-in');
       el.classList.add('std-in'); el.classList.remove('std-out');
       if (entra && !document.documentElement.classList.contains('std-cargando')) animarGraficas(el);
     }
     else if (el.classList.contains('std-in')) { el.classList.remove('std-in'); el.classList.add('std-out'); }
-  }), { threshold: 0.08 });
+  }), { threshold: 0.01 });
 
   // Chart.js: reinicia y vuelve a animar; Ingresos (canvas propio): drawAll()
   let dibujarTodo = null;
@@ -347,22 +348,48 @@
     });
   }
 
+  const TAGS_IGNORADOS = new Set([
+    'TR', 'TD', 'TH', 'TBODY', 'THEAD', 'TFOOT', 'COL', 'COLGROUP',
+    'SPAN', 'B', 'STRONG', 'SMALL', 'EM', 'I', 'BR', 'OPTION',
+    'SVG', 'PATH', 'RECT', 'CIRCLE', 'LINE', 'POLYGON', 'POLYLINE'
+  ]);
+  const SEL_CANDIDATOS_ENTRADA = '[class*="card"], [class*="kpi"], [class*="panel"], [class*="tile"], [class*="medal"], [class*="trophy"], .stat-box, .counter, section, article';
+
   function quitarEntradas(raiz) {
-    const lista = [raiz, ...(raiz.querySelectorAll ? raiz.querySelectorAll('*') : [])];
+    if (!raiz || raiz.nodeType !== 1) return;
+    if (TAGS_IGNORADOS.has(raiz.tagName) || (raiz.closest && raiz.closest('tbody, svg, .std-filter-toast, #billBarHoverTip'))) return;
+    const lista = [];
+    if (raiz.matches && raiz.matches(SEL_CANDIDATOS_ENTRADA)) lista.push(raiz);
+    if (raiz.querySelectorAll) lista.push(...raiz.querySelectorAll(SEL_CANDIDATOS_ENTRADA));
+    const cambios = [];
     lista.forEach(el => {
-      if (el.nodeType !== 1 || el.tagName === 'TR') return;
-      const nombres = getComputedStyle(el).animationName;
+      if (TAGS_IGNORADOS.has(el.tagName)) return;
+      const st = getComputedStyle(el);
+      const nombres = st.animationName;
       if (!nombres || nombres === 'none' || !nombres.split(',').some(n => ENTRADAS.has(n.trim()))) return;
+      cambios.push({ el, ocultarCero: st.opacity === '0' });
+    });
+    cambios.forEach(({ el, ocultarCero }) => {
       el.style.animation = 'none';
-      if (getComputedStyle(el).opacity === '0') el.style.opacity = '1';
+      if (ocultarCero) el.style.opacity = '1';
     });
   }
 
   let pendientes = new Set(), timer = null;
   const procesar = () => { timer = null; const raices = [...pendientes]; pendientes = new Set(); raices.forEach(r => { if (r.isConnected) { quitarEntradas(r); registrar(r); } }); };
   new MutationObserver(cambios => {
-    cambios.forEach(c => c.addedNodes.forEach(n => { if (n.nodeType === 1) pendientes.add(n); }));
-    if (pendientes.size && !timer) timer = setTimeout(procesar, 120);
+    for (let i = 0; i < cambios.length; i++) {
+      const c = cambios[i];
+      if (c.target && c.target.nodeType === 1 && (TAGS_IGNORADOS.has(c.target.tagName) || c.target.id === 'billBarHoverTip' || c.target.classList?.contains('std-filter-toast'))) continue;
+      const nodes = c.addedNodes;
+      for (let j = 0; j < nodes.length; j++) {
+        const n = nodes[j];
+        if (n.nodeType !== 1 || TAGS_IGNORADOS.has(n.tagName)) continue;
+        if (n.classList && (n.classList.contains('std-filter-toast') || n.classList.contains('bill-bar-hover-tip') || n.classList.contains('bill-lm-col') || n.classList.contains('bill-bar'))) continue;
+        pendientes.add(n);
+      }
+    }
+    if (pendientes.size && !timer) timer = setTimeout(procesar, 140);
   }).observe(document.documentElement, { childList: true, subtree: true });
   const inicio = () => { quitarEntradas(document.body); registrar(document.body); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicio); else inicio();
@@ -699,13 +726,13 @@
         document.documentElement.classList.contains('std-consultando') ||
         (window.__stdConsultasActivas || 0) > 0;
       const transcurrido = Date.now() - iniciadoEn;
-      if (hayRedActiva || transcurrido < 380) {
+      if ((hayRedActiva && transcurrido < 8000) || transcurrido < 340) {
         settleTimer = setTimeout(esperarConsultas, 120);
         return;
       }
       finalizarTrasPintado();
     };
-    settleTimer = setTimeout(esperarConsultas, 220);
+    settleTimer = setTimeout(esperarConsultas, 200);
   }
 
   window.avisarFiltroActualizado = dispararAvisoFiltro;
@@ -795,7 +822,7 @@
   document.addEventListener('change', e => {
     const t = e.target;
     if (!t || !t.matches) return;
-    if (t.matches('.xf-search, [data-xf-all], #dsPageSize, #minimumPageSize')) return;
+    if (t.matches('.xf-search, [data-xf-all], #dsPageSize, #minimumPageSize, .bill-pager-size')) return;
     if (t.closest(IGNORAR_DENTRO)) return;
     // En filtros tipo Excel de filtros-guia.js, las casillas son borrador hasta pulsar Aplicar
     if (t.closest('.xf-panel') && !t.classList.contains('xf-checkbox')) return;
@@ -1011,8 +1038,24 @@
   function initOrdenTablas() {
     marcarEncabezadosOrdenables(document);
     let pend = false;
-    new MutationObserver(() => {
+    const IGNORAR_NODO = new Set(['TR', 'TD', 'TH', 'SPAN', 'B', 'STRONG', 'SMALL', 'OPTION', 'SVG', 'PATH', 'RECT', 'CIRCLE', 'LINE']);
+    new MutationObserver(cambios => {
       if (pend) return;
+      let hayTablaNueva = false;
+      for (let i = 0; i < cambios.length; i++) {
+        const nodes = cambios[i].addedNodes;
+        for (let j = 0; j < nodes.length; j++) {
+          const n = nodes[j];
+          if (n.nodeType !== 1 || IGNORAR_NODO.has(n.tagName)) continue;
+          if (n.classList && (n.classList.contains('std-filter-toast') || n.classList.contains('bill-bar-hover-tip'))) continue;
+          if (n.tagName === 'TABLE' || n.tagName === 'THEAD' || (n.querySelector && n.querySelector('table, thead'))) {
+            hayTablaNueva = true;
+            break;
+          }
+        }
+        if (hayTablaNueva) break;
+      }
+      if (!hayTablaNueva) return;
       pend = true;
       requestAnimationFrame(() => {
         pend = false;
