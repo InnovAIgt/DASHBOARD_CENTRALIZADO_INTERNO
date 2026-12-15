@@ -4,7 +4,11 @@
  *
  * Publicación: { id, cuentaId, marca, pais, red, formato, fecha (AAAA-MM-DD, hora de Guatemala), hora (0–23, hora
  *   de Guatemala), titulo, estado: 'publicada', alcance, vistas, clics, reacciones, interacciones, enlace,
- *   programadaPara (fecha de programación si Meta la da, o null) }
+ *   programadaPara (fecha de programación si Meta la da, o null),
+ *   y para la ventana de detalle (15/12/2026; no cambian ninguna cifra de arriba): horaMinuto ('HH:MM', Guatemala),
+ *   texto (completo, hasta LARGO_TEXTO), imagen (URL de Meta o null), comentarios, compartidos y guardados
+ *   (null = Meta no lo da con este permiso: comentarios y guardados de Facebook; compartidos y guardados de Instagram
+ *   si la consulta aparte falla) }
  * Programada (Facebook): { id, cuentaId, marca, pais, red: 'fb', fecha, titulo, fuente: 'facebook' }
  * Cuenta: { id, marca, pais, red, nombre, seguidores, metricas: { 'AAAA-MM': { alcanceDiario, vistas, interacciones,
  *   cuentasInteraccion, seguidores } } }
@@ -23,6 +27,8 @@ export const METRICAS = {
   facebookPagina: ['page_total_media_view_unique', 'page_media_view', 'page_post_engagements', 'page_follows'],
   // Publicación de Instagram.
   instagram: ['reach', 'views', 'total_interactions'],
+  // Publicación de Instagram, solo para la ventana de detalle (consulta aparte; si falla, «sin dato»).
+  instagramDetalle: ['shares', 'saved'],
   // Cuenta de Instagram: reach por día (time_series) y el resto como total del tramo (total_value).
   instagramCuentaDiaria: 'reach',
   instagramCuentaTotal: ['views', 'total_interactions', 'accounts_engaged'],
@@ -38,6 +44,12 @@ export function fechaGt(valor) {
   return Number.isFinite(t) ? new Date(t - MS_GT).toISOString().slice(0, 10) : null
 }
 
+/** Hora y minutos «HH:MM» en hora de Guatemala (solo para mostrar; los leads usan «hora»). */
+export function horaMinutoGt(valor) {
+  const t = typeof valor === 'number' ? valor * 1000 : Date.parse(valor)
+  return Number.isFinite(t) ? new Date(t - MS_GT).toISOString().slice(11, 16) : null
+}
+
 /** Hora (0–23) en hora de Guatemala. */
 export function horaGt(valor) {
   const t = typeof valor === 'number' ? valor * 1000 : Date.parse(valor)
@@ -51,6 +63,17 @@ export function tituloDe(texto) {
   if (!t) return 'Sin texto'
   return t.length > LARGO_TITULO ? `${t.slice(0, LARGO_TITULO - 1).trimEnd()}…` : t
 }
+
+export const LARGO_TEXTO = 3000
+/** Texto completo de la publicación (con sus saltos de línea), hasta 3000 caracteres; null si no tiene. */
+export function textoDe(texto) {
+  const t = String(texto ?? '').replace(/\r\n/g, '\n').trim()
+  if (!t) return null
+  return t.length > LARGO_TEXTO ? `${t.slice(0, LARGO_TEXTO - 1).trimEnd()}…` : t
+}
+
+/** Número de Meta, o null si no vino. */
+const numeroONulo = (v) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
 
 /** Rango del mes en segundos Unix (hora de Guatemala): { since, until }. */
 export function rangoMes(mes) {
@@ -117,6 +140,9 @@ export function publicacionesFacebook(posts = [], cuenta) {
       fecha: fechaGt(p.created_time), hora: horaGt(p.created_time), titulo: tituloDe(p.message), estado: 'publicada',
       alcance, vistas, clics, reacciones, interacciones, enlace: p.permalink_url ?? null,
       programadaPara: p.scheduled_publish_time ? fechaGt(p.scheduled_publish_time) : null,
+      // Detalle (15/12/2026). Comentarios: solo si Meta los diera (pide pages_read_user_content); guardados: Facebook no los da.
+      horaMinuto: horaMinutoGt(p.created_time), texto: textoDe(p.message), imagen: p.full_picture ?? null,
+      comentarios: numeroONulo(p.comments?.summary?.total_count), compartidos: Number(p.shares?.count) || 0, guardados: null,
     }
   }).filter((p) => p.fecha)
 }
@@ -131,6 +157,11 @@ export function publicacionesInstagram(media = [], cuenta) {
       alcance: valorInsight(m.insights, 'reach'), vistas: valorInsight(m.insights, 'views'), clics: null, reacciones: Number(m.like_count) || 0,
       interacciones: total || (Number(m.like_count) || 0) + (Number(m.comments_count) || 0),
       enlace: m.permalink ?? null, programadaPara: null,
+      // Detalle (15/12/2026). Video y reel: la portada (thumbnail_url). Compartidos y guardados: consulta aparte (m.extra).
+      horaMinuto: horaMinutoGt(m.timestamp), texto: textoDe(m.caption),
+      imagen: (m.media_type === 'VIDEO' ? m.thumbnail_url ?? m.media_url : m.media_url ?? m.thumbnail_url) ?? null,
+      comentarios: numeroONulo(m.comments_count),
+      compartidos: m.extra ? valorInsight(m.extra, 'shares') : null, guardados: m.extra ? valorInsight(m.extra, 'saved') : null,
     }
   }).filter((p) => p.fecha)
 }

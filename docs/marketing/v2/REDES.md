@@ -611,6 +611,42 @@ siempre (las publicaciones del mismo día comparten sus leads), así que pueden 
 «Detalle de cada publicación»: la tabla de Publicaciones, ordenada por impacto, con «Mejor de <marca>» y orden por columna.
 «Aperturas» no existe en redes: se usan vistas.
 
+### 7.12 Mockup v8: «Rendimiento de publicaciones» y ventana de detalle · 15/12/2026
+
+**Sección** (`pantalla/redes/RendimientoPublicaciones.jsx`, cálculos en `datos/rendimientoPublicaciones.js`): junta
+«¿Qué publicación funcionó mejor?», «Leads calificados por publicación» y «Detalle de cada publicación».
+- Filtro de red propio (Todas / Facebook / Instagram): solo afecta a esta sección. Si arriba ya hay una red elegida, no
+  se muestra. Con una red elegida aquí, el «Total del mes» de leads son los estimados a esa red; con «Todas», los del
+  mes exactos de Prospekt (igual que antes).
+- Orden: Leads (el ranking de siempre: leads → clics → alcance), Clics o Vistas (en empate, el mismo ranking).
+- Top 3 en tarjetas con imagen; la primera más grande, con mini recorrido (vistas → clics → leads) y nota de empate
+  si la #2 tiene el mismo valor. La medalla «#1 del mes» y el borde dorado son solo para la ganadora por leads.
+- 4 destacadas: más clics, más alcance, más interacciones y «Requiere atención» (el peor resultado de siempre).
+- «Todas las publicaciones»: la tabla de antes con miniatura, ícono de la red, leads en pastilla, % de clic con
+  barrita, 5 visibles y «Ver todas».
+
+**Diseño compacto (mockup v9, 15/12/2026):** el Top 3 es una franja de 3 tarjetas horizontales del mismo tamaño (imagen
+de 92 px con medalla 1-2-3 y la red); el borde dorado es solo para la ganadora real por leads (ordenando por Clics o
+Vistas, la primera lleva la medalla «1» sin borde). Sin mini recorrido ni nota larga en la #1: la nota de empate va en
+el encabezado del Top 3 en una línea corta. Las 4 destacadas son renglones delgados; la tabla usa miniatura de 40 px
+con la red y filas bajas. Sin la franja de 5 números ni «#1 del mes» en la tabla (decisión de Keily).
+
+**Ventana de detalle de una publicación** (`pantalla/redes/DetallePublicacion.jsx`): se abre igual desde Publicaciones
+y desde el Resumen. El detalle de una marca y las publicaciones que «no salieron» siguen con la ventana de antes.
+- Izquierda: la publicación como se ve (marca, texto completo, imagen, reacciones/comentarios/compartidos si Meta los
+  da), «Abrir en Facebook/Instagram», formato, fecha y hora, marca y país, la misma pieza en la otra red (misma marca,
+  mismo texto y ±1 día) y la hora en que se actualizó de Meta.
+- Derecha: leads, vistas, alcance y clics/% clic con ▲/▼ frente al promedio del mes (dentro de ±5 % = «en el
+  promedio»); recorrido vistas → alcance → interacciones → clics → leads; interacciones con su tasa; puesto en el mes;
+  tabla de leads atribuidos (lead, ejecutivo, llegó, reunión, estado) con la nota de que es estimado.
+- No hay «vistas por día»: Meta no lo da por publicación. Comentarios de Facebook: «sin dato» hasta tener el token con
+  `pages_read_user_content`. Guardados de Facebook: «no aplica».
+
+**Servidor**: Facebook pide además `full_picture`; Instagram, `media_url` y `thumbnail_url`, y en una consulta aparte
+`shares` y `saved` (si esa consulta falla, las publicaciones salen igual y esos dos dicen «sin dato»). Campos nuevos
+de cada publicación: `horaMinuto`, `texto`, `imagen`, `comentarios`, `compartidos`, `guardados`. Los de antes no
+cambiaron. Sin permisos nuevos.
+
 **Lead calificado y reunión** (`datos/leadsReunion.js`, `server/redes/leads.js` → `lead.reunion`): según el ingeniero,
 calificado = reunión agendada con fecha y hora. Prospekt la manda (`fecha_agendada`, `hora_agendada` en hora local del
 país, `tipo_reunion`). Conteo del 08/12/2026: 184 de 262 calificados de Redes con fecha y hora; 78 sin ella.

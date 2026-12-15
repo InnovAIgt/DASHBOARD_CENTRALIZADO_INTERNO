@@ -161,8 +161,9 @@ export function nombreCampana(nombre) {
   return textoNormal(t)
 }
 
-const EMOJI_BORDE = /^[\s\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}‍️]+|[\s\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}‍️]+$/gu
-/** Título sin emojis al inicio ni al final (los del medio se quedan). */
+// 15/12/2026: también las comillas de los bordes (un texto que empezaba con «"⚠ ¿Tu flota…» dejaba la comilla suelta).
+const EMOJI_BORDE = /^[\s\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}‍️"“”„«»'‘’]+|[\s\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}‍️"“”„«»'‘’]+$/gu
+/** Título sin emojis ni comillas al inicio ni al final (los del medio se quedan). */
 export const tituloLimpio = (t) => String(t ?? '').replace(EMOJI_BORDE, '').trim() || String(t ?? '')
 
 /** Separa los anuncios de marketing de los de reclutamiento (estos no cuentan en inversión, mensajes ni costo). */

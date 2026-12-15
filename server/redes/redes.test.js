@@ -311,3 +311,43 @@ test('caché: si Meta responde vacío, la copia dura poco aunque el mes ya haya 
   assert.ok(llamadas.length > n, 'a los 5 min se vuelve a pedir (no se guardó 24 h vacío)')
   vaciarCacheRedes()
 })
+
+test('detalle de la publicación (15/12/2026): imagen, texto completo, hora con minutos y comentarios/compartidos/guardados', async () => {
+  const { horaMinutoGt, textoDe, LARGO_TEXTO } = await import('./transformar.js')
+  assert.equal(horaMinutoGt('2026-11-10T16:15:00+0000'), '10:15')
+  assert.equal(textoDe('  Línea 1\r\nLínea 2  '), 'Línea 1\nLínea 2')
+  assert.equal(textoDe(''), null)
+  assert.equal(textoDe('x'.repeat(LARGO_TEXTO + 50)).length, LARGO_TEXTO)
+  const ins = (v) => ({ data: [{ name: 'post_total_media_view_unique', period: 'lifetime', values: [{ value: v }] }] })
+  const [fb] = publicacionesFacebook([{ id: '1_3', created_time: '2026-11-10T16:15:00+0000', message: 'Texto inventado\ncompleto', full_picture: 'https://imagen.example/fb.jpg',
+    shares: { count: 4 }, insights: ins(10) }], GT)
+  assert.deepEqual([fb.horaMinuto, fb.texto, fb.imagen, fb.comentarios, fb.compartidos, fb.guardados, fb.hora, fb.alcance],
+    ['10:15', 'Texto inventado\ncompleto', 'https://imagen.example/fb.jpg', null, 4, null, 10, 10], 'Facebook: sin permiso no hay comentarios; guardados no existe')
+  const [fbSin] = publicacionesFacebook([{ id: '1_4', created_time: '2026-11-10T16:15:00+0000', insights: ins(1) }], GT)
+  assert.deepEqual([fbSin.imagen, fbSin.texto, fbSin.compartidos], [null, null, 0])
+  const extra = { data: [{ name: 'shares', values: [{ value: 6 }] }, { name: 'saved', values: [{ value: 2 }] }] }
+  const ig = publicacionesInstagram([
+    { id: '7', timestamp: '2026-11-11T20:05:00+0000', caption: 'Foto inventada', media_type: 'IMAGE', media_product_type: 'FEED', media_url: 'https://imagen.example/ig.jpg', comments_count: 3, like_count: 9, extra },
+    { id: '6', timestamp: '2026-11-11T20:05:00+0000', caption: 'Reel inventado', media_type: 'VIDEO', media_product_type: 'REELS', media_url: 'https://video.example/v.mp4', thumbnail_url: 'https://imagen.example/portada.jpg' },
+  ], GT)
+  assert.deepEqual([ig[0].imagen, ig[0].comentarios, ig[0].compartidos, ig[0].guardados, ig[0].horaMinuto], ['https://imagen.example/ig.jpg', 3, 6, 2, '14:05'])
+  assert.deepEqual([ig[1].imagen, ig[1].comentarios, ig[1].compartidos, ig[1].guardados], ['https://imagen.example/portada.jpg', null, null, null], 'video: la portada; sin la consulta aparte, sin dato')
+})
+
+test('Instagram: si la consulta aparte de compartidos y guardados falla, las publicaciones salen igual', async () => {
+  const { mediaInstagram } = await import('./rutas.js')
+  const viejo = globalThis.fetch
+  const respuesta = (cuerpo, status = 200) => ({ ok: status < 400, status, json: async () => cuerpo, text: async () => JSON.stringify(cuerpo) })
+  globalThis.fetch = async (url) => {
+    const u = new URL(String(url))
+    if (u.pathname.endsWith('/media')) return respuesta({ data: [{ id: '11', timestamp: '2026-11-05T15:00:00+0000' }] })
+    if (String(u.searchParams.get('fields')).startsWith('insights.metric(shares')) return respuesta({ error: { code: 100, message: 'métrica no soportada (inventado)' } }, 400)
+    return respuesta({ 11: { id: '11', timestamp: '2026-11-05T15:00:00+0000', caption: 'Inventada', media_type: 'IMAGE' } })
+  }
+  try {
+    const desde = Date.parse('2026-11-01T06:00:00Z') / 1000, hasta = Date.parse('2026-12-01T06:00:00Z') / 1000
+    const media = await mediaInstagram('999', desde, hasta, { env: { META_TOKEN: 'token-inventado' }, esperasReintento: [] })
+    assert.equal(media.length, 1)
+    assert.equal(media[0].extra, undefined)
+  } finally { globalThis.fetch = viejo }
+})
