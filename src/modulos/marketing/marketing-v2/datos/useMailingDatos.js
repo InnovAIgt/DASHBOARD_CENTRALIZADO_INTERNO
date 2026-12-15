@@ -5,8 +5,11 @@
 //   /api/marketing/mailing/leads    → leads calificados de Prospekt atribuidos a campañas (sin correo ni teléfono)
 // Si el resumen o el detalle fallan, la pantalla sigue con los totales y avisa. Los leads se piden APARTE: si Prospekt
 // tarda o falla, Mailing carga igual y solo la parte de leads muestra su aviso.
-import { useCallback, useEffect, useState } from 'react'
+// CORTE (15/12/2026): aquí, en un solo lugar, se dejan solo las campañas lanzadas desde el 01/11/2026, sus filas por
+// correo y los leads asignados a ellas (datos/corteMailing.js). Todas las sub-pestañas y el PDF ya reciben eso.
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { aplicarManual } from './calculos.js'
+import { idsDe, recortarCampanas, recortarDetalle, recortarLeads } from './corteMailing.js'
 
 async function pedir(url, señal) {
   const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: señal })
@@ -52,16 +55,17 @@ export function useMailingDatos() {
         return
       }
       const ok = (r) => r.status === 'fulfilled'
+      const recortadas = recortarCampanas(campanas.value.campanas ?? [])
       setEstado({
         cargando: false,
         error: null,
-        campanas: campanas.value.campanas ?? [],
+        campanas: recortadas,
         avisos: [...(campanas.value.avisos ?? []), ...(ok(resumen) ? resumen.value.avisos ?? [] : [])],
         actualizado: campanas.value.actualizado ?? null,
         edicionHabilitada: campanas.value.edicionHabilitada === true,
         resumen: ok(resumen) ? resumen.value : null,
         errorResumen: ok(resumen) ? null : resumen.reason?.message || 'No se pudo leer el detalle de los eventos.',
-        detalle: ok(detalle) ? detalle.value : null,
+        detalle: ok(detalle) ? recortarDetalle(detalle.value, idsDe(recortadas)) : null,
         errorDetalle: ok(detalle) ? null : detalle.reason?.message || 'No se pudo leer el detalle por correo.',
       })
     })
@@ -70,6 +74,13 @@ export function useMailingDatos() {
 
   // Lo guardado con la clave de Marketing se aplica al instante (sin esperar la caché del servidor).
   const actualizarCampana = useCallback((id, manual) => setEstado((e) => ({ ...e, campanas: e.campanas.map((c) => (c.id === id ? aplicarManual(c, manual) : c)) })), [])
-  const leads = useLeadsMailing(vuelta)
+  const leadsCrudos = useLeadsMailing(vuelta)
+  // Leads: solo los asignados a una campaña que quedó. «crudo» guarda los conteos de Prospekt sin recortar (nota).
+  const ids = useMemo(() => idsDe(estado.campanas), [estado.campanas])
+  const leads = useMemo(() => ({
+    ...leadsCrudos,
+    filas: recortarLeads(leadsCrudos.filas, ids),
+    crudo: { total: leadsCrudos.filas.length, conCorreo: leadsCrudos.filas.filter((x) => x.tieneCorreo).length },
+  }), [leadsCrudos, ids])
   return { ...estado, leads, reintentar, actualizarCampana }
 }

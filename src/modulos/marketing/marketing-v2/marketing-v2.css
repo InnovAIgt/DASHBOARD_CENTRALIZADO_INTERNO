@@ -109,6 +109,43 @@
 }
 .mkv2 .mkv2-panel-prueba { min-height: 38px; white-space: nowrap; }
 
+/* ---------- Filtro «Campaña» con casillas (pantalla/mailing/SelectorCampanas.jsx, 15/12/2026) ---------- */
+.mkv2 .mkv2-selcamp { position: relative; }
+.mkv2 .mkv2-selcamp-boton { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.mkv2 .mkv2-selcamp-boton > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkv2 .mkv2-selcamp-boton > svg { flex-shrink: 0; color: var(--fv2-tenue); }
+.mkv2 .mkv2-selcamp-boton.is-puesto { border-color: var(--fv2-rojo); }
+.mkv2 .mkv2-selcamp-panel {
+  position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: min(640px, calc(100vw - 48px));
+  display: grid; gap: 8px; padding: 10px; background: var(--fv2-fondo); border: 1px solid var(--fv2-borde-fuerte);
+  border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+}
+.mkv2 .mkv2-selcamp-buscar { position: relative; }
+.mkv2 .mkv2-selcamp-buscar > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--fv2-tenue); pointer-events: none; }
+.mkv2 .mkv2-selcamp-buscar .mkv2-control { padding-left: 30px; height: 34px; }
+.mkv2 .mkv2-selcamp-acciones { display: flex; align-items: center; gap: 8px; }
+.mkv2 .mkv2-selcamp-acciones button {
+  padding: 4px 10px; border: 1px solid var(--fv2-borde-fuerte); border-radius: 7px; background: var(--fv2-caja);
+  color: var(--fv2-texto); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.mkv2 .mkv2-selcamp-acciones button:hover:not(:disabled) { border-color: var(--fv2-rojo); }
+.mkv2 .mkv2-selcamp-acciones button:disabled { opacity: .45; cursor: default; }
+.mkv2 .mkv2-selcamp-acciones small { margin-left: auto; font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-selcamp-lista { max-height: 340px; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--fv2-borde); }
+.mkv2 .mkv2-selcamp-op {
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 7px 8px; border-bottom: 1px solid var(--fv2-borde); border-radius: 6px; cursor: pointer;
+}
+.mkv2 .mkv2-selcamp-op:hover { background: rgba(255, 255, 255, .04); }
+.mkv2 .mkv2-selcamp-op.is-marcada { background: rgba(196, 60, 80, .10); }
+.mkv2 .mkv2-selcamp-texto { display: grid; gap: 2px; min-width: 0; }
+.mkv2 .mkv2-selcamp-texto b, .mkv2 .mkv2-selcamp-texto small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkv2 .mkv2-selcamp-texto b { font-size: 12.5px; font-weight: 700; color: var(--fv2-texto); }
+.mkv2 .mkv2-selcamp-texto small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-selcamp-op time { font-family: var(--fv2-mono, ui-monospace, monospace); font-size: 11.5px; color: var(--fv2-texto); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-selcamp-vacio { padding: 14px 8px; font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-selcamp-nota { margin: 0; font-size: 11px; color: var(--fv2-tenue); }
+
 /* ---------- Tarjetas (card + toolbar de la plantilla) ---------- */
 .mkv2 .mkv2-tarjeta {
   min-width: 0; padding: 20px 22px; background: var(--fv2-panel); border: 1px solid var(--fv2-borde);
@@ -210,6 +247,7 @@
 /* Fila de calidad: tarjetas bajitas (número + título; explicación en el «?») */
 .mkv2 .mkv2-bajitas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .mkv2 .mkv2-bajitas.mkv2-bajitas6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.mkv2 .mkv2-bajitas.mkv2-bajitas5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mkv2 .mkv2-bajita {
   --mkv2-color: var(--mkv2-gris);
   position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; min-width: 0; min-height: 84px; padding: 10px 30px 10px 12px;
@@ -719,7 +757,7 @@
 @media (max-width: 900px) { .mkv2 .mkv2-ejecutivos3 { grid-template-columns: 1fr; } }
 @media (max-width: 1240px) {
   .mkv2 .mkv2-kpis6, .mkv2 .mkv2-minis6, .mkv2 .mkv2-minis5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .mkv2 .mkv2-bajitas, .mkv2 .mkv2-bajitas.mkv2-bajitas6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mkv2 .mkv2-bajitas, .mkv2 .mkv2-bajitas.mkv2-bajitas6, .mkv2 .mkv2-bajitas.mkv2-bajitas5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mkv2 .mkv2-panel-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1060px) {
@@ -728,7 +766,7 @@
 }
 @media (max-width: 760px) {
   .mkv2 .mkv2-kpis6, .mkv2 .mkv2-minis6, .mkv2 .mkv2-minis5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mkv2 .mkv2-bajitas, .mkv2 .mkv2-bajitas.mkv2-bajitas6, .mkv2 .mkv2-panel-filtros { grid-template-columns: 1fr 1fr; }
+  .mkv2 .mkv2-bajitas, .mkv2 .mkv2-bajitas.mkv2-bajitas6, .mkv2 .mkv2-bajitas.mkv2-bajitas5, .mkv2 .mkv2-panel-filtros { grid-template-columns: 1fr 1fr; }
   .mkv2 .mkv2-fecha { min-width: 0; }
   .mkv2 .mkv2-erow, .mkv2 .mkv2-compara .mkv2-erow { grid-template-columns: 96px minmax(0, 1fr) 92px; gap: 8px; }
   .mkv2 .mkv2-dona-area { grid-template-columns: 1fr; }

@@ -27,8 +27,12 @@ test('filtros: país, período (hora de Guatemala) y buscar', () => {
 
 test('filtros de campaña: solo los asignados a las campañas que quedan; sin ellos, todos', () => {
   assert.equal(filtrarLeads(FILAS, {}, CAMPANAS).length, 4)
-  assert.deepEqual(filtrarLeads(FILAS, { campana: '71' }, [CAMPANAS[0]]).map((x) => x.codigo), ['LD-1', 'LD-3'])
-  assert.deepEqual(filtrarLeads(FILAS, { campana: '78' }, [CAMPANAS[2]]).map((x) => x.codigo), ['LD-2'])
+  assert.deepEqual(filtrarLeads(FILAS, { campanas: ['71'] }, [CAMPANAS[0]]).map((x) => x.codigo), ['LD-1', 'LD-3'])
+  assert.deepEqual(filtrarLeads(FILAS, { campanas: ['78'] }, [CAMPANAS[2]]).map((x) => x.codigo), ['LD-2'])
+  // Varias campañas marcadas: los de cualquiera de ellas.
+  assert.deepEqual(filtrarLeads(FILAS, { campanas: ['71', '78'] }, [CAMPANAS[0], CAMPANAS[2]]).map((x) => x.codigo), ['LD-1', 'LD-2', 'LD-3'])
+  // Lista vacía = sin filtro de campaña.
+  assert.equal(filtrarLeads(FILAS, { campanas: [] }, CAMPANAS).length, 4)
   assert.deepEqual(filtrarLeads(FILAS, { cargo: 'GF' }, []).map((x) => x.codigo), [])
 })
 

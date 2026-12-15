@@ -207,16 +207,22 @@ se vea «100,0 %»).
 
 ## 7. Filtros y pestañas
 
+**Corte del 01/11/2026 (decisión de Keily, 15/12/2026; DECISIONES.md):** todo Mailing trabaja **solo con las campañas
+lanzadas desde el 1 de noviembre de 2026** (fecha de envío en hora de Guatemala; las programadas a futuro también entran).
+Las anteriores no se muestran ni se cuentan en ninguna sub-pestaña ni en el PDF; sus filas por correo tampoco. El corte
+se hace en un solo lugar (`datos/corteMailing.js`, `INICIO_MAILING`, aplicado en `datos/useMailingDatos.js`); no se
+borra nada en Brevo, Prospekt ni el servidor. Para moverlo basta cambiar esa fecha.
+
 **Filtros globales** (aplican a todas las vistas):
 
 | Filtro | Qué hace |
 |---|---|
-| Campaña | Una o todas |
+| Campaña | Lista con casillas: **varias a la vez** (ninguna marcada = todas). Cada campaña con su asunto, «#número · nombre real» y la **fecha en que se lanzó** a la derecha; la más reciente arriba. Buscador, «Marcar todas» (o «las encontradas») y «Limpiar» (15/12/2026). Con varias marcadas, las cifras suman esas campañas; «Filtrado por» muestra una etiqueta por campaña (más de 3: «N campañas») y el PDF las lista |
 | Cargo | GG, GF, GO o Sin clasificar |
 | Asunto | El mensaje enviado |
 | País | País del cliente identificado |
 | Cliente | Busca por empresa, código, contacto, correo o ejecutivo |
-| Desde / Hasta | Fechas de envío |
+| Desde / Hasta | Fechas de envío (no deja elegir antes del 01/11/2026) |
 | Campañas de prueba | Ocultas por defecto las campañas con **[VALIDACIÓN], [TEST] o [PRUEBA] entre corchetes**, o con la palabra **TEST** o **PRUEBA** sola (también en plural, sin importar mayúsculas ni tildes), con un interruptor para verlas. «Validación» sin corchetes no oculta (77, 78 y 79 son reales). Decisión del 24/11/2026 (DECISIONES.md). |
 
 **Las 7 sub-pestañas** (dentro de Mailing). Todas las cifras son clicables y llevan al detalle de los destinatarios.
@@ -228,7 +234,7 @@ se vea «100,0 %»).
 | **Correos por corregir** | Correo, cliente, ejecutivo, status (CORREGIR), motivo técnico, estado final, campaña y asunto, fecha de rebote; agrupado por ejecutivo con direcciones únicas; aviso al ejecutivo (sección 8) y descarga CSV global o por ejecutivo. **Muestra correos: requiere inicio de sesión** (sección 10). |
 | **Detalle por correo** | Tarjetas por estado (clic = filtro), **motivos técnicos** de CORREGIR y de MANTENER (clic = filtro por motivo) y la tabla: correo, cliente y país, ejecutivo, campaña, cargo, estado final, status, motivo técnico, indicación, apertura, clic, origen, fecha de envío y ficha. Búsqueda, filtros y descarga a Excel. Muestra correos sin inicio de sesión (DECISIONES.md). |
 | **Relación con clientes** | Correo, campaña y cargo objetivo, clasificación del cruce (sección 8), cliente(s), ejecutivo(s), código(s), cargo(s) en la base y estado del mailing; detalle clicable y descarga CSV. **Muestra correos: requiere inicio de sesión.** |
-| **Leads** | Leads calificados de Prospekt: código, fecha, país, asesor, etapa, campaña asignada y tipo de atribución (exacta, estimada o sin campaña), con los filtros de Mailing. Ver sección 11. |
+| **Leads** | Leads calificados de Prospekt: código, fecha, país, asesor, etapa, campaña asignada y tipo de atribución (exacta o estimada), con los filtros de Mailing. Solo leads de campañas desde el 01/11/2026. Ver sección 11. |
 | **Cargo y objetivo** | Para Marketing: cada campaña de Brevo con su cargo y su objetivo (sugeridos o elegidos a mano) y un botón Guardar protegido con la clave de Marketing. Ver sección 7.1. |
 
 ### 7.1 Cargo y objetivo (antes «Asignar cargo a campañas»)
@@ -577,11 +583,13 @@ El `asesor_nombre` de Prospekt se cruza con los ejecutivos de Cumplimiento de Cl
 
 ### 11.3 En la pantalla
 
-- **Solo leads de Mailing (Keily, 24/11/2026):** en la tarjeta, la sub-pestaña Leads y Comparar se cuentan por
-  defecto solo los leads **con campaña asignada** (exacta o estimada) **o con origen «PostIAlo Mailing»** (hoy 6). Los
-  demás orígenes (Redes, Web, PBX, Manual) no se cuentan en Mailing. El interruptor **«Ver leads de todos los
-  orígenes»** (apagado por defecto, el mismo en las tres vistas) los muestra para revisión.
-- **Resultados generales → Leads de Mailing:** total, exactos, estimados, sin campaña, cerrados (etapa 6) y el espacio
+- **Solo leads de campañas desde el 01/11/2026 (Keily, 15/12/2026):** en la tarjeta, la sub-pestaña Leads y Comparar
+  solo cuentan los leads **asignados (exacta o estimada) a una campaña lanzada desde el 01/11/2026**. Los «sin campaña»
+  no cuentan («no sabemos de dónde vinieron») y tampoco los que se asignan a una campaña anterior. Si el grupo de un lead
+  tiene campañas viejas y nuevas, se queda solo con las nuevas. Se quitaron la cifra «Sin campaña» y el interruptor «Ver
+  leads de todos los orígenes» (con esta regla ya no mostraría nada). Antes (24/11/2026): campaña asignada u origen
+  «PostIAlo Mailing», con el interruptor para revisión.
+- **Resultados generales → Leads de Mailing:** total, exactos, estimados, cerrados (etapa 6) y el espacio
   «No calificados: pendiente — Prospekt no envía origen ni correo». Nota: «Leads de correo: X. Solo N de M leads de
   Prospekt traen correo». Cada cifra abre la sub-pestaña Leads ya filtrada.
 - **Comparar campañas:** en la comparación detallada, columnas **Leads** (exactos + estimados de esa campaña),
@@ -591,7 +599,7 @@ El `asesor_nombre` de Prospekt se cruza con los ejecutivos de Cumplimiento de Cl
 - **Sub-pestaña «Leads»:** código, fecha (hora de Guatemala), país, asesor, etapa, campaña asignada, tipo de
   atribución y origen; barras por tipo y por etapa (clic = filtro), buscar y paginación. Sin correo ni teléfono.
 - **Filtros de Mailing:** País = país del lead; Período = fecha de creación del lead; Campaña, Cargo y Asunto = la
-  campaña asignada (con alguno puesto, los «sin campaña» no salen); Buscar = código, asesor o ejecutivo. Como en las
+  campaña asignada; Buscar = código, asesor o ejecutivo. Como en las
   demás vistas, País y Buscar solo aplican donde el país está activo (Comparar y Leads).
 
 ### 11.4 Errores y caché

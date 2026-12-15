@@ -8,7 +8,11 @@ export { CLASIFICACIONES, clasificarCruce, porcentaje, semaforoEntrega, SIN_CLAS
 export const OPCIONES_CARGO = [...CARGOS, SIN_CLASIFICAR]
 export const NOMBRE_CARGO = { GG: 'Gerente General', GF: 'Gerente Financiero', GO: 'Gerente de Operaciones', [SIN_CLASIFICAR]: SIN_CLASIFICAR }
 
-export const FILTROS_INICIALES = { campana: '', cargo: '', asunto: '', desde: '', hasta: '', mostrarPrueba: false, pais: '', cliente: '' }
+// campanas: ids (texto) marcados en el filtro de Campaña (varias a la vez, 15/12/2026); vacío = todas.
+export const FILTROS_INICIALES = { campanas: [], cargo: '', asunto: '', desde: '', hasta: '', mostrarPrueba: false, pais: '', cliente: '' }
+
+/** ¿El filtro k está puesto (distinto de como empieza)? Las listas cuentan si tienen algo. */
+export const filtroPuesto = (filtros, k) => (Array.isArray(FILTROS_INICIALES[k]) ? (filtros?.[k]?.length ?? 0) > 0 : filtros?.[k] !== FILTROS_INICIALES[k])
 
 const DIA_GT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala', year: 'numeric', month: '2-digit', day: '2-digit' })
 const FECHA_GT = new Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -36,7 +40,7 @@ export function fechaHora(iso) {
 export function filtrarCampanas(campanas = [], f = FILTROS_INICIALES) {
   return campanas.filter((c) => {
     if (!f.mostrarPrueba && c.esPrueba) return false
-    if (f.campana && String(c.id) !== String(f.campana)) return false
+    if (f.campanas?.length && !f.campanas.some((id) => String(id) === String(c.id))) return false
     if (f.cargo && c.cargo !== f.cargo) return false
     if (f.asunto && c.asunto !== f.asunto) return false
     if (f.desde || f.hasta) {
@@ -73,11 +77,13 @@ export function campanasComparables(campanas = [], incluirPequenas = false) {
   return { lista: incluirPequenas ? enviadas : enviadas.filter(grande), pequenas: enviadas.filter((c) => !grande(c)).length }
 }
 
-/** Opciones de los menús Campaña y Asunto (según la opción de ver o no las de prueba). */
+/** Opciones de los menús Campaña y Asunto (según la opción de ver o no las de prueba). Campañas: la más reciente arriba. */
 export function opcionesFiltros(campanas = [], mostrarPrueba = false) {
   const visibles = campanas.filter((c) => mostrarPrueba || !c.esPrueba)
+  const tiempo = (c) => { const t = Date.parse(c.fecha); return Number.isNaN(t) ? -Infinity : t }
   return {
-    campanas: visibles.map((c) => ({ id: c.id, nombre: c.nombre, asunto: c.asunto, fecha: c.fecha })),
+    campanas: visibles.map((c) => ({ id: c.id, nombre: c.nombre, asunto: c.asunto, fecha: c.fecha }))
+      .sort((a, b) => tiempo(b) - tiempo(a) || Number(b.id) - Number(a.id)),
     asuntos: [...new Set(visibles.map((c) => c.asunto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')),
   }
 }

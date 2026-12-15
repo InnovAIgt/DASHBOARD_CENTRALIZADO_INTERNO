@@ -2,6 +2,22 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-15 · Mailing: filtro de campañas con casillas y solo campañas desde el 01/11/2026
+
+- Pedido de Keily (rama `mailing-filtro-campanas`): el filtro de Campaña ahora es una lista con **casillas** (varias a
+  la vez), con la **fecha de lanzamiento** a la derecha, la más reciente arriba, buscador, «Marcar todas» y «Limpiar».
+  Pieza nueva `pantalla/mailing/SelectorCampanas.jsx`. El filtro guarda una lista (`campanas`); un clic en una campaña
+  de Generales o Comparar sigue marcando solo esa.
+- **Corte del 01/11/2026** para todo Mailing (DECISIONES.md): campañas, filas por correo, contadores, PDF y Período
+  (no deja elegir antes). Leads: solo los asignados a esas campañas; se quitaron «Sin campaña» y el interruptor «Ver
+  leads de todos los orígenes». Un solo lugar: `datos/corteMailing.js` (aplicado en `useMailingDatos.js`).
+- Las sumas no cambian: con una sola campaña marcada da lo mismo que antes; con varias, la suma de esas.
+- Pruebas: Marketing 125 de 125 (antes 120; nuevas del corte y de varias campañas, con datos inventados), `tsc` sin
+  errores y `vite build` bien. Revisión visual con datos inventados (el navegador no llamó a Brevo ni a Prospekt): la
+  lista muestra solo las 6 campañas desde noviembre, sin la del 31/10 a las 23:30; dos marcadas suman las dos; se cierra
+  con clic afuera y con Esc; Leads muestra 3 de 6 (sin los «sin campaña» ni el de octubre); sin errores.
+- El rediseño de Redes «Rendimiento de publicaciones» queda pendiente (PENDIENTES.md).
+
 ## 2026-12-08 · Tablas que se ordenan de mayor a menor con un clic
 
 - Tarea «Hacer que las columnas de las tablas se puedan ordenar de mayor a menor con un clic». Los 12 dashboards HTML ya

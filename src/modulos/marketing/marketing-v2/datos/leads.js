@@ -23,8 +23,9 @@ const normalizarTexto = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]
 
 /**
  * ¿Es un lead de Mailing? (Keily, 24/11/2026): tiene campaña asignada (exacta o estimada) o su origen es
- * «PostIAlo Mailing». Los demás orígenes (Redes, Web, PBX, Manual…) no se cuentan en Mailing, salvo con el interruptor
- * «Ver leads de todos los orígenes».
+ * «PostIAlo Mailing». Desde el 15/12/2026 Mailing además solo cuenta los asignados a una campaña lanzada desde el
+ * 01/11/2026 (datos/corteMailing.js): los «sin campaña» y los demás orígenes ya no se ven (se quitó el interruptor
+ * «Ver leads de todos los orígenes»).
  */
 export const esLeadMailing = (x) => x.atribucion === 'exacta' || x.atribucion === 'estimada' || normalizarTexto(x.origen).replace(/\s+/g, ' ') === 'postialo mailing'
 
@@ -42,7 +43,7 @@ export const notaLeads = ({ deCorreo, conCorreo, total }) => `Leads de correo: $
  * @param {object[]} campanas  campañas que quedan con los filtros (filtrarCampanas)
  */
 export function filtrarLeads(filas = [], f = {}, campanas = []) {
-  const porCampana = Boolean(f.campana || f.cargo || f.asunto)
+  const porCampana = Boolean(f.campanas?.length || f.cargo || f.asunto)
   const ids = new Set(campanas.map((c) => Number(c.id)))
   const buscar = normalizarTexto(f.cliente)
   return filas.filter((x) => {

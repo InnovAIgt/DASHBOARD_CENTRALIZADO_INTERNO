@@ -3,6 +3,18 @@
 Decisiones tomadas para el dashboard Canales de marketing, con fecha y quién decidió. Lo más reciente va arriba.
 El detalle técnico de cada una está en [MAILING.md](MAILING.md) y su seguimiento en [PENDIENTES.md](PENDIENTES.md).
 
+## 2026-12-15 · Mailing solo cuenta las campañas lanzadas desde el 01/11/2026
+
+- **Decisión de Keily:** todo Mailing (todas las sub-pestañas, contadores y PDF) se basa **solo en las campañas
+  lanzadas desde el 1 de noviembre de 2026** (fecha de envío, hora de Guatemala). «Las anteriores ya no las necesito.»
+  Las programadas a futuro entran. Las cifras bajan respecto a antes porque dejan de contar agosto a octubre.
+- **Leads:** solo cuentan los asignados (exacta o estimada) a una de esas campañas. Si un lead lo trajo una campaña de
+  octubre, **no cuenta**; los **«sin campaña» tampoco** («no sabemos de dónde vinieron»). Por eso se quitan la cifra
+  «Sin campaña» y el interruptor «Ver leads de todos los orígenes» (reemplaza la del 24/11/2026 de abajo).
+- **Filtro de Campaña:** casillas para elegir varias, con la fecha de lanzamiento a la par y la más reciente arriba.
+- No se borra nada: el corte es solo del dashboard (`datos/corteMailing.js`, `INICIO_MAILING`). Detalle en MAILING.md,
+  secciones 7 y 11.3.
+
 ## 2026-11-25 · Se quita la pestaña «Otros»
 
 - **Decisión de Keily:** Canales de marketing queda solo con **Mailing** y **Redes sociales**. La pestaña «Otros»
@@ -120,6 +132,9 @@ El detalle técnico de cada una está en [MAILING.md](MAILING.md) y su seguimien
 - Se compara en UTC con la hora de envío de Brevo y se muestra en hora de Guatemala. Se deja como está.
 
 ## 2026-11-24 · En Mailing solo se cuentan los leads de Mailing
+
+> Reemplazada el 15/12/2026: ahora solo cuentan los leads asignados a campañas desde el 01/11/2026 y se quitó el
+> interruptor (ver arriba).
 
 - **Decisión de Keily:** la tarjeta Leads, la sub-pestaña Leads y Comparar muestran por defecto **solo** los leads con
   campaña asignada (exacta o estimada) o con origen «PostIAlo Mailing» (hoy 6 de 291). Redes, Web, PBX y Manual no se

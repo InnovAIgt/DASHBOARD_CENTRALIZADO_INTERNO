@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, RefreshCw, X } from 'lucide-react'
 import { contadoresMailing, fechaCorta, filtrarCampanas, filtrarPorCliente, FILTROS_INICIALES, NOMBRE_CARGO, numero, opcionesFiltros } from '../datos/calculos.js'
 import { textosCampana } from '../datos/campana.js'
+import { INICIO_MAILING } from '../datos/corteMailing.js'
 import { esLeadMailing, filtrarLeads } from '../datos/leads.js'
 import { cargarHerramientaPdf, chipsFiltros, construirReporteMailing, MODULOS_PDF_MAILING, nombreArchivoPdf } from '../datos/pdfMailing.js'
 import { useMailingDatos } from '../datos/useMailingDatos.js'
@@ -61,27 +62,23 @@ export function Mailing({ sub, onSub }) {
   // País: solo en las vistas por correo, en Campañas («Por comercial») y en Leads; en las demás se ve desactivado y se conserva.
   const paisActivo = vistaPorCorreo || actual === 'comparar' || actual === 'leads'
   // Leads de Prospekt con los mismos filtros. País y Buscar cliente solo donde el país está activo (como en las demás vistas).
-  // Por defecto SOLO los leads de Mailing (con campaña asignada u origen «PostIAlo Mailing»); el interruptor
-  // «Ver leads de todos los orígenes» (apagado) muestra también Redes, Web, PBX y Manual, para revisión.
-  const [todosOrigenes, setTodosOrigenes] = useState(false)
+  // Solo los leads asignados a una campaña lanzada desde el 01/11/2026 (el recorte lo hace useMailingDatos); los
+  // «sin campaña» y los demás orígenes ya no cuentan (15/12/2026: se quitó «Ver leads de todos los orígenes»).
   const leads = useMemo(() => {
-    const todas = datos.leads?.filas ?? []
-    const deCorreo = todas.filter(esLeadMailing)
+    const deCorreo = (datos.leads?.filas ?? []).filter(esLeadMailing)
     const f = paisActivo ? filtros : { ...filtros, pais: '', cliente: '' }
     return {
       ...datos.leads,
-      filas: filtrarLeads(todosOrigenes ? todas : deCorreo, f, filtradas),
-      total: todas.length,
-      nota: { deCorreo: deCorreo.length, conCorreo: todas.filter((x) => x.tieneCorreo).length, total: todas.length },
-      todosOrigenes,
-      cambiarOrigenes: setTodosOrigenes,
+      filas: filtrarLeads(deCorreo, f, filtradas),
+      total: deCorreo.length,
+      nota: { deCorreo: deCorreo.length, conCorreo: datos.leads?.crudo?.conCorreo ?? 0, total: datos.leads?.crudo?.total ?? 0 },
     }
-  }, [datos.leads, filtros, filtradas, paisActivo, todosOrigenes])
+  }, [datos.leads, filtros, filtradas, paisActivo])
   const cuenta = { corregir: cuentas.corregir, clientes: cuentas.clientes, leads: datos.leads?.fuente === 'prospekt' ? leads.filas.length : null }
   const tituloCuenta = {
     corregir: cuentas.corregir != null ? `${numero(cuentas.corregir)} direcciones únicas · ${numero(cuentas.casosCorregir)} casos (correo + campaña)` : undefined,
     clientes: cuentas.clientes != null ? `${numero(cuentas.clientes)} filas (correo + campaña)` : undefined,
-    leads: cuenta.leads != null ? `${numero(cuenta.leads)} leads ${todosOrigenes ? 'de todos los orígenes' : 'de Mailing'} con los filtros` : undefined,
+    leads: cuenta.leads != null ? `${numero(cuenta.leads)} leads de Mailing con los filtros` : undefined,
   }
   const porCliente = Boolean(filtros.cliente) && !paisActivo
 
@@ -92,12 +89,17 @@ export function Mailing({ sub, onSub }) {
   const focoActual = foco?.vista === actual ? foco : null
   const globo = useGlobo()
   // Etiquetas «Filtrado por: …» (campaña y cargo, se pongan con un clic o desde los filtros); ✕ quita ese filtro.
-  const campanaElegida = filtros.campana ? datos.campanas.find((c) => String(c.id) === String(filtros.campana)) : null
+  // Campañas marcadas en el filtro (varias a la vez). Hasta 3 van con su propia etiqueta; más, en una sola.
+  const elegidas = filtros.campanas.map((id) => datos.campanas.find((c) => String(c.id) === String(id)) ?? { id: Number(id) || id })
+  const etiquetasCampana = elegidas.length > 3
+    ? [{ quitar: { campanas: [] }, texto: `${numero(elegidas.length)} campañas`, tip: elegidas.map((c) => textosCampana(c, c.id).corto).join('\n') }]
+    : elegidas.map((c) => ({ quitar: { campanas: filtros.campanas.filter((id) => String(id) !== String(c.id)) },
+      texto: textosCampana(c, c.id).corto, tip: textosCampana(c, c.id).tip }))
   const dia = (iso) => fechaCorta(`${iso}T12:00:00`)
   const etiquetas = [
     filtros.pais && { quitar: { pais: '' }, texto: `País: ${filtros.pais}${paisActivo ? '' : ' (no aplica aquí)'}`, tip: paisActivo ? undefined : TEXTO_PAIS_INACTIVO },
     (filtros.desde || filtros.hasta) && { quitar: { desde: '', hasta: '' }, texto: `Período: ${filtros.desde ? dia(filtros.desde) : 'inicio'} – ${filtros.hasta ? dia(filtros.hasta) : 'hoy'}` },
-    filtros.campana && { quitar: { campana: '' }, texto: textosCampana(campanaElegida, filtros.campana).corto, tip: textosCampana(campanaElegida, filtros.campana).tip },
+    ...etiquetasCampana,
     filtros.cargo && { quitar: { cargo: '' }, texto: NOMBRE_CARGO[filtros.cargo] && filtros.cargo !== NOMBRE_CARGO[filtros.cargo] ? `${filtros.cargo} · ${NOMBRE_CARGO[filtros.cargo]}` : filtros.cargo },
     filtros.asunto && { quitar: { asunto: '' }, texto: `Asunto: ${filtros.asunto}` },
     filtros.cliente && { quitar: { cliente: '' }, texto: `Cliente: ${filtros.cliente}` },
@@ -107,7 +109,7 @@ export function Mailing({ sub, onSub }) {
   // ---- PDF de la vista actual: herramienta compartida del portal (dashboard-pdf.js), sin modificarla ----
   // La ventana de módulos se crea una vez; siempre lee los datos actuales desde esta referencia.
   const datosPdf = useRef(null)
-  datosPdf.current = { filtros, campanaElegida, filtradas, cuentas, detalle }
+  datosPdf.current = { filtros, elegidas, filtradas, cuentas, detalle }
   const [pdfListo, setPdfListo] = useState(false)
   useEffect(() => {
     if (datos.cargando) return undefined
@@ -118,13 +120,13 @@ export function Mailing({ sub, onSub }) {
       pdf.openModulePicker({
         buttonId: ID_BOTON_PDF,
         modules: MODULOS_PDF_MAILING,
-        getFilterChips: () => chipsFiltros(datosPdf.current.filtros, datosPdf.current.campanaElegida),
+        getFilterChips: () => chipsFiltros(datosPdf.current.filtros, datosPdf.current.elegidas),
         buildReport: async (seleccion) => {
           const d = datosPdf.current
           const ids = new Set(d.filtradas.map((c) => c.id))
           const corregir = (d.detalle?.mostrarCorreos ? d.detalle.filas : []).filter((f) => f.status === 'CORREGIR' && ids.has(f.campana_id))
           return construirReporteMailing({ seleccion, campanas: d.filtradas, cuentas: d.cuentas, corregir, nombres: Object.fromEntries(d.filtradas.map((c) => [c.id, c])),
-            chips: chipsFiltros(d.filtros, d.campanaElegida), origen: window.location.origin })
+            chips: chipsFiltros(d.filtros, d.elegidas), origen: window.location.origin })
         },
         filename: () => nombreArchivoPdf(datosPdf.current.filtros),
       })
@@ -177,7 +179,8 @@ export function Mailing({ sub, onSub }) {
         edicionHabilitada={datos.edicionHabilitada} actualizarCampana={datos.actualizarCampana}
         foco={focoActual} abrir={abrir} filtrar={filtrar} filtros={filtros} limpiarFoco={() => setFoco(null)} volver={() => irA('generales')} reintentar={datos.reintentar} />
       {datos.actualizado && <p className="mkv2-nota mkv2-actualizado">
-        Datos de Brevo de las {new Date(datos.actualizado).toLocaleTimeString('es-GT', { timeZone: 'America/Guatemala', hour: '2-digit', minute: '2-digit' })} · se actualizan cada 10 minutos.
+        Datos de Brevo de las {new Date(datos.actualizado).toLocaleTimeString('es-GT', { timeZone: 'America/Guatemala', hour: '2-digit', minute: '2-digit' })} · se actualizan cada 10 minutos ·
+        solo campañas lanzadas desde el {fechaCorta(`${INICIO_MAILING}T12:00:00`)} (y los leads que se les asignan).
       </p>}
     </>}
     {globo.nodo}
