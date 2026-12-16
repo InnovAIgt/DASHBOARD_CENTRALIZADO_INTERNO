@@ -7,9 +7,10 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261211hover">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261215nc">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
+<script src="../../assets/js/facturacion-nc.js?v=20261215nc"></script>
 <script src="../../assets/js/estandar.js?v=20261210perf"></script>
 <script src="../../assets/js/dashboard-pdf-logo.js?v=20261021tokens"></script>
 <script src="../../assets/js/dashboard-pdf.js?v=20261021tokens"></script>
@@ -35,7 +36,7 @@
   <!-- 03 - INGRESOS: BARRA DE FILTROS FIJADA (.filters-bar) -->
   <section class="filters-bar-wrapper">
     <div class="filters-box-card">
-      <span class="filters-box-eyebrow">FILTROS DEL EJEMPLO</span>
+      <span class="filters-box-eyebrow">FILTROS</span>
       
       <div class="filters-bar">
         <!-- GRUPO OPERACIONES -->
@@ -66,26 +67,17 @@
           </div>
         </div>
 
-        <!-- GRUPO ESTADO CLIENTE (CARTERA ACTIVA VS INACTIVOS) -->
-        <div class="op-control-group" id="clientStatusGroup" title="Filtrar facturas según clientes activos en cartera SAP o clientes inactivos">
-          <span class="op-label">CLIENTES</span>
-          <div class="op-btn-group">
-            <button type="button" class="op-btn client-status-btn active" data-client-status="ALL" id="btnCliTodos">Todos</button>
-            <button type="button" class="op-btn client-status-btn" data-client-status="ACTIVO" id="btnCliActivos">Activos</button>
-            <button type="button" class="op-btn client-status-btn" data-client-status="INACTIVO" id="btnCliInactivos">Inactivos</button>
+        <!-- CONTROL DE DIVISA / FX ($ / Q) -->
+        <div class="fx-control" id="fxControlGroup" title="Cambiar divisa entre Dólares ($) y Quetzales (Q)">
+          <div class="fx-switch-row">
+            <span class="fx-currency-lbl active" id="lblUSD">$</span>
+            <label class="switch-wrap">
+              <input type="checkbox" id="currencyToggle" aria-label="Cambiar entre dólares y quetzales" />
+              <span class="switch-slider"></span>
+            </label>
+            <span class="fx-currency-lbl" id="lblGTQ">Q</span>
           </div>
-        </div>
-
-        <!-- CONTROL DE DIVISA / FX -->
-        <div class="fx-control is-locked-usd" id="fxControlGroup" title="En Todos (GT + SV) todos los montos de Guatemala (GTQ) se convierten a USD automáticamente">
-          <span class="fx-rate-text" id="fxRateText">1 USD = Q 7.63856</span>
-          <span class="fx-currency-lbl active" id="lblUSD">$</span>
-          <label class="switch-wrap">
-            <input type="checkbox" id="currencyToggle" disabled aria-label="Activar conversión de dólares a quetzales" />
-            <span class="switch-slider"></span>
-          </label>
-          <span class="fx-currency-lbl" id="lblGTQ">Q</span>
-          <span class="fx-lock-note" id="fxLockNote">Consolidado en USD</span>
+          <span class="fx-rate-sub" id="fxRateText">1 USD = Q 7.63856</span>
         </div>
 
         <!-- CONTROL DE PERÍODO -->
@@ -110,53 +102,58 @@
           </button>
         </div>
 
-        <!-- BOTÓN DISPARADOR DE FILTROS (.xf-panel) -->
-        <div class="filter-dropdown-anchor">
-          <button type="button" class="filters-btn" id="btnToggleFilters">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-            </svg>
-            <span>Filtros</span>
-            <span class="filters-badge" id="filterCountBadge" style="display:none;">0</span>
-            <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </button>
+        <div class="filters-actions-tail">
+          <!-- BOTÓN DISPARADOR DE FILTROS (.xf-panel) -->
+          <div class="filter-dropdown-anchor">
+            <button type="button" class="filters-btn" id="btnToggleFilters">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+              </svg>
+              <span>Filtros</span>
+              <span class="filters-badge" id="filterCountBadge" style="display:none;">0</span>
+              <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
 
-          <!-- PANEL DESPLEGABLE CON CHECKLIST TIPO EXCEL -->
-          <div class="xf-panel hidden" id="xfPanel">
-            <div class="xf-grid">
-              <!-- COLUMNA 1: LÍNEA DE NEGOCIO -->
-              <div class="xf-col" id="xfColLineas"></div>
+            <!-- PANEL DESPLEGABLE CON CHECKLIST TIPO EXCEL -->
+            <div class="xf-panel hidden" id="xfPanel">
+              <div class="xf-grid">
+                <!-- COLUMNA 1: LÍNEA DE NEGOCIO -->
+                <div class="xf-col" id="xfColLineas"></div>
 
-              <!-- COLUMNA 2: TIPO DE FACTURA (Cíclica, Manuales, Refacturación) -->
-              <div class="xf-col" id="xfColFacturas"></div>
+                <!-- COLUMNA 2: TIPO DE FACTURA (Cíclica, Manuales, Refacturación) -->
+                <div class="xf-col" id="xfColFacturas"></div>
 
-              <!-- COLUMNA 3: ESTADO DE PAGO (Pagadas, Pendientes, Vencidas) -->
-              <div class="xf-col" id="xfColEstadoPago"></div>
-            </div>
+                <!-- COLUMNA 3: ESTADO DE PAGO (Pagadas, Pendientes, Vencidas) -->
+                <div class="xf-col" id="xfColEstadoPago"></div>
 
-            <!-- PIE DEL PANEL DE FILTROS -->
-            <div class="xf-footer">
-              <button type="button" class="xf-btn-clean" id="btnCleanAllFilters">Limpiar todo</button>
-              <button type="button" class="xf-btn-apply" id="btnApplyFilters">Aplicar</button>
+                <!-- COLUMNA 4: CARTERA CLIENTES (Todos, Activos, Inactivos) -->
+                <div class="xf-col" id="xfColClienteEstado"></div>
+              </div>
+
+              <!-- PIE DEL PANEL DE FILTROS -->
+              <div class="xf-footer">
+                <button type="button" class="xf-btn-clean" id="btnCleanAllFilters">Limpiar todo</button>
+                <button type="button" class="xf-btn-apply" id="btnApplyFilters">Aplicar</button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <button type="button" class="dashboard-pdf-trigger" id="btnDashboardPdf" title="Descargar módulos del dashboard en PDF">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          PDF
-        </button>
-        <!-- BOTÓN REFRESH CIRCULAR -->
-        <button type="button" class="refresh-circle-btn" id="btnGlobalRefresh" title="Actualizar datos del dashboard">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"></path>
-          </svg>
-        </button>
+          <button type="button" class="dashboard-pdf-trigger" id="btnDashboardPdf" title="Descargar módulos del dashboard en PDF">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            PDF
+          </button>
+          <!-- BOTÓN REFRESH CIRCULAR -->
+          <button type="button" class="refresh-circle-btn" id="btnGlobalRefresh" title="Actualizar datos del dashboard">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"></path>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -259,6 +256,18 @@
       </div>
     </section>
 
+    <!-- GRÁFICA MENSUAL MIXTA: TIPO DE FACTURACIÓN Y CARTERA ACTIVA VS INACTIVA -->
+    <section class="bill-card bill-panel bill-mix-card" id="monthlyMixCard">
+      <div class="bill-line-monthly-head">
+        <div>
+          <p class="bill-eyebrow" id="monthlyMixEyebrow">COMPOSICIÓN MENSUAL</p>
+          <h2 id="monthlyMixTitle">Mix mensual por tipo de factura y cartera de clientes</h2>
+          <span class="caption" id="monthlyMixCaption">Cíclica, Manuales y Refacturación junto a clientes activos vs. inactivos mes a mes</span>
+        </div>
+      </div>
+      <div class="bill-mix-grid" id="monthlyMixGrid"></div>
+    </section>
+
     <!-- CRUCE DE CLIENTES ACTIVOS VS FACTURADOS (CLIENTES NO FACTURADOS) -->
     <section class="bill-card bill-panel bill-unbilled-card" id="unbilledClientsSection">
       <div class="bill-unbilled-head">
@@ -355,6 +364,56 @@
         </table>
       </div>
       <div class="bill-pager" id="issuedTablePager" hidden></div>
+    </section>
+
+    <!-- SECCIÓN NOTAS DE CRÉDITO Y CONCILIACIÓN SAP -->
+    <section class="bill-card bill-panel nc-section" id="creditNotesSection">
+      <div class="nc-head">
+        <div>
+          <p class="bill-eyebrow" id="ncEyebrow">AUDITORÍA DE NOTAS DE CRÉDITO SAP</p>
+          <h2 id="ncTitle">Notas de crédito y conciliación de refacturación</h2>
+          <span class="caption" id="ncSubtitle">Clasificación mensual automática: igual valor, valor diferente (requiere autorización) y sin refacturación (crítico)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="bill-pay-pill" id="btnRefreshNc" title="Consultar nuevamente notas de crédito en SAP">Actualizar NC</button>
+        </div>
+      </div>
+
+      <div class="nc-kpis" id="ncKpiGrid"></div>
+      <div class="nc-insights-grid" id="ncInsightsGrid"></div>
+
+      <div class="nc-toolbar" id="ncToolbar">
+        <div class="nc-filter-tabs" id="ncClassTabs">
+          <button type="button" class="nc-tab-btn active" data-nc-class="ALL">Todas</button>
+          <button type="button" class="nc-tab-btn" data-nc-class="CON_REFACT_DIF">Valor diferente · Autorización</button>
+          <button type="button" class="nc-tab-btn" data-nc-class="SIN_REFACT">Sin refacturación · Crítico</button>
+          <button type="button" class="nc-tab-btn" data-nc-class="CON_REFACT_IGUAL">Igual valor · Automática</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;justify-content:flex-end;">
+          <input class="bill-query" id="ncSearchInput" type="search" placeholder="Buscar NC, cliente, factura base, motivo o usuario..." style="max-width:340px;" />
+          <span class="caption" id="ncTableSummary">0 notas de crédito</span>
+        </div>
+      </div>
+
+      <div class="bill-table-wrap" style="max-height:430px;overflow-y:auto;">
+        <table id="tableCreditNotes" class="nc-table">
+          <thead>
+            <tr>
+              <th style="width:11%;">NC # / Fecha</th>
+              <th style="width:19%;">Cliente / País</th>
+              <th style="width:12%;">Factura base</th>
+              <th style="width:12%;">Refacturación</th>
+              <th style="width:13%;text-align:right;" class="num">Montos y dif.</th>
+              <th style="width:15%;">Clasificación</th>
+              <th style="width:18%;">Motivo / Usuario</th>
+            </tr>
+          </thead>
+          <tbody id="ncRows">
+            <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Consultando notas de crédito SAP...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="bill-pager" id="ncTablePager" hidden></div>
     </section>
     </div><!-- FIN #viewFacturacion -->
 
@@ -582,6 +641,40 @@
             <tbody id="svDteRows">
               <tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Sin datos cargados.</td></tr>
             </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONCILIACIÓN: REFACTURACIÓN / MANUALES / POSIBLES VENCIDOS FALSOS -->
+  <div id="typeNcModal" class="sv-dte-overlay" role="dialog" aria-modal="true" aria-labelledby="typeNcModalTitle" hidden>
+    <div class="sv-dte-modal">
+      <div class="sv-dte-head">
+        <div>
+          <p class="sv-dte-eyebrow" id="typeNcModalEyebrow">Conciliación SAP</p>
+          <h2 id="typeNcModalTitle">Detalle de conciliación</h2>
+          <p class="sv-dte-period" id="typeNcModalPeriodLabel">Período: —</p>
+        </div>
+        <div class="sv-dte-head-actions">
+          <button type="button" class="sv-dte-close-btn" id="btnCloseTypeNcModal" aria-label="Cerrar ventana">✕</button>
+        </div>
+      </div>
+
+      <div class="sv-dte-body">
+        <div class="sv-dte-grid" id="typeNcModalCards"></div>
+        <div class="sv-dte-banner" id="typeNcModalBanner"></div>
+        <div class="sv-dte-toolbar">
+          <div class="nc-filter-tabs" id="typeNcModalTabs"></div>
+          <div class="sv-dte-search-row">
+            <input type="text" class="sv-dte-search" id="typeNcModalSearch" placeholder="Buscar factura, NC, cliente o motivo...">
+            <span class="sv-dte-meta" id="typeNcModalMeta">0 registros</span>
+          </div>
+        </div>
+        <div class="sv-dte-table-wrap">
+          <table class="sv-dte-table nc-table">
+            <thead id="typeNcModalThead"></thead>
+            <tbody id="typeNcModalRows"></tbody>
           </table>
         </div>
       </div>
@@ -906,14 +999,20 @@
       if (rate > 0) {
         CURRENCY_RATE = rate;
         fxIsOfficial = true;
-        if (fxEl) fxEl.textContent = `1 USD = Q ${rate.toFixed(5)}`;
+        if (fxEl) {
+          fxEl.textContent = `1 USD = Q ${rate.toFixed(5)}`;
+          fxEl.hidden = (currentCurrency !== 'USD');
+        }
         if (rawRecords.length > 0) render();
         return;
       }
     } catch (err) {
       console.warn('No se pudo obtener tasa Banguat en vivo, usando respaldo:', err.message);
     }
-    if (fxEl && !fxIsOfficial) fxEl.textContent = `1 USD = Q ${CURRENCY_RATE.toFixed(5)} (ref.)`;
+    if (fxEl && !fxIsOfficial) {
+      fxEl.textContent = `1 USD = Q ${CURRENCY_RATE.toFixed(5)} (ref.)`;
+      fxEl.hidden = (currentCurrency !== 'USD');
+    }
   }
 
   function currentMonthRange() {
@@ -924,32 +1023,27 @@
     };
   }
 
-  // SINCRONIZAR DIVISA CUANDO SE SELECCIONA AMBOS PAÍSES (ALL => USD FORZADO GTQ→USD + SV USD)
+  // SINCRONIZAR DIVISA ($ / Q): DESBLOQUEADA EN TODOS (GT + SV), GT O SV; TASA SOLO BAJO $
   function syncCurrencyControlForCountry() {
     const fxGroup = $('fxControlGroup');
     const toggle = $('currencyToggle');
     const lblUSD = $('lblUSD');
     const lblGTQ = $('lblGTQ');
-    const lockNote = $('fxLockNote');
+    const fxRateEl = $('fxRateText');
 
-    if (currentCountry === 'ALL') {
-      currentCurrency = 'USD';
-      if (toggle) {
-        toggle.checked = false;
-        toggle.disabled = true;
-      }
-      if (fxGroup) fxGroup.classList.add('is-locked-usd');
-      if (lockNote) lockNote.style.display = 'inline-block';
-    } else {
-      if (toggle) toggle.disabled = false;
-      if (fxGroup) fxGroup.classList.remove('is-locked-usd');
-      if (lockNote) lockNote.style.display = 'none';
-      if (currentCountry === 'SV' && !toggle?.checked) currentCurrency = 'USD';
+    const isGtq = currentCurrency === 'GTQ';
+    if (toggle) {
+      toggle.disabled = false;
+      toggle.checked = isGtq;
     }
+    if (fxGroup) fxGroup.classList.remove('is-locked-usd');
     if (lblUSD && lblGTQ) {
-      const isGtq = currentCurrency === 'GTQ';
       lblGTQ.classList.toggle('active', isGtq);
       lblUSD.classList.toggle('active', !isGtq);
+    }
+    if (fxRateEl) {
+      fxRateEl.textContent = `1 USD = Q ${CURRENCY_RATE.toFixed(5)}${fxIsOfficial ? '' : ' (ref.)'}`;
+      fxRateEl.hidden = isGtq;
     }
   }
 
@@ -1132,6 +1226,129 @@
     }
   }
 
+  // ESTADO DE NOTAS DE CRÉDITO SAP Y MODAL DE CONCILIACIÓN
+  const NOTAS_CREDITO_ENDPOINT = '/api/facturacion/notas-credito';
+  const creditNotesState = {
+    loading: false,
+    loaded: false,
+    error: '',
+    rawNcs: [],
+    reconciliation: null,
+    classFilter: 'ALL',
+    motivoFilter: '',
+    search: '',
+    page: 1,
+    pageSize: 100,
+    seq: 0,
+    cacheAt: 0
+  };
+  const typeNcModalState = {
+    mode: 'REFACTURACION',
+    filter: 'ALL',
+    search: ''
+  };
+
+  function resolveClientLineForNc(pais, cardcode, cardname) {
+    const p = String(pais || '').trim().toUpperCase();
+    const cod = String(cardcode || '').trim().toUpperCase();
+    const nom = normalizeClientNameMatch(cardname);
+    const hist = (cod && clientHistoryMap.get(p ? `${p}:${cod}` : cod))
+      || (nom && clientHistoryNameMap.get(p ? `${p}:${nom}` : nom))
+      || null;
+    if (hist && hist.lines && hist.lines.size > 0) {
+      return Array.from(hist.lines)[0];
+    }
+    return p === 'GT' ? 'Red PTT' : '';
+  }
+
+  function rebuildCreditNotesReconciliation() {
+    if (!window.FacturacionNC || !Array.isArray(creditNotesState.rawNcs)) {
+      creditNotesState.reconciliation = null;
+      return;
+    }
+    creditNotesState.reconciliation = window.FacturacionNC.reconcileCreditNotes(
+      creditNotesState.rawNcs,
+      rawRecords,
+      { amountTolerance: 0.05, resolveClientLine: resolveClientLineForNc }
+    );
+  }
+
+  async function fetchCreditNotesFromDirectSap() {
+    const bust = Date.now();
+    const results = await Promise.all(['SV', 'GT'].map(async (p) => {
+      const url = `https://sapapi.red.com.sv/api/procesos/consultarnc?var_pais=${encodeURIComponent(p)}&_=${bust}`;
+      const res = await fetchWithTimeout(url, {
+        method: 'GET',
+        headers: { 'X-API-KEY': API_KEY, 'Accept': 'application/json' },
+        cache: 'no-store'
+      }, 20000);
+      if (!res.ok) throw new Error(`SAP NC (${p}) HTTP ${res.status}`);
+      const json = await res.json();
+      const arr = Array.isArray(json) ? json : (json?.data || json?.notas || json?.result || []);
+      return arr
+        .map((row) => window.FacturacionNC ? window.FacturacionNC.normalizeNcRecord(row, p) : { ...row, pais: p })
+        .filter(Boolean);
+    }));
+    return results.flat();
+  }
+
+  async function fetchCreditNotes(forceReload = false) {
+    const cacheValid = creditNotesState.loaded
+      && creditNotesState.rawNcs.length > 0
+      && (Date.now() - creditNotesState.cacheAt < 5 * 60 * 1000);
+    if (cacheValid && !forceReload) {
+      rebuildCreditNotesReconciliation();
+      renderCreditNotesSection();
+      return;
+    }
+
+    const reqSeq = ++creditNotesState.seq;
+    creditNotesState.loading = true;
+    creditNotesState.error = '';
+    renderCreditNotesSection();
+
+    try {
+      let list = null;
+      let warningMsg = '';
+      try {
+        const qs = new URLSearchParams({ pais: 'COMBINED', _: String(Date.now()) });
+        if (forceReload) qs.set('refresh', '1');
+        const res = await fetchWithTimeout(`${NOTAS_CREDITO_ENDPOINT}?${qs.toString()}`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-store'
+        }, 16000);
+        const body = await res.json().catch(() => null);
+        if (res.ok && Array.isArray(body?.data)) {
+          list = body.data;
+          warningMsg = body?.meta?.advertencia || '';
+        }
+      } catch {
+        // Si el proxy no tiene SAP_API_KEY o falla, consulta directa a SAP
+      }
+
+      if (!Array.isArray(list)) {
+        list = await fetchCreditNotesFromDirectSap();
+      }
+      if (reqSeq !== creditNotesState.seq) return;
+
+      creditNotesState.rawNcs = list;
+      creditNotesState.loaded = true;
+      creditNotesState.cacheAt = Date.now();
+      creditNotesState.error = warningMsg;
+      rebuildCreditNotesReconciliation();
+    } catch (err) {
+      if (reqSeq !== creditNotesState.seq) return;
+      creditNotesState.error = err && err.message ? err.message : 'No se pudieron consultar las notas de crédito.';
+    } finally {
+      if (reqSeq === creditNotesState.seq) {
+        creditNotesState.loading = false;
+        if (rawRecords.length > 0) render();
+        else renderCreditNotesSection();
+      }
+    }
+  }
+
   async function fetchInvoices(forceReload = false) {
     syncCountryLines();
     syncCurrencyControlForCountry();
@@ -1144,8 +1361,10 @@
     if (cacheValido && !forceReload) {
       rawRecords = cachedMasterRecords;
       rebuildClientHistoryIndex();
+      rebuildCreditNotesReconciliation();
       render();
       fetchAssignedClients(false);
+      fetchCreditNotes(false);
       return;
     }
 
@@ -1183,7 +1402,8 @@
 
       const [results] = await Promise.all([
         Promise.all(fetchPromises),
-        fetchAssignedClients(forceReload)
+        fetchAssignedClients(forceReload),
+        fetchCreditNotes(forceReload)
       ]);
       if (reqSeq !== billFetchSeq) return;
 
@@ -1194,6 +1414,7 @@
       if (fetched.length > 0) {
         rawRecords = fetched;
         rebuildClientHistoryIndex();
+        rebuildCreditNotesReconciliation();
         if (allSucceeded) {
           cachedMasterRecords = fetched;
           cachedMasterAt = Date.now();
@@ -1205,6 +1426,7 @@
       } else {
         rawRecords = [];
         rebuildClientHistoryIndex();
+        rebuildCreditNotesReconciliation();
         if (errorEl) {
           errorEl.style.display = 'block';
           errorEl.textContent = 'No se recibieron facturas desde la API de SAP (https://sapapi.red.com.sv/api/procesos/facturasemitidas). Verifica la conexión a la red o API Key.';
@@ -1434,10 +1656,10 @@
       : 'Todas las fechas';
 
     const countryTitle = currentCountry === 'ALL'
-      ? 'GT + SV (USD)'
-      : (currentCountry === 'GT' ? `Guatemala (${currentCurrency})` : `El Salvador (${currentCurrency})`);
+      ? 'GT + SV'
+      : (currentCountry === 'GT' ? 'Guatemala' : 'El Salvador');
     const countryFull = currentCountry === 'ALL'
-      ? 'Guatemala + El Salvador (GTQ→USD + USD)'
+      ? 'Guatemala + El Salvador'
       : (currentCountry === 'GT' ? 'Guatemala' : 'El Salvador');
 
     const allowedLines = BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL;
@@ -1494,7 +1716,7 @@
       'monthBarsCaption',
       `Período: ${d.periodTxt} · Líneas: ${d.linesShort} · Tipo: ${d.typesTxt} · Estado: ${d.payTxt} · Cartera: ${d.clientStatusLabel}${d.queryTxt ? ` · Búsqueda: "${d.queryTxt}"` : ''}`
     );
-    safeText('monthBarsTag', currentCountry === 'ALL' ? 'USD Consolidado' : currentCurrency);
+    safeText('monthBarsTag', 'Cobro mensual');
 
     // Gráfico 2: Facturación mensual por línea de negocio
     const lineAction = selectedPayStatuses.length === 1
@@ -1504,7 +1726,15 @@
     safeText('monthlyLineTitle', `${lineAction} (${d.linesShort})${clientSuffix} — ${d.countryFull}`);
     safeText(
       'monthlyLineCaption',
-      `Período: ${d.periodTxt} · Estado: ${d.payTxt} · Cartera: ${d.clientStatusLabel} · Tipo: ${d.typesTxt} · Línea punteada = promedio por línea/mes`
+      `Período: ${d.periodTxt} · Estado: ${d.payTxt} · Cartera: ${d.clientStatusLabel} · Tipo: ${d.typesTxt} · Línea punteada = promedio fijo del período por barra (línea/mes)`
+    );
+
+    // Gráfico 3: Mix mensual (Tipo de facturación + Activos vs Inactivos)
+    safeText('monthlyMixEyebrow', `COMPOSICIÓN MENSUAL · ${d.countryTitle}`);
+    safeText('monthlyMixTitle', `Mix mensual por tipo de factura y cartera${clientSuffix} — ${d.countryFull}`);
+    safeText(
+      'monthlyMixCaption',
+      `Período: ${d.periodTxt} · Líneas: ${d.linesShort} · Estado: ${d.payTxt} · Clic en cada barra para auditar detalle o refacturación`
     );
 
     // Sección 3: Cruce de cartera activa
@@ -1518,6 +1748,10 @@
     // Tabla documentos emitidos
     safeText('issuedTableEyebrow', `DETALLE DE FACTURAS · ${d.countryTitle}`);
     safeText('issuedTableTitle', `Documentos emitidos — ${d.countryFull}${clientSuffix}${selectedPayStatuses.length < PAY_STATUS_OPTIONS.length ? ` · ${d.payTxt}` : ''}`);
+
+    // Sección Notas de Crédito
+    safeText('ncEyebrow', `AUDITORÍA DE NOTAS DE CRÉDITO · ${d.countryTitle}`);
+    safeText('ncTitle', `Notas de crédito y conciliación de refacturación — ${d.countryFull} (${d.periodTxt})`);
   }
 
   // BULLETS Y LISTA DESPLEGABLE DE DEUDA VENCIDA: CLIENTES ACTIVOS VS INACTIVOS
@@ -1841,8 +2075,8 @@
                 <label style="font-weight:700;font-size:13px;letter-spacing:0.05em;cursor:pointer;">${moText}</label>
                 <span style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">${mo.count} ${mo.count === 1 ? 'factura' : 'facturas'}</span>
               </button>
-              <div class="bill-track" style="height:14px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden;border:1px solid rgba(255,255,255,0.06);">
-                <div style="display:flex;height:100%;width:${Math.max(totalWidthPct, 2)}%;">
+              <div class="bill-track">
+                <div class="bill-bar-fill-wrap" style="width:${Math.max(totalWidthPct, 2)}%;">
                   ${paidSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pagada" data-bar-amt="${mo.pagado}" data-bar-pct="${paidPctOfMonth}" data-bar-docs="${mo.paidDocs}" style="width:${paidSharePct}%;background:#2f8f76;"></div>` : ''}
                   ${pendSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pendiente" data-bar-amt="${mo.pendiente}" data-bar-pct="${pendPctOfMonth}" data-bar-docs="${mo.pendingDocs}" style="width:${pendSharePct}%;background:#c59600;"></div>` : ''}
                   ${overSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="vencida" data-bar-amt="${mo.vencido}" data-bar-pct="${overPctOfMonth}" data-bar-docs="${mo.overdueDocs}" data-ov-act-amt="${mo.ovActAmt || 0}" data-ov-act-cli="${ovActCliCount}" data-ov-act-docs="${mo.ovActDocs || 0}" data-ov-inact-amt="${mo.ovInactAmt || 0}" data-ov-inact-cli="${ovInactCliCount}" data-ov-inact-docs="${mo.ovInactDocs || 0}" style="width:${overSharePct}%;background:#c43c50;"></div>` : ''}
@@ -2162,8 +2396,9 @@
       const avgEl = document.createElement('div');
       avgEl.className = 'bill-lm-avg-line';
       avgEl.style.top = `${avgY.toFixed(1)}px`;
+      avgEl.title = 'Línea horizontal fija: promedio global de todas las barras activas por línea y mes en el período';
       const pillCls = avgY < 26 ? 'bill-lm-avg-pill is-below' : 'bill-lm-avg-pill';
-      avgEl.innerHTML = `<span class="${pillCls}">Promedio: ${escapeHTML(formatMoney(avgPerBar))}/línea · Mes: ${escapeHTML(formatMoney(avgPerMonth))}</span>`;
+      avgEl.innerHTML = `<span class="${pillCls}" title="Promedio constante calculado sobre todas las barras activas del período">Prom. fijo/línea: ${escapeHTML(formatMoney(avgPerBar))} · Mes prom: ${escapeHTML(formatMoney(avgPerMonth))}</span>`;
       stage.appendChild(avgEl);
     }
 
@@ -2437,6 +2672,762 @@
     }).join('');
   }
 
+  // ==========================================================================
+  // CONVERSIÓN DE MONEDA PARA NC, MIX MENSUAL Y CONCILIACIÓN DE NOTAS DE CRÉDITO
+  // ==========================================================================
+  function ncMoney(amountBase, ncOrPais) {
+    const p = typeof ncOrPais === 'string'
+      ? ncOrPais
+      : String(ncOrPais?.pais || '').trim().toUpperCase();
+    const fromCur = p === 'GT' ? 'GTQ' : 'USD';
+    return convertCurrency(Number(amountBase) || 0, fromCur, currentCurrency);
+  }
+
+  function renderMonthlyMixChart(list) {
+    const grid = $('monthlyMixGrid');
+    if (!grid) return;
+
+    if (!list || list.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1 / -1;text-align:center;padding:24px;color:var(--text-muted);font-size:12.5px;">Sin facturas para graficar el mix mensual con los filtros activos.</div>';
+      return;
+    }
+
+    const monthMap = new Map();
+    list.forEach((row) => {
+      const date = parseDate(row.fecha);
+      if (!date || Number.isNaN(date.getTime())) return;
+      const y = date.getFullYear();
+      const m = date.getMonth();
+      const sortKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+      if (!monthMap.has(sortKey)) {
+        const shortName = invoiceMonthFormatter.format(date).replace('.', '').toUpperCase();
+        const fullName = new Intl.DateTimeFormat('es-SV', { month: 'long' }).format(date);
+        monthMap.set(sortKey, {
+          sortKey,
+          year: y,
+          label: shortName,
+          fullLabel: `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`,
+          total: 0,
+          docs: 0,
+          ciclica: { total: 0, docs: 0 },
+          manual: { total: 0, docs: 0 },
+          refact: { total: 0, docs: 0 },
+          activos: { total: 0, docs: 0, clients: new Set() },
+          inactivos: { total: 0, docs: 0, clients: new Set() }
+        });
+      }
+      const entry = monthMap.get(sortKey);
+      const amt = rowTotal(row);
+      const cat = getInvoiceCategory(row);
+      const cli = clientKey(row) || `SIN_COD:${String(row.cliente || '').trim().toUpperCase()}`;
+      const isAct = isClientActiveInPortfolio(row);
+
+      entry.total += amt;
+      entry.docs += 1;
+
+      if (cat === 'REFACTURACION') {
+        entry.refact.total += amt;
+        entry.refact.docs += 1;
+      } else if (cat === 'CICLICA MANUAL') {
+        entry.manual.total += amt;
+        entry.manual.docs += 1;
+      } else {
+        entry.ciclica.total += amt;
+        entry.ciclica.docs += 1;
+      }
+
+      const grp = isAct ? entry.activos : entry.inactivos;
+      grp.total += amt;
+      grp.docs += 1;
+      if (cli) grp.clients.add(cli);
+    });
+
+    const months = Array.from(monthMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    if (!months.length) {
+      grid.innerHTML = '<div style="grid-column:1 / -1;text-align:center;padding:24px;color:var(--text-muted);font-size:12.5px;">Sin fechas válidas para el mix mensual.</div>';
+      return;
+    }
+
+    const multiYear = new Set(months.map(m => m.year)).size > 1;
+    const pctStr = (part, whole) => whole > 0 ? ((part / whole) * 100).toFixed(1) : '0.0';
+
+    const typeRowsHtml = months.map((mo) => {
+      const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
+      const denom = mo.total > 0 ? mo.total : 1;
+      const wCic = mo.ciclica.total > 0 ? (mo.ciclica.total / denom) * 100 : 0;
+      const wMan = mo.manual.total > 0 ? (mo.manual.total / denom) * 100 : 0;
+      const wRef = mo.refact.total > 0 ? (mo.refact.total / denom) * 100 : 0;
+      return `
+        <div class="bill-mix-row">
+          <div class="bill-mix-month">${escapeHTML(moTag)}<small>${mo.docs} fact.</small></div>
+          <div class="bill-mix-bar-wrap">
+            ${wCic > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Cíclica" data-mix-amt="${mo.ciclica.total}" data-mix-docs="${mo.ciclica.docs}" data-mix-pct="${pctStr(mo.ciclica.total, mo.total)}" style="width:${wCic.toFixed(2)}%;background:rgba(148,163,184,0.72);"></div>` : ''}
+            ${wMan > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA MANUAL" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Manuales" data-mix-amt="${mo.manual.total}" data-mix-docs="${mo.manual.docs}" data-mix-pct="${pctStr(mo.manual.total, mo.total)}" style="width:${wMan.toFixed(2)}%;background:#4f8fd8;"></div>` : ''}
+            ${wRef > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="REFACTURACION" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Refacturación" data-mix-amt="${mo.refact.total}" data-mix-docs="${mo.refact.docs}" data-mix-pct="${pctStr(mo.refact.total, mo.total)}" style="width:${wRef.toFixed(2)}%;background:#c43c50;"></div>` : ''}
+          </div>
+          <div class="bill-mix-right">
+            <span>${formatMoney(mo.total)}</span>
+            <small>Man: ${mo.manual.docs} · Ref: ${mo.refact.docs}</small>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const clientRowsHtml = months.map((mo) => {
+      const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
+      const denom = mo.total > 0 ? mo.total : 1;
+      const wAct = mo.activos.total > 0 ? (mo.activos.total / denom) * 100 : 0;
+      const wIna = mo.inactivos.total > 0 ? (mo.inactivos.total / denom) * 100 : 0;
+      const totalCli = mo.activos.clients.size + mo.inactivos.clients.size;
+      return `
+        <div class="bill-mix-row">
+          <div class="bill-mix-month">${escapeHTML(moTag)}<small>${totalCli} cli.</small></div>
+          <div class="bill-mix-bar-wrap">
+            ${wAct > 0 ? `<div class="bill-mix-seg" data-mix-kind="portfolio" data-mix-status="ACTIVO" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Clientes activos" data-mix-amt="${mo.activos.total}" data-mix-docs="${mo.activos.docs}" data-mix-cli="${mo.activos.clients.size}" data-mix-pct="${pctStr(mo.activos.total, mo.total)}" style="width:${wAct.toFixed(2)}%;background:#2f8f76;"></div>` : ''}
+            ${wIna > 0 ? `<div class="bill-mix-seg" data-mix-kind="portfolio" data-mix-status="INACTIVO" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Clientes inactivos" data-mix-amt="${mo.inactivos.total}" data-mix-docs="${mo.inactivos.docs}" data-mix-cli="${mo.inactivos.clients.size}" data-mix-pct="${pctStr(mo.inactivos.total, mo.total)}" style="width:${wIna.toFixed(2)}%;background:#64748b;"></div>` : ''}
+          </div>
+          <div class="bill-mix-right">
+            <span style="color:#42b998;">${formatMoney(mo.activos.total)}</span>
+            <small>Inact: ${formatMoney(mo.inactivos.total)}</small>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    grid.innerHTML = `
+      <div class="bill-mix-subpanel">
+        <div class="bill-mix-subhead">
+          <h3>Mix por tipo de facturación</h3>
+          <div class="bill-mix-legend">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:rgba(148,163,184,0.8);display:inline-block;"></span>Cíclica</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#4f8fd8;display:inline-block;"></span>Manuales</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#c43c50;display:inline-block;"></span>Refacturación</span>
+          </div>
+        </div>
+        <div class="bill-mix-rows">${typeRowsHtml}</div>
+      </div>
+
+      <div class="bill-mix-subpanel">
+        <div class="bill-mix-subhead">
+          <h3>Cartera: Activos vs. Inactivos</h3>
+          <div class="bill-mix-legend">
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#2f8f76;display:inline-block;"></span>Activos</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#64748b;display:inline-block;"></span>Inactivos</span>
+          </div>
+        </div>
+        <div class="bill-mix-rows">${clientRowsHtml}</div>
+      </div>
+    `;
+
+    const tip = getOrCreateBarTip();
+    grid.querySelectorAll('.bill-mix-seg').forEach((seg) => {
+      seg.addEventListener('mouseenter', (e) => {
+        const kind = seg.getAttribute('data-mix-kind');
+        const label = seg.getAttribute('data-mix-label') || '';
+        const title = seg.getAttribute('data-mix-title') || '';
+        const amt = Number(seg.getAttribute('data-mix-amt')) || 0;
+        const docs = Number(seg.getAttribute('data-mix-docs')) || 0;
+        const pct = seg.getAttribute('data-mix-pct') || '0.0';
+        const cli = Number(seg.getAttribute('data-mix-cli')) || 0;
+        const extra = kind === 'portfolio'
+          ? `${cli} clientes · ${docs} fact. · clic para ver detalle`
+          : `${docs} fact. · clic para auditar`;
+        tip.innerHTML = `
+          <div class="bill-donut-tip-head">
+            <span>${escapeHTML(label)}</span>
+            <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.1);color:#ffffff;">${escapeHTML(title)}</span>
+          </div>
+          <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+          <div class="bill-donut-tip-sub">${pct}% del mes · ${escapeHTML(extra)}</div>
+        `;
+        positionBarTip(tip, e.clientX, e.clientY);
+      });
+      seg.addEventListener('mousemove', (e) => positionBarTip(tip, e.clientX, e.clientY));
+      seg.addEventListener('mouseleave', hideBarTip);
+      seg.addEventListener('click', () => {
+        hideBarTip();
+        const kind = seg.getAttribute('data-mix-kind');
+        if (kind === 'type') {
+          const cat = seg.getAttribute('data-mix-cat');
+          if (cat === 'REFACTURACION' || cat === 'CICLICA MANUAL') {
+            openTypeNcModal(cat);
+            return;
+          }
+        }
+        openChartDrillDown(
+          seg.getAttribute('data-mix-month'),
+          seg.getAttribute('data-mix-label'),
+          'ALL'
+        );
+      });
+    });
+  }
+
+  function getFilteredCreditNotes(ignoreClassAndSearch = false) {
+    const rec = creditNotesState.reconciliation;
+    if (!rec || !Array.isArray(rec.ncs)) return [];
+
+    const from = $('dateFrom') ? $('dateFrom').value : '';
+    const to = $('dateTo') ? $('dateTo').value : '';
+    const topQ = ($('query') ? $('query').value : '').trim().toLowerCase();
+    const allowedLines = BUSINESS_CONFIG[currentCountry] || BUSINESS_CONFIG.ALL;
+    const isLineSubset = selectedLines.length < allowedLines.length;
+    const localSearch = ignoreClassAndSearch ? '' : creditNotesState.search.trim().toLowerCase();
+    const classF = ignoreClassAndSearch ? 'ALL' : creditNotesState.classFilter;
+    const motivoF = ignoreClassAndSearch ? '' : creditNotesState.motivoFilter;
+
+    if (selectedLines.length === 0) return [];
+
+    const rows = [];
+    rec.ncs.forEach((nc) => {
+      if (currentCountry !== 'ALL' && nc.pais !== currentCountry) return;
+      if ((from || to) && nc.fechaIso) {
+        if (from && nc.fechaIso < from) return;
+        if (to && nc.fechaIso > to) return;
+      } else if (from || to) {
+        return;
+      }
+
+      if (isLineSubset && (!nc.linea || !selectedLines.includes(nc.linea))) return;
+
+      if (selectedClientStatus !== 'ALL' && hasAssignedPortfolioLoaded()) {
+        const active = isClientActiveInPortfolio({
+          pais: nc.pais,
+          codigo: nc.cardcode,
+          cliente: nc.cardname
+        });
+        if (selectedClientStatus === 'ACTIVO' && !active) return;
+        if (selectedClientStatus === 'INACTIVO' && active) return;
+      }
+
+      const hay = `${nc.docnum} ${nc.cardcode} ${nc.cardname} ${nc.motivo} ${nc.comments} ${nc.baseNum} ${nc.repSap} ${nc.usuario} ${nc.pais}`.toLowerCase();
+      if (topQ && !hay.includes(topQ)) return;
+      if (classF !== 'ALL' && nc.classification !== classF) return;
+      if (motivoF && nc.motivo !== motivoF) return;
+      if (localSearch && !hay.includes(localSearch)) return;
+
+      const ncAmt = ncMoney(nc.doctotal, nc);
+      const repAmt = nc.repInv ? ncMoney(nc.repTotalBase, nc) : 0;
+      const diffAmt = nc.repInv ? ncMoney(nc.diffBase, nc) : -ncAmt;
+      const baseAmt = nc.baseInv ? ncMoney(nc.baseTotalBase, nc) : 0;
+      const baseSaldo = nc.baseInv ? ncMoney(nc.baseSaldoBase, nc) : 0;
+
+      rows.push({
+        ...nc,
+        ncAmt,
+        repAmt,
+        diffAmt,
+        baseAmt,
+        baseSaldo
+      });
+    });
+
+    rows.sort((a, b) =>
+      (a.classMeta.priority - b.classMeta.priority) ||
+      (b.ncAmt - a.ncAmt) ||
+      (b.fechaIso || '').localeCompare(a.fechaIso || '')
+    );
+    return rows;
+  }
+
+  function getFalseOverduesForList(list) {
+    if (!window.FacturacionNC || !creditNotesState.reconciliation || !Array.isArray(list)) return [];
+    const todayStart = getGuatemalaTodayInfo().todayStart;
+    const overdueDocs = list.filter((r) => isOverdue(r, todayStart));
+    return window.FacturacionNC.analyzeFalseOverdues(overdueDocs, creditNotesState.reconciliation);
+  }
+
+  function renderCreditNotesSection(listOpt = null) {
+    const activeList = Array.isArray(listOpt) ? listOpt : filtered();
+    const kpiGrid = $('ncKpiGrid');
+    const insightsGrid = $('ncInsightsGrid');
+    const tbody = $('ncRows');
+    const summaryEl = $('ncTableSummary');
+    const allFiltered = getFilteredCreditNotes(true);
+    const visible = getFilteredCreditNotes(false);
+    const falseOverdues = getFalseOverduesForList(activeList);
+
+    const stats = {
+      ALL: { count: 0, amount: 0, crossMonth: 0 },
+      CON_REFACT_DIF: { count: 0, amount: 0 },
+      SIN_REFACT: { count: 0, amount: 0, crossMonth: 0 },
+      CON_REFACT_IGUAL: { count: 0, amount: 0 }
+    };
+
+    allFiltered.forEach((nc) => {
+      stats.ALL.count += 1;
+      stats.ALL.amount += nc.ncAmt;
+      if (nc.isCrossMonth) stats.ALL.crossMonth += 1;
+      const cBucket = stats[nc.classification];
+      if (cBucket) {
+        cBucket.count += 1;
+        cBucket.amount += nc.ncAmt;
+        if (nc.classification === 'SIN_REFACT' && nc.isCrossMonth) cBucket.crossMonth += 1;
+      }
+    });
+
+    const falseOvAmount = falseOverdues.reduce((sum, item) => sum + Math.max(rowSaldo(item.invoice), 0), 0);
+
+    if (kpiGrid) {
+      kpiGrid.innerHTML = `
+        <button type="button" class="nc-kpi ${creditNotesState.classFilter === 'ALL' ? 'is-active' : ''}" data-nc-kpi="ALL">
+          <div class="lbl">Total notas de crédito</div>
+          <div class="val-row">
+            <span class="cnt">${stats.ALL.count.toLocaleString('es-SV')}</span>
+            <span class="amt">${formatMoney(stats.ALL.amount)}</span>
+          </div>
+          <div class="sub">${stats.ALL.crossMonth} tras cierre (mes base distinto)</div>
+        </button>
+
+        <button type="button" class="nc-kpi is-dif ${creditNotesState.classFilter === 'CON_REFACT_DIF' ? 'is-active' : ''}" data-nc-kpi="CON_REFACT_DIF">
+          <div class="lbl">Valor diferente · Autorización</div>
+          <div class="val-row">
+            <span class="cnt" style="color:#fde68a;">${stats.CON_REFACT_DIF.count.toLocaleString('es-SV')}</span>
+            <span class="amt">${formatMoney(stats.CON_REFACT_DIF.amount)}</span>
+          </div>
+          <div class="sub">Refacturadas por otro monto · requiere visto bueno</div>
+        </button>
+
+        <button type="button" class="nc-kpi is-sin ${creditNotesState.classFilter === 'SIN_REFACT' ? 'is-active' : ''}" data-nc-kpi="SIN_REFACT">
+          <div class="lbl">Sin refacturación · Crítica</div>
+          <div class="val-row">
+            <span class="cnt" style="color:#fda4af;">${stats.SIN_REFACT.count.toLocaleString('es-SV')}</span>
+            <span class="amt">${formatMoney(stats.SIN_REFACT.amount)}</span>
+          </div>
+          <div class="sub">${stats.SIN_REFACT.crossMonth} tras cierre · ingreso sin reemplazo</div>
+        </button>
+
+        <button type="button" class="nc-kpi is-igual ${creditNotesState.classFilter === 'CON_REFACT_IGUAL' ? 'is-active' : ''}" data-nc-kpi="CON_REFACT_IGUAL">
+          <div class="lbl">Igual valor · Automática</div>
+          <div class="val-row">
+            <span class="cnt" style="color:#6ee7b7;">${stats.CON_REFACT_IGUAL.count.toLocaleString('es-SV')}</span>
+            <span class="amt">${formatMoney(stats.CON_REFACT_IGUAL.amount)}</span>
+          </div>
+          <div class="sub">Mismo monto que refacturación · sin autorización</div>
+        </button>
+
+        <button type="button" class="nc-kpi is-falseov" data-nc-kpi="FALSE_OVERDUE" title="Clic para auditar posibles vencidos falsos">
+          <div class="lbl">Posibles vencidos falsos</div>
+          <div class="val-row">
+            <span class="cnt" style="color:#7fb0f0;">${falseOverdues.length.toLocaleString('es-SV')}</span>
+            <span class="amt">${formatMoney(falseOvAmount)}</span>
+          </div>
+          <div class="sub">Vencidas con NC o refacturación · Clic para ver</div>
+        </button>
+      `;
+
+      kpiGrid.querySelectorAll('[data-nc-kpi]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-nc-kpi');
+          if (val === 'FALSE_OVERDUE') {
+            openTypeNcModal('FALSE_OVERDUE');
+            return;
+          }
+          creditNotesState.classFilter = val || 'ALL';
+          creditNotesState.page = 1;
+          renderCreditNotesSection(activeList);
+        });
+      });
+    }
+
+    if (insightsGrid) {
+      const motivoMap = new Map();
+      const clientMap = new Map();
+      allFiltered.forEach((nc) => {
+        const mot = nc.motivo || 'SIN MOTIVO';
+        let mEntry = motivoMap.get(mot);
+        if (!mEntry) {
+          mEntry = { motivo: mot, count: 0, amount: 0, dif: 0, sin: 0, igual: 0 };
+          motivoMap.set(mot, mEntry);
+        }
+        mEntry.count += 1;
+        mEntry.amount += nc.ncAmt;
+        if (nc.classification === 'CON_REFACT_DIF') mEntry.dif += 1;
+        else if (nc.classification === 'SIN_REFACT') mEntry.sin += 1;
+        else mEntry.igual += 1;
+
+        const ck = `${nc.pais}:${nc.cardcode || nc.cardname}`;
+        let cEntry = clientMap.get(ck);
+        if (!cEntry) {
+          cEntry = {
+            cardcode: nc.cardcode,
+            cardname: nc.cardname,
+            pais: nc.pais,
+            count: 0,
+            amount: 0,
+            hist2026: nc.clientRecurrence2026 || nc.clientRecurrenceTotal || 1,
+            months2026: nc.clientRecurrenceMonths2026 || nc.clientRecurrenceMonths || 1
+          };
+          clientMap.set(ck, cEntry);
+        }
+        cEntry.count += 1;
+        cEntry.amount += nc.ncAmt;
+      });
+
+      const motivosTop = Array.from(motivoMap.values()).sort((a, b) => b.amount - a.amount || b.count - a.count);
+      const recurrentesTop = Array.from(clientMap.values()).sort((a, b) => b.count - a.count || b.hist2026 - a.hist2026 || b.amount - a.amount).slice(0, 12);
+
+      insightsGrid.innerHTML = `
+        <div class="nc-insight-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <h4 style="margin:0;">Motivos de notas de crédito (clic para filtrar)</h4>
+            ${creditNotesState.motivoFilter ? `<button type="button" class="bill-pay-pill" id="btnClearNcMotivo" style="padding:2px 8px;font-size:10.5px;">✕ ${escapeHTML(creditNotesState.motivoFilter)}</button>` : ''}
+          </div>
+          <div class="nc-motivo-list">
+            ${motivosTop.length
+              ? motivosTop.map((m) => `
+                  <div class="nc-motivo-row is-clickable ${creditNotesState.motivoFilter === m.motivo ? 'is-active' : ''}" data-nc-motivo="${escapeHTML(m.motivo)}" style="${creditNotesState.motivoFilter === m.motivo ? 'border-color:#c43c50;background:rgba(196,60,80,0.16);' : ''}">
+                    <span class="nc-motivo-name" title="${escapeHTML(m.motivo)}">${escapeHTML(m.motivo)}</span>
+                    <span class="nc-motivo-meta">${m.count} NC · ${formatMoney(m.amount)}</span>
+                  </div>
+                `).join('')
+              : '<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Sin motivos en el período filtrado.</div>'}
+          </div>
+        </div>
+
+        <div class="nc-insight-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <h4 style="margin:0;">Clientes con mayor recurrencia de NC</h4>
+            <span style="font-size:11px;color:var(--text-muted);">${stats.ALL.crossMonth} tras cierre</span>
+          </div>
+          <div class="nc-motivo-list">
+            ${recurrentesTop.length
+              ? recurrentesTop.map((c) => `
+                  <div class="nc-motivo-row is-clickable" data-nc-client="${escapeHTML(c.cardcode || c.cardname)}" title="Clic para filtrar tabla por este cliente">
+                    <span class="nc-motivo-name">${escapeHTML(c.cardname)} <small style="color:var(--text-muted);font-weight:500;">(${escapeHTML(c.pais)} · ${c.months2026} mes${c.months2026 === 1 ? '' : 'es'} en 2026)</small></span>
+                    <span class="nc-motivo-meta">${c.count} NC · ${formatMoney(c.amount)}</span>
+                  </div>
+                `).join('')
+              : '<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Sin clientes con notas de crédito en este rango.</div>'}
+          </div>
+        </div>
+      `;
+
+      const clearMotBtn = $('btnClearNcMotivo');
+      if (clearMotBtn) {
+        clearMotBtn.addEventListener('click', () => {
+          creditNotesState.motivoFilter = '';
+          creditNotesState.page = 1;
+          renderCreditNotesSection(activeList);
+        });
+      }
+      insightsGrid.querySelectorAll('[data-nc-motivo]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const mot = el.getAttribute('data-nc-motivo') || '';
+          creditNotesState.motivoFilter = creditNotesState.motivoFilter === mot ? '' : mot;
+          creditNotesState.page = 1;
+          renderCreditNotesSection(activeList);
+        });
+      });
+      insightsGrid.querySelectorAll('[data-nc-client]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const term = el.getAttribute('data-nc-client') || '';
+          creditNotesState.search = term;
+          const inp = $('ncSearchInput');
+          if (inp) inp.value = term;
+          creditNotesState.page = 1;
+          renderCreditNotesSection(activeList);
+        });
+      });
+    }
+
+    document.querySelectorAll('#ncClassTabs .nc-tab-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-nc-class') === creditNotesState.classFilter);
+    });
+
+    if (summaryEl) {
+      summaryEl.textContent = creditNotesState.loading && !creditNotesState.loaded
+        ? 'Consultando SAP…'
+        : `${visible.length.toLocaleString('es-SV')} de ${allFiltered.length.toLocaleString('es-SV')} notas de crédito`;
+    }
+
+    if (!tbody) return;
+
+    if (creditNotesState.loading && !creditNotesState.loaded) {
+      renderPagerBar('ncTablePager', 0, 1, creditNotesState.pageSize, () => {}, () => {});
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Consultando notas de crédito SAP...</td></tr>';
+      return;
+    }
+
+    if (creditNotesState.error && allFiltered.length === 0) {
+      renderPagerBar('ncTablePager', 0, 1, creditNotesState.pageSize, () => {}, () => {});
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:#fda4af;">${escapeHTML(creditNotesState.error)}</td></tr>`;
+      return;
+    }
+
+    if (visible.length === 0) {
+      renderPagerBar('ncTablePager', 0, 1, creditNotesState.pageSize, () => {}, () => {});
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Sin notas de crédito para los filtros seleccionados.</td></tr>';
+      return;
+    }
+
+    const pager = renderPagerBar(
+      'ncTablePager',
+      visible.length,
+      creditNotesState.page,
+      creditNotesState.pageSize,
+      (newP) => { creditNotesState.page = newP; renderCreditNotesSection(activeList); },
+      (newSz) => { creditNotesState.pageSize = newSz; creditNotesState.page = 1; renderCreditNotesSection(activeList); }
+    );
+    creditNotesState.page = pager.safePage;
+    const paged = visible.slice(pager.sliceStart, pager.sliceEnd);
+
+    tbody.innerHTML = paged.map((nc) => {
+      const clsCss = nc.classification === 'CON_REFACT_DIF'
+        ? 'is-dif'
+        : (nc.classification === 'SIN_REFACT' ? 'is-sin' : 'is-igual');
+      const diffSign = nc.diffAmt > 0.005 ? '+' : '';
+      const diffColor = Math.abs(nc.diffAmt) <= 0.05 ? '#6ee7b7' : (nc.diffAmt < 0 ? '#fda4af' : '#fde68a');
+      const baseHtml = nc.baseNum
+        ? `<strong style="color:#ffffff;">${escapeHTML(nc.baseNum)}</strong>${nc.baseFechaIso ? `<div style="font-size:11px;color:var(--text-muted);">${escapeHTML(dateText(nc.baseFechaIso))}</div>` : ''}${nc.isCrossMonth ? `<span class="nc-crossmonth-note">⚠ Base ${escapeHTML(nc.baseMonthKey)} → ${escapeHTML(nc.monthKey)}</span>` : ''}`
+        : '<span style="color:var(--text-muted);">No especificada</span>';
+      const repHtml = nc.repSap
+        ? `<strong style="color:#7fb0f0;">${escapeHTML(nc.repSap)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(nc.repType === 'REFACTURACION' ? 'Refacturación' : 'Manual')} · ${escapeHTML(dateText(nc.repFechaIso))}</div>`
+        : '<span style="color:#fda4af;font-weight:700;">Sin reemplazo</span>';
+
+      return `
+        <tr>
+          <td>
+            <strong style="color:#ffffff;">${escapeHTML(nc.docnum || '—')}</strong>
+            <div style="font-size:11px;color:var(--text-muted);">${escapeHTML(dateText(nc.fechaIso || nc.docdate))}</div>
+          </td>
+          <td>
+            <strong style="color:#ffffff;">${escapeHTML(nc.cardname)}</strong>
+            <div style="font-size:11px;color:var(--text-muted);">${escapeHTML(nc.cardcode)} · ${escapeHTML(nc.pais)}${nc.linea ? ` · ${escapeHTML(nc.linea)}` : ''}${nc.clientRecurrence2026 > 1 ? ` · <span style="color:#fde68a;">${nc.clientRecurrence2026} NC en 2026</span>` : ''}</div>
+          </td>
+          <td>${baseHtml}</td>
+          <td>${repHtml}</td>
+          <td class="num">
+            <div style="color:#ffffff;font-weight:800;">NC: ${formatMoney(nc.ncAmt)}</div>
+            ${nc.repInv ? `<div style="font-size:11px;color:#cbd5e1;">Ref: ${formatMoney(nc.repAmt)}</div>` : ''}
+            <div style="font-size:11px;font-weight:700;color:${diffColor};">Dif: ${diffSign}${formatMoney(nc.diffAmt)}</div>
+          </td>
+          <td>
+            <span class="nc-badge ${clsCss}">${escapeHTML(nc.classMeta.shortLabel)}</span>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${escapeHTML(nc.classMeta.authNote)}</div>
+          </td>
+          <td>
+            <div style="color:#e8eaf0;font-weight:600;">${escapeHTML(nc.motivo)}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${escapeHTML(nc.usuario)}</div>
+            ${nc.comments ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;">${escapeHTML(nc.comments)}</div>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function openTypeNcModal(mode) {
+    typeNcModalState.mode = mode || 'REFACTURACION';
+    typeNcModalState.filter = 'ALL';
+    typeNcModalState.search = '';
+    const searchEl = $('typeNcModalSearch');
+    if (searchEl) searchEl.value = '';
+    const modal = $('typeNcModal');
+    if (modal) modal.hidden = false;
+    renderTypeNcModal();
+  }
+
+  function closeTypeNcModal() {
+    const modal = $('typeNcModal');
+    if (modal) modal.hidden = true;
+  }
+
+  function renderTypeNcModal() {
+    const modal = $('typeNcModal');
+    if (!modal || modal.hidden) return;
+    const mode = typeNcModalState.mode;
+    const list = filtered();
+    const dynDesc = getDynamicFilterDescriptors();
+    const rec = creditNotesState.reconciliation;
+    const periodEl = $('typeNcModalPeriodLabel');
+    const eyeEl = $('typeNcModalEyebrow');
+    const titleEl = $('typeNcModalTitle');
+    const cardsEl = $('typeNcModalCards');
+    const bannerEl = $('typeNcModalBanner');
+    const tabsEl = $('typeNcModalTabs');
+    const metaEl = $('typeNcModalMeta');
+    const theadEl = $('typeNcModalThead');
+    const rowsEl = $('typeNcModalRows');
+    const q = typeNcModalState.search.trim().toLowerCase();
+
+    if (periodEl) {
+      periodEl.textContent = `Período: ${dynDesc.periodTxt} · ${dynDesc.countryFull} · ${dynDesc.linesShort}`;
+    }
+
+    if (mode === 'FALSE_OVERDUE') {
+      if (eyeEl) eyeEl.textContent = 'Auditoría de vencimientos SAP';
+      if (titleEl) titleEl.textContent = 'Posibles vencidos falsos (con NC o refacturación)';
+      const flagged = getFalseOverduesForList(list);
+      const ncConSaldo = flagged.filter(x => x.reasonCode === 'NC_CON_SALDO');
+      const refSinNc = flagged.filter(x => x.reasonCode === 'REFACT_SIN_NC');
+      const totAmt = flagged.reduce((s, x) => s + Math.max(rowSaldo(x.invoice), 0), 0);
+
+      if (cardsEl) {
+        cardsEl.innerHTML = `
+          <div class="sv-dte-card is-alert">
+            <div class="sv-dte-card-label">Total facturas vencidas bajo revisión</div>
+            <div class="sv-dte-card-stats">
+              <div class="sv-dte-card-count"><span>${flagged.length}</span><small>facturas</small></div>
+              <div class="sv-dte-card-amount">${formatMoney(totAmt)}</div>
+            </div>
+            <div class="sv-dte-card-sub">Saldo vencido que podría estar anulado o reemplazado</div>
+          </div>
+          <div class="sv-dte-card">
+            <div class="sv-dte-card-label">NC ligada y saldo &gt; 0 / Refacturación sin NC</div>
+            <div class="sv-dte-card-stats">
+              <div class="sv-dte-card-count"><span>${ncConSaldo.length}</span><small>con NC · ${refSinNc.length} refact.</small></div>
+            </div>
+            <div class="sv-dte-card-sub">Conviene revisar aplicación contable en SAP antes de cobrar</div>
+          </div>
+        `;
+      }
+      if (bannerEl) {
+        bannerEl.textContent = 'Estas facturas aparecen vencidas con saldo pendiente en SAP, pero tienen una Nota de Crédito ligada o el cliente recibió una refacturación posterior sin haberse aplicado la NC sobre la factura original.';
+      }
+      if (tabsEl) {
+        tabsEl.innerHTML = `
+          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'ALL' ? 'active' : ''}" data-tm-tab="ALL">Todas (${flagged.length})</button>
+          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'NC_CON_SALDO' ? 'active' : ''}" data-tm-tab="NC_CON_SALDO">Con NC y saldo (${ncConSaldo.length})</button>
+          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'REFACT_SIN_NC' ? 'active' : ''}" data-tm-tab="REFACT_SIN_NC">Refacturación sin NC (${refSinNc.length})</button>
+        `;
+      }
+
+      const shown = flagged.filter((item) => {
+        if (typeNcModalState.filter !== 'ALL' && item.reasonCode !== typeNcModalState.filter) return false;
+        if (!q) return true;
+        const inv = item.invoice || {};
+        return `${inv.numerosap} ${inv.codigo} ${inv.cliente} ${item.reason} ${inv.pais}`.toLowerCase().includes(q);
+      });
+
+      if (metaEl) metaEl.textContent = `${shown.length} registros`;
+      if (theadEl) {
+        theadEl.innerHTML = '<tr><th>SAP / País</th><th>Emisión / Vence</th><th>Cliente</th><th>Línea</th><th class="num">Saldo vencido</th><th>Motivo de alerta</th></tr>';
+      }
+      if (rowsEl) {
+        rowsEl.innerHTML = shown.length
+          ? shown.map((item) => {
+              const inv = item.invoice;
+              const isNc = item.reasonCode === 'NC_CON_SALDO';
+              return `
+                <tr>
+                  <td><strong style="color:#ffffff;">${escapeHTML(inv.numerosap)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(inv.pais)}</div></td>
+                  <td><div>${escapeHTML(dateText(inv.fecha))}</div><div style="font-size:11px;color:#fda4af;">Vence: ${escapeHTML(dateText(inv.fechavence))}</div></td>
+                  <td><strong style="color:#ffffff;">${escapeHTML(inv.cliente)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(inv.codigo)}</div></td>
+                  <td>${escapeHTML(normalizeBusinessLine(inv.linea_negocio))}</td>
+                  <td class="num"><b style="color:#f07b8a;">${formatMoney(Math.max(rowSaldo(inv), 0))}</b></td>
+                  <td>
+                    <span class="nc-badge ${isNc ? 'is-sin' : 'is-dif'}">${isNc ? 'NC con saldo' : 'Refacturación sin NC'}</span>
+                    <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">${escapeHTML(item.reason)}</div>
+                  </td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No se detectaron posibles vencidos falsos con los filtros activos.</td></tr>';
+      }
+    } else {
+      const isRefact = mode === 'REFACTURACION';
+      const targetDocs = list.filter((inv) => getInvoiceCategory(inv) === mode);
+      const ncByRep = rec ? rec.ncByReplacementInvoice : new Map();
+      const annotated = targetDocs.map((inv) => {
+        const key = `${String(inv.pais || '').trim().toUpperCase()}:${String(inv.numerosap || '').trim()}`;
+        const linkedNc = ncByRep.get(key) || null;
+        return { inv, linkedNc };
+      });
+      const conNc = annotated.filter((x) => Boolean(x.linkedNc));
+      const sinNc = annotated.filter((x) => !x.linkedNc);
+      const totAmt = targetDocs.reduce((s, r) => s + rowTotal(r), 0);
+      const sinAmt = sinNc.reduce((s, x) => s + rowTotal(x.inv), 0);
+
+      if (eyeEl) eyeEl.textContent = isRefact ? 'Conciliación de Refacturación vs. Notas de Crédito' : 'Conciliación de Facturas Manuales vs. Notas de Crédito';
+      if (titleEl) titleEl.textContent = isRefact ? 'Detalle de facturas de Refacturación' : 'Detalle de facturas Manuales';
+
+      if (cardsEl) {
+        cardsEl.innerHTML = `
+          <div class="sv-dte-card">
+            <div class="sv-dte-card-label">Total ${isRefact ? 'Refacturación' : 'Manuales'} en el período</div>
+            <div class="sv-dte-card-stats">
+              <div class="sv-dte-card-count"><span>${targetDocs.length}</span><small>facturas</small></div>
+              <div class="sv-dte-card-amount">${formatMoney(totAmt)}</div>
+            </div>
+            <div class="sv-dte-card-sub">${conNc.length} respaldadas por NC · ${sinNc.length} sin NC asociada</div>
+          </div>
+          <div class="sv-dte-card ${sinNc.length > 0 && isRefact ? 'is-alert' : ''}">
+            <div class="sv-dte-card-label">${isRefact ? 'Refacturaciones sin NC detectada' : 'Manuales ligadas a una NC'}</div>
+            <div class="sv-dte-card-stats">
+              <div class="sv-dte-card-count"><span>${isRefact ? sinNc.length : conNc.length}</span><small>facturas</small></div>
+              <div class="sv-dte-card-amount">${formatMoney(isRefact ? sinAmt : conNc.reduce((s, x) => s + rowTotal(x.inv), 0))}</div>
+            </div>
+            <div class="sv-dte-card-sub">${isRefact ? 'Revisar si la factura original fue anulada o sigue abierta' : 'Facturas manuales que reemplazaron un documento con NC'}</div>
+          </div>
+        `;
+      }
+
+      if (bannerEl) {
+        bannerEl.textContent = isRefact
+          ? 'Cruce 1 a 1 contra Notas de Crédito SAP: valida qué refacturaciones tienen NC de respaldo (igual valor o valor diferente) y cuáles no tienen NC detectada en la ventana.'
+          : 'Muestra las facturas emitidas como Manuales y distingue cuáles correspondieron al reemplazo de una Nota de Crédito versus facturación manual directa.';
+      }
+
+      if (tabsEl) {
+        tabsEl.innerHTML = `
+          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'ALL' ? 'active' : ''}" data-tm-tab="ALL">Todas (${annotated.length})</button>
+          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'CON_NC' ? 'active' : ''}" data-tm-tab="CON_NC">Con NC (${conNc.length})</button>
+          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'SIN_NC' ? 'active' : ''}" data-tm-tab="SIN_NC">${isRefact ? 'Sin NC detectada' : 'Manuales directas'} (${sinNc.length})</button>
+        `;
+      }
+
+      const shown = annotated.filter(({ inv, linkedNc }) => {
+        if (typeNcModalState.filter === 'CON_NC' && !linkedNc) return false;
+        if (typeNcModalState.filter === 'SIN_NC' && linkedNc) return false;
+        if (!q) return true;
+        const ncTxt = linkedNc ? `${linkedNc.docnum} ${linkedNc.motivo} ${linkedNc.baseNum}` : '';
+        return `${inv.numerosap} ${inv.codigo} ${inv.cliente} ${inv.pais} ${ncTxt}`.toLowerCase().includes(q);
+      });
+
+      if (metaEl) metaEl.textContent = `${shown.length} facturas`;
+      if (theadEl) {
+        theadEl.innerHTML = '<tr><th>Factura SAP</th><th>Fecha</th><th>Cliente</th><th>Línea</th><th class="num">Total / Saldo</th><th>Conciliación NC</th></tr>';
+      }
+      if (rowsEl) {
+        rowsEl.innerHTML = shown.length
+          ? shown.map(({ inv, linkedNc }) => {
+              const cls = linkedNc
+                ? (linkedNc.classification === 'CON_REFACT_DIF' ? 'is-dif' : 'is-igual')
+                : (isRefact ? 'is-sin' : 'is-igual');
+              const badgeTxt = linkedNc
+                ? `NC #${linkedNc.docnum} · ${linkedNc.classMeta.shortLabel}`
+                : (isRefact ? 'Sin NC detectada' : 'Manual directa');
+              const subTxt = linkedNc
+                ? `${linkedNc.motivo}${linkedNc.baseNum ? ` · Base #${linkedNc.baseNum}` : ''}`
+                : (inv.comentario || 'Sin nota de crédito asociada');
+              return `
+                <tr>
+                  <td><strong style="color:#ffffff;">${escapeHTML(inv.numerosap)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(inv.pais)}</div></td>
+                  <td>${escapeHTML(dateText(inv.fecha))}</td>
+                  <td><strong style="color:#ffffff;">${escapeHTML(inv.cliente)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(inv.codigo)}</div></td>
+                  <td>${escapeHTML(normalizeBusinessLine(inv.linea_negocio))}</td>
+                  <td class="num"><b style="color:#ffffff;">${formatMoney(rowTotal(inv))}</b><div style="font-size:11px;color:var(--text-muted);">Saldo: ${formatMoney(Math.max(rowSaldo(inv), 0))}</div></td>
+                  <td>
+                    <span class="nc-badge ${cls}">${escapeHTML(badgeTxt)}</span>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${escapeHTML(subTxt)}</div>
+                  </td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No hay documentos que coincidan con el filtro en este período.</td></tr>';
+      }
+    }
+
+    if (tabsEl) {
+      tabsEl.querySelectorAll('[data-tm-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          typeNcModalState.filter = btn.getAttribute('data-tm-tab') || 'ALL';
+          renderTypeNcModal();
+        });
+      });
+    }
+  }
+
   // RENDER GENERAL DEL DASHBOARD
   function render() {
     syncCurrencyControlForCountry();
@@ -2447,6 +3438,7 @@
       const actId = document.activeElement?.id;
       if (actId !== 'searchFacturasInput') renderColFacturas();
       if (actId !== 'searchPayStatusInput') renderColEstadoPago();
+      renderColClienteEstado();
     }
     const list = filtered();
     let total = 0;
@@ -2554,11 +3546,7 @@
         const cicPct = total > 0 ? ((typeSummary.CICLICA.total / total) * 100).toFixed(1) : '0.0';
         const manPct = total > 0 ? ((typeSummary['CICLICA MANUAL'].total / total) * 100).toFixed(1) : '0.0';
         const refPct = total > 0 ? ((typeSummary.REFACTURACION.total / total) * 100).toFixed(1) : '0.0';
-        const fxNote = currentCountry === 'ALL'
-          ? `<div class="fl-summary-fx">Consolidado GT (GTQ→USD) + SV (USD) · 1 USD = Q ${CURRENCY_RATE.toFixed(5)} · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`
-          : (currentCountry === 'GT'
-            ? `<div class="fl-summary-fx">Origen SAP GT en GTQ · Vista en ${currentCurrency} (1 USD = Q ${CURRENCY_RATE.toFixed(5)}) · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`
-            : `<div class="fl-summary-fx">El Salvador · Vista en ${currentCurrency} · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`);
+        const fxNote = `<div class="fl-summary-fx">${escapeHTML(dynDesc.countryFull)} · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`;
 
         linesSummaryEl.innerHTML = `
           <div class="fl-summary-panel">
@@ -2596,32 +3584,47 @@
                   <div class="fl-sum-main">${formatMoney(typeSummary.CICLICA.total)}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.CICLICA.count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
-                <div class="fl-sum-card is-manual">
+                <div class="fl-sum-card is-manual is-clickable" data-type-modal="CICLICA MANUAL" role="button" tabindex="0" title="Clic para auditar facturas manuales y su cruce con Notas de Crédito">
                   <div class="fl-sum-card-top">
                     <span>Manuales</span>
                     <span class="fl-sum-pct">${manPct}%</span>
                   </div>
                   <div class="fl-sum-main">${formatMoney(typeSummary['CICLICA MANUAL'].total)}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary['CICLICA MANUAL'].count.toLocaleString('es-SV')} facturas</span></div>
+                  <div class="fl-sum-link-hint">Clic para ver conciliación y NCs →</div>
                 </div>
-                <div class="fl-sum-card is-refact">
+                <div class="fl-sum-card is-refact is-clickable" data-type-modal="REFACTURACION" role="button" tabindex="0" title="Clic para auditar refacturación y las 3 clasificaciones de Notas de Crédito">
                   <div class="fl-sum-card-top">
                     <span>Refacturación</span>
                     <span class="fl-sum-pct">${refPct}%</span>
                   </div>
                   <div class="fl-sum-main">${formatMoney(typeSummary.REFACTURACION.total)}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.REFACTURACION.count.toLocaleString('es-SV')} facturas</span></div>
+                  <div class="fl-sum-link-hint">Clic para ver detalle y NCs →</div>
                 </div>
               </div>
             </div>
           </div>
         `;
+
+        linesSummaryEl.querySelectorAll('[data-type-modal]').forEach((cardEl) => {
+          const mode = cardEl.getAttribute('data-type-modal');
+          cardEl.addEventListener('click', () => openTypeNcModal(mode));
+          cardEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openTypeNcModal(mode);
+            }
+          });
+        });
       }
     }
 
     renderMonthBarsAndOverdue(list);
     renderMonthlyLineChart(list);
+    renderMonthlyMixChart(list);
     renderUnbilledClientsSection();
+    renderCreditNotesSection(list);
     if (currentModule === 'informe') renderInformeDetallado();
 
     // Tabla de documentos (paginada para mantener fluidez incluso con miles de facturas)
@@ -2679,6 +3682,10 @@
     const svModal = $('svDteModal');
     if (svModal && !svModal.hidden) {
       renderSvDteModal();
+    }
+    const typeNcModal = $('typeNcModal');
+    if (typeNcModal && !typeNcModal.hidden) {
+      renderTypeNcModal();
     }
   }
 
@@ -2906,6 +3913,7 @@
     renderColLineas();
     renderColFacturas();
     renderColEstadoPago();
+    renderColClienteEstado();
     updateFilterBadge();
   }
 
@@ -3164,6 +4172,82 @@
         if (typeof window.avisarFiltroActualizado === 'function') window.avisarFiltroActualizado('Filtros actualizados');
       });
     });
+  }
+
+  function renderColClienteEstado() {
+    const col = $('xfColClienteEstado');
+    if (!col) return;
+
+    const todayStart = getGuatemalaTodayInfo().todayStart;
+    const base = baseFilteredWithoutFactura();
+    const counts = { ALL: 0, ACTIVO: 0, INACTIVO: 0 };
+    const loadedPortfolio = hasAssignedPortfolioLoaded();
+
+    base.forEach((r) => {
+      if (selectedFacturas.length && !selectedFacturas.includes(getInvoiceCategory(r))) return;
+      if (selectedPayStatuses.length < PAY_STATUS_OPTIONS.length && !selectedPayStatuses.includes(billStatus(r, todayStart))) return;
+      counts.ALL += 1;
+      const isAct = loadedPortfolio ? isClientActiveInPortfolio(r) : true;
+      if (isAct) counts.ACTIVO += 1;
+      else counts.INACTIVO += 1;
+    });
+
+    const opts = [
+      { value: 'ALL', label: 'Todos los clientes', count: counts.ALL },
+      { value: 'ACTIVO', label: 'Activos (cartera)', count: counts.ACTIVO },
+      { value: 'INACTIVO', label: 'Inactivos (fuera)', count: counts.INACTIVO }
+    ];
+    const activeLbl = selectedClientStatus === 'ACTIVO' ? 'Activos' : (selectedClientStatus === 'INACTIVO' ? 'Inactivos' : 'Todos');
+
+    col.innerHTML = `
+      <div class="xf-col-head">
+        <span class="xf-col-title">Clientes</span>
+        <span class="xf-col-count">${escapeHTML(activeLbl)}</span>
+      </div>
+      <div class="xf-col-hint">Cruce contra cartera activa asignada</div>
+      <div class="xf-list">
+        ${opts.map((opt) => {
+          const isSel = selectedClientStatus === opt.value;
+          return `
+            <label class="xf-radio-item ${isSel ? 'is-selected' : ''}">
+              <span style="display:inline-flex;align-items:center;gap:8px;">
+                <input type="radio" name="xfClientStatus" class="xf-checkbox chk-client-status" value="${opt.value}" ${isSel ? 'checked' : ''}>
+                <span>${escapeHTML(opt.label)}</span>
+              </span>
+              <span style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted);">${opt.count.toLocaleString('es-SV')}</span>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    col.querySelectorAll('.chk-client-status').forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        selectedClientStatus = e.target.value || 'ALL';
+        chartDrillFilter = null;
+        issuedPage = 1;
+        informeCliPage = 1;
+        informeFactPage = 1;
+        unbilledPage = 1;
+        creditNotesState.page = 1;
+        renderColClienteEstado();
+        updateFilterBadge();
+        render();
+      });
+    });
+  }
+
+  function positionFilterPanel() {
+    const panel = $('xfPanel');
+    const anchor = document.querySelector('.filter-dropdown-anchor');
+    if (!panel || !anchor || panel.classList.contains('hidden')) return;
+    panel.style.left = '0px';
+    panel.style.right = 'auto';
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const anchorRect = anchor.getBoundingClientRect();
+    const panelW = panel.offsetWidth || Math.min(940, vw - 24);
+    const desiredViewportLeft = Math.max(12, Math.min(anchorRect.left, vw - panelW - 12));
+    panel.style.left = `${Math.round(desiredViewportLeft - anchorRect.left)}px`;
   }
 
 
@@ -3992,6 +5076,62 @@
       ['TOTAL', '', `${cliList.length} clientes`, '', '', cliTotDocs, cliTotSald, cliTotNVenc, round2(cliTotFact), round2(cliTotPag), round2(cliTotSal), round2(cliTotVenc), cliTotPct, '']
     );
 
+    // ==================== HOJA 5: NOTAS DE CRÉDITO Y CONCILIACIÓN ====================
+    const ncList = getFilteredCreditNotes(false);
+    if (ncList.length > 0) {
+      const ws5 = wb.addWorksheet('Notas de crédito', sheetOpts());
+      const cols5 = [
+        { header: '#', width: 6, align: 'center' },
+        { header: 'NC #', width: 13, align: 'center' },
+        { header: 'Fecha NC', width: 13, align: 'center' },
+        { header: 'País', width: 11, align: 'center' },
+        { header: 'Código', width: 13 },
+        { header: 'Cliente', width: 38 },
+        { header: 'Línea', width: 14 },
+        { header: 'Factura base', width: 14, align: 'center' },
+        { header: 'Fecha base', width: 13, align: 'center' },
+        { header: 'Tras cierre', width: 12, align: 'center' },
+        { header: 'Refacturación', width: 14, align: 'center' },
+        { header: `Monto NC (${cur})`, width: 16, align: 'right', fmt: 'money' },
+        { header: `Monto refact. (${cur})`, width: 17, align: 'right', fmt: 'money' },
+        { header: `Diferencia (${cur})`, width: 16, align: 'right', fmt: 'money' },
+        { header: 'Clasificación', width: 28 },
+        { header: 'Autorización', width: 24 },
+        { header: 'Motivo', width: 30 },
+        { header: 'Usuario', width: 22 },
+        { header: 'Comentarios', width: 42 }
+      ];
+      buildHeader(ws5, cols5, 'AUDITORÍA DE NOTAS DE CRÉDITO Y REFACTURACIÓN');
+      const totNcAmt = ncList.reduce((s, x) => s + x.ncAmt, 0);
+      const totRepAmt = ncList.reduce((s, x) => s + x.repAmt, 0);
+      const totDiffAmt = ncList.reduce((s, x) => s + x.diffAmt, 0);
+      writeSummary(
+        ws5, cols5,
+        ncList.map((nc, idx) => [
+          idx + 1,
+          nc.docnum,
+          toXlDate(nc.fechaIso || nc.docdate),
+          paisTxt(nc.pais),
+          nc.cardcode,
+          nc.cardname,
+          nc.linea || '—',
+          nc.baseNum || '—',
+          nc.baseFechaIso ? toXlDate(nc.baseFechaIso) : '—',
+          nc.isCrossMonth ? 'Sí' : 'No',
+          nc.repSap || 'Sin reemplazo',
+          round2(nc.ncAmt),
+          round2(nc.repAmt),
+          round2(nc.diffAmt),
+          nc.classMeta.label,
+          nc.classMeta.authNote,
+          nc.motivo,
+          nc.usuario,
+          nc.comments
+        ]),
+        ['TOTAL', `${ncList.length} NCs`, '', '', '', '', '', '', '', '', '', round2(totNcAmt), round2(totRepAmt), round2(totDiffAmt), '', '', '', '', '']
+      );
+    }
+
     // ==================== DESCARGA ====================
     try {
       const buffer = await wb.xlsx.writeBuffer();
@@ -4102,7 +5242,7 @@
           return `
           <div class="bar">
             <label>${esc(mo.short)}</label>
-            <div class="track"><div style="display:flex;height:100%;width:${totalW}%;">
+            <div class="track"><div style="display:flex;height:100%;width:${totalW}%;border-radius:99px;overflow:hidden;">
               ${paidShare > 0 ? `<div style="width:${paidShare}%;height:100%;background:#2f8f76;"></div>` : ''}
               ${pendShare > 0 ? `<div style="width:${pendShare}%;height:100%;background:#c59600;"></div>` : ''}
               ${overShare > 0 ? `<div style="width:${overShare}%;height:100%;background:#c43c50;"></div>` : ''}
@@ -4234,7 +5374,7 @@
       .bar { display: grid; grid-template-columns: 52px 1fr 100px; align-items: center; gap: 10px; margin-top: 8px; font-size: 11px; }
       .bar label { font-weight: 800; }
       .bar b { text-align: right; }
-      .track { height: 9px; border-radius: 99px; background: #e8eaf0; overflow: hidden; }
+      .track { height: 9px; border-radius: 99px; background: transparent; overflow: hidden; }
       .fill { height: 100%; border-radius: inherit; }
       .bar-sub { font-size: 10px; color: #8b909e; margin: 2px 0 0 62px; }
       table { width: 100%; border-collapse: collapse; font-size: 11px; }
@@ -4375,41 +5515,19 @@
     });
   });
 
-  // 1b. Botones de Estado de Cliente (Todos, Activos, Inactivos)
-  const cliStatusBtns = document.querySelectorAll('.client-status-btn');
-  cliStatusBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      cliStatusBtns.forEach(b => b.classList.remove('active'));
-      const target = e.currentTarget;
-      target.classList.add('active');
-      selectedClientStatus = target.getAttribute('data-client-status') || 'ALL';
-      chartDrillFilter = null;
-      issuedPage = 1;
-      informeCliPage = 1;
-      informeFactPage = 1;
-      unbilledPage = 1;
-      updateFilterBadge();
-      render();
-      if (typeof window.avisarFiltroActualizado === 'function') window.avisarFiltroActualizado('Data cargada');
-    });
-  });
-
-  // 2. Switch Divisa ($ / Q) — en 'ALL' permanece fijo en USD consolidado
+  // 2. Switch Divisa ($ / Q) — habilitado en Todos (GT + SV), GT y SV
     const currToggle = $('currencyToggle');
     const lblUSD = $('lblUSD');
     const lblGTQ = $('lblGTQ');
 
     if (currToggle) {
       currToggle.addEventListener('change', (e) => {
-        if (currentCountry === 'ALL') {
-          syncCurrencyControlForCountry();
-          return;
-        }
         currentCurrency = e.target.checked ? 'GTQ' : 'USD';
         if (lblUSD && lblGTQ) {
           lblGTQ.classList.toggle('active', e.target.checked);
           lblUSD.classList.toggle('active', !e.target.checked);
         }
+        syncCurrencyControlForCountry();
         render();
       });
     }
@@ -4503,6 +5621,7 @@
           xfPanel.classList.remove('hidden');
           btnToggle.classList.add('open');
           renderChecklistCols();
+          requestAnimationFrame(positionFilterPanel);
         }
       });
 
@@ -4512,6 +5631,8 @@
           btnToggle.classList.remove('open');
         }
       });
+
+      window.addEventListener('resize', positionFilterPanel, { passive: true });
     }
 
     // 5. Botones Limpiar todo y Aplicar del panel
@@ -4525,9 +5646,6 @@
         selectedFacturas = FACTURA_OPTIONS.map(f => f.value);
         selectedPayStatuses = PAY_STATUS_OPTIONS.map(p => p.value);
         selectedClientStatus = 'ALL';
-        document.querySelectorAll('.client-status-btn').forEach(b => {
-          b.classList.toggle('active', b.getAttribute('data-client-status') === 'ALL');
-        });
         searchLineasText = '';
         searchFacturasText = '';
         searchPayStatusText = '';
@@ -4566,6 +5684,8 @@
     if (btnRefresh) {
       btnRefresh.addEventListener('click', () => {
         svDteState.loaded = false;
+        creditNotesState.cacheAt = 0;
+        creditNotesState.loaded = false;
         fetchInvoices(true);
         const svModal = $('svDteModal');
         if (svModal && !svModal.hidden) {
@@ -4793,8 +5913,66 @@
       });
     }
 
+    // 9. Notas de Crédito y Modal de Refacturación / Manuales / Posibles Vencidos Falsos
+    const btnRefreshNc = $('btnRefreshNc');
+    if (btnRefreshNc) {
+      btnRefreshNc.addEventListener('click', () => {
+        creditNotesState.cacheAt = 0;
+        creditNotesState.loaded = false;
+        fetchCreditNotes(true);
+      });
+    }
+
+    document.querySelectorAll('#ncClassTabs .nc-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        creditNotesState.classFilter = btn.getAttribute('data-nc-class') || 'ALL';
+        creditNotesState.page = 1;
+        renderCreditNotesSection();
+      });
+    });
+
+    const ncSearchInput = $('ncSearchInput');
+    let ncSearchTimer = null;
+    if (ncSearchInput) {
+      ncSearchInput.addEventListener('input', (e) => {
+        const val = e.target.value || '';
+        clearTimeout(ncSearchTimer);
+        ncSearchTimer = setTimeout(() => {
+          creditNotesState.search = val;
+          creditNotesState.page = 1;
+          renderCreditNotesSection();
+        }, 160);
+      });
+    }
+
+    const btnCloseTypeNc = $('btnCloseTypeNcModal');
+    if (btnCloseTypeNc) btnCloseTypeNc.addEventListener('click', closeTypeNcModal);
+
+    const typeNcSearch = $('typeNcModalSearch');
+    let typeNcSearchTimer = null;
+    if (typeNcSearch) {
+      typeNcSearch.addEventListener('input', (e) => {
+        const val = e.target.value || '';
+        clearTimeout(typeNcSearchTimer);
+        typeNcSearchTimer = setTimeout(() => {
+          typeNcModalState.search = val;
+          renderTypeNcModal();
+        }, 140);
+      });
+    }
+
+    const typeNcModalEl = $('typeNcModal');
+    if (typeNcModalEl) {
+      typeNcModalEl.addEventListener('click', (e) => {
+        if (e.target === typeNcModalEl) closeTypeNcModal();
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeSvDteModal();
+      if (e.key === 'Escape') {
+        closeSvDteModal();
+        closeTypeNcModal();
+      }
     });
   }
 
