@@ -113,6 +113,34 @@ export function clasificarCondicionDescripcion(descripcion) {
   return clasificarCondicionArticulo({ descripcion })
 }
 
+function extraerListaIdentificadores(d) {
+  const posiblesArrays = [
+    d.series, d.Series, d.imeis, d.IMEIs, d.Imeis,
+    d.numerosSerie, d.NumerosSerie, d.detalleSeries, d.DetalleSeries,
+    d.identificadores, d.Identificadores,
+  ]
+  const lista = []
+  for (const arr of posiblesArrays) {
+    if (!Array.isArray(arr)) continue
+    for (const entry of arr) {
+      if (typeof entry === 'string' || typeof entry === 'number') {
+        const val = String(entry).trim()
+        if (val) lista.push(val)
+      } else if (entry && typeof entry === 'object') {
+        const val = String(
+          entry.imei ?? entry.IMEI ?? entry.Imei
+          ?? entry.iccid ?? entry.ICCID ?? entry.Iccid
+          ?? entry.serie ?? entry.Serie ?? entry.SERIE
+          ?? entry.DistNumber ?? entry.MnfSerial
+          ?? entry.identificador ?? entry.Identificador ?? ''
+        ).trim()
+        if (val) lista.push(val)
+      }
+    }
+  }
+  return [...new Set(lista)]
+}
+
 /** Compacta una oferta de SAN conservando líneas válidas de EQUIPO y las líneas de SIM asociadas. */
 export function compactarOfertaSan(raw) {
   if (!raw || typeof raw !== 'object') return null
@@ -127,6 +155,14 @@ export function compactarOfertaSan(raw) {
     const estadoArticulo = String(d.EstadoArticulo ?? d.estadoArticulo ?? '').trim()
     const cantidadRaw = Number(d.Cantidad ?? d.cantidad ?? 0)
     const cantidad = Number.isFinite(cantidadRaw) && cantidadRaw > 0 ? Math.round(cantidadRaw) : 1
+    const imei = String(d.imei ?? d.IMEI ?? d.Imei ?? '').trim()
+    const iccid = String(d.iccid ?? d.ICCID ?? d.Iccid ?? d.imsi ?? d.IMSI ?? '').trim()
+    const serie = String(
+      d.serie ?? d.Serie ?? d.SERIE ?? d.numSerie ?? d.NumSerie
+      ?? d.numeroSerie ?? d.NumeroSerie ?? d.DistNumber ?? d.MnfSerial ?? ''
+    ).trim()
+    const identificador = String(d.identificador ?? d.Identificador ?? '').trim() || imei || iccid || serie
+    const series = extraerListaIdentificadores(d)
     const baseItem = {
       linea: d.Linea ?? d.linea ?? null,
       itemCode,
@@ -135,6 +171,11 @@ export function compactarOfertaSan(raw) {
       cantidad,
       condicion: clasificarCondicionArticulo({ descripcion, estadoArticulo, itemCode }),
       bodega: String(d.Bodega ?? d.bodega ?? '').trim(),
+      ...(imei ? { imei } : {}),
+      ...(iccid ? { iccid } : {}),
+      ...(serie ? { serie } : {}),
+      ...(identificador ? { identificador } : {}),
+      ...(series.length > 0 ? { series } : {}),
     }
 
     if (esDescripcionEquipoValida(descripcion)) {

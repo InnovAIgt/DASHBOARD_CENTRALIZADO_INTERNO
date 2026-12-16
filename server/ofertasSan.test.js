@@ -162,6 +162,23 @@ test('compactarOfertaSan conserva líneas EQUIPO y SIMs (incluyendo ofertas solo
   assert.equal(c3.cantidadEquipos, 0)
   assert.equal(c3.cantidadSims, 3)
 
+  const conIds = compactarOfertaSan({
+    ofrcor: '9005',
+    ofrftr: '10/12/2026 08:00:00 a.m.',
+    clipai: 'SV',
+    clicod: 'CL999005',
+    clinam: 'EMPRESA DEMO ID',
+    detalle: [
+      { Linea: 0, ItemCode: '1-P-800001', Descripcion: 'EQUIPO DEMO X (NUEVO)', Cantidad: 2, IMEI: '860000000000001', Series: ['860000000000001', '860000000000002'] },
+      { Linea: 1, ItemCode: '1-730001', Descripcion: 'SIM CARD DEMO 100MB', Cantidad: 1, ICCID: '8950300000000000001' },
+    ],
+  })
+  assert.equal(conIds.equipos[0].imei, '860000000000001')
+  assert.equal(conIds.equipos[0].identificador, '860000000000001')
+  assert.deepEqual(conIds.equipos[0].series, ['860000000000001', '860000000000002'])
+  assert.equal(conIds.sims[0].iccid, '8950300000000000001')
+  assert.equal(conIds.sims[0].identificador, '8950300000000000001')
+
   assert.equal(compactarOfertaSan({ ofrcor: '9004', detalle: [{ Descripcion: 'CARGADOR BASE', Cantidad: 1 }] }), null)
 })
 

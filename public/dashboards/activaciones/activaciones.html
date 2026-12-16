@@ -1698,6 +1698,8 @@
           const descripcion = String(eq.descripcion || eq.Descripcion || "").trim();
           const estadoArticulo = String(eq.estadoArticulo || eq.EstadoArticulo || "").trim();
           const cantidad = Math.max(1, Math.round(Number(eq.cantidad ?? eq.Cantidad) || 1));
+          const series = Array.isArray(eq.series) ? eq.series.map(v => String(v || "").trim()).filter(Boolean) : [];
+          const identificador = String(eq.identificador || eq.imei || eq.IMEI || eq.serie || eq.Serie || series[0] || "").trim();
           return {
             linea: eq.linea ?? eq.Linea ?? null,
             itemCode,
@@ -1705,7 +1707,9 @@
             estadoArticulo,
             cantidad,
             condicion: eq.condicion || getConditionFromSanItem({ descripcion, estadoArticulo, itemCode }),
-            bodega: String(eq.bodega || eq.Bodega || "").trim()
+            bodega: String(eq.bodega || eq.Bodega || "").trim(),
+            identificador,
+            series
           };
         });
       const sims = (Array.isArray(offer.sims) ? offer.sims : [])
@@ -1716,6 +1720,8 @@
           const estadoArticulo = String(sim.estadoArticulo || sim.EstadoArticulo || "").trim();
           const cantidad = Math.max(1, Math.round(Number(sim.cantidad ?? sim.Cantidad) || 1));
           const rawCond = sim.condicion || getConditionFromSanItem({ descripcion, estadoArticulo, itemCode });
+          const series = Array.isArray(sim.series) ? sim.series.map(v => String(v || "").trim()).filter(Boolean) : [];
+          const identificador = String(sim.identificador || sim.iccid || sim.ICCID || sim.imei || sim.IMEI || sim.serie || series[0] || "").trim();
           return {
             linea: sim.linea ?? sim.Linea ?? null,
             itemCode,
@@ -1723,7 +1729,9 @@
             estadoArticulo,
             cantidad,
             condicion: rawCond === "usado" ? "usado" : "nuevo",
-            bodega: String(sim.bodega || sim.Bodega || "").trim()
+            bodega: String(sim.bodega || sim.Bodega || "").trim(),
+            identificador,
+            series
           };
         });
       const fechaIso = offer.fechaIso || parseSanOfferDateIso(offer.ofrftr);
@@ -1956,6 +1964,8 @@
         totalSimsCount: 0,
         consoleUnitsExcluded: 0,
         totalRadiosCount: 0,
+        requestedRadiosCount: 0,
+        requestedConditions: [],
         pendingAnnexCount: 0,
         totalDevices: 0,
         eCond: { nuevo: 0, usado: 0, refurbished: 0, sin_estado: 0 },
@@ -2074,10 +2084,27 @@
     if (eCond.usado > 0) eKnown.push("USADO");
     if (eCond.refurbished > 0) eKnown.push("REFURBISHED");
 
+    const requestedCap = Math.max(0, (Number(item.cantidad) || 0) - wf.consoleUnitsExcluded);
+    const requestedRadiosCount = wf.detalleRows.length > 0
+      ? (requestedCap > 0 ? requestedCap : wf.detalleRadioUnits)
+      : 0;
+    const requestedCondSet = new Set();
+    wf.detalleRows.forEach(d => {
+      const txt = String(d.equipo || "").trim().toUpperCase();
+      if (!txt) return;
+      if (/\bUSAD[OA]?S?\b/.test(txt)) requestedCondSet.add("USADO");
+      else if (/REFURB|RECUPERAD/.test(txt)) requestedCondSet.add("REFURBISHED");
+      else if (/\bNUEV[OA]?S?\b/.test(txt)) requestedCondSet.add("NUEVO");
+    });
+    const requestedConditions = Array.from(requestedCondSet);
+
     let condition = "SIN EQUIPOS";
     if (eKnown.length === 1) condition = eKnown[0];
     else if (eKnown.length > 1) condition = "MIXTO";
     else if (sanOffersState.loading && !sanOffersState.loaded) condition = "CARGANDO SAN";
+    else if (wf.detalleRows.length > 0) condition = "PEND. ANEXO";
+    else if (wf.consoleUnitsExcluded > 0) condition = "SOLO CONSOLA";
+    else if (wf.simsS > 0 || rawSanSims.length > 0) condition = "SOLO SIM";
 
     const combinedModels = (effectiveSanEquipos.length > 0 || fallbackEquipos.length > 0)
       ? [...effectiveSanEquipos, ...fallbackEquipos].map(eq => ({
@@ -2100,6 +2127,8 @@
       totalSimsCount,
       consoleUnitsExcluded: wf.consoleUnitsExcluded,
       totalRadiosCount: actualTotalRadios,
+      requestedRadiosCount,
+      requestedConditions,
       pendingAnnexCount: 0,
       totalDevices: actualTotalRadios,
       eCond,
@@ -2136,6 +2165,9 @@
         ? `${inv.eModels[0].name} (+${inv.eModels.length - 1})`
         : inv.eModels[0].name;
     }
+    if (inv.condition === "SOLO CONSOLA") return "Consola (sin radio)";
+    if (inv.condition === "SOLO SIM") return "Solo SIM / Servicio";
+    if (inv.condition === "SIN EQUIPOS") return "—";
     if (inv.detalleModels.length > 0) {
       return inv.detalleModels.length > 1
         ? `${inv.detalleModels[0]} (+${inv.detalleModels.length - 1})`
@@ -2163,8 +2195,25 @@
   }
 
   function formatRadiosEntregaCell(item) {
-    const total = getTotalRadiosCount(item);
+    const inv = getItemInventoryData(item);
+    const total = inv.totalRadiosCount != null ? inv.totalRadiosCount : 0;
+    const reqTotal = inv.requestedRadiosCount || 0;
     const entregados = getRadiosEntregadosCount(item);
+    if (total === 0 && reqTotal > 0) {
+      if (item.estado === "cancelada") {
+        return `
+          <strong style="font-family: var(--font-mono); font-size: 13px; color: #d95f6e;">0 / ${reqTotal}</strong>
+          <div style="font-size: 9px; color: #d95f6e; font-weight: 700;">Cancelada</div>
+        `;
+      }
+      const subTxt = item.estado === "finalizada"
+        ? "Sin anexos registrados"
+        : `${reqTotal} solicitados · pend. anexo`;
+      return `
+        <strong style="font-family: var(--font-mono); font-size: 13px; color: #7fb0f0;">0 / ${reqTotal}</strong>
+        <div style="font-size: 9px; color: #8b909e; font-weight: 600;">${subTxt}</div>
+      `;
+    }
     if (item.estado === "finalizada") {
       return `
         <strong style="font-family: var(--font-mono); font-size: 13px; color: #2f8f76;">${entregados} / ${total}</strong>
@@ -2192,7 +2241,7 @@
     else if (t === "MIXTO") cls = "is-mixto";
     else if (t === "SIN ESTADO") cls = "is-sin-estado";
     else if (t === "PEND. ANEXO" || t === "CARGANDO SAN") cls = "is-pend-anexo";
-    else if (t === "NO APLICA" || t === "OMITIDO" || t === "SIN OFERTA SAN" || t === "SIN EQUIPOS") cls = "is-sin-anexos";
+    else if (t === "NO APLICA" || t === "OMITIDO" || t === "SIN OFERTA SAN" || t === "SIN EQUIPOS" || t === "SOLO CONSOLA" || t === "SOLO SIM") cls = "is-sin-anexos";
     return `<span class="inv-cond-badge ${cls}">${escapeHtml(t)}</span>`;
   }
 
@@ -2203,9 +2252,16 @@
     const metaParts = [];
     if (inv.sanMatch && inv.sanMatch.ofrcor) metaParts.push(`SAN #${escapeHtml(inv.sanMatch.ofrcor)}`);
     if (inv.annexCount > 0) metaParts.push(`${inv.annexCount} altas`);
-    if (inv.totalRadiosCount > 0) metaParts.push(`${inv.totalRadiosCount} Equipos`);
+    if (inv.totalRadiosCount > 0) {
+      metaParts.push(`${inv.totalRadiosCount} Equipos`);
+    } else if (inv.requestedRadiosCount > 0) {
+      metaParts.push(`${inv.requestedRadiosCount} solicitados`);
+      if (inv.requestedConditions && inv.requestedConditions.length > 0) {
+        metaParts.push(`Detalle: ${escapeHtml(inv.requestedConditions.join("/"))}`);
+      }
+    }
     const countsLine = metaParts.join(" · ");
-    const detailSub = techProv ? `${model} · ${escapeHtml(techProv)}` : model;
+    const detailSub = techProv && model !== "—" ? `${model} · ${escapeHtml(techProv)}` : model;
     return `
       ${getInventoryBadgeHtml(inv.condition)}
       ${detailSub && detailSub !== "—" ? `<div class="inv-submeta" title="${detailSub}">${detailSub}</div>` : ""}
@@ -3413,6 +3469,7 @@
       // KPIs de Equipos únicamente (sin consolas): Total Equipos + Condición (Nuevo / Usado / Refurbished) + fila de SIMs
       let eqNuevo = 0, eqUsado = 0, eqRefurb = 0;
       let totalSims = 0, simsNuevo = 0, simsUsado = 0;
+      let requestedPendingRadios = 0;
 
       filteredData.forEach(item => {
         const inv = getItemInventoryData(item);
@@ -3420,6 +3477,9 @@
         eqNuevo += inv.eCond.nuevo || 0;
         eqUsado += inv.eCond.usado || 0;
         eqRefurb += inv.eCond.refurbished || 0;
+        if ((inv.totalRadiosCount || 0) === 0 && (inv.requestedRadiosCount || 0) > 0) {
+          requestedPendingRadios += inv.requestedRadiosCount;
+        }
 
         totalSims += inv.totalSimsCount || 0;
         simsNuevo += (inv.sCond && inv.sCond.nuevo) || 0;
@@ -3438,8 +3498,20 @@
 
       const eqSubNote = document.getElementById("kpiEquiposSubNote");
       if (eqSubNote) {
-        eqSubNote.textContent = "";
-        eqSubNote.style.display = "none";
+        const notes = [];
+        if (sanOffersState.error && !sanOffersState.loaded) {
+          notes.push("Ofertas SAN con error temporal");
+        }
+        if (requestedPendingRadios > 0) {
+          notes.push(`+${requestedPendingRadios.toLocaleString("es-GT")} en detalle pend. anexo`);
+        }
+        if (notes.length > 0 && !sanPendingPlaceholder) {
+          eqSubNote.textContent = notes.join(" · ");
+          eqSubNote.style.display = "block";
+        } else {
+          eqSubNote.textContent = "";
+          eqSubNote.style.display = "none";
+        }
       }
 
       renderComparativeCharts();
@@ -5262,7 +5334,9 @@
               ? `<strong style="color:#fff; font-family:var(--font-mono);">${inv.annexCount} altas</strong>${inv.totalRadiosCount > 0 ? `<div class="inv-submeta">${inv.totalRadiosCount} Equipos</div>` : ""}`
               : (inv.totalRadiosCount > 0
                 ? `<strong style="color:#fff; font-family:var(--font-mono);">${inv.totalRadiosCount} Equipos</strong>`
-                : `<span style="color:var(--text-muted); font-size:11px;">—</span>`);
+                : (inv.requestedRadiosCount > 0
+                  ? `<strong style="color:#7fb0f0; font-family:var(--font-mono);">${inv.requestedRadiosCount} solicitados</strong><div class="inv-submeta">Pend. anexo</div>`
+                  : `<span style="color:var(--text-muted); font-size:11px;">—</span>`));
 
             const sanTag = inv.sanMatch && inv.sanMatch.ofrcor
               ? `<div style="font-size: 10px; color: #7fb0f0; font-family: var(--font-mono);">SAN #${escapeHtml(inv.sanMatch.ofrcor)}</div>`
@@ -5734,7 +5808,9 @@
       setEl("detPais", item.pais === "SV" ? "🇸🇻 El Salvador (SV)" : "🇬🇹 Guatemala (GT)");
       setEl("detVendedor", item.vendedor || "-");
       setEl("detNegocio", item.negocio || "-");
-      setEl("detRadios", `${entR} entregados / ${totalR} totales`);
+      setEl("detRadios", totalR === 0 && inv.requestedRadiosCount > 0
+        ? `0 entregados / ${inv.requestedRadiosCount} solicitados (pend. anexo)`
+        : `${entR} entregados / ${totalR} totales`);
 
       const detContratoEl = document.getElementById("detContrato");
       if (detContratoEl) {
@@ -5794,19 +5870,39 @@
         if (inv.sanMatch) {
           const countsTxt = `${sanEqList.length} lín. equipo${sanSimList.length ? ` · ${sanSimList.length} lín. SIM` : ""}`;
           sanSummary.textContent = `Oferta SAN #${inv.sanMatch.ofrcor || "—"} · SAP #${inv.sanMatch.sapnum ?? "—"} · ${countsTxt} · ${inv.sanMatch.ofrftr || ""}`;
+        } else if (sanOffersState.error && !sanOffersState.loaded) {
+          sanSummary.textContent = "Ofertas SAN no disponible temporalmente";
         } else {
           sanSummary.textContent = "Sin coincidencia en Ofertas SAN";
         }
       }
       if (sanContainer) {
         if (!inv.sanMatch) {
-          const msg = sanOffersState.loading && !sanOffersState.loaded
-            ? "Consultando ofertas SAN (consultaofertassan)…"
-            : (sanOffersState.error && !sanOffersState.loaded
-              ? escapeHtml(sanOffersState.error)
-              : "No se encontró una oferta coincidente en consultaofertassan para este cliente y fechas.");
-          sanContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">${msg}</div>`;
+          if (sanOffersState.loading && !sanOffersState.loaded) {
+            sanContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">Consultando ofertas SAN (consultaofertassan)…</div>`;
+          } else if (sanOffersState.error && !sanOffersState.loaded) {
+            const safePre = escapeHtml(String(item.preOferta || ""));
+            sanContainer.innerHTML = `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:rgba(196,60,80,0.08); border:1px solid rgba(196,60,80,0.28); border-radius:10px; padding:10px 12px;">
+                <div style="font-size:11.5px; color:#f3b5bd; line-height:1.45;">
+                  <strong style="color:#fff;">${escapeHtml(sanOffersState.error)}</strong><br>
+                  <span style="color:#cbd5e1;">Mientras SAP restablece este servicio, la ficha toma los modelos solicitados desde el Detalle Técnico y los anexos ya registrados en Workflow.</span>
+                </div>
+                <button type="button" class="action-btn" onclick="retrySanFromDetailModal('${safePre}')" style="padding:5px 10px; font-size:11px; flex-shrink:0;">
+                  Reintentar SAN ↻
+                </button>
+              </div>
+            `;
+          } else {
+            sanContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">No se encontró una oferta coincidente en consultaofertassan para este cliente y fechas.</div>`;
+          }
         } else {
+          const hasEqIds = sanEqList.some(eq => eq.identificador || (eq.series && eq.series.length > 0));
+          const hasSimIds = sanSimList.some(sim => sim.identificador || (sim.series && sim.series.length > 0));
+          const formatSanIds = row => {
+            if (row.series && row.series.length > 0) return escapeHtml(row.series.join(", "));
+            return escapeHtml(row.identificador || "—");
+          };
           const eqTableHtml = sanEqList.length > 0 ? `
             <div style="overflow-x: auto;">
               <table class="det-mini-table">
@@ -5814,6 +5910,7 @@
                   <tr>
                     <th>ItemCode</th>
                     <th>Descripción (Modelo)</th>
+                    ${hasEqIds ? "<th>IMEI / Serie</th>" : ""}
                     <th style="text-align: center;">Bodega</th>
                     <th style="text-align: center;">Cantidad</th>
                     <th style="text-align: center;">Condición</th>
@@ -5824,6 +5921,7 @@
                     <tr>
                       <td style="font-family:var(--font-mono); color:#9ba3b4;">${escapeHtml(eq.itemCode || "—")}</td>
                       <td><strong>${escapeHtml(eq.descripcion)}</strong></td>
+                      ${hasEqIds ? `<td style="font-family:var(--font-mono); font-size:10.5px;">${formatSanIds(eq)}</td>` : ""}
                       <td style="text-align: center; font-family:var(--font-mono);">${escapeHtml(eq.bodega || "—")}</td>
                       <td style="text-align: center; font-family:var(--font-mono); font-weight: 800; color:#fff;">${eq.cantidad}</td>
                       <td style="text-align: center;">${getInventoryBadgeHtml((eq.condicion || "nuevo").toUpperCase())}</td>
@@ -5845,6 +5943,7 @@
                   <tr>
                     <th>ItemCode</th>
                     <th>Descripción (SIM / Plan)</th>
+                    ${hasSimIds ? "<th>ICCID / ID SIM</th>" : ""}
                     <th style="text-align: center;">Bodega</th>
                     <th style="text-align: center;">Cantidad</th>
                     <th style="text-align: center;">Condición</th>
@@ -5855,6 +5954,7 @@
                     <tr>
                       <td style="font-family:var(--font-mono); color:#9ba3b4;">${escapeHtml(sim.itemCode || "—")}</td>
                       <td><strong>${escapeHtml(sim.descripcion)}</strong></td>
+                      ${hasSimIds ? `<td style="font-family:var(--font-mono); font-size:10.5px;">${formatSanIds(sim)}</td>` : ""}
                       <td style="text-align: center; font-family:var(--font-mono);">${escapeHtml(sim.bodega || "—")}</td>
                       <td style="text-align: center; font-family:var(--font-mono); font-weight: 800; color:#fff;">${sim.cantidad}</td>
                       <td style="text-align: center;">${getInventoryBadgeHtml((sim.condicion || "nuevo").toUpperCase())}</td>
@@ -6005,6 +6105,20 @@
     function closeDetailModal() {
       const modal = document.getElementById("detailModalBackdrop");
       if (modal) modal.classList.remove("is-open");
+    }
+
+    async function retrySanFromDetailModal(preOferta) {
+      const sanContainer = document.getElementById("detSanOfferContainer");
+      const sanSummary = document.getElementById("detSanOfferSummary");
+      if (sanSummary) sanSummary.textContent = "Reintentando consulta a Ofertas SAN…";
+      if (sanContainer) {
+        sanContainer.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding: 4px 0;">Consultando ofertas SAN (consultaofertassan)…</div>`;
+      }
+      await loadSanOffersFromApi(true);
+      const modal = document.getElementById("detailModalBackdrop");
+      if (modal && modal.classList.contains("is-open") && preOferta) {
+        openDetailModal(preOferta);
+      }
     }
 
     function openCountrySlaModal(country) {
