@@ -593,8 +593,13 @@ marcas), «Estado» (Al día / Atrasada, con la misma regla de la tabla de seman
 programadas: Marketing no programa.
 
 **Tabla compacta y ventana del día** (15/12/2026, mockup v13; `SemanasPublicaciones.jsx`, `datos/diaPublicaciones.js`): un
-cuadrito por día (gris 0, azul suave 1, azul fuerte 2 o más, hoy con borde, futuros apagados). Clic en un día = ventana con
-el resumen del día y cada publicación frente al promedio del mes. Las metas y los conteos son los de abajo, sin cambios.
+cuadrito por día (gris 0, azul suave 1, azul fuerte 2 o más, hoy con borde, futuros apagados). Las metas y
+los conteos son los de abajo, sin cambios.
+
+**Ventana de una marca** (`VentanaMarca.jsx`, `datos/ventanaMarca.js`): día, semana o mes según el clic (Publicaciones: día o
+semana; Resumen: marca o semana). La misma pieza en Facebook e Instagram es UNA tarjeta con Total. Alcance = suma de las
+publicaciones (no el de la cuenta). Leads: en el mes, el número de la tabla del Resumen; en semana o día, estimados y cada lead
+una vez. «Mejor del mes» = la mejor de la marca en Rendimiento. Consejo = lo que falta ÷ semanas que quedan (con la actual).
 
 **Publicaciones hechas por semana** (Publicaciones; reemplaza el calendario; `datos/publicacionesSemana.js`):
 - `META_PUBLICACIONES_MES = 14`, `META_SEMANAL = 3`, `FLOTANTES = 2`. Semanas 1–7, 8–14, 15–21, 22–28 y flotantes del 29 al

@@ -7,6 +7,8 @@ Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 - Publicaciones: «4 de 3 · Cumplió» en una línea y un cuadrito por día; clic en un día abre la ventana del día (misma pieza
   de Facebook e Instagram lado a lado). Componente nuevo `SemanasPublicaciones.jsx`; metas y conteos no cambian.
 - Se quitó la sección «Mejor día para publicar» de Publicaciones (pedido de Keily).
+- **Ventana de una marca** (`VentanaMarca.jsx`, `datos/ventanaMarca.js`; mockup_redes_resumen_clic_marca): una sola ventana para el
+  Resumen (clic en marca o semana) y Publicaciones (clic en día o semana). Reemplaza la ventana del día. Metas sin cambios.
 - No se muestra «Orgánica» (Meta no lo da por publicación en lo que leemos) ni clics de Instagram.
 
 ## 2026-12-15 · Mailing: plazo de 24 h y cumplimiento por ejecutivo

@@ -1,7 +1,7 @@
-// Pruebas de los cuadritos de días y la ventana del día (datos INVENTADOS).
+// Pruebas de los cuadritos de días y las piezas iguales (datos INVENTADOS).
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { comparadoCorto, diasDeColumna, gruposDelDia, publicacionesDelDia, resumenDia } from './diaPublicaciones.js'
+import { diasDeColumna, gruposDelDia } from './diaPublicaciones.js'
 import { tablaSemanal } from './publicacionesSemana.js'
 
 const pub = (id, fecha, red, extra = {}) => ({ id, fecha, red, marca: 'sv', estado: 'publicada', titulo: 'Pieza inventada de prueba para radios', ...extra })
@@ -24,13 +24,8 @@ test('cuadritos: 0 gris, 1 azul suave, 2+ azul fuerte; hoy con borde; futuros ap
   assert.ok(diasDeColumna(ITEMS, '2026-11', 'sv', 1, 7, '2026-12-10').every((d) => !d.futuro && !d.hoy), 'mes cerrado')
 })
 
-test('ventana del día: resumen, misma pieza lado a lado y comparación corta', () => {
-  const pubs = publicacionesDelDia(ITEMS, '2026-12', 'sv', 8)
-  assert.deepEqual(resumenDia(pubs), { n: 2, alcance: 118, vistas: 210, clics: 1, leads: 2 })
-  const { grupos, pares } = gruposDelDia(pubs)
+test('la misma pieza en Facebook e Instagram va junta (Facebook primero)', () => {
+  const { grupos, pares } = gruposDelDia(ITEMS.slice(0, 2).reverse())
   assert.equal(pares, 1)
   assert.deepEqual(grupos[0].map((p) => p.red), ['fb', 'ig'])
-  assert.equal(resumenDia([ITEMS[1]]).clics, null, 'Instagram no da clics')
-  assert.deepEqual(comparadoCorto({ dir: 'arriba', veces: 2.94 }), { dir: 'arriba', texto: '▲ 2.9× prom.' })
-  assert.equal(comparadoCorto(null), null)
 })
