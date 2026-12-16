@@ -2,14 +2,16 @@
 // Las reglas oficiales vienen de server/mailing/reglas.js (una sola fuente, sin conexiones: se puede usar en el
 // navegador). Los datos llegan ya calculados por campaña desde /api/marketing/mailing/campanas y /resumen.
 // Documentación: docs/marketing/v2/MAILING.md, secciones 6 y 7.
-import { CARGOS, CLASIFICACIONES, cargoFinal, clasificarCruce, porcentaje, semaforoEntrega, SIN_CLASIFICAR, tasas } from '../../../../../server/mailing/reglas.js'
+import { CARGO_DATA_RED, CARGOS, CARGOS_TODOS, CLASIFICACIONES, cargoFinal, clasificarCruce, porcentaje, semaforoEntrega, SIN_CLASIFICAR, tasas } from '../../../../../server/mailing/reglas.js'
 
 export { CLASIFICACIONES, clasificarCruce, porcentaje, semaforoEntrega, SIN_CLASIFICAR }
-export const OPCIONES_CARGO = [...CARGOS, SIN_CLASIFICAR]
-export const NOMBRE_CARGO = { GG: 'Gerente General', GF: 'Gerente Financiero', GO: 'Gerente de Operaciones', [SIN_CLASIFICAR]: SIN_CLASIFICAR }
+export const OPCIONES_CARGO = [...CARGOS, CARGOS_TODOS, CARGO_DATA_RED, SIN_CLASIFICAR]
+/** Lo que se puede elegir a mano (lo que acepta la tabla mkt_campana_cargo). */
+export const OPCIONES_CARGO_EDITAR = [...CARGOS, SIN_CLASIFICAR]
+export const NOMBRE_CARGO = { GG: 'Gerente General', GF: 'Gerente Financiero', GO: 'Gerente de Operaciones', [CARGOS_TODOS]: 'Los tres cargos', [CARGO_DATA_RED]: 'DATA RED · fuera de cartera', [SIN_CLASIFICAR]: SIN_CLASIFICAR }
 
 // campanas: ids (texto) marcados en el filtro de Campaña (varias a la vez, 15/12/2026); vacío = todas.
-export const FILTROS_INICIALES = { campanas: [], cargo: '', asunto: '', desde: '', hasta: '', mostrarPrueba: false, pais: '', cliente: '' }
+export const FILTROS_INICIALES = { campanas: [], cargo: '', asunto: '', desde: '', hasta: '', mostrarPrueba: false, pais: '', cliente: '', cargoPersona: '' }
 
 /** ¿El filtro k está puesto (distinto de como empieza)? Las listas cuentan si tienen algo. */
 export const filtroPuesto = (filtros, k) => (Array.isArray(FILTROS_INICIALES[k]) ? (filtros?.[k]?.length ?? 0) > 0 : filtros?.[k] !== FILTROS_INICIALES[k])

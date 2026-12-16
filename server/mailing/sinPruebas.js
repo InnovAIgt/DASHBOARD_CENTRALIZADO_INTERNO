@@ -6,16 +6,17 @@
  * a los totales de cada campaña se les resta lo que pasó con cada correo de prueba (según sus eventos guardados):
  * enviados, entregados, rebote temporal o duro, aperturas y clics. Luego se recalculan «Sin confirmación», las tasas y
  * el semáforo. Cada campaña guarda cuántos se descontaron (totales.pruebasExcluidas), para la nota «puede diferir de
- * Brevo». La lista de qué es prueba está en server/clientes/registrosPrueba.js.
+ * Brevo». Lo mismo con los correos internos de RED (red.com.gt, red.com.sv; 16/12/2026). Si un envío fue SOLO a esos
+ * correos, es una prueba: queda oculto como las demás (esPrueba) con sus totales de Brevo. La lista de qué es prueba está en server/clientes/registrosPrueba.js.
  */
-import { esCorreoPrueba } from '../clientes/registrosPrueba.js'
+import { esCorreoExcluido } from '../clientes/registrosPrueba.js'
 import { clasificarEnvio, indiceMotivos, semaforoEntrega, tasas } from './reglas.js'
 
 const CAMPO_ESTADO = { entregado: 'entregados', rebote_temporal: 'reboteTemporal', rebote_permanente: 'rebotePermanente' }
 
 /** Eventos de correos de prueba → Map campaña → {enviados, entregados, reboteTemporal, rebotePermanente, aperturas, clics}. */
 export function descuentosPorCampana(eventos = []) {
-  const dePrueba = eventos.filter((e) => esCorreoPrueba(e?.correo))
+  const dePrueba = eventos.filter((e) => esCorreoExcluido(e?.correo))
   const indice = indiceMotivos(dePrueba)
   const grupos = new Map()
   for (const e of dePrueba) {
@@ -45,6 +46,7 @@ export function descontarPruebas(campanas = [], eventos = []) {
   return campanas.map((c) => {
     const d = descuentos.get(Number(c.id))
     if (!d || !c.totales) return c
+    if (c.estado === 'enviada' && c.totales.enviados > 0 && d.enviados >= c.totales.enviados) return { ...c, esPrueba: true }
     const t = { ...c.totales }
     for (const [k, v] of Object.entries(d)) t[k] = Math.max(0, (Number(t[k]) || 0) - v)
     const resto = t.enviados - t.entregados - t.reboteTemporal - t.rebotePermanente

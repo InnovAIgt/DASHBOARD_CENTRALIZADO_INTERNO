@@ -20,6 +20,10 @@ export const REGISTROS_PRUEBA = {
   // Dominios de correo de prueba: «.local» no existe en internet y example.com/org/net están reservados para ejemplos.
   terminacionesDominio: ['.local'],
   dominios: ['example.com', 'example.org', 'example.net'],
+  // Correos INTERNOS de RED (decisión de Keily, 16/12/2026): no cuentan en Mailing (envíos, entregas, rebotes, aperturas).
+  // Solo aplica a los eventos y totales de Brevo, no a la cartera del Store. Si TODOS los destinatarios de un envío son
+  // internos, el envío completo se trata como prueba (server/mailing/sinPruebas.js).
+  dominiosInternos: ['red.com.gt', 'red.com.sv'],
   // Correos sueltos (en minúsculas), si hiciera falta alguno más.
   correos: [],
 }
@@ -35,6 +39,13 @@ export function esCorreoPrueba(correo, lista = REGISTROS_PRUEBA) {
   return lista.correos.includes(c)
     || lista.terminacionesDominio.some((t) => dominio.endsWith(t))
     || lista.dominios.some((d) => dominio === d || dominio.endsWith(`.${d}`))
+}
+
+/** ¿Este correo no debe contar en Mailing? De prueba o interno de RED. */
+export function esCorreoExcluido(correo, lista = REGISTROS_PRUEBA) {
+  if (esCorreoPrueba(correo, lista)) return true
+  const dominio = String(correo ?? '').trim().toLowerCase().split('@').at(-1)
+  return String(correo ?? '').includes('@') && (lista.dominiosInternos ?? []).some((d) => dominio === d || dominio.endsWith(`.${d}`))
 }
 
 /** Un texto con uno o varios correos es de prueba si TODOS sus correos lo son (nunca se pierde un correo real). */
@@ -56,5 +67,5 @@ export function esFilaPrueba(f, lista = REGISTROS_PRUEBA) {
 /** Filas del Store sin las de prueba. */
 export const quitarPruebasStore = (filas, lista = REGISTROS_PRUEBA) => (Array.isArray(filas) ? filas.filter((f) => !esFilaPrueba(f, lista)) : filas)
 
-/** Eventos de Brevo sin los de correos de prueba. */
-export const quitarPruebasEventos = (filas, lista = REGISTROS_PRUEBA) => (Array.isArray(filas) ? filas.filter((f) => !esCorreoPrueba(f?.correo, lista)) : filas)
+/** Eventos de Brevo sin los de correos de prueba ni internos de RED. */
+export const quitarPruebasEventos = (filas, lista = REGISTROS_PRUEBA) => (Array.isArray(filas) ? filas.filter((f) => !esCorreoExcluido(f?.correo, lista)) : filas)

@@ -261,7 +261,7 @@ export function PildoraEntrega({ tasa, semaforo }) {
 
 export function InsigniaCargo({ cargo, title }) {
   return <span title={title ?? NOMBRE_CARGO[cargo]}>
-    {cargo === SIN_CLASIFICAR ? <Insignia>Sin clasificar</Insignia> : <Insignia tono="azul">{cargo}</Insignia>}
+    {cargo === SIN_CLASIFICAR ? <Insignia>Sin clasificar</Insignia> : <Insignia tono="azul">{cargo === 'GG+GF+GO' ? 'GG · GF · GO' : cargo}</Insignia>}
   </span>
 }
 

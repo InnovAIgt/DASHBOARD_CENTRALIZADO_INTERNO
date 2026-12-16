@@ -41,7 +41,7 @@ export function cargarHerramientaPdf() {
 
 export const MODULOS_PDF_MAILING = [
   { id: 'generales', name: 'Resultados generales', description: 'Tarjetas principales y calidad de contactos de las campañas filtradas.' },
-  { id: 'campanas', name: 'Resultado por campaña', description: 'Asunto, nombre real, cifras y % de entrega de cada campaña.' },
+  { id: 'campanas', name: 'Resultado por envío', description: 'Asunto, nombre real, cifras y % de entrega de cada campaña.' },
   { id: 'comparar', name: 'Comparar campañas', description: 'Campañas ordenadas por tasa de entrega, con apertura y clic.' },
   { id: 'corregir', name: 'Correos por corregir', description: 'Direcciones a corregir con cliente, ejecutivo, motivo y campaña.' },
 ]

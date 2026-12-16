@@ -2,6 +2,15 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-16 · Mailing: resultados por campaña (país y mes), cargo real y correos internos fuera
+
+- **Correos internos** (red.com.gt, red.com.sv): no cuentan en Mailing; un envío solo a internos queda como prueba. «Prueba2» también.
+- **Resultados por campaña** (`datos/campanasAgrupadas.js`, `ResultadosCampana.jsx`): junta los envíos de Brevo del mismo tema y mes,
+  con segmento (cargo + sector), objetivo, correos, personas y entrega de GT y SV. La tabla anterior pasa a «Resultado por envío».
+- **Análisis por cargo** (Resultados generales y Comparar): por el cargo real de cada persona, sin duplicar.
+- «… G.G.F.O» = los tres cargos (antes contaba como Gerente General). DATA RED fuera de cartera va aparte.
+- Datos reales: envíos 32 → 25, enviados 5,866 → 5,838, entrega 85.7 % igual, «Sin clasificar» 10 → 0.
+
 ## 2026-12-16 · Redes: indicadores de pauta en el Resumen
 
 - Fila con CTR, CTR enlaces, costo por clic, CPM y frecuencia (`server/redes/pauta.js`, `datos/indicadoresPauta.js`). De Meta

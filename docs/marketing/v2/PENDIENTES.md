@@ -13,6 +13,8 @@ la fecha.
 | ¿La campaña 70 («DASHBOARD CAMPAIGN OCT 23», 36 destinatarios, 23/10) fue real o de prueba? Su CSV está listo pero no se cargó; si fue real, se carga | Ismael | 2026-11-24 | Pendiente |
 | ¿La campaña #74 fue solo para El Salvador? (de 169 destinatarios, 146 son de clientes de SV y solo 2 de GT) | Ismael | 2026-11-23 | Pendiente |
 | Revisar la lista de objetivos y sus reglas (8 objetivos creados por Keily el 23/11/2026; DECISIONES.md) | Ismael | 2026-11-23 | Pendiente |
+| Mailing por campaña, país y mes: hecho en el dashboard (DECISIONES.md, 16/12). Falta confirmar con Eduardo que los 3 envíos de «Gerentes noviembre» son una campaña y cómo nombrará Marketing las próximas | Keily / Eduardo | 2026-12-16 | Pendiente |
+| Mailing · clics y aperturas por persona incompletos: el detalle trae 59 de 217 clics y 1,403 de 1,610 aperturas de Brevo (también en envíos con webhook). Revisar por qué | Keily | 2026-12-16 | Pendiente |
 | Confirmar quién puede editar el cargo y el objetivo (y recibir la clave de Marketing) | Ismael | Por confirmar | Pendiente |
 | Regla de nombres de campaña entregada a Marketing | Ismael / Laura | Por confirmar | Pendiente |
 | Explicar a Marketing las diferencias de clasificación con la plantilla (MAILING.md, sección 9) | Ismael / Laura | Por confirmar | Pendiente |

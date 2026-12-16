@@ -402,7 +402,7 @@ export function tarjetasRebote(filas = [], campanas = []) {
 
 /** Nota gris al pie del detalle de cada tarjeta (y del PDF). */
 /** Nota mini cuando se descontaron envíos a correos de prueba (opción B, 16/12/2026). '' si no hubo. */
-export const notaPruebas = (n) => (Number(n) > 0 ? `No incluye ${Number(n).toLocaleString('es-GT')} envíos a correos de prueba; por eso puede diferir de Brevo por ${Number(n).toLocaleString('es-GT')}.` : '')
+export const notaPruebas = (n) => (Number(n) > 0 ? `No incluye ${Number(n).toLocaleString('es-GT')} envíos a correos de prueba o internos de RED; por eso puede diferir de Brevo por ${Number(n).toLocaleString('es-GT')}.` : '')
 
 export const notaPersonas = (envios) => `Cada persona se cuenta una vez. Brevo cuenta ${Number(envios).toLocaleString('es-GT')} envíos con rebote porque una misma persona puede rebotar en varias campañas.`
 

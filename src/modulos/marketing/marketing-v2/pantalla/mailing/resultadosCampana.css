@@ -1,0 +1,24 @@
+/* Mailing · Resultados por campaña (16/12/2026). Archivo propio: no toca piezas compartidas. */
+.mkv2 .mkv2-rc td { vertical-align: middle; }
+.mkv2 .mkv2-rc-nombre { display: flex; gap: 8px; align-items: flex-start; padding: 0; font: inherit; text-align: left; color: var(--fv2-texto); cursor: pointer; background: none; border: 0; }
+.mkv2 .mkv2-rc-nombre svg { flex: none; margin-top: 3px; color: var(--fv2-tenue); transition: transform .15s; transform: rotate(-90deg); }
+.mkv2 .mkv2-rc-nombre[aria-expanded="true"] svg { transform: none; }
+.mkv2 .mkv2-rc-nombre b { display: block; font-size: 13.5px; font-weight: 800; }
+.mkv2 .mkv2-rc small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-rc-sub { display: block; white-space: nowrap; }
+.mkv2 .mkv2-rc-entrega { display: inline-flex; flex-direction: column; gap: 3px; align-items: flex-end; }
+.mkv2 .mkv2-rc tfoot td { font-weight: 800; color: var(--fv2-texto); border-top: 1px solid var(--fv2-borde-fuerte); }
+.mkv2 .mkv2-rc tr.is-abierta td { background: rgba(255, 255, 255, .03); }
+.mkv2 .mkv2-rc .mkv2-rc-fila-detalle > td { padding: 4px 16px 16px; white-space: normal; background: rgba(255, 255, 255, .02); }
+.mkv2 .mkv2-rc-detalle h4 { margin: 12px 0 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fv2-tenue); }
+.mkv2 .mkv2-rc-detalle p { margin: 0 0 4px; font-size: 12.5px; line-height: 1.5; color: var(--fv2-texto); }
+.mkv2 .mkv2-rc-bloques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mkv2 .mkv2-rc-bloques section { padding: 0 14px 10px; background: var(--fv2-panel); border: 1px solid var(--fv2-borde); border-radius: 11px; }
+.mkv2 .mkv2-rc-linea { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 4px 0; font-size: 12.5px; color: var(--fv2-texto); }
+.mkv2 .mkv2-rc-envios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mkv2 .mkv2-rc-envios button { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; padding: 7px 11px; font: inherit; text-align: left; color: var(--fv2-texto); cursor: pointer; background: var(--fv2-panel); border: 1px solid var(--fv2-borde); border-radius: 9px; }
+.mkv2 .mkv2-rc-envios button:hover, .mkv2 .mkv2-rc-envios button:focus-visible { border-color: #4f8fd8; outline: none; }
+.mkv2 .mkv2-rc-envios b, .mkv2 .mkv2-rc-envios small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkv2 .mkv2-rc-envios b { font-size: 12.5px; }
+.mkv2 .mkv2-rc-envios em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .mkv2 .mkv2-rc-bloques, .mkv2 .mkv2-rc-envios { grid-template-columns: 1fr; } }

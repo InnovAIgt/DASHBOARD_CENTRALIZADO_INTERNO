@@ -11,6 +11,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { campanasComparables, diaGuatemala, fechaCorta, MINIMO_ENTREGADOS, MINIMO_ENVIOS, NOMBRE_CARGO, numero, ordenarPor, pct, pocosDatos, porCargo, porCorregirCampana, porcentaje } from '../../datos/calculos.js'
 import { limpiarCampo, textosCampana } from '../../datos/campana.js'
+import { NOMBRE_GRUPO_CARGO, porCargoPersona } from '../../datos/campanasAgrupadas.js'
 import { leadsPorCampana } from '../../datos/leads.js'
 import { metricasPorEjecutivo, SIN_IDENTIFICAR, textoPaises } from '../../datos/porEjecutivo.js'
 import { DetalleCampana } from './DetalleCampana.jsx'
@@ -182,11 +183,14 @@ function Rendimiento({ lista, pequenas, incluir, setIncluir, resumen, metricaIni
   </Tarjeta>
 }
 
-function PorCargo({ campanas, filtrar }) {
-  const filas = porCargo(campanas)
+function PorCargo({ campanas, filasDetalle, filtrar, abrir }) {
+  // Igual que en Resultados generales: por el cargo real de cada persona (datos/campanasAgrupadas.js).
+  const filas = useMemo(() => (filasDetalle ? porCargoPersona(filasDetalle, campanas) : porCargo(campanas)), [filasDetalle, campanas])
+  const nombreCargo = (c) => (filasDetalle ? NOMBRE_GRUPO_CARGO[c] : NOMBRE_CARGO[c]) ?? c ?? 'Sin clasificar'
+  const elegir = (f) => { if (!filasDetalle) { filtrar({ cargo: f.cargo }); return } filtrar({ cargoPersona: f.cargo }); abrir({ vista: 'detalle', estado: 'todos', titulo: `Enviados · ${nombreCargo(f.cargo)}` }) }
   const columnas = [
     { id: 'cargo', label: 'Cargo', celda: (f) => <strong className="mkv2-texto-fuerte">{nombreCargo(f.cargo)}</strong> },
-    { id: 'campanas', label: 'Campañas', num: true, celda: (f) => numero(f.campanas) },
+    { id: 'campanas', label: 'Envíos', num: true, celda: (f) => numero(f.campanas) },
     { id: 'enviados', label: 'Enviados', num: true, celda: (f) => numero(f.enviados) },
     { id: 'entregados', label: 'Entregados', num: true, celda: (f) => numero(f.entregados) },
     { id: 'aperturas', label: 'Abiertos registrados', num: true, celda: (f) => numero(f.aperturas) },
@@ -201,12 +205,12 @@ function PorCargo({ campanas, filtrar }) {
       {filas.map((f) => <FilaBarra key={f.cargo} nombre={nombreCargo(f.cargo)} valor={f.tasas.entrega ?? 0} max={100} meta={90}
         color={COLOR_SEMAFORO[f.semaforo] ?? COLOR_MAILING.gris} cifra={<Pct n={f.tasas.entrega} />} detalle="entrega"
         tip={`${nombreCargo(f.cargo)}: ${pct(f.tasas.entrega)} de entrega (${numero(f.entregados)} de ${numero(f.enviados)}) · meta 90 % — clic para filtrar`}
-        onClick={() => filtrar({ cargo: f.cargo })} />)}
+        onClick={() => elegir(f)} />)}
     </div>
     <LeyendaSemaforo />
     <div className="mkv2-espacio" />
     <TablaOrdenable columnas={columnas} filas={filas} clave={(f) => f.cargo} vacio="Sin cargos para comparar."
-      onFila={(f) => filtrar({ cargo: f.cargo })} tituloFila={(f) => `Filtrar por ${nombreCargo(f.cargo)}`} />
+      onFila={elegir} tituloFila={(f) => `Ver ${nombreCargo(f.cargo)}`} />
   </Tarjeta>
 }
 
@@ -274,6 +278,11 @@ function Detallada({ lista, campanas, verCampana, leads }) {
 
 export function CompararCampanas({ campanas, resumen, detalle, detalleTodo, leads, foco, abrir, limpiarFoco, volver, filtrar, filtros, reintentar }) {
   const verCampana = (c) => { filtrar({ campanas: [String(c.id)] }); volver() }
+  const filasDetalle = useMemo(() => {
+    if (!detalleTodo?.mostrarCorreos || !detalleTodo.filas?.length || detalleTodo.cruce !== 'ok') return null
+    const ids = new Set(campanas.map((c) => c.id))
+    return detalleTodo.filas.filter((f) => ids.has(f.campana_id))
+  }, [detalleTodo, campanas])
   const verCorreos = (c) => { filtrar({ campanas: [String(c.id)] }); abrir({ vista: 'detalle', estado: 'todos', titulo: `Correos de ${textosCampana(c).corto}` }) }
   // Detalle de una campaña: sus filas por correo SIN filtro de país (la gráfica «Por campaña» no se separa por país).
   const porCampana = useMemo(() => {
@@ -309,7 +318,7 @@ export function CompararCampanas({ campanas, resumen, detalle, detalleTodo, lead
       verCampana={verCampana} verCorreos={verCorreos} filasDe={filasDe} campanaDe={campanaDe} verCartera={verCartera} ejecutivos={ejecutivos} campanasConDetalle={campanasConDetalle} cruce={detalle?.cruce} hayCartera={Array.isArray(detalle?.carteras)} />
     <PorTerritorio filas={filasComercial} carteras={detalle?.carteras ?? null} cruce={detalle?.cruce} filtrar={filtrar} paisFiltro={filtros?.pais ?? ''} verCartera={verCartera} />
     {leads && <LeadsPorTerritorio leads={leads} filas={leads.filas ?? []} filtrar={filtrar} paisFiltro={filtros?.pais ?? ''} reintentar={reintentar} />}
-    <PorCargo campanas={campanas} filtrar={filtrar} />
+    <PorCargo campanas={campanas} filasDetalle={filasDetalle} filtrar={filtrar} abrir={abrir} />
     <Detallada lista={lista} campanas={campanas} verCampana={verCampana} leads={leads} />
   </>
 }

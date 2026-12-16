@@ -9,7 +9,7 @@
 // Lo guardado se aplica al instante en todo el dashboard (filtro Cargo, Análisis por cargo, acordeón de la campaña).
 import { useState } from 'react'
 import { KeyRound, RotateCcw, Save, X } from 'lucide-react'
-import { diaGuatemala, fechaCorta, fechaHora, NOMBRE_CARGO, numero, OPCIONES_CARGO, ordenarPor, SIN_CLASIFICAR } from '../../datos/calculos.js'
+import { diaGuatemala, fechaCorta, fechaHora, NOMBRE_CARGO, numero, OPCIONES_CARGO_EDITAR, ordenarPor, SIN_CLASIFICAR } from '../../datos/calculos.js'
 import { textosCampana } from '../../datos/campana.js'
 import { entrar, guardarCargoObjetivo, permisoActual, volverASugerido } from '../../datos/edicion.js'
 import { objetivoDeCampana, OPCIONES_OBJETIVO } from '../../datos/objetivo.js'
@@ -84,7 +84,8 @@ export function AsignarCargo({ campanas, edicionHabilitada = false, actualizarCa
     setOcupada(c.id)
     try {
       if (tipo === 'guardar') {
-        const cargo = valorCargo(c) === SIN_CLASIFICAR ? '' : valorCargo(c)
+        // «Los tres cargos» y «DATA RED» son sugeridos por el sistema: no se guardan a mano (se guarda solo el objetivo).
+        const cargo = OPCIONES_CARGO_EDITAR.includes(valorCargo(c)) && valorCargo(c) !== SIN_CLASIFICAR ? valorCargo(c) : ''
         const manual = await guardarCargoObjetivo(c.id, { cargo, objetivo: valorObjetivo(c) })
         actualizarCampana?.(c.id, manual)
         avisar(c.id, 'ok', 'Guardado.')
@@ -105,7 +106,7 @@ export function AsignarCargo({ campanas, edicionHabilitada = false, actualizarCa
     { id: 'cargo', label: 'Cargo', valor: (c) => c.cargo, celda: (c) => <span className="mkv2-cargo-celda">
       <select className="mkv2-control mkv2-control-chico" disabled={!edicionHabilitada || ocupada === c.id} value={valorCargo(c)} onChange={poner(c, 'cargo')}
         aria-label={`Cargo de ${textosCampana(c).corto}`} data-tip={edicionHabilitada ? undefined : SIN_EDICION}>
-        {OPCIONES_CARGO.map((o) => <option key={o} value={o}>{o === SIN_CLASIFICAR ? o : `${o} · ${NOMBRE_CARGO[o]}`}</option>)}
+        {[...new Set([...OPCIONES_CARGO_EDITAR, c.cargoSugerido ?? SIN_CLASIFICAR])].map((o) => <option key={o} value={o}>{o === SIN_CLASIFICAR ? o : `${o} · ${NOMBRE_CARGO[o]}`}</option>)}
       </select>
       <small>{c.cargoSugerido ? <>Sugerido: <InsigniaCargo cargo={c.cargoSugerido} /></> : 'Sin sugerencia por el nombre'}</small>
     </span> },
