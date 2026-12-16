@@ -9,8 +9,9 @@ import {
   filtrarDetalle, formulariosDe, horariosAnuncios, horasDe, indicadoresAnuncios, MIN_MENSAJES, monedaPrincipal, objetivoTexto, piramideEdadSexo,
   nombreConTexto, plataformasDe, presupuestosDe, recomendacionHorario, segmentosDe, textoDias,
 } from '../../datos/anunciosFase2.js'
-import { dinero, filtrarRedes, MARCAS, nombreCampana, separarReclutamiento, totalesAnuncios } from '../../datos/redes.js'
+import { dinero, filtrarRedes, MARCAS, nombreCampana, nombreMes, separarReclutamiento, totalesAnuncios } from '../../datos/redes.js'
 import { detalleCampana, detalleCostoLead, detalleListaLeads } from '../../datos/redesDetalle.js'
+import { detalleHora, detallePauta } from '../../datos/detalleGraficas.js'
 import { costoPorLead, leadsDelMes, leadsDePublicacion } from '../../datos/redesLeads.js'
 import { campanasConDias, leadsDeFila, leadsPorCampana, REGLA_LEADS_CAMPANA, textoLeadsEst } from '../../datos/leadsCampana.js'
 import { DIAS, META_COSTO_MENSAJE } from '../../datos/redesVista.js'
@@ -97,6 +98,7 @@ function CuandoEscriben({ horasDet, dd, zona, abrir }) {
   const detDia = (d) => ({ etiqueta: '¿Cuándo nos escriben?', titulo: d.nombre.replace(/^./, (l) => l.toUpperCase()), chips: [`hora de ${zona}`],
     kpis: [{ t: 'Mensajes', v: numero(d.mensajes), c: '#2fb8c4' }, { t: 'Costo por mensaje', v: d.pocos ? 'pocos datos' : dd(d.costo), c: '#d98b1f' }],
     bloques: [{ t: 'Por momento del día', filas: h.momentos.map((m) => { const q = horasDet.filter((x) => x.dia === d.dia && m.franjas.includes(x.franja)); const n = q.reduce((s, x) => s + x.mensajes, 0); return { l: `${m.nombre} (${m.horas})`, v: numero(n), n, c: '#2fb8c4' } }) }] })
+  const detHora = (dia, franjas, titulo) => detalleHora(horasDet, { dia, franjas, titulo, dias: DIAS, zona, dinero: dd, minimo: MIN_MENSAJES })
   if (!h.total) return <p className="mkv2-redes-vacio is-gris">Sin mensajes en este mes</p>
   return <div className="mkv2-redes-cuando">
     <div className="mkv2-redes-recomendacion">
@@ -122,7 +124,7 @@ function CuandoEscriben({ horasDet, dd, zona, abrir }) {
       </div>
       <div>
         <h4 className="mkv2-redes-subtitulo">Los 3 mejores momentos</h4>
-        {h.top.map((c, i) => <div key={`${c.dia}-${c.momento.k}`} className="mkv2-redes-li">
+        {h.top.map((c, i) => <div key={`${c.dia}-${c.momento.k}`} className="mkv2-redes-li mkv2-redes-clic" {...clicDetalle(abrir, () => detHora(c.dia, c.momento.franjas, `${DIAS[c.dia]} · ${c.momento.nombre.toLowerCase()} (${c.momento.horas})`))}>
           <span className={`mkv2-redes-li-n ${i === 0 ? 'is-oro' : ''}`}>{i + 1}</span>
           <span className="mkv2-redes-li-t"><b>{DIAS[c.dia]} · {c.momento.nombre.toLowerCase()} ({c.momento.desde}–{c.momento.hasta} h)</b></span>
           <span className="mkv2-redes-li-v">{numero(c.mensajes)} msj{c.pocos && <small>pocos datos</small>}</span>
@@ -134,8 +136,8 @@ function CuandoEscriben({ horasDet, dd, zona, abrir }) {
       <div className="mkv2-redes-heat">
         <span />{Array.from({ length: 12 }, (_, b) => <span key={b} className="mkv2-redes-heat-h">{b * 2}h</span>)}
         {mapa.matriz.map((fila, di) => <Fragment key={di}><span className="mkv2-redes-heat-d">{DIAS[di]}</span>
-          {fila.map((v, b) => <span key={b} className="mkv2-redes-heat-c" style={{ background: `rgba(47,184,196,${(0.08 + 0.92 * (v / maxHora)).toFixed(2)})` }}
-            data-tip={`${DIAS[di]} ${b * 2}:00–${b * 2 + 2}:00\n${numero(v)} mensajes${v > 0 && v < MIN_MENSAJES ? '\nPocos datos' : ''}`} />)}</Fragment>)}
+          {fila.map((v, b) => <span key={b} className={`mkv2-redes-heat-c ${v > 0 ? 'mkv2-redes-clic' : ''}`} {...(v > 0 ? clicDetalle(abrir, () => detHora(di, [b], `${DIAS[di]} · ${b * 2}:00 a ${b * 2 + 2}:00`)) : {})} style={{ background: `rgba(47,184,196,${(0.08 + 0.92 * (v / maxHora)).toFixed(2)})` }}
+            data-tip={`${DIAS[di]} ${b * 2}:00–${b * 2 + 2}:00\n${numero(v)} mensajes${v > 0 && v < MIN_MENSAJES ? '\nPocos datos' : ''}${v > 0 ? '\nClic para ver el detalle' : ''}`} />)}</Fragment>)}
       </div>
     </details>
   </div>
@@ -150,14 +152,19 @@ function Piramide({ edadSexo, dd, abrir }) {
       { t: 'Mujeres', v: numero(f.mujeres.mensajes), c: '#d64f9a', sub: f.mujeres.pocos ? 'pocos datos' : `${dd(f.mujeres.costo)} c/u` },
       { t: 'Total', v: numero(f.mensajes), c: '#5b6b84', sub: `${dd(f.gastado)} gastado` }],
     texto: `Costo por mensaje del grupo: ${f.pocos ? 'pocos datos (menos de 5 mensajes)' : dd(f.costo)}.` })
+  // Un sexo completo (clic en su total): sus edades con costo.
+  const detSexo = (k, nombre, color) => ({ etiqueta: 'Edad y sexo', titulo: `${nombre} · ${numero(p[k].mensajes)} mensajes`,
+    kpis: [{ t: 'Mensajes', v: numero(p[k].mensajes), c: color, sub: `${Math.round(p[k].pct)} % del total` }, { t: 'Costo por mensaje', v: p[k].pocos ? 'pocos datos' : dd(p[k].costo), c: '#d98b1f' }, { t: 'Gasto', v: dd(p[k].gastado), c: '#5b6b84' }],
+    bloques: [{ t: 'Por edad', filas: p.filas.map((f) => ({ l: `${f.edad} años`, v: numero(f[k].mensajes), n: f[k].mensajes, c: color, sub: f[k].pocos ? `pocos datos · ${dd(f[k].gastado)} gastado` : `${dd(f[k].costo)} por mensaje · ${dd(f[k].gastado)} gastado` })) }] })
+  const filaBarata = p.barato && p.filas.find((f) => f.hombres === p.barato || f.mujeres === p.barato)
   const barra = (g, lado) => <span className={`mkv2-redes-pir-lado is-${lado}`}>
     <i className={g.pocos ? 'is-pocos' : ''} style={{ width: `${(g.mensajes / p.max) * 100}%` }}>{g.mensajes > 0 && <b>{numero(g.mensajes)}</b>}</i>
   </span>
   return <div className="mkv2-redes-pir">
     <div className="mkv2-redes-pir-totales">
-      <div style={{ '--c': '#3b82e0' }}><small>Hombres</small><b>{numero(p.hombres.mensajes)}</b><span>{Math.round(p.hombres.pct)} % · {p.hombres.pocos ? 'pocos datos' : `${dd(p.hombres.costo)} c/u`}</span></div>
-      <div style={{ '--c': '#d64f9a' }}><small>Mujeres</small><b>{numero(p.mujeres.mensajes)}</b><span>{Math.round(p.mujeres.pct)} % · {p.mujeres.pocos ? 'pocos datos' : `${dd(p.mujeres.costo)} c/u`}</span></div>
-      <div style={{ '--c': '#18935f' }}><small>Más barato</small><b>{p.barato ? `${p.barato.edad} ${p.barato.sexo}` : '—'}</b><span>{p.barato ? `${dd(p.barato.costo)} por mensaje` : 'pocos datos'}</span></div>
+      <div className="mkv2-redes-clic" {...clicDetalle(abrir, () => detSexo('hombres', 'Hombres', '#3b82e0'))} style={{ '--c': '#3b82e0' }}><small>Hombres</small><b>{numero(p.hombres.mensajes)}</b><span>{Math.round(p.hombres.pct)} % · {p.hombres.pocos ? 'pocos datos' : `${dd(p.hombres.costo)} c/u`}</span></div>
+      <div className="mkv2-redes-clic" {...clicDetalle(abrir, () => detSexo('mujeres', 'Mujeres', '#d64f9a'))} style={{ '--c': '#d64f9a' }}><small>Mujeres</small><b>{numero(p.mujeres.mensajes)}</b><span>{Math.round(p.mujeres.pct)} % · {p.mujeres.pocos ? 'pocos datos' : `${dd(p.mujeres.costo)} c/u`}</span></div>
+      <div {...(filaBarata ? { className: 'mkv2-redes-clic', ...clicDetalle(abrir, () => detFila(filaBarata)) } : {})} style={{ '--c': '#18935f' }}><small>Más barato</small><b>{p.barato ? `${p.barato.edad} ${p.barato.sexo}` : '—'}</b><span>{p.barato ? `${dd(p.barato.costo)} por mensaje` : 'pocos datos'}</span></div>
     </div>
     <div className="mkv2-redes-pir-cabeza"><span>Hombres</span><span /><span>Mujeres</span><span>c/u</span></div>
     {p.filas.map((f) => <div key={f.edad} className="mkv2-redes-pir-fila mkv2-redes-clic" {...clicDetalle(abrir, () => detFila(f))}>
@@ -242,8 +249,18 @@ export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
       ? `${sinCuenta.corto} no tiene anuncios en las cuentas publicitarias conectadas (El Salvador en US$ y Guatemala en quetzales). Si pauta desde otra cuenta, hay que conectarla.`
       : 'Sin campañas de marketing en este mes con estos filtros.'}</p>{notaRec}</Tarjeta>
 
-  const porCampana = (titulo, campo, formato) => ({ etiqueta: 'Anuncios', titulo,
-    bloques: [{ t: 'Por campaña', filas: [...campanas].sort((a, b) => b[campo] - a[campo]).map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: formato(a[campo]), n: a[campo], c: MARCAS[a.marca]?.color, sub: MARCAS[a.marca]?.corto ?? 'Sin página', ir: detCampana(a) })) }] })
+  const kpisPauta = [
+    { t: 'Impresiones', v: numero(k.impresiones), c: '#3987e5' },
+    { t: 'Alcance', v: numero(k.alcance), c: '#2fb8c4', sub: k.frecuencia ? `frecuencia ${k.frecuencia.toFixed(1)}` : '' },
+    { t: 'Clics', v: numero(k.clics), c: '#9085e9', sub: `CTR ${pct(k.ctr)} · CPC ${d(k.cpc)}` },
+    { t: 'Mensajes', v: numero(k.mensajes), c: COLOR_MAILING.entregados, sub: `${d(k.costoMensaje)} c/u` },
+    { t: 'Inversión', v: d(k.gastado), c: '#5b6b84' },
+  ]
+  const porCampana = (titulo, campo, formato) => ({ etiqueta: 'Anuncios', titulo, chips: [nombreMes(filtros.mes), 'sin reclutamiento'], ancho: true, kpis: kpisPauta,
+    bloques: [detallePauta(campo, { anuncios: campanas, moneda, formato }).bloques[1], { t: 'Por campaña', filas: [...campanas].sort((a, b) => b[campo] - a[campo]).map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: formato(a[campo]), n: a[campo], c: MARCAS[a.marca]?.color, sub: MARCAS[a.marca]?.corto ?? 'Sin página', ir: detCampana(a) })) }] })
+  const detConversiones = () => ({ ...porCampana(`Conversiones · ${numero(k.mensajes + formularios)}`, 'mensajes', numero),
+    kpis: [{ t: 'Mensajes', v: numero(k.mensajes), c: COLOR_MAILING.entregados, sub: `${d(k.costoMensaje)} c/u` }, { t: 'Formularios', v: numero(formularios), c: '#3987e5', sub: 'solo el conteo de Meta' }, { t: 'Inversión', v: d(k.gastado), c: '#5b6b84' }],
+    nota: 'Conversiones = conversaciones y formularios que abrieron los anuncios (no son ventas). Por campaña se muestran los mensajes.' })
   return <>
     <p className="mkv2-redes-fase-nota"><span className="mkv2-redes-fase">Fase 2</span> Datos reales de Meta del mes elegido; el gasto se reparte por la página de cada anuncio. Un grupo con menos de {MIN_MENSAJES} mensajes dice «pocos datos» y no se elige como el mejor.{otras.length ? ` Se muestran las campañas en ${moneda}; hay otras en ${otras.join(', ')} que no se suman.` : ''}</p>
     {notaRec}
@@ -254,8 +271,9 @@ export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
       <TarjetaRedes titulo="Mensajes" color={COLOR_MAILING.entregados} valor={numero(k.mensajes)} sub={<><b>{d(k.costoMensaje)}</b> c/u</>} tip="Clic para ver el detalle" onClick={() => abrir(porCampana(`Mensajes · ${numero(k.mensajes)}`, 'mensajes', numero))} />
       {formularios > 0
         ? <TarjetaRedes titulo="Conversiones" color={COLOR_MAILING.duro} valor={numero(k.mensajes + formularios)} sub={`${numero(k.mensajes)} mensajes + ${numero(formularios)} formularios`}
-          tip="Mensajes y formularios de Meta (no son ventas). Formularios: solo el conteo de Meta, sin leer su contenido." />
-        : <TarjetaRedes titulo="Conversiones" color={COLOR_MAILING.duro} valor={numero(k.mensajes)} sub="mensajes" tip="Conversaciones iniciadas por los anuncios (no son ventas). Sin formularios en el mes." />}
+          tip="Mensajes y formularios de Meta (no son ventas). Formularios: solo el conteo de Meta, sin leer su contenido. Clic para ver el detalle."
+          onClick={() => abrir(detConversiones())} />
+        : <TarjetaRedes titulo="Conversiones" color={COLOR_MAILING.duro} valor={numero(k.mensajes)} sub="mensajes" tip="Conversaciones iniciadas por los anuncios (no son ventas). Sin formularios en el mes. Clic para ver el detalle." onClick={() => abrir(detConversiones())} />}
       <TarjetaRedes titulo="Leads" color={ROSA} valor={listos ? numero(leads.length) : '—'} sub={listos ? <><em className="mkv2-redes-exacto">de Redes</em> {cpl.costo === null ? 'sin leads' : `${d(cpl.costo)} c/u`}</> : <span className="mkv2-redes-por-conectar">por conectar</span>}
         tip={listos ? `Leads calificados de Redes del mes (Prospekt): ${numero(leads.length)} (GT ${numero(cpl.porPais.GT.leads)} · SV ${numero(cpl.porPais.SV.leads)})
 Costo por lead por país: ${textoCplPais} (inversión de cada país ÷ sus leads)
