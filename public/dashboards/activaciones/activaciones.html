@@ -1572,14 +1572,18 @@
         const eqpcod = eq && eq.eqpcod != null ? String(eq.eqpcod).trim() : "";
         const imei = eq && eq.imei != null ? String(eq.imei).trim() : "";
         const estadoEquipo = eq && eq.estado_equipo != null ? String(eq.estado_equipo).trim() : "";
+        const estadoCodigo = eq && eq.estado_codigo != null ? String(eq.estado_codigo).trim() : "";
+        const rawEst = String(estadoEquipo || estadoCodigo || "").trim().toUpperCase();
+        const mappedEst = rawEst === "2" ? "USADO" : (rawEst === "3" ? "REFURBISHED" : (rawEst === "1" ? "NUEVO" : rawEst));
+        const condicion = getConditionFromSanItem({ descripcion: eqpnm, estadoArticulo: mappedEst, itemCode: eqpcod });
 
         if (tipo === "S") {
           simsS++;
           simsList.push({
             eqpcod,
             eqpnm,
-            estadoEquipo,
-            condicion: getSimConditionFromWorkflowEq(eqpnm, estadoEquipo, eqpcod)
+            estadoEquipo: estadoEquipo || estadoCodigo,
+            condicion: getSimConditionFromWorkflowEq(eqpnm, estadoEquipo || estadoCodigo, eqpcod)
           });
           return;
         }
@@ -1592,7 +1596,7 @@
         equiposE++;
         aE++;
         if (eqpnm) eModelMap.set(eqpnm, (eModelMap.get(eqpnm) || 0) + 1);
-        const eqObj = { tipo: "E", eqpcod, eqpnm, imei, estadoEquipo };
+        const eqObj = { tipo: "E", eqpcod, eqpnm, imei, estadoEquipo, estadoCodigo, condicion };
         rawEquiposEList.push(eqObj);
         equipos.push(eqObj);
       });
@@ -2018,9 +2022,9 @@
       for (let i = startIdx; i < wfEqSource.length && taken < extraWfRadios; i++) {
         const eq = wfEqSource[i];
         const desc = String(eq.eqpnm || "").trim() || "EQUIPO ANEXADO";
-        const rawEst = String(eq.estadoEquipo || "").trim().toUpperCase();
-        const mappedEst = rawEst === "2" ? "USADO" : (rawEst === "3" ? "REFURBISHED" : rawEst);
-        const cond = getConditionFromSanItem({ descripcion: desc, estadoArticulo: mappedEst, itemCode: eq.eqpcod });
+        const rawEst = String(eq.estadoEquipo || eq.estadoCodigo || "").trim().toUpperCase();
+        const mappedEst = rawEst === "2" ? "USADO" : (rawEst === "3" ? "REFURBISHED" : (rawEst === "1" ? "NUEVO" : rawEst));
+        const cond = eq.condicion || getConditionFromSanItem({ descripcion: desc, estadoArticulo: mappedEst, itemCode: eq.eqpcod });
         const key = `${eq.eqpcod || ""}|${desc}|${cond}`;
         if (!groupedWf.has(key)) {
           groupedWf.set(key, {
@@ -6004,7 +6008,6 @@
                     <thead>
                       <tr>
                         <th style="width: 96px;">Tipo</th>
-                        <th>Código</th>
                         <th>Equipo</th>
                         <th>IMEI / Serie</th>
                         <th>Condición</th>
@@ -6012,13 +6015,17 @@
                     </thead>
                     <tbody>
                       ${radiosOnly.map(eq => {
+                        const unitCond = (eq.condicion || getConditionFromSanItem({
+                          descripcion: eq.eqpnm,
+                          estadoArticulo: eq.estadoEquipo || eq.estadoCodigo || "",
+                          itemCode: eq.eqpcod
+                        }) || "nuevo").toUpperCase();
                         return `
                           <tr>
                             <td><span class="tipo-eq-pill is-e">Equipo</span></td>
-                            <td style="font-family:var(--font-mono); color:#9ba3b4;">${escapeHtml(eq.eqpcod || "—")}</td>
                             <td><strong>${escapeHtml(eq.eqpnm || "—")}</strong></td>
                             <td style="font-family:var(--font-mono); font-size:10.5px;">${escapeHtml(eq.imei || "—")}</td>
-                            <td>${getInventoryBadgeHtml(inv.condition)}</td>
+                            <td>${getInventoryBadgeHtml(unitCond)}</td>
                           </tr>
                         `;
                       }).join("")}
@@ -6559,10 +6566,15 @@
         } else {
           radiosOnly.forEach(eq => {
             const row = ws3.getRow(r3++);
+            const unitCond = (eq.condicion || getConditionFromSanItem({
+              descripcion: eq.eqpnm,
+              estadoArticulo: eq.estadoEquipo || eq.estadoCodigo || "",
+              itemCode: eq.eqpcod
+            }) || "nuevo").toUpperCase();
             row.values = [
               item.preOferta || '', item.pais || 'GT', client, anx.folcod, anx.folncc,
               'Equipo', eq.eqpcod, eq.eqpnm, eq.imei,
-              sanRef, inv.condition || '-'
+              sanRef, unitCond
             ];
           });
         }

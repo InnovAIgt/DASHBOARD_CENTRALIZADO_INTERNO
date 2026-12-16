@@ -7,7 +7,7 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261215nc2">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261215nc3">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script src="../../assets/js/facturacion-nc.js?v=20261215nc"></script>
@@ -647,40 +647,6 @@
     </div>
   </div>
 
-  <!-- MODAL DE CONCILIACIÓN: REFACTURACIÓN / MANUALES / POSIBLES VENCIDOS FALSOS -->
-  <div id="typeNcModal" class="sv-dte-overlay" role="dialog" aria-modal="true" aria-labelledby="typeNcModalTitle" hidden style="display: none;">
-    <div class="sv-dte-modal">
-      <div class="sv-dte-head">
-        <div>
-          <p class="sv-dte-eyebrow" id="typeNcModalEyebrow">Conciliación SAP</p>
-          <h2 id="typeNcModalTitle">Detalle de conciliación</h2>
-          <p class="sv-dte-period" id="typeNcModalPeriodLabel">Período: —</p>
-        </div>
-        <div class="sv-dte-head-actions">
-          <button type="button" class="sv-dte-close-btn" id="btnCloseTypeNcModal" aria-label="Cerrar ventana">✕</button>
-        </div>
-      </div>
-
-      <div class="sv-dte-body">
-        <div class="sv-dte-grid" id="typeNcModalCards"></div>
-        <div class="sv-dte-banner" id="typeNcModalBanner"></div>
-        <div class="sv-dte-toolbar">
-          <div class="nc-filter-tabs" id="typeNcModalTabs"></div>
-          <div class="sv-dte-search-row">
-            <input type="text" class="sv-dte-search" id="typeNcModalSearch" placeholder="Buscar factura, NC, cliente o motivo...">
-            <span class="sv-dte-meta" id="typeNcModalMeta">0 registros</span>
-          </div>
-        </div>
-        <div class="sv-dte-table-wrap">
-          <table class="sv-dte-table nc-table">
-            <thead id="typeNcModalThead"></thead>
-            <tbody id="typeNcModalRows"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
 </div>
 
 <!-- SCRIPT COMPLETO DE INTEGRACIÓN Y FUNCIONALIDAD -->
@@ -1241,11 +1207,6 @@
     pageSize: 100,
     seq: 0,
     cacheAt: 0
-  };
-  const typeNcModalState = {
-    mode: 'REFACTURACION',
-    filter: 'ALL',
-    search: ''
   };
 
   function resolveClientLineForNc(pais, cardcode, cardname) {
@@ -2846,14 +2807,6 @@
       seg.addEventListener('mouseleave', hideBarTip);
       seg.addEventListener('click', () => {
         hideBarTip();
-        const kind = seg.getAttribute('data-mix-kind');
-        if (kind === 'type') {
-          const cat = seg.getAttribute('data-mix-cat');
-          if (cat === 'REFACTURACION' || cat === 'CICLICA MANUAL') {
-            openTypeNcModal(cat);
-            return;
-          }
-        }
         openChartDrillDown(
           seg.getAttribute('data-mix-month'),
           seg.getAttribute('data-mix-label'),
@@ -2930,13 +2883,6 @@
     return rows;
   }
 
-  function getFalseOverduesForList(list) {
-    if (!window.FacturacionNC || !creditNotesState.reconciliation || !Array.isArray(list)) return [];
-    const todayStart = getGuatemalaTodayInfo().todayStart;
-    const overdueDocs = list.filter((r) => isOverdue(r, todayStart));
-    return window.FacturacionNC.analyzeFalseOverdues(overdueDocs, creditNotesState.reconciliation);
-  }
-
   function renderCreditNotesSection(listOpt = null) {
     const activeList = Array.isArray(listOpt) ? listOpt : filtered();
     const kpiGrid = $('ncKpiGrid');
@@ -2945,7 +2891,6 @@
     const summaryEl = $('ncTableSummary');
     const allFiltered = getFilteredCreditNotes(true);
     const visible = getFilteredCreditNotes(false);
-    const falseOverdues = getFalseOverduesForList(activeList);
 
     const stats = {
       ALL: { count: 0, amount: 0, crossMonth: 0 },
@@ -2965,8 +2910,6 @@
         if (nc.classification === 'SIN_REFACT' && nc.isCrossMonth) cBucket.crossMonth += 1;
       }
     });
-
-    const falseOvAmount = falseOverdues.reduce((sum, item) => sum + Math.max(rowSaldo(item.invoice), 0), 0);
 
     if (kpiGrid) {
       kpiGrid.innerHTML = `
@@ -3005,24 +2948,11 @@
           </div>
           <div class="sub">Mismo monto que refacturación · sin autorización</div>
         </button>
-
-        <button type="button" class="nc-kpi is-falseov" data-nc-kpi="FALSE_OVERDUE" title="Clic para auditar posibles vencidos falsos">
-          <div class="lbl">Posibles vencidos falsos</div>
-          <div class="val-row">
-            <span class="cnt" style="color:#7fb0f0;">${falseOverdues.length.toLocaleString('es-SV')}</span>
-            <span class="amt">${formatMoney(falseOvAmount)}</span>
-          </div>
-          <div class="sub">Vencidas con NC o refacturación · Clic para ver</div>
-        </button>
       `;
 
       kpiGrid.querySelectorAll('[data-nc-kpi]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const val = btn.getAttribute('data-nc-kpi');
-          if (val === 'FALSE_OVERDUE') {
-            openTypeNcModal('FALSE_OVERDUE');
-            return;
-          }
           creditNotesState.classFilter = val || 'ALL';
           creditNotesState.page = 1;
           renderCreditNotesSection(activeList);
@@ -3216,224 +3146,6 @@
     }).join('');
   }
 
-  function openTypeNcModal(mode) {
-    typeNcModalState.mode = mode || 'REFACTURACION';
-    typeNcModalState.filter = 'ALL';
-    typeNcModalState.search = '';
-    const searchEl = $('typeNcModalSearch');
-    if (searchEl) searchEl.value = '';
-    const modal = $('typeNcModal');
-    if (modal) {
-      modal.hidden = false;
-      modal.style.display = 'flex';
-    }
-    renderTypeNcModal();
-  }
-
-  function closeTypeNcModal() {
-    const modal = $('typeNcModal');
-    if (modal) {
-      modal.hidden = true;
-      modal.style.display = 'none';
-    }
-  }
-
-  function renderTypeNcModal() {
-    const modal = $('typeNcModal');
-    if (!modal || modal.hidden) return;
-    const mode = typeNcModalState.mode;
-    const list = filtered();
-    const dynDesc = getDynamicFilterDescriptors();
-    const rec = creditNotesState.reconciliation;
-    const periodEl = $('typeNcModalPeriodLabel');
-    const eyeEl = $('typeNcModalEyebrow');
-    const titleEl = $('typeNcModalTitle');
-    const cardsEl = $('typeNcModalCards');
-    const bannerEl = $('typeNcModalBanner');
-    const tabsEl = $('typeNcModalTabs');
-    const metaEl = $('typeNcModalMeta');
-    const theadEl = $('typeNcModalThead');
-    const rowsEl = $('typeNcModalRows');
-    const q = typeNcModalState.search.trim().toLowerCase();
-
-    if (periodEl) {
-      periodEl.textContent = `Período: ${dynDesc.periodTxt} · ${dynDesc.countryFull} · ${dynDesc.linesShort}`;
-    }
-
-    if (mode === 'FALSE_OVERDUE') {
-      if (eyeEl) eyeEl.textContent = 'Auditoría de vencimientos SAP';
-      if (titleEl) titleEl.textContent = 'Posibles vencidos falsos (con NC o refacturación)';
-      const flagged = getFalseOverduesForList(list);
-      const ncConSaldo = flagged.filter(x => x.reasonCode === 'NC_CON_SALDO');
-      const refSinNc = flagged.filter(x => x.reasonCode === 'REFACT_SIN_NC');
-      const totAmt = flagged.reduce((s, x) => s + Math.max(rowSaldo(x.invoice), 0), 0);
-
-      if (cardsEl) {
-        cardsEl.innerHTML = `
-          <div class="sv-dte-card is-alert">
-            <div class="sv-dte-card-label">Total facturas vencidas bajo revisión</div>
-            <div class="sv-dte-card-stats">
-              <div class="sv-dte-card-count"><span>${flagged.length}</span><small>facturas</small></div>
-              <div class="sv-dte-card-amount">${formatMoney(totAmt)}</div>
-            </div>
-            <div class="sv-dte-card-sub">Saldo vencido que podría estar anulado o reemplazado</div>
-          </div>
-          <div class="sv-dte-card">
-            <div class="sv-dte-card-label">NC ligada y saldo &gt; 0 / Refacturación sin NC</div>
-            <div class="sv-dte-card-stats">
-              <div class="sv-dte-card-count"><span>${ncConSaldo.length}</span><small>con NC · ${refSinNc.length} refact.</small></div>
-            </div>
-            <div class="sv-dte-card-sub">Conviene revisar aplicación contable en SAP antes de cobrar</div>
-          </div>
-        `;
-      }
-      if (bannerEl) {
-        bannerEl.textContent = 'Estas facturas aparecen vencidas con saldo pendiente en SAP, pero tienen una Nota de Crédito ligada o el cliente recibió una refacturación posterior sin haberse aplicado la NC sobre la factura original.';
-      }
-      if (tabsEl) {
-        tabsEl.innerHTML = `
-          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'ALL' ? 'active' : ''}" data-tm-tab="ALL">Todas (${flagged.length})</button>
-          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'NC_CON_SALDO' ? 'active' : ''}" data-tm-tab="NC_CON_SALDO">Con NC y saldo (${ncConSaldo.length})</button>
-          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'REFACT_SIN_NC' ? 'active' : ''}" data-tm-tab="REFACT_SIN_NC">Refacturación sin NC (${refSinNc.length})</button>
-        `;
-      }
-
-      const shown = flagged.filter((item) => {
-        if (typeNcModalState.filter !== 'ALL' && item.reasonCode !== typeNcModalState.filter) return false;
-        if (!q) return true;
-        const inv = item.invoice || {};
-        return `${inv.numerosap} ${inv.codigo} ${inv.cliente} ${item.reason} ${inv.pais}`.toLowerCase().includes(q);
-      });
-
-      if (metaEl) metaEl.textContent = `${shown.length} registros`;
-      if (theadEl) {
-        theadEl.innerHTML = '<tr><th>SAP / País</th><th>Emisión / Vence</th><th>Cliente</th><th>Línea</th><th class="num">Saldo vencido</th><th>Motivo de alerta</th></tr>';
-      }
-      if (rowsEl) {
-        rowsEl.innerHTML = shown.length
-          ? shown.map((item) => {
-              const inv = item.invoice;
-              const isNc = item.reasonCode === 'NC_CON_SALDO';
-              return `
-                <tr>
-                  <td><strong style="color:#ffffff;">${escapeHTML(inv.numerosap)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(inv.pais)}</div></td>
-                  <td><div>${escapeHTML(dateText(inv.fecha))}</div><div style="font-size:11px;color:#fda4af;">Vence: ${escapeHTML(dateText(inv.fechavence))}</div></td>
-                  <td><strong style="color:#ffffff;">${escapeHTML(inv.cliente)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(inv.codigo)}</div></td>
-                  <td>${escapeHTML(normalizeBusinessLine(inv.linea_negocio))}</td>
-                  <td class="num"><b style="color:#f07b8a;">${formatMoney(Math.max(rowSaldo(inv), 0))}</b></td>
-                  <td>
-                    <span class="nc-badge ${isNc ? 'is-sin' : 'is-dif'}">${isNc ? 'NC con saldo' : 'Refacturación sin NC'}</span>
-                    <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">${escapeHTML(item.reason)}</div>
-                  </td>
-                </tr>
-              `;
-            }).join('')
-          : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No se detectaron posibles vencidos falsos con los filtros activos.</td></tr>';
-      }
-    } else {
-      const isRefact = mode === 'REFACTURACION';
-      const targetDocs = list.filter((inv) => getInvoiceCategory(inv) === mode);
-      const ncByRep = rec ? rec.ncByReplacementInvoice : new Map();
-      const annotated = targetDocs.map((inv) => {
-        const key = `${String(inv.pais || '').trim().toUpperCase()}:${String(inv.numerosap || '').trim()}`;
-        const linkedNc = ncByRep.get(key) || null;
-        return { inv, linkedNc };
-      });
-      const conNc = annotated.filter((x) => Boolean(x.linkedNc));
-      const sinNc = annotated.filter((x) => !x.linkedNc);
-      const totAmt = targetDocs.reduce((s, r) => s + rowTotal(r), 0);
-      const sinAmt = sinNc.reduce((s, x) => s + rowTotal(x.inv), 0);
-
-      if (eyeEl) eyeEl.textContent = isRefact ? 'Conciliación de Refacturación vs. Notas de Crédito' : 'Conciliación de Facturas Manuales vs. Notas de Crédito';
-      if (titleEl) titleEl.textContent = isRefact ? 'Detalle de facturas de Refacturación' : 'Detalle de facturas Manuales';
-
-      if (cardsEl) {
-        cardsEl.innerHTML = `
-          <div class="sv-dte-card">
-            <div class="sv-dte-card-label">Total ${isRefact ? 'Refacturación' : 'Manuales'} en el período</div>
-            <div class="sv-dte-card-stats">
-              <div class="sv-dte-card-count"><span>${targetDocs.length}</span><small>facturas</small></div>
-              <div class="sv-dte-card-amount">${formatMoney(totAmt)}</div>
-            </div>
-            <div class="sv-dte-card-sub">${conNc.length} respaldadas por NC · ${sinNc.length} sin NC asociada</div>
-          </div>
-          <div class="sv-dte-card ${sinNc.length > 0 && isRefact ? 'is-alert' : ''}">
-            <div class="sv-dte-card-label">${isRefact ? 'Refacturaciones sin NC detectada' : 'Manuales ligadas a una NC'}</div>
-            <div class="sv-dte-card-stats">
-              <div class="sv-dte-card-count"><span>${isRefact ? sinNc.length : conNc.length}</span><small>facturas</small></div>
-              <div class="sv-dte-card-amount">${formatMoney(isRefact ? sinAmt : conNc.reduce((s, x) => s + rowTotal(x.inv), 0))}</div>
-            </div>
-            <div class="sv-dte-card-sub">${isRefact ? 'Revisar si la factura original fue anulada o sigue abierta' : 'Facturas manuales que reemplazaron un documento con NC'}</div>
-          </div>
-        `;
-      }
-
-      if (bannerEl) {
-        bannerEl.textContent = isRefact
-          ? 'Cruce 1 a 1 contra Notas de Crédito SAP: valida qué refacturaciones tienen NC de respaldo (igual valor o valor diferente) y cuáles no tienen NC detectada en la ventana.'
-          : 'Muestra las facturas emitidas como Manuales y distingue cuáles correspondieron al reemplazo de una Nota de Crédito versus facturación manual directa.';
-      }
-
-      if (tabsEl) {
-        tabsEl.innerHTML = `
-          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'ALL' ? 'active' : ''}" data-tm-tab="ALL">Todas (${annotated.length})</button>
-          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'CON_NC' ? 'active' : ''}" data-tm-tab="CON_NC">Con NC (${conNc.length})</button>
-          <button type="button" class="nc-tab-btn ${typeNcModalState.filter === 'SIN_NC' ? 'active' : ''}" data-tm-tab="SIN_NC">${isRefact ? 'Sin NC detectada' : 'Manuales directas'} (${sinNc.length})</button>
-        `;
-      }
-
-      const shown = annotated.filter(({ inv, linkedNc }) => {
-        if (typeNcModalState.filter === 'CON_NC' && !linkedNc) return false;
-        if (typeNcModalState.filter === 'SIN_NC' && linkedNc) return false;
-        if (!q) return true;
-        const ncTxt = linkedNc ? `${linkedNc.docnum} ${linkedNc.motivo} ${linkedNc.baseNum}` : '';
-        return `${inv.numerosap} ${inv.codigo} ${inv.cliente} ${inv.pais} ${ncTxt}`.toLowerCase().includes(q);
-      });
-
-      if (metaEl) metaEl.textContent = `${shown.length} facturas`;
-      if (theadEl) {
-        theadEl.innerHTML = '<tr><th>Factura SAP</th><th>Fecha</th><th>Cliente</th><th>Línea</th><th class="num">Total / Saldo</th><th>Conciliación NC</th></tr>';
-      }
-      if (rowsEl) {
-        rowsEl.innerHTML = shown.length
-          ? shown.map(({ inv, linkedNc }) => {
-              const cls = linkedNc
-                ? (linkedNc.classification === 'CON_REFACT_DIF' ? 'is-dif' : 'is-igual')
-                : (isRefact ? 'is-sin' : 'is-igual');
-              const badgeTxt = linkedNc
-                ? `NC #${linkedNc.docnum} · ${linkedNc.classMeta.shortLabel}`
-                : (isRefact ? 'Sin NC detectada' : 'Manual directa');
-              const subTxt = linkedNc
-                ? `${linkedNc.motivo}${linkedNc.baseNum ? ` · Base #${linkedNc.baseNum}` : ''}`
-                : (inv.comentario || 'Sin nota de crédito asociada');
-              return `
-                <tr>
-                  <td><strong style="color:#ffffff;">${escapeHTML(inv.numerosap)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(inv.pais)}</div></td>
-                  <td>${escapeHTML(dateText(inv.fecha))}</td>
-                  <td><strong style="color:#ffffff;">${escapeHTML(inv.cliente)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(inv.codigo)}</div></td>
-                  <td>${escapeHTML(normalizeBusinessLine(inv.linea_negocio))}</td>
-                  <td class="num"><b style="color:#ffffff;">${formatMoney(rowTotal(inv))}</b><div style="font-size:11px;color:var(--text-muted);">Saldo: ${formatMoney(Math.max(rowSaldo(inv), 0))}</div></td>
-                  <td>
-                    <span class="nc-badge ${cls}">${escapeHTML(badgeTxt)}</span>
-                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${escapeHTML(subTxt)}</div>
-                  </td>
-                </tr>
-              `;
-            }).join('')
-          : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No hay documentos que coincidan con el filtro en este período.</td></tr>';
-      }
-    }
-
-    if (tabsEl) {
-      tabsEl.querySelectorAll('[data-tm-tab]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          typeNcModalState.filter = btn.getAttribute('data-tm-tab') || 'ALL';
-          renderTypeNcModal();
-        });
-      });
-    }
-  }
-
   // RENDER GENERAL DEL DASHBOARD
   function render() {
     syncCurrencyControlForCountry();
@@ -3590,39 +3302,26 @@
                   <div class="fl-sum-main">${formatMoney(typeSummary.CICLICA.total)}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.CICLICA.count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
-                <div class="fl-sum-card is-manual is-clickable" data-type-modal="CICLICA MANUAL" role="button" tabindex="0" title="Clic para auditar facturas manuales y su cruce con Notas de Crédito">
+                <div class="fl-sum-card is-manual">
                   <div class="fl-sum-card-top">
                     <span>Manuales</span>
                     <span class="fl-sum-pct">${manPct}%</span>
                   </div>
                   <div class="fl-sum-main">${formatMoney(typeSummary['CICLICA MANUAL'].total)}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary['CICLICA MANUAL'].count.toLocaleString('es-SV')} facturas</span></div>
-                  <div class="fl-sum-link-hint">Clic para ver conciliación y NCs →</div>
                 </div>
-                <div class="fl-sum-card is-refact is-clickable" data-type-modal="REFACTURACION" role="button" tabindex="0" title="Clic para auditar refacturación y las 3 clasificaciones de Notas de Crédito">
+                <div class="fl-sum-card is-refact">
                   <div class="fl-sum-card-top">
                     <span>Refacturación</span>
                     <span class="fl-sum-pct">${refPct}%</span>
                   </div>
                   <div class="fl-sum-main">${formatMoney(typeSummary.REFACTURACION.total)}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.REFACTURACION.count.toLocaleString('es-SV')} facturas</span></div>
-                  <div class="fl-sum-link-hint">Clic para ver detalle y NCs →</div>
                 </div>
               </div>
             </div>
           </div>
         `;
-
-        linesSummaryEl.querySelectorAll('[data-type-modal]').forEach((cardEl) => {
-          const mode = cardEl.getAttribute('data-type-modal');
-          cardEl.addEventListener('click', () => openTypeNcModal(mode));
-          cardEl.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              openTypeNcModal(mode);
-            }
-          });
-        });
       }
     }
 
@@ -3688,10 +3387,6 @@
     const svModal = $('svDteModal');
     if (svModal && !svModal.hidden) {
       renderSvDteModal();
-    }
-    const typeNcModal = $('typeNcModal');
-    if (typeNcModal && !typeNcModal.hidden) {
-      renderTypeNcModal();
     }
   }
 
@@ -5951,33 +5646,9 @@
       });
     }
 
-    const btnCloseTypeNc = $('btnCloseTypeNcModal');
-    if (btnCloseTypeNc) btnCloseTypeNc.addEventListener('click', closeTypeNcModal);
-
-    const typeNcSearch = $('typeNcModalSearch');
-    let typeNcSearchTimer = null;
-    if (typeNcSearch) {
-      typeNcSearch.addEventListener('input', (e) => {
-        const val = e.target.value || '';
-        clearTimeout(typeNcSearchTimer);
-        typeNcSearchTimer = setTimeout(() => {
-          typeNcModalState.search = val;
-          renderTypeNcModal();
-        }, 140);
-      });
-    }
-
-    const typeNcModalEl = $('typeNcModal');
-    if (typeNcModalEl) {
-      typeNcModalEl.addEventListener('click', (e) => {
-        if (e.target === typeNcModalEl) closeTypeNcModal();
-      });
-    }
-
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeSvDteModal();
-        closeTypeNcModal();
       }
     });
   }
