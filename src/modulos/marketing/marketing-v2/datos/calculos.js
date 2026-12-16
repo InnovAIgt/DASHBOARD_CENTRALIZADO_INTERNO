@@ -88,7 +88,8 @@ export function opcionesFiltros(campanas = [], mostrarPrueba = false) {
   }
 }
 
-const CAMPOS = ['enviados', 'entregados', 'reboteTemporal', 'rebotePermanente', 'sinConfirmacion', 'aperturas', 'aperturasApple', 'clics', 'bajas', 'quejas']
+// pruebasExcluidas: envíos a correos de prueba que el servidor descontó de los totales de Brevo (opción B, 16/12/2026).
+const CAMPOS = ['enviados', 'entregados', 'reboteTemporal', 'rebotePermanente', 'sinConfirmacion', 'aperturas', 'aperturasApple', 'clics', 'bajas', 'quejas', 'pruebasExcluidas']
 
 /**
  * Lectura estimada de UNA campaña: personas que abrieron según Brevo (uniqueViews, incluye automáticas) menos las
@@ -105,6 +106,11 @@ export function sumarTotales(campanas = []) {
     for (const k of CAMPOS) t[k] += Number(c.totales?.[k]) || 0
   }
   const enviadas = campanas.filter((c) => c.estado === 'enviada')
+  // «Sin confirmación» se calcula sobre el TOTAL de la selección (16/12/2026). Antes se sumaba el de cada campaña, que
+  // queda en 0 cuando da negativo: en las campañas donde Brevo cuenta un rebote de más (77 y 109) el −1 se perdía y los
+  // 4 estados sumaban 2 más que los enviados.
+  const resto = t.enviados - t.entregados - t.reboteTemporal - t.rebotePermanente
+  t.sinConfirmacion = Math.max(0, resto)
   // Se resta campaña por campaña (si en una Apple MPP supera a las aperturas, esa queda en 0 y no resta de otra).
   const lectura = enviadas.reduce((n, c) => n + lecturaEstimada(c.totales), 0)
   return {
@@ -113,7 +119,7 @@ export function sumarTotales(campanas = []) {
     tasaLectura: porcentaje(lectura, t.entregados),
     campanas: enviadas.length,
     // Si en alguna campaña enviados − entregados − rebotes dio negativo, «Sin confirmación» no es exacto.
-    sinConfirmacionAjustado: enviadas.some((c) => c.totales?.sinConfirmacionAjustado),
+    sinConfirmacionAjustado: resto < 0,
     tasas: tasas(t),
     semaforo: semaforoEntrega(t.entregados, t.enviados),
   }
@@ -293,7 +299,8 @@ export function contadoresMailing(filas, campanas = []) {
   if (!Array.isArray(filas)) return { corregir: null, casosCorregir: null, clientes: null }
   const ids = new Set(campanas.map((c) => c.id))
   const propias = filas.filter((x) => ids.has(x.campana_id))
-  const casos = propias.filter((x) => x.status === 'CORREGIR')
+  // Los ya corregidos en el Store (correccion.cerrado, server/mailing/corregidos.js) no cuentan como «por corregir».
+  const casos = propias.filter((x) => x.status === 'CORREGIR' && !x.correccion?.cerrado)
   return { corregir: new Set(casos.map((x) => x.correo)).size, casosCorregir: casos.length, clientes: propias.length }
 }
 

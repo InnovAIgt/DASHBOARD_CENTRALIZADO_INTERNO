@@ -185,10 +185,14 @@ test('pct: un decimal o «—»; el número y el % no se separan de línea', () 
   assert.match(pct(92.9), /^92[.,]9 %$/)
 })
 
-test('sumarTotales avisa si «Sin confirmación» no es exacto (resta negativa en alguna campaña)', () => {
-  const rara = { ...CAMPANAS[0], id: 9, totales: { ...CAMPANAS[0].totales, sinConfirmacionAjustado: true } }
+test('sumarTotales avisa si «Sin confirmación» no es exacto (la resta del TOTAL da negativo)', () => {
+  const t0 = CAMPANAS[0].totales
+  // Brevo cuenta más entregas y rebotes que envíos en el total → se avisa y «Sin confirmación» queda en 0.
+  const rara = { ...CAMPANAS[0], id: 9, totales: { ...t0, entregados: t0.enviados, reboteTemporal: 1, rebotePermanente: 0 } }
   assert.equal(sumarTotales(filtrarCampanas(CAMPANAS)).sinConfirmacionAjustado, false)
-  assert.equal(sumarTotales([rara]).sinConfirmacionAjustado, true)
+  const t = sumarTotales([rara])
+  assert.equal(t.sinConfirmacionAjustado, true)
+  assert.equal(t.sinConfirmacion, 0)
 })
 
 test('ESTADOS_DETALLE: cifras de Brevo y del webhook para cada estado', () => {

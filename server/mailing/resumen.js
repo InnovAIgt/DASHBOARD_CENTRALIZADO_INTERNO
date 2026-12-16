@@ -9,13 +9,13 @@
  *
  * Reglas (server/mailing/reglas.js, docs/marketing/v2/MAILING.md secciones 3 a 5):
  *  - estado final: último evento entre entrega y rebotes; empate o sin eventos de entrega → Sin confirmación;
- *  - CORREGIR / MANTENER con el motivo del rebote final;
+ *  - CORREGIR / MANTENER y grupo del rebote final (con herencia de motivo: indiceMotivos de TODOS los eventos);
  *  - apertura registrada = destinatarios con evento «opened»; clic = con evento «click».
  *  - «proxy_open» se cuenta aparte: Brevo no explica qué es (por confirmar con la campaña de prueba).
  * Caché en memoria de 2 min por consulta. Si Supabase falla y hay una copia anterior, se usa con aviso.
  */
 import { leerEventos } from '../mktSupabase.js'
-import { estadoFinal, statusCorreo } from './reglas.js'
+import { clasificarEnvio, indiceMotivos } from './reglas.js'
 
 export const RESUMEN_CACHE_MS = 2 * 60 * 1000
 export const RESUMEN_CACHE_HTTP = 'public, max-age=30, s-maxage=120'
@@ -43,8 +43,8 @@ function sumar(objeto, clave, n = 1) {
   objeto[clave] = (objeto[clave] ?? 0) + n
 }
 
-/** Resumen de UNA campaña a partir de sus eventos (sin correos en el resultado). */
-export function resumirCampana(eventos) {
+/** Resumen de UNA campaña a partir de sus eventos (sin correos en el resultado). indice: ver indiceMotivos. */
+export function resumirCampana(eventos, indice = indiceMotivos(eventos)) {
   const porDestinatario = new Map()
   for (const e of eventos) {
     const lista = porDestinatario.get(e.correo)
@@ -60,6 +60,7 @@ export function resumirCampana(eventos) {
     status: { CORREGIR: 0, MANTENER: 0 },
     motivosCorregir: {},
     motivosMantener: {},
+    grupos: { no_existe: 0, dominio: 0, temporal: 0, bloqueo: 0, sin_motivo: 0 },
     aperturaRegistrada: 0,
     aperturaAutomatica: 0,
     proxyOpen: 0,
@@ -72,12 +73,12 @@ export function resumirCampana(eventos) {
     ultimoEvento: null,
   }
   for (const lista of porDestinatario.values()) {
-    const final = estadoFinal(lista)
+    const { final, s } = clasificarEnvio(lista, indice)
     r.estados[final.estado] += 1
     if (final.empate) r.empates += 1
     if (final.sinEventos) r.sinEventosDeEntrega += 1
-    const s = statusCorreo(final)
     r.status[s.status] += 1
+    if (s.grupo) r.grupos[s.grupo] += 1
     if (s.motivoTecnico) sumar(s.status === 'CORREGIR' ? r.motivosCorregir : r.motivosMantener, s.motivoTecnico)
     const tipos = new Set(lista.map((e) => e.evento))
     // Sección 5: con fecha de apertura gana REGISTRADA; sin ella pero con Apple MPP, AUTOMÁTICA.
@@ -118,7 +119,8 @@ export async function cargarResumen({ campanas = null, env = process.env, fetchF
     else porCampana.set(id, [e])
   }
   const resumen = {}
-  for (const [id, lista] of [...porCampana.entries()].sort((a, b) => a[0] - b[0])) resumen[id] = resumirCampana(lista)
+  const indice = indiceMotivos(eventos)
+  for (const [id, lista] of [...porCampana.entries()].sort((a, b) => a[0] - b[0])) resumen[id] = resumirCampana(lista, indice)
   const hayDatos = eventos.length > 0
   return {
     actualizado: new Date().toISOString(),

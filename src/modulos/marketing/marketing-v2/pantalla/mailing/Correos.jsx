@@ -7,15 +7,16 @@ import { useCallback, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, Search } from 'lucide-react'
 import { COLORES, Insignia } from '../../../flujo-ventas-v2/pantalla/comunes.jsx'
 import { CeldaEmpresas, textoEmpresas } from './empresas.jsx'
-import { PorEjecutivo } from './Ejecutivos.jsx'
+import { EjecutivosRebote, ListadoPersonas, OtrosRebotes, TarjetasRebote } from './PorCorregir.jsx'
 import { Ficha } from './Ficha.jsx'
+import { Corregidos } from './Corregidos.jsx'
 import {
-  CLASIFICACIONES, clasificarCruce, empresasDe, ESTADOS_DETALLE, estadoDetalle, fechaCorta, fechaHora, filtrarDetalle, FILTROS_DETALLE, numero,
+  CLASIFICACIONES, clasificarCruce, empresasDe, ESTADOS_DETALLE, estadoDetalle, fechaCorta, filtrarDetalle, FILTROS_DETALLE, numero,
   paginar, sumarResumen, sumarTotales, TIPOS_APERTURA,
 } from '../../datos/calculos.js'
 import { columnasCampana, textosCampana } from '../../datos/campana.js'
-import { aCsv, descargarCsv } from '../../datos/csv.js'
 import { exportarExcel } from '../../datos/excel.js'
+import { resumenRebotes } from '../../datos/rebotes.js'
 import { Aviso, Bloque, COLOR_MAILING, Enfoque, FilaBarra, Gris, InsigniaCargo, Tarjeta, TarjetaBajita, TEXTO_WEBHOOK, TituloCampana } from './piezas.jsx'
 
 const v = (s, n) => (s.hayDatos ? numero(n) : '—')
@@ -120,8 +121,8 @@ export function filasDelCorreo(filas, correo, campanaPrimero = null) {
 const filtrosTexto = (campanas, extra) => [['Campañas (filtros de arriba)', `${campanas.length}: ${campanas.map((c) => textosCampana(c).corto).join(' · ')}`], ...extra]
 
 // ---------------- Correos por corregir ----------------
-// Misma estructura que la referencia visual: franja con el total y «Exportar lista CSV», «Correos pendientes por
-// ejecutivo» (Ejecutivos.jsx) y el listado con una fila por correo + campaña; «Ver eventos» abre la ficha de siempre.
+// Rebotes por persona (15/12/2026, PorCorregir.jsx): 4 tarjetas, ejecutivos con su ventana y el aviso dinámico, listado
+// de UNA fila por correo y «Otros rebotes». «Ver eventos» abre la ficha de siempre.
 
 /**
  * Motivos técnicos (CORREGIR / MANTENER) en Detalle por correo (paso 5 del rediseño). motivos: [[motivo, n]].
@@ -159,63 +160,24 @@ const normalizar = (t) => String(t || '').toLowerCase().normalize('NFD').replace
 
 export function CorreosPorCorregir({ campanas, errorResumen, detalle, errorDetalle, foco, limpiarFoco, volver, reintentar }) {
   const { nombres, filas } = usarDetalle(campanas, detalle)
-  const [texto, setTexto] = useState('')
-  const [pagina, setPagina] = useState(1)
-  const [tamano, setTamano] = useState(25)
   const [ficha, setFicha] = useState(null)
   const cerrarFicha = useCallback(() => setFicha(null), [])
   const campanaDe = useCallback((id) => nombres[id] ?? null, [nombres])
-  const cargoDe = (id) => nombres[id]?.cargo ?? 'Sin clasificar'
-  // Una fila por correo + campaña marcada CORREGIR; la más reciente primero.
-  const corregir = useMemo(() => filas.filter((x) => x.status === 'CORREGIR')
-    .sort((a, b) => String(b.fechaRebote ?? '').localeCompare(String(a.fechaRebote ?? '')) || a.correo.localeCompare(b.correo)), [filas])
-  const lista = useMemo(() => {
-    const q = normalizar(texto)
-    if (!q) return corregir
-    return corregir.filter((x) => normalizar(`${x.correo} ${textoEmpresas(x, 'ejecutivo')} ${textoEmpresas(x, 'cliente')} ${nombreCampana(nombres, x.campana_id)}`).includes(q))
-  }, [corregir, texto, nombres])
-  const unicas = new Set(corregir.map((x) => x.correo.toLowerCase())).size
-  const p = paginar(lista, pagina, tamano)
-
-  const columnas = [
-    { label: 'Dirección de correo', clase: 'mkv2-celda-correo', celda: (x) => <strong className="mkv2-texto-fuerte">{x.correo}</strong>, valor: (x) => x.correo },
-    { label: 'Cliente', clase: 'mkv2-celda-media', celda: (x) => <CeldaCliente fila={x} cargo={cargoDe(x.campana_id)} />,
-      valor: (x) => `${textoEmpresas(x, 'cliente')} · ${x.clientes == null ? 'Pendiente del cruce' : CLASIFICACIONES[clasificarCruce(x, cargoDe(x.campana_id))]}` },
-    { label: 'Ejecutivo de ventas', clase: 'mkv2-celda-media', celda: (x) => <CeldaEmpresas fila={x} campo="ejecutivo" />, valor: (x) => textoEmpresas(x, 'ejecutivo') },
-    { label: 'Status de correo', celda: () => <Insignia tono="rojo">CORREGIR CORREO</Insignia>, valor: () => 'CORREGIR CORREO' },
-    { label: 'Motivo técnico', clase: 'mkv2-celda-media', celda: (x) => x.motivoTecnico ?? 'Pendiente de verificar', valor: (x) => x.motivoTecnico ?? 'Pendiente de verificar' },
-    { label: 'Resultado final', celda: (x) => <Insignia tono={TONO_ESTADO[x.estado]}>{x.estadoTexto}</Insignia>, valor: (x) => x.estadoTexto },
-    { label: 'Campaña', clase: 'mkv2-celda-campana', celda: (x) => <TituloCampana campana={nombres[x.campana_id]} id={x.campana_id} />, valor: (x) => nombreCampana(nombres, x.campana_id) },
-    { label: 'Fecha rebote', celda: (x) => <span className="fv2-sin-salto">{fechaHora(x.fechaRebote)}</span>, valor: (x) => fechaHora(x.fechaRebote) },
-    { label: 'Detalle', celda: (x) => <button type="button" className="fv2-pildora mkv2-ver-eventos" onClick={() => setFicha({ correo: x.correo, campana: x.campana_id })}>Ver eventos</button>, valor: null },
-  ]
-  const exportar = () => descargarCsv(`correos-por-corregir_${new Date().toISOString().slice(0, 10)}`, aCsv([
-    ...columnasExportar(columnas, nombres),
-    { label: 'Indicación', valor: (x) => x.indicacion },
-  ], lista))
+  const t = useMemo(() => sumarTotales(campanas), [campanas])
+  // Rebotes POR PERSONA (15/12/2026): cada correo cuenta una vez aunque rebote en varias campañas.
+  const r = useMemo(() => resumenRebotes(filas), [filas])
+  const verEventos = (p) => setFicha({ correo: p.correo, campana: p.ultimo.campana_id })
 
   return <>
     {foco && <Enfoque titulo={foco.titulo ?? 'Correos por corregir'} detalle={detalleFiltro(campanas)} onTodos={limpiarFoco} onVolver={volver} />}
     <AvisoDetalle detalle={detalle} errorDetalle={errorDetalle} onReintentar={reintentar} />
     {errorResumen && <Aviso titulo="No se pudo leer el resumen de eventos" texto={errorResumen} onReintentar={reintentar} />}
-    <div className="mkv2-franja-roja" role="status">
-      <div>
-        <strong>{numero(unicas)} {unicas === 1 ? 'correo requiere' : 'correos requieren'} corrección o verificación</strong>
-        <span>{numero(corregir.length)} casos (correo + campaña) · se muestran únicamente los marcados «CORREGIR CORREO» en la base de análisis.{filas.length ? '' : ` ${TEXTO_WEBHOOK}`}</span>
-      </div>
-      <button type="button" className="fv2-pildora" onClick={exportar} disabled={!lista.length}><Download size={13} />Exportar lista CSV</button>
-    </div>
-    <PorEjecutivo filas={lista} campanaDe={campanaDe} cruce={detalle?.cruce} />
-    <Tarjeta titulo="Listado de correos por corregir" sub="Detalle completo por campaña, disponible también para exportar."
-      acciones={<>
-        <Buscador valor={texto} onCambio={(v) => { setTexto(v); setPagina(1) }} placeholder="Buscar dirección, dominio o ejecutivo" />
-        <button type="button" className="fv2-pildora" onClick={exportar} disabled={!lista.length}><Download size={13} />Exportar lista</button>
-      </>}>
-      <Tabla columnas={columnas} filas={p.filas} clave={(x) => `${x.campana_id}|${x.correo}`}
-        vacio={detalle?.mostrarCorreos === false ? 'Los correos están ocultos.' : corregir.length ? 'Sin resultados con esta búsqueda.' : 'No hay correos por corregir con los filtros actuales.'} />
-      <Paginacion p={p} onPagina={setPagina} tamano={tamano} onTamano={(t) => { setTamano(t); setPagina(1) }} />
-      <p className="mkv2-nota">«CORREGIR CORREO» significa verificar y corregir la dirección o su configuración antes del próximo envío. No prueba, por sí solo, que el buzón sea inexistente.</p>
-    </Tarjeta>
+    {!filas.length && detalle?.mostrarCorreos !== false && !errorDetalle && <Aviso icono="info" titulo="Sin detalle por correo todavía" texto={TEXTO_WEBHOOK} />}
+    <TarjetasRebote r={r} t={t} />
+    <EjecutivosRebote personas={r.porCorregir} corregidos={r.corregidos} cruce={detalle?.cruce} campanaDe={campanaDe} />
+    <ListadoPersonas personas={r.porCorregir} corregidos={r.corregidos} campanaDe={campanaDe} onEventos={verEventos} ocultos={detalle?.mostrarCorreos === false} Buscador={Buscador} Paginacion={Paginacion} />
+    <Corregidos corregidos={r.corregidos} ocultos={detalle?.mostrarCorreos === false} />
+    <OtrosRebotes otros={r.otros} campanaDe={campanaDe} onEventos={verEventos} />
     {ficha && <Ficha filas={filasDelCorreo(filas, ficha.correo, ficha.campana)} nombres={nombres} onCerrar={cerrarFicha} />}
   </>
 }

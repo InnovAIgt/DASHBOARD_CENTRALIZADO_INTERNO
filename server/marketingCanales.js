@@ -7,12 +7,17 @@
  *   GET  /api/marketing/mantener-supabase        → server/mktMantener.js (cron de vercel.json, CRON_SECRET)
  *   GET  /api/marketing/mailing/{campanas,resumen,detalle,leads}
  *   POST/DELETE /api/marketing/mailing/cargo
+ *   GET/POST /api/marketing/mailing/avisos       → server/mailing/avisos.js (envío de avisos; APAGADO por defecto)
+ *   GET  /api/marketing/mailing/avisos-programados → cron de vercel.json (CRON_SECRET; solo si MAILING_AVISOS_PROGRAMADO = si)
+ *   GET  /api/marketing/mailing/resumen-diario     → cron diario: recordatorio 24 h y resumen de corregidos (APAGADOS)
  *   GET  /api/marketing/redes/{cuentas,publicaciones,programadas,anuncios,anuncios-detalle,anio,leads}
  *
  * vercel.json manda esas URLs a api/marketing/canales.js con ?ruta=… (rewrite). /api/marketing/reuniones (Flujo de
  * ventas) NO pasa por aquí: sigue en su propia función.
  */
 import { procesarWebhookBrevo } from './brevoWebhook.js'
+import { responderAvisos, responderAvisosProgramados } from './mailing/avisos.js'
+import { responderResumenDiario } from './mailing/resumenDiario.js'
 import { responderCampanas } from './mailing/campanas.js'
 import { responderCargo } from './mailing/cargoEditar.js'
 import { responderDetalle } from './mailing/detalle.js'
@@ -38,6 +43,13 @@ export const RUTAS_CANALES = {
     if (typeof body === 'string') { try { body = JSON.parse(body) } catch { body = {} } }
     return responderCargo({ method: req.method, body: body ?? {}, ip })
   },
+  'mailing/avisos': (req) => {
+    let body = req.body
+    if (typeof body === 'string') { try { body = JSON.parse(body) } catch { body = {} } }
+    return responderAvisos({ method: req.method, body: body ?? {} })
+  },
+  'mailing/avisos-programados': (req) => responderAvisosProgramados({ method: req.method, headers: req.headers }),
+  'mailing/resumen-diario': (req) => responderResumenDiario({ method: req.method, headers: req.headers }),
   'redes/leads': (req) => responderLeadsRedes({ method: req.method }),
   ...Object.fromEntries(RECURSOS_REDES.map((r) => [`redes/${r}`, (req, q) => responderRedes({ recurso: r, method: req.method, query: { mes: q.get('mes') ?? '' } })])),
 }

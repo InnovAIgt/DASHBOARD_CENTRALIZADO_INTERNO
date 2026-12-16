@@ -5,6 +5,7 @@ import test from 'node:test'
 import {
   cargoDesdeNombre, cargoFinal, CLASIFICACIONES, clasificarCruce, esCampanaPrueba, estadoApertura, estadoClic, estadoFinal, normalizar,
   porcentaje, semaforoEntrega, SIN_CLASIFICAR, statusCorreo, tasas, totalesDesdeBrevo,
+  clasificarEnvio, codigoSmtp, grupoRebote, GRUPOS_REBOTE, indiceMotivos, motivoHeredado, SIN_MOTIVO_EXPLICACION, textoBrevo,
 } from './reglas.js'
 
 test('normalizar: mayúsculas y sin tildes', () => {
@@ -114,64 +115,118 @@ test('estado final: empate de resultados distintos → Sin confirmación; sin ev
   assert.equal(estadoFinal([ev('delivered', '2026-11-20T10:00:00Z'), ev('delivered', '2026-11-20T10:00:00Z')]).estado, 'entregado')
 })
 
-// --- Sección 4: CORREGIR / MANTENER ---
+// --- Sección 4: grupos de rebote, CORREGIR / MANTENER y herencia de motivo ---
 
-test('regla 1: Entregado o Sin confirmación → MANTENER', () => {
+test('regla 1: Entregado o Sin confirmación → MANTENER sin grupo', () => {
   assert.equal(statusCorreo({ estado: 'entregado' }).status, 'MANTENER')
   assert.equal(statusCorreo({ estado: 'sin_confirmacion', motivo: 'user unknown' }).status, 'MANTENER')
+  assert.equal(statusCorreo({ estado: 'sin_confirmacion', motivo: 'user unknown' }).grupo, null)
 })
 
-test('tabla de motivos 4.2: cada fila', () => {
+test('tabla de motivos 4.2: cada fila cae en su grupo (textos inventados)', () => {
   const casos = [
-    ['Unable to find MX of domain inventado.test', 'Dominio sin registros MX', 'CORREGIR'],
-    ['550 5.1.1 recipient rejected', 'Cuenta destinataria inexistente', 'CORREGIR'],
-    ['User unknown in virtual table', 'Usuario desconocido', 'CORREGIR'],
-    ['The account does not exist', 'Cuenta no encontrada', 'CORREGIR'],
-    ['No such user here', 'Usuario inexistente', 'CORREGIR'],
-    ['No mailbox by that name is currently available', 'Buzón no encontrado', 'CORREGIR'],
-    ['Requested action not taken: mailbox unavailable', 'Buzón no disponible', 'CORREGIR'],
-    ['Connection timeout', 'Tiempo de espera agotado', 'MANTENER'],
-    ['Operation timed out', 'Tiempo de espera agotado', 'MANTENER'],
-    ['452 4.2.2 The email account is over quota', 'Buzón lleno', 'MANTENER'],
-    ['Out of storage space', 'Buzón lleno', 'MANTENER'],
-    ['OverQuota', 'Buzón lleno', 'MANTENER'],
-    ['Mailbox full', 'Buzón lleno', 'MANTENER'],
-    ['SMTP Authentication required', 'Servidor exige autenticación SMTP', 'MANTENER'],
-    ['Not permitted to relay', 'Retransmisión SMTP no autorizada', 'MANTENER'],
-    ['Access denied', 'Acceso denegado por servidor', 'MANTENER'],
-    ['Message blocked by policy', 'Bloqueado por servidor', 'MANTENER'],
-    ['OXSUS001 inventado', 'Bloqueo del servidor receptor', 'MANTENER'],
-    ['550 5.4.1 Recipient address rejected: Access denied', 'Acceso denegado por servidor', 'MANTENER'],
-    ['550 5.4.1 rejected by routing', 'Rechazo por política o ruta', 'MANTENER'],
-    ['Rejected as spam', 'Rechazo por filtro antispam', 'MANTENER'],
-    ['Message delivery failed', 'Fallo de entrega reportado', 'MANTENER'],
+    // [texto de Brevo, motivo técnico, grupo]
+    ['Unable to find MX of domain inventado.test', 'Dominio sin registros MX', 'dominio'],
+    ['Invalid MX record for inventado.test', 'Dominio sin registros MX', 'dominio'],
+    ['550 5.1.1 recipient rejected', 'Cuenta destinataria inexistente', 'no_existe'],
+    ['User unknown in virtual table', 'Usuario desconocido', 'no_existe'],
+    ['The account does not exist', 'Cuenta no encontrada', 'no_existe'],
+    ['No such user here', 'Usuario inexistente', 'no_existe'],
+    ['550 No mailbox by that name is currently available', 'Buzón no encontrado', 'no_existe'],
+    ['Requested action not taken: mailbox unavailable', 'Buzón no disponible', 'no_existe'],
+    ['550 5.5.0 Requested action not taken', 'Buzón no disponible', 'no_existe'],
+    ['452 4.2.2 The email account is over quota', 'Buzón lleno', 'temporal'],
+    ['552 5.2.2 Mailbox full', 'Buzón lleno', 'temporal'],
+    ['Out of storage space', 'Buzón lleno', 'temporal'],
+    ['OverQuota', 'Buzón lleno', 'temporal'],
+    ['Over quota', 'Buzón lleno', 'temporal'],
+    ['Connection timeout', 'Tiempo de espera agotado', 'temporal'],
+    ['Operation timed out', 'Tiempo de espera agotado', 'temporal'],
+    ['Message delivery failed', 'Fallo de entrega reportado', 'temporal'],
+    ['421 4.4.1 Try again later', 'Rechazo temporal del servidor', 'temporal'],
+    ['SMTP Authentication required', 'Servidor exige autenticación SMTP', 'bloqueo'],
+    ['Not permitted to relay', 'Retransmisión SMTP no autorizada', 'bloqueo'],
+    ['Access denied', 'Acceso denegado por servidor', 'bloqueo'],
+    ['Message blocked by policy', 'Bloqueado por servidor', 'bloqueo'],
+    ['550 5.5.1 OXSUS001 inventado', 'Bloqueo del servidor receptor', 'bloqueo'],
+    ['550 5.4.1 Recipient address rejected: Access denied', 'Acceso denegado por servidor', 'bloqueo'],
+    ['550 5.4.1 rejected by routing', 'Rechazo por política o ruta', 'bloqueo'],
+    ['550 5.7.1 Rejected by policy', 'Rechazo por política o ruta', 'bloqueo'],
+    ['Rejected as spam', 'Rechazo por filtro antispam', 'bloqueo'],
+    ['hard bounce', 'Brevo no dio motivo', 'sin_motivo'],
+    ['  Hard   Bounce ', 'Brevo no dio motivo', 'sin_motivo'],
+    ['', 'Brevo no dio motivo', 'sin_motivo'],
+    ['algo raro inventado', 'Motivo no reconocido', 'sin_motivo'],
   ]
-  for (const [motivo, motivoTecnico, status] of casos) {
+  for (const [motivo, motivoTecnico, grupo] of casos) {
     for (const estado of ['rebote_temporal', 'rebote_permanente']) {
       const r = statusCorreo({ estado, motivo })
       assert.equal(r.motivoTecnico, motivoTecnico, motivo)
-      assert.equal(r.status, status, `${motivo} (${estado})`)
+      assert.equal(r.grupo, grupo, `${motivo} (${estado})`)
+      assert.equal(r.status, grupo === 'no_existe' || grupo === 'dominio' ? 'CORREGIR' : 'MANTENER', `${motivo} (${estado})`)
     }
   }
+  assert.equal(grupoRebote('algo raro inventado').reconocido, false)
+  assert.equal(grupoRebote('hard bounce').reconocido, true)
 })
 
-test('regla 2 gana sobre la 3: error de dirección aunque también diga «blocked»', () => {
-  assert.equal(statusCorreo({ estado: 'rebote_temporal', motivo: '550 5.1.1 user unknown; blocked' }).status, 'CORREGIR')
+test('solo «Correo no existe» y «Dominio no existe» van a Correos por corregir', () => {
+  assert.deepEqual(Object.entries(GRUPOS_REBOTE).filter(([, g]) => g.corregir).map(([id]) => id), ['no_existe', 'dominio'])
 })
 
-test('reglas 4 y 5: rebote sin causa reconocida', () => {
-  assert.deepEqual(statusCorreo({ estado: 'rebote_permanente', motivo: 'algo raro inventado' }),
-    { status: 'CORREGIR', motivoTecnico: 'Rechazo sin causa específica', categoria: 'Rebote permanente genérico' })
-  assert.equal(statusCorreo({ estado: 'rebote_temporal', motivo: 'algo raro inventado' }).status, 'MANTENER')
-  assert.deepEqual(statusCorreo({ estado: 'rebote_permanente', motivo: '' }),
-    { status: 'CORREGIR', motivoTecnico: 'Rebote permanente sin detalle', categoria: 'Rebote permanente genérico' })
-  assert.equal(statusCorreo({ estado: 'rebote_temporal', motivo: null }).status, 'MANTENER')
+test('«no existe» gana aunque también diga «blocked»; dominio marcado temporal se explica', () => {
+  assert.equal(statusCorreo({ estado: 'rebote_temporal', motivo: '550 5.1.1 user unknown; blocked' }).grupo, 'no_existe')
+  const dom = statusCorreo({ estado: 'rebote_temporal', motivo: 'Unable to find MX of domain inventado.test' })
+  assert.deepEqual([dom.status, dom.categoria], ['CORREGIR', 'Dominio no existe (Brevo lo marcó temporal)'])
+  assert.equal(statusCorreo({ estado: 'rebote_permanente', motivo: 'Unable to find MX of domain inventado.test' }).categoria, 'Dominio no existe')
+})
+
+test('código SMTP y lo que dijo Brevo, sin correos, IP ni enlaces', () => {
+  assert.equal(codigoSmtp('550 5.1.1 <ana@inventado.test>: user unknown'), '5.1.1')
+  assert.equal(codigoSmtp('hard bounce'), null)
+  const t = textoBrevo('550 5.1.1 <ana@inventado.test>: user unknown [10.1.2.3] https://inventado.test/ayuda')
+  assert.equal(t, '550 5.1.1 <[correo]>: user unknown [[ip]]')
+  assert.ok(!t.includes('@'))
+  assert.equal(textoBrevo(''), null)
+  assert.equal(textoBrevo('x'.repeat(300)).length, 110)
+})
+
+test('herencia: «hard bounce» toma el motivo del rebote anterior claro, con su fecha', () => {
+  const ev = (campana_id, evento, fecha, motivo) => ({ campana_id, correo: 'Persona@Inventado.test', evento, fecha_evento: fecha, motivo })
+  const todos = [
+    ev(1, 'hard_bounce', '2026-11-11T10:00:00Z', '550 5.1.1 user unknown'),
+    ev(2, 'soft_bounce', '2026-11-20T10:00:00Z', 'Mailbox full'),
+    ev(3, 'hard_bounce', '2026-12-01T10:00:00Z', 'hard bounce'),
+    ev(4, 'hard_bounce', '2026-11-01T10:00:00Z', 'hard bounce'),
+  ]
+  const indice = indiceMotivos(todos)
+  assert.equal(motivoHeredado(indice, 'persona@inventado.test', Date.parse('2026-12-01T10:00:00Z')).motivo, 'Mailbox full', 'el más reciente anterior')
+  assert.equal(motivoHeredado(indice, 'persona@inventado.test', Date.parse('2026-11-01T10:00:00Z')), null, 'nada anterior')
+  // campaña 3: hereda «Buzón lleno» del 20/11 (temporal → MANTENER)
+  const c3 = clasificarEnvio(todos.filter((e) => e.campana_id === 3), indice).s
+  assert.deepEqual([c3.grupo, c3.motivoTecnico, c3.heredadoDe, c3.status], ['temporal', 'Buzón lleno', '2026-11-20T10:00:00.000Z', 'MANTENER'])
+  // campaña 4: primer rebote, sin nada anterior → «Brevo no dio motivo»
+  const c4 = clasificarEnvio(todos.filter((e) => e.campana_id === 4), indice).s
+  assert.deepEqual([c4.grupo, c4.heredadoDe, c4.status], ['sin_motivo', null, 'MANTENER'])
+  // herencia de un «no existe» → CORREGIR, con el código del rebote heredado
+  const solo = [todos[0], ev(5, 'hard_bounce', '2026-11-12T10:00:00Z', 'hard bounce')]
+  const c5 = clasificarEnvio([solo[1]], indiceMotivos(solo)).s
+  assert.deepEqual([c5.grupo, c5.status, c5.codigo, c5.heredadoDe], ['no_existe', 'CORREGIR', '5.1.1', '2026-11-11T10:00:00.000Z'])
+  // un motivo claro nunca hereda
+  assert.equal(clasificarEnvio([todos[1]], indice).s.heredadoDe, null)
+  assert.match(SIN_MOTIVO_EXPLICACION, /^Brevo no dio motivo \(el correo ya estaba bloqueado/)
+})
+
+test('ningún texto dice «Rechazo sin causa específica»', () => {
+  for (const motivo of ['', 'hard bounce', 'algo raro', 'Message delivery failed', null]) {
+    for (const estado of ['rebote_temporal', 'rebote_permanente']) assert.doesNotMatch(JSON.stringify(statusCorreo({ estado, motivo })), /sin causa/i)
+  }
 })
 
 test('el motivo técnico nunca pasa de 5 palabras', () => {
   for (const motivo of ['Unable to find MX', '5.1.1', 'user unknown', 'does not exist', 'no such user', 'no mailbox by that name', 'mailbox unavailable',
     'timed out', 'mailbox full', 'smtp authentication', 'not permitted to relay', 'access denied', 'blocked', 'oxsus', '5.4.1', 'spam',
-    'message delivery failed', 'otro', '']) {
+    'message delivery failed', '4.4.1', 'otro', '']) {
     for (const estado of ['rebote_temporal', 'rebote_permanente']) {
       const { motivoTecnico } = statusCorreo({ estado, motivo })
       assert.ok(motivoTecnico.split(/\s+/).length <= 5, motivoTecnico)

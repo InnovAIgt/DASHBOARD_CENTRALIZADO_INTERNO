@@ -9,13 +9,15 @@
  * (docs/marketing/v2/DECISIONES.md). Interruptor de servidor MKT_MOSTRAR_CORREOS: si NO existe o vale «si», se
  * muestran; con «no» la ruta devuelve solo el número de filas, sin correos.
  *
- * Nunca devuelve el texto original del motivo (puede traer correos), ni IP, ni enlaces. Nunca se guarda en la caché
+ * Del motivo de Brevo solo devuelve una versión corta y limpia (motivoBrevo: sin correos, IP ni enlaces; decisión de
+ * Keily del 15/12/2026). Nunca el texto original. Nunca se guarda en la caché
  * de Vercel (no-store) y pide no indexarse.
  */
 import { cruzarFilas, indiceCumplimiento } from '../clientes/cruce.js'
-import { carteraCumplimiento } from '../clientes/cumplimiento.js'
+import { carteraCumplimiento, historialCorreosCumplimiento } from '../clientes/cumplimiento.js'
+import { aplicarCorrecciones, correosDeEjecutivos } from './corregidos.js'
 import { leerEventos } from '../mktSupabase.js'
-import { estadoApertura, estadoClic, estadoFinal, ESTADOS, statusCorreo } from './reglas.js'
+import { clasificarEnvio, estadoApertura, estadoClic, ESTADOS, GRUPOS_REBOTE, indiceMotivos } from './reglas.js'
 import { leerParametroCampanas } from './resumen.js'
 
 export const DETALLE_CACHE_MS = 2 * 60 * 1000
@@ -27,33 +29,21 @@ export function mostrarCorreos(env = process.env) {
   return !['no', 'false', '0'].includes(v)
 }
 
-/** Qué hacer con la dirección (MAILING.md 4.2 y 4.3; tabla aprobada por Keily el 23/11/2026). */
-export function indicacion({ estado, status, motivoTecnico, categoria }) {
+/** Qué hacer con la dirección según el grupo del rebote (MAILING.md 4.2; grupos del 15/12/2026). */
+export function indicacion({ estado, grupo, motivoTecnico }) {
   if (estado !== 'rebote_temporal' && estado !== 'rebote_permanente') return 'Sin acción'
-  if (status === 'CORREGIR') {
-    return motivoTecnico === 'Dominio sin registros MX'
-      ? 'Verificar el dominio y confirmar la dirección'
-      : 'Pedir o confirmar la dirección correcta (es revisión, no prueba de que no exista)'
-  }
-  switch (categoria) {
-    case 'Conectividad': return 'Reintentar después'
-    case 'Capacidad de buzón': return 'Pedir que libere espacio y reintentar'
-    case 'Autenticación':
-    case 'Restricción de servidor': return 'Revisar autenticación y permisos SMTP'
-    case 'Bloqueo de recepción':
-    case 'Restricción de seguridad':
-    case 'Bloqueo de seguridad': return 'Revisar reputación, autenticación y filtros del destinatario'
-    case 'Restricción de entrega': return 'Revisar la política o ruta del servidor de destino'
-    default: return 'Revisar en el próximo envío'
-  }
+  if (grupo === 'temporal' && motivoTecnico === 'Buzón lleno') return 'Pedir que libere espacio y reintentar'
+  return GRUPOS_REBOTE[grupo]?.que ?? 'Revisar a mano'
 }
 
 const ISO = (t) => (Number.isFinite(t) ? new Date(t).toISOString() : null)
 
-/** Una fila del detalle a partir de los eventos de UN correo en UNA campaña. */
-export function filaDetalle(eventos) {
-  const final = estadoFinal(eventos)
-  const s = statusCorreo(final)
+/**
+ * Una fila del detalle a partir de los eventos de UN correo en UNA campaña.
+ * indice = indiceMotivos de TODOS los eventos, para heredar el motivo cuando Brevo solo dice «hard bounce».
+ */
+export function filaDetalle(eventos, indice = indiceMotivos(eventos)) {
+  const { final, s } = clasificarEnvio(eventos, indice)
   const tipos = new Set(eventos.map((e) => e.evento))
   // Apertura automática de Apple: apple_mpp (historial, CSV) o proxy_open («cargado por proxy», webhook).
   const apple = tipos.has('apple_mpp') || tipos.has('proxy_open')
@@ -69,6 +59,10 @@ export function filaDetalle(eventos) {
     status: s.status,
     motivoTecnico: s.motivoTecnico,
     categoria: s.categoria,
+    grupo: s.grupo,
+    codigo: s.codigo,
+    motivoBrevo: s.motivoBrevo,
+    heredadoDe: s.heredadoDe,
     indicacion: indicacion({ estado: final.estado, ...s }),
     apertura: estadoApertura({ conFecha: tipos.has('opened'), automaticas: apple ? 1 : 0 }),
     // true si hubo alguna apertura automática de Apple (aunque también haya una apertura real).
@@ -109,7 +103,8 @@ export function armarDetalle(eventos = []) {
     if (lista) lista.push(e)
     else grupos.set(clave, [e])
   }
-  return [...grupos.values()].map(filaDetalle)
+  const indice = indiceMotivos(eventos)
+  return [...grupos.values()].map((lista) => filaDetalle(lista, indice))
     .sort((a, b) => b.campana_id - a.campana_id || a.correo.localeCompare(b.correo))
 }
 
@@ -129,7 +124,7 @@ function respuesta(status, datos, extra = {}) {
  * Atiende GET /api/marketing/mailing/detalle (?campanas=12,13 opcional).
  * @param {{method: string, query?: {campanas?: string}, env?: object, fetchFn?: Function, leer?: Function, ahora?: number}} p
  */
-export async function responderDetalle({ method, query = {}, env = process.env, fetchFn = fetch, leer = leerEventos, indice = indiceCumplimiento, cartera = carteraCumplimiento, ahora = Date.now() }) {
+export async function responderDetalle({ method, query = {}, env = process.env, fetchFn = fetch, leer = leerEventos, indice = indiceCumplimiento, cartera = carteraCumplimiento, historial = historialCorreosCumplimiento, ahora = Date.now() }) {
   if (method !== 'GET') return respuesta(405, { error: 'Método no permitido. Usa GET.' }, { Allow: 'GET' })
   let campanas
   try {
@@ -165,7 +160,10 @@ export async function responderDetalle({ method, query = {}, env = process.env, 
   let avisoCruce = null
   let carteras = null // cartera por ejecutivo y país (solo conteos); si falla, la pantalla dice «cartera no disponible»
   try {
-    filas = cruzarFilas(filas, await indice({ env }))
+    const ind = await indice({ env })
+    filas = cruzarFilas(filas, ind)
+    // ¿Ya se corrigió? Historial del Store (solo lectura). Si falla, todo sigue igual (sin «Corregidos»).
+    try { filas = aplicarCorrecciones(filas, await historial({ env }), (c) => ind.porCorreo.has(c), correosDeEjecutivos(ind)) } catch (err) { console.warn('[Mailing] historial del Store:', String(err?.message || '').slice(0, 120)) }
     try { carteras = await cartera({ env }) } catch (err) { console.warn('[Mailing] cartera de Cumplimiento:', String(err?.message || '').slice(0, 120)) }
   } catch (err) {
     const mensaje = String(err?.message || '')

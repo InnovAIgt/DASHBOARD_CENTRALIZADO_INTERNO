@@ -7,7 +7,8 @@
 // direcciones (decisión de Keily).
 import { textosCampana } from './campana.js'
 import { INICIO_MAILING } from './corteMailing.js'
-import { fechaCorta, fechaHora, NOMBRE_CARGO, numero, pct, porcentaje, sumarTotales } from './calculos.js'
+import { fechaCorta, NOMBRE_CARGO, numero, pct, porcentaje, sumarTotales } from './calculos.js'
+import { cumplimientoEjecutivo, ejecutivosAlDia, ejecutivosConPersonas, etiquetaMotivo, notaPersonas, notaPruebas, resumenRebotes, tarjetasRebote, textoMotivo } from './rebotes.js'
 
 const RECURSOS = [
   { tipo: 'link', url: '/assets/css/dashboard-pdf.css' },
@@ -78,8 +79,14 @@ export function chipsFiltros(filtros, elegidas = []) {
  * HTML del reporte. corregir = filas correo + campaña marcadas CORREGIR (ya con los filtros); nombres = campañas por id.
  * @param {{seleccion: string[], campanas: object[], cuentas: object, corregir: object[], nombres: Record<number, object>, chips: object[], origen: string, ahora?: Date}} p
  */
-export function construirReporteMailing({ seleccion, campanas, cuentas, corregir, nombres, chips, origen, ahora = new Date() }) {
+export function construirReporteMailing({ seleccion, campanas, cuentas, filas = [], nombres, chips, origen, ahora = new Date(), avisados = new Map() }) {
   const t = sumarTotales(campanas)
+  // Rebotes por persona (15/12/2026): filas = detalle por correo de las campañas del reporte (correo + campaña).
+  const r = resumenRebotes(filas)
+  const hayDetalle = filas.length > 0
+  // Rebote duro / temporal en PERSONAS y % de envíos (nuestra clasificación); sin detalle, los totales de Brevo.
+  const tr = hayDetalle ? tarjetasRebote(filas, campanas) : null
+  const personasTxt = (n) => `${numero(n)} ${n === 1 ? 'persona' : 'personas'}`
   const enviadas = campanas.filter((c) => c.estado === 'enviada')
   const modulos = MODULOS_PDF_MAILING.filter((m) => seleccion.includes(m.id)).map((m) => m.name).join(' · ')
   const fechaEmision = `${ahora.toLocaleDateString('es-GT', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Guatemala' })} a las ${ahora.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Guatemala' })}`
@@ -87,17 +94,19 @@ export function construirReporteMailing({ seleccion, campanas, cuentas, corregir
   const kpi = (lbl, num, sub) => `<div class="period-kpi"><div class="lbl">${esc(lbl)}</div><div class="num">${esc(num)}</div><div class="sub">${esc(sub)}</div></div>`
 
   const generales = `<section data-pdf-module="generales"><h2>1. Resultados generales</h2>
+    <div class="personas-rebote"><div class="num">${esc(hayDetalle ? numero(r.personas) : '—')}</div><div><div class="lbl">Personas con rebote</div>
+      <div class="sub">${esc(numero(t.reboteTemporal + t.rebotePermanente))} rebotes en total · una misma persona puede rebotar en varias campañas</div></div></div>
     <div class="period-kpis">
       ${kpi('Enviados', numero(t.enviados), `${numero(t.campanas)} campañas`)}
       ${kpi('Entregados', numero(t.entregados), `${pct(t.tasas.entrega)} de los envíos`)}
       ${kpi('Apertura', numero(t.aperturas), `${pct(t.tasas.apertura)} de entregados (incluye automáticas)`)}
       ${kpi('Clic', numero(t.clics), `${pct(t.tasas.clic)} de entregados`)}
-      ${kpi('Rebote temporal', numero(t.reboteTemporal), `${pct(t.tasas.reboteTemporal)} de los envíos`)}
-      ${kpi('Rebote duro', numero(t.rebotePermanente), `${pct(t.tasas.rebotePermanente)} de los envíos`)}
-    </div>
+      ${tr ? kpi('Rebote temporal', personasTxt(tr.temporal.personas), `${pct(tr.temporal.pct)} de los envíos`) : kpi('Rebote temporal', numero(t.reboteTemporal), `${pct(t.tasas.reboteTemporal)} de los envíos`)}
+      ${tr ? kpi('Rebote duro', personasTxt(tr.duro.personas), `${pct(tr.duro.pct)} de los envíos`) : kpi('Rebote duro', numero(t.rebotePermanente), `${pct(t.tasas.rebotePermanente)} de los envíos`)}
+    </div>${tr ? `<p class="muted">Rebote temporal y Rebote duro: ${esc(notaPersonas(tr.temporal.envios + tr.duro.envios))}${t.pruebasExcluidas ? ` ${esc(notaPruebas(t.pruebasExcluidas))}` : ''}</p>` : ''}
     ${tabla(['Calidad de contactos', 'Valor', 'Detalle'], [
       `<tr><td>Tasa de entrega</td><td>${esc(pct(t.tasas.entrega))}</td><td>Semáforo: ${esc(t.semaforo ?? '—')} (100 % verde · 90 a 99,9 % amarillo · menos de 90 % rojo)</td></tr>`,
-      `<tr><td>Correos por corregir</td><td>${esc(cuentas?.corregir != null ? numero(cuentas.corregir) : '—')}</td><td>Direcciones únicas · ${esc(cuentas?.casosCorregir != null ? numero(cuentas.casosCorregir) : '—')} casos (correo + campaña)</td></tr>`,
+      `<tr><td>Correos por corregir</td><td>${esc(cuentas?.corregir != null ? numero(cuentas.corregir) : '—')}</td><td>Cada correo una vez · solo «Correo no existe» y «Dominio no existe»</td></tr>`,
       `<tr><td>Sin confirmación</td><td>${esc(numero(t.sinConfirmacion))}</td><td>Enviados sin entrega ni rebote informados</td></tr>`,
       `<tr><td>Bajas</td><td>${esc(numero(t.bajas))}</td><td>Se dieron de baja de la lista</td></tr>`,
       `<tr><td>Marcados como spam</td><td>${esc(numero(t.quejas))}</td><td>Quejas de los destinatarios</td></tr>`,
@@ -114,9 +123,17 @@ export function construirReporteMailing({ seleccion, campanas, cuentas, corregir
       porEntrega.map((c, i) => `<tr><td>${i + 1}</td><td>${campanaHtml(c)}</td><td>${esc(cargo(c.cargo))}</td><td>${numero(c.totales.enviados)}</td><td>${esc(pct(c.tasas.entrega))}</td><td>${esc(pct(c.tasas.apertura))}</td><td>${esc(pct(c.tasas.clic))}</td><td>${esc(pct(porcentaje(c.totales.reboteTemporal + c.totales.rebotePermanente, c.totales.enviados)))}</td></tr>`))}</section>`
 
   const empresas = (f) => [...(f.clientes?.length ? f.clientes : f.posibles ?? [])]
-  const corregirHtml = `<section data-pdf-module="corregir"><h2>4. Correos por corregir (${numero(new Set(corregir.map((f) => String(f.correo).toLowerCase())).size)} direcciones · ${numero(corregir.length)} casos)</h2>
-    ${tabla(['Dirección de correo', 'Cliente', 'Ejecutivo de ventas', 'Motivo técnico', 'Resultado final', 'Campaña', 'Fecha rebote'],
-      corregir.map((f) => `<tr><td>${esc(f.correo)}</td><td>${esc(empresas(f).map((e) => e.cliente).join(' / ') || 'Sin identificar')}${!f.clientes?.length && f.posibles?.length ? ' (posible por dominio)' : ''}</td><td>${esc([...new Set(empresas(f).map((e) => e.ejecutivo).filter(Boolean))].join(' / ') || 'Sin identificar')}</td><td>${esc(f.motivoTecnico ?? 'Pendiente de verificar')}</td><td>${esc(f.estadoTexto)}</td><td>${campanaHtml(nombres[f.campana_id], f.campana_id)}</td><td>${esc(fechaHora(f.fechaRebote))}</td></tr>`))}</section>`
+  const otros = `Otros rebotes (no son correos mal escritos): ${numero(r.otros.temporal.length)} temporales · ${numero(r.otros.bloqueo.length)} bloqueados por filtro · ${numero(r.otros.sin_motivo.length)} sin motivo de Brevo.`
+  const gruposEj = ejecutivosConPersonas(r.porCorregir)
+  const cumpleFilas = [...gruposEj.exacta, ...gruposEj.posible, ...gruposEj.sin, ...ejecutivosAlDia(gruposEj, r.corregidos)].map((g) => ({ g, c: cumplimientoEjecutivo(g, r.corregidos, avisados) }))
+  const cumplimientoHtml = cumpleFilas.length ? `<h3>Cumplimiento por ejecutivo</h3>
+    ${tabla(['Ejecutivo de ventas', 'Grupo', 'Cumplimiento', 'Corregidos', 'Pendientes y avisados', 'A tiempo'],
+      cumpleFilas.map(({ g, c }) => `<tr><td>${esc(g.ejecutivo)}</td><td>${esc({ exacta: 'Exacta', posible: 'Posible (dominio)', sin: 'Sin identificar', aldia: 'Al día' }[g.tipo])}</td><td>${c.porcentaje == null ? '—' : `${c.porcentaje} %`}</td><td>${numero(c.corregidos)}</td><td>${numero(c.abiertos)}</td><td>${c.aTiempo == null ? '—' : numero(c.aTiempo)}</td></tr>`))}
+    <p class="muted">Cumplimiento = corregidos ÷ (corregidos + pendientes + avisados). Los «quitados» no cuentan como corregidos. «A tiempo» solo con registro de avisos.</p>` : ''
+  const corregirHtml = `<section data-pdf-module="corregir"><h2>4. Correos por corregir (${numero(r.porCorregir.length)} · ${numero(r.noExiste)} no existen · ${numero(r.dominio)} dominio)</h2>
+    ${tabla(['Correo', 'Cliente', 'Ejecutivo de ventas', 'Motivo', 'Campañas con rebote', 'Último rebote'],
+      r.porCorregir.map((p) => `<tr><td>${esc(p.correo)}</td><td>${esc(empresas(p).map((e) => e.cliente).join(' / ') || 'Sin identificar')}${!p.clientes?.length && p.posibles?.length ? ' (posible por dominio)' : ''}</td><td>${esc([...new Set(empresas(p).map((e) => e.ejecutivo).filter(Boolean))].join(' / ') || 'Sin identificar')}</td><td><b>${esc(etiquetaMotivo(p))}</b><br><span class="muted">${esc(textoMotivo(p))}</span></td><td>${numero(p.nCampanas)}</td><td>${esc(fechaCorta(p.ultimo.fecha))} · ${campanaHtml(nombres[p.ultimo.campana_id], p.ultimo.campana_id)}</td></tr>`))}
+    <p class="muted">${esc(otros)}</p>${cumplimientoHtml}</section>`
 
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><base href="${esc(`${origen}/`)}"><title>Reporte de Mailing - RED Intelfon</title>
@@ -134,6 +151,11 @@ export function construirReporteMailing({ seleccion, campanas, cuentas, corregir
   .pill { display: inline-block; margin-top: 6px; background: #c9364b; color: #fff; font-weight: 800; padding: 6px 14px; border-radius: 8px; font-size: 12px; }
   .module-summary { margin: 10px 0 12px; padding: 8px 12px; background: #e8eaf0; border-left: 4px solid #c9364b; border-radius: 4px; color: #8b909e; font-size: 10px; }
   h2 { font-size: 13px; text-transform: uppercase; margin: 16px 0 8px; color: #141821; }
+  .personas-rebote { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; padding: 12px 16px; border: 1px solid #e8eaf0; border-left: 6px solid #c43c50; border-radius: 8px; background: #fff; }
+  .personas-rebote .num { font-size: 34px; font-weight: 900; color: #c43c50; }
+  .personas-rebote .lbl { font-size: 11px; font-weight: 800; letter-spacing: .1em; color: #242837; text-transform: uppercase; }
+  .personas-rebote .sub { font-size: 10px; color: #8b909e; margin-top: 3px; }
+  .muted { color: #8b909e; font-size: 10px; }
   .period-kpis { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
   .period-kpi { min-width: 0; border: 1px solid #e8eaf0; border-top: 6px solid #141821; border-radius: 8px; padding: 11px 10px; background: #fff; }
   .period-kpi .lbl { font-size: 9px; font-weight: 800; letter-spacing: .1em; color: #8b909e; text-transform: uppercase; }

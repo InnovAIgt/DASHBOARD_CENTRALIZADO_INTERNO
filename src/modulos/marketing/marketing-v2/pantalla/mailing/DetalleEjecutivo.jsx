@@ -1,14 +1,17 @@
 // Canales de marketing · Mailing · Campañas: DETALLE DE UN EJECUTIVO (acordeón de «Por comercial»), como la maqueta
 // del ejecutivo desplegado (solo se leyó): 4 números, clientes interesados («Llamar»), «No reciben» y «Nunca abren»
-// lado a lado, «Sus campañas» (asunto de título) y la fila del aviso (correo del ejecutivo, «Aviso 48 h» con la misma
+// lado a lado, «Sus campañas» (asunto de título) y la fila del aviso (correo del ejecutivo, «Aviso 24 h» con la misma
 // vista previa del correo con diseño, y «Ver cartera completa»). Nunca envía nada.
+// Desde 15/12/2026 el aviso usa la MISMA ventana y plantilla dinámica de «Correos por corregir» (avisoCorreo.js).
+import { HORAS_PLAZO } from '../../datos/plazo.js'
 import { useCallback, useMemo, useState } from 'react'
 import { Mail } from 'lucide-react'
 import { fechaCorta, NOMBRE_CARGO, numero, pct } from '../../datos/calculos.js'
 import { textosCampana } from '../../datos/campana.js'
-import { correoValido, gruposEjecutivos } from '../../datos/correoEjecutivo.js'
 import { detalleCartera } from '../../datos/porEjecutivo.js'
-import { abrirCorreoSimple, guardarLibreta, leerLibreta, VistaCorreo } from './Ejecutivos.jsx'
+import { ejecutivosConPersonas, resumenRebotes } from '../../datos/rebotes.js'
+import { guardarLibreta, leerLibreta } from './Ejecutivos.jsx'
+import { VentanaEjecutivo } from './PorCorregir.jsx'
 
 const MAXIMO = 6
 const CLASE_SEMAFORO = { verde: 'is-verde', amarillo: 'is-ambar', rojo: 'is-rojo' }
@@ -28,27 +31,16 @@ export function DetalleEjecutivo({ e, campanaDe, verCartera }) {
   const asunto = (id) => textosCampana(campanaDe(id), id).titulo
   // Correo del ejecutivo: el guardado en este navegador o el de correos_usuarios (Cumplimiento).
   const correoBase = e.filas.flatMap((f) => f.clientes ?? []).find((x) => x.ejecutivo === e.ejecutivo && x.correoEjecutivo)?.correoEjecutivo ?? ''
-  const [para, setPara] = useState(() => leerLibreta()[e.ejecutivo] || correoBase)
   const [vista, setVista] = useState(false)
-  const [aviso, setAviso] = useState('')
   const cerrarVista = useCallback(() => setVista(false), [])
-  const grupo = useMemo(() => gruposEjecutivos(e.filas.filter((f) => f.status === 'CORREGIR'), campanaDe).exacta.find((g) => g.ejecutivo === e.ejecutivo) ?? null, [e, campanaDe])
-  const guardar = () => {
-    const v = para.trim()
-    if (v && !correoValido(v)) { setAviso('Escribe una dirección de correo válida.'); return false }
+  // Sus correos por corregir POR PERSONA (cada correo una vez), con la misma regla que «Correos por corregir».
+  const rr = useMemo(() => resumenRebotes(e.filas), [e])
+  const grupo = useMemo(() => ejecutivosConPersonas(rr.porCorregir).exacta.find((g) => g.ejecutivo === e.ejecutivo) ?? null, [rr, e.ejecutivo])
+  const guardarCorreo = (nombre, correo) => {
     const libreta = leerLibreta()
-    if (v) libreta[e.ejecutivo] = v
-    else delete libreta[e.ejecutivo]
+    if (correo) libreta[nombre] = correo
+    else delete libreta[nombre]
     guardarLibreta(libreta)
-    return true
-  }
-  const avisar = () => { if (guardar()) { setAviso(''); setVista(true) } }
-  const simple = () => {
-    setVista(false)
-    if (!guardar()) return
-    if (!correoValido(para)) { setAviso('Escribe el correo del ejecutivo para preparar el mensaje.'); return }
-    const corto = abrirCorreoSimple(grupo, para)
-    setAviso(corto ? 'Se abrirá el correo con la lista abreviada. Revisa antes de pulsar Enviar.' : 'Se abrirá el correo con destinatario, asunto y lista ya escritos. Revisa antes de pulsar Enviar.')
   }
   const t = e.totales
 
@@ -108,16 +100,12 @@ export function DetalleEjecutivo({ e, campanaDe, verCartera }) {
 
     {!e.sinIdentificar && <div className="mkv2-ej-aviso">
       <b>{numero(t.corregir)} por corregir</b>
-      {grupo && <>
-        <input className="mkv2-control" type="email" value={para} onChange={(ev) => { setPara(ev.target.value); setAviso('') }} onBlur={guardar}
-          placeholder="correo@empresa.com" autoComplete="email" aria-label={`Correo de ${e.ejecutivo}`} />
-        <button type="button" className="fv2-pildora mkv2-boton-rojo" onClick={avisar}><Mail size={13} />Aviso 48 h</button>
-      </>}
+      {grupo && <button type="button" className="fv2-pildora mkv2-boton-rojo" onClick={() => setVista(true)}><Mail size={13} />Aviso {HORAS_PLAZO} h</button>}
       <button type="button" className="fv2-pildora mkv2-ej-cartera" onClick={() => verCartera(e)}>Ver cartera completa ›</button>
     </div>}
-    {aviso && <p className="mkv2-correo-aviso" role="status">{aviso}</p>}
     {e.sinIdentificar && <p className="mkv2-nota">Estos correos no tienen cliente identificado en Cumplimiento: no se puede avisar a un ejecutivo. Revísalos en Correos por corregir.</p>}
     <p className="mkv2-nota">Leads de su cartera (calificados y no calificados): próximamente.</p>
-    {vista && grupo && <VistaCorreo grupo={grupo} para={para} onCerrar={cerrarVista} onSimple={simple} />}
+    {vista && grupo && <VentanaEjecutivo g={grupo} correoInicial={leerLibreta()[e.ejecutivo] || grupo.correoEjecutivo || correoBase}
+      onGuardarCorreo={guardarCorreo} onCerrar={cerrarVista} campanaDe={campanaDe} corregidos={rr.corregidos} />}
   </div>
 }

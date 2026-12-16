@@ -3,6 +3,88 @@
 Decisiones tomadas para el dashboard Canales de marketing, con fecha y quién decidió. Lo más reciente va arriba.
 El detalle técnico de cada una está en [MAILING.md](MAILING.md) y su seguimiento en [PENDIENTES.md](PENDIENTES.md).
 
+## 2026-12-15 · Envío de avisos a ejecutivos: armado pero APAGADO
+
+- **Decisión de Keily:** el portal puede enviar el aviso de «Correos por corregir» por **SMTP de Brevo** (nodemailer,
+  `smtp-relay.brevo.com:587`, clave SMTP solo de envío), pero queda **apagado**.
+- Interruptor `MAILING_AVISOS_MODO`: **apagado** (por defecto, también si falta o trae otro valor) · **prueba** (solo al
+  correo de prueba, nunca al ejecutivo) · **activo** (al ejecutivo con CC y Reply-To a Marketing).
+- En **activo** el aviso va SOLO al correo del ejecutivo según la cartera (con el reemplazo de ejecutivos aplicado), nunca
+  al que se escribe en el navegador. Sin correo → «Falta el correo del ejecutivo» y no se envía.
+- El botón pide la **clave de Marketing** (`MKT_CLAVE_EDICION`); el nombre queda como «enviado_por».
+- **7 días** sin repetir el mismo correo al mismo ejecutivo y **10 avisos** como máximo por ejecución.
+- **Registro:** tabla `mkt_avisos_ejecutivos` (SQL listo en `sql/006_avisos_ejecutivos.sql`, **no se ha corrido**). Sin la
+  tabla, «activo» no envía; «prueba» sí puede.
+- Envío programado semanal (cron de `vercel.json`, lunes 8:00 Guatemala): solo envía si `MAILING_AVISOS_PROGRAMADO=si`
+  y el modo no es apagado.
+- Se quitó `VITE_BREVO_API_KEY` de `.env.example` (ningún código la lee; con `VITE_` llegaría al navegador).
+
+## 2026-12-15 · Plazo de 24 h y cumplimiento por ejecutivo
+
+- **Decisión de Keily:** el plazo para corregir baja de 48 a **24 horas** en el aviso, los estados, el recordatorio y el
+  resumen diario. La variable `MAILING_RECORDATORIO_48H` pasa a llamarse `MAILING_RECORDATORIO`.
+- Cumplimiento = corregidos ÷ (corregidos + pendientes + avisados); los «quitados» no cuentan como corregidos.
+- Los ejecutivos con 100 % siguen apareciendo, en verde, en el grupo «Al día» al final de las tarjetas.
+
+## 2026-12-15 · Registros de prueba fuera del dashboard
+
+- **Decisión de Keily:** los datos de prueba del Store y de Brevo no salen en ninguna parte de Mailing.
+- Lista configurable en `server/clientes/registrosPrueba.js`: ejecutivos (Ejecutivo Prueba Repetidos, Zoe Prueba
+  Automatica), códigos que empiezan con TEST-, correos que terminan en .local y dominios reservados example.com/org/net.
+  Solo se ponen cosas seguras de ser prueba (una palabra «prueba» en un nombre no basta).
+- Se quitan al leer, en dos puntos: `leerSoloLectura()` (Store) y `leerEventos()` (eventos de Brevo). No se borra nada.
+- **Cambió el 16/12 (opción B de Keily):** los 10 envíos a correos de prueba (ana.prueba@test.local y
+  luis.diferente@test.local) también se restan de los totales de Brevo de cada campaña: enviados, entregados, rebotes,
+  aperturas, clics y porcentajes. Lo hace `server/mailing/sinPruebas.js` al cargar las campañas. Por eso el dashboard
+  puede diferir de Brevo por 10; el detalle de las tarjetas de rebote y el PDF lo dicen en una notita.
+
+## 2026-12-15 · Correos corregidos: cómo se detectan y qué se muestra
+
+- **Decisión de Keily:** saber cuándo los ejecutivos corrigen los correos, mostrarlo en «Correos por corregir» y avisar a
+  Marketing. Solo lectura del Store (cartera y su tabla `historial`, solo SELECT); nada se escribe en Brevo.
+- **El mismo contacto** = cliente (país + código) + cargo (GG, GF o GO): en el Store hay exactamente un contacto por cliente
+  y cargo. La **fecha de corrección** es la del cambio en el historial del Store (no hace falta guardarla aparte).
+- **Estados:** 🔴 Pendiente (con «+24 h» si el aviso ya venció; antes 48) · 🟡 Avisado dd/mm · 🟢 Corregido dd/mm (falta Brevo) ·
+  ✅ Confirmado (el correo nuevo se entregó en una campaña posterior; si el nuevo rebota, vuelve a 🔴).
+- **Correos borrados sin poner otro → «Quitado»**: NO cuenta como corregido y sigue en la lista para revisar.
+- Si el correo viejo sigue en otro contacto de la cartera, sigue pendiente.
+- Los corregidos salen de «Correos por corregir» y de las tarjetas de ejecutivos; «Personas con rebote», las tarjetas de
+  rebote y los números de Brevo **no cambian**.
+- **Resumen diario a Marketing** (a `MAILING_AVISOS_CC`) y **recordatorio de 24 h** (antes 48) al ejecutivo: armados pero **APAGADOS**
+  (`MAILING_RESUMEN_DIARIO`, `MAILING_RECORDATORIO` y el interruptor general `MAILING_AVISOS_MODO`).
+- **Enlace directo:** `?vista=mailing-corregidos` abre Marketing → Mailing → «Correos por corregir» en la sección Corregidos.
+  La dirección real del dashboard va en `MAILING_URL_DASHBOARD` (vacía en .env.example; ejemplo en el comentario).
+
+## 2026-12-15 · Reemplazo de ejecutivos: Alexandra Londoño Rubio → Eduardo Méndez
+
+- **Decisión de Keily:** Alexandra Londoño Rubio ya no trabaja en la empresa; sus clientes los atiende Eduardo Méndez.
+- Se configura en UN solo lugar: `server/clientes/reemplazoEjecutivos.js` (fácil de cambiar o quitar). El servidor cambia el
+  nombre al leer Cumplimiento (**solo lectura**: en Cumplimiento y en el Store no cambia nada), así que en todas las
+  pantallas, el aviso, el CSV y el PDF sale «Eduardo Méndez». Si Eduardo tiene clientes propios, se juntan.
+- Se aplica en UN solo punto: `leerSoloLectura()` de cumplimiento.js (toda lectura de Cumplimiento: ejecutivo, autor del
+  historial, usuario y correo). En Leads también se cambia el nombre del asesor de Prospekt.
+- El correo de Eduardo sale SOLO del reemplazo, nunca el de Alexandra. Al principio quedó vacío; el **15/12/2026 Keily
+  confirmó usar el que ya tiene en Cumplimiento** (correos_usuarios), y quedó puesto en el reemplazo. Si se vacía, «Para»
+  sale vacío y en «activo» no se envía («Falta el correo del ejecutivo»). Su nombre en Cumplimiento está sin tildes («Alexandra Londono Rubio»,
+  «Eduardo Mendez»); la comparación ignora tildes y mayúsculas.
+
+## 2026-12-15 · Rebotes: 5 grupos, personas con rebote y aviso dinámico
+
+- **Decisión de Keily**, después de la revisión de rebotes (solo lectura):
+  - **5 grupos de rebote:** Correo no existe · Dominio no existe · Temporal · Bloqueado por filtro o política · Brevo no
+    dio motivo (MAILING.md, 4.1 y 4.2). Solo los dos primeros van a «Correos por corregir» y al aviso de los ejecutivos.
+  - **Herencia de motivo:** si Brevo solo dice «hard bounce», se usa el motivo del rebote anterior claro de esa persona
+    («según su rebote del dd/mm»).
+  - **Ya no existe «Rechazo sin causa específica»** en ninguna parte.
+  - **«Personas con rebote»** (cada persona una vez) es el indicador principal; los rebotes de Brevo (temporal 450,
+    duro 400, por campaña y tasa de entrega) no cambian.
+  - «Correos por corregir» muestra **una fila por correo**, ordenada por campañas con rebote.
+  - Se muestra **lo que dijo Brevo**, corto y sin correos, IP ni enlaces (antes el texto nunca salía del servidor).
+  - Aviso a los ejecutivos con la **plantilla dinámica** (compatible con Outlook). Nunca se envía nada.
+- **No se borró nada de la base:** casi no hay duplicados (1 en todo el historial; Brevo también lo cuenta).
+- **El Store de Contactos Clientes no tiene dirección por cliente** (revisado en su código): «Corregir ›» abre el inicio.
+- **«Avisado» y el historial se guardan solo en el navegador** mientras no haya una tabla (PENDIENTES.md).
+
 ## 2026-12-15 · Mailing solo cuenta las campañas lanzadas desde el 01/11/2026
 
 - **Decisión de Keily:** todo Mailing (todas las sub-pestañas, contadores y PDF) se basa **solo en las campañas

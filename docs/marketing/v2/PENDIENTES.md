@@ -42,6 +42,32 @@ la fecha.
 | Mailing · **avisar a Marketing** que desde el 15/12/2026 Mailing solo cuenta las campañas lanzadas desde el 01/11/2026 y los leads asignados a ellas (los «sin campaña» ya no cuentan); las cifras bajan respecto a antes (DECISIONES.md) | Keily → Ismael / Marketing | 2026-12-15 | Pendiente |
 | Otros · la pestaña se quitó (25/11/2026, DECISIONES.md). Retomarla si aparece una fuente con actividad: Analytics de la web, registros del PBX o referidos | Ismael / Marketing | 2026-11-25 | En espera |
 
+## Keily (decisiones de rebotes, 15/12/2026)
+
+| Pendiente | A quién se le pidió | Fecha | Estado |
+|---|---|---|---|
+| Rebotes · correo de **Marketing para el CC** del aviso a ejecutivos (hoy se escribe a mano en la ventana y se recuerda en el navegador) | Keily | 2026-12-15 | Pendiente |
+| Rebotes · guardar **«Avisado» y el historial** en la base (hoy solo en el navegador de quien lo marca). Haría falta una tabla nueva en «Dashboard Canales de marketing» (ejecutivo, correo, fecha, quién avisó) y una ruta del servidor para escribirla. No se creó | Keily | 2026-12-15 | Pendiente de decisión |
+| Rebotes · **«Corregido dd/mm»**: se detecta leyendo el historial del Store (solo lectura); la fecha sale de ahí, no hace falta tabla (MAILING.md, 4.5) | Keily | 2026-12-15 | Resuelto (15/12) |
+| Rebotes · el Store de Contactos Clientes **no tiene dirección para abrir un cliente por su código**; «Corregir ›» abre el inicio. Si el equipo del Store la agrega, se cambia en una sola constante | Equipo del Store | 2026-12-15 | Pendiente |
+| Rebotes · avisar al ingeniero y a Eduardo del cambio de números: «Correos por corregir» baja de 259 a 154; aparece «Personas con rebote» (308); las tarjetas de Resultados generales ahora dicen **Rebote duro 259 personas · 11.0 % de los envíos** (antes 400 · 6.8 %) y **Rebote temporal 49 personas · 3.4 %** (antes 450 · 7.7 %). La tasa de entrega, «Incidencias de entrega» y los números por campaña no cambian | Keily | 2026-12-15 | Pendiente |
+| Rebotes · «Por comercial» usaba el aviso anterior: ahora usa la misma ventana y plantilla dinámica de «Correos por corregir» | Keily | 2026-12-15 | Resuelto (15/12) |
+| Reemplazo de ejecutivos · **poner el correo de Eduardo Méndez** en `server/clientes/reemplazoEjecutivos.js`: se usa el que ya tiene en Cumplimiento (correos_usuarios), confirmado por Keily | Keily | 2026-12-15 | Resuelto (15/12) |
+| Alexandra Londoño Rubio sigue registrada como **contacto Gerente General del cliente INTELFON GUATEMALA, S.A (CL000001)** en el Store (y su correo recibe las campañas: 4 entregados). No es su papel de ejecutiva, por eso el dashboard no lo cambia. Decidir si se corrige en el Store y en Brevo | Keily / equipo del Store | 2026-12-15 | Pendiente de decisión |
+| Registros de prueba · **borrar del Store** el ejecutivo «Ejecutivo Prueba Repetidos» (prueba_repetidos@intelfon.local), el cliente TEST-REPETIDOS-001 «Empresa Inventada Prueba Repetidos» con sus contactos (ana.prueba@test.local, luis.diferente@test.local) y su historial, y el ejecutivo «Zoe Prueba Automatica». Lo hace Keily con permiso; mientras, el dashboard los quita al leer (`registrosPrueba.js`) | Keily | 2026-12-15 | Pendiente |
+| Registros de prueba · pedir a Marketing que **quite de las listas de Brevo** ana.prueba@test.local y luis.diferente@test.local (5 envíos cada uno con rebote) | Keily → Marketing | 2026-12-15 | Pendiente |
+| Registros de prueba · avisar al ingeniero y a Eduardo: por corregir 110 → 108, personas con rebote 308 → 306, duro 259 → 257 · 10.9 %, temporal 49 · 3.4 %. Desde el 16/12 también se restan los 10 envíos de prueba de los totales: enviados 5,876 → 5,866, entregados 5,026 (85.7 %); el dashboard puede diferir de Brevo por 10 | Keily | 2026-12-15 | Pendiente |
+| Reemplazo de ejecutivos · **reasignar los clientes de Alexandra Londoño Rubio a Eduardo Méndez en el Store** (hoy 14 clientes, GT) y luego **quitar el reemplazo** | Keily / equipo del Store | 2026-12-15 | Pendiente |
+| Ejecutivos que parecen inactivos o de prueba en la cartera (no se cambió nada): sin correo con clientes (Cesar Augusto Renderos Escamilla, Jorge Mariano Serrano Henriquez, «Marketing»); de prueba (Ejecutivo Prueba Repetidos, Zoe Prueba Automatica, inactiva); comodines (-Ningún empleado…-, Vendedor RED); Mario Ceron sin clientes | Keily | 2026-12-15 | Por revisar |
+| Avisos · correr `docs/marketing/v2/sql/006_avisos_ejecutivos.sql` en «Dashboard Canales de marketing» (sin esa tabla, «activo» no envía) | Keily | 2026-12-15 | Pendiente de decisión |
+| Avisos · para probar: en Vercel poner la clave SMTP de Brevo (`BREVO_SMTP_USUARIO`, `BREVO_SMTP_CLAVE`), `MAILING_AVISOS_REMITENTE` (verificado en Brevo), `MAILING_AVISOS_CC` y `MAILING_AVISOS_CORREO_PRUEBA`; luego `MAILING_AVISOS_MODO=prueba`. Hoy todo está **apagado** | Keily | 2026-12-15 | Pendiente |
+| Quitar `VITE_BREVO_API_KEY` de Vercel, del Dockerfile y del texto de ayuda de SecretsModal (de `.env.example` ya se quitó; ningún código la lee) | Keily / TI | 2026-12-15 | Pendiente |
+| Correos corregidos (estados, sección «Corregidos», resumen diario y recordatorio 24 h): hecho, con el envío **apagado** (MAILING.md, 4.5) | Keily | 2026-12-15 | Resuelto (15/12) |
+| Correos corregidos · correr `sql/007_correos_corregidos.sql` (después del 006) para que el registro guarde el **tipo** (aviso / recordatorio / resumen). Sin él, el recordatorio y el resumen en «activo» no envían. La tabla `mkt_correos_corregidos` del mismo archivo hoy **no la usa el código** (las fechas salen del historial del Store): se puede correr solo la parte del «tipo» | Keily | 2026-12-15 | Pendiente de decisión |
+| Correos corregidos · para encender: en Vercel `MAILING_URL_DASHBOARD` (https://dashboardcentralizadointerno.vercel.app/), `MAILING_RESUMEN_DIARIO=si` y/o `MAILING_RECORDATORIO=si`, con `MAILING_AVISOS_MODO` en prueba o activo. Hoy todo está **apagado** | Keily | 2026-12-15 | Pendiente |
+| Correos corregidos · «Avisado» en pantalla sale del navegador; mostrar el registro del servidor (mkt_avisos_ejecutivos) en pantalla queda para después | Keily | 2026-12-15 | Pendiente |
+| Correos corregidos · avisar al ingeniero y a Eduardo: «Correos por corregir» baja de 154 a 110 (cuenta solo pendientes y avisados) y «sin identificar» de 52 a 4. Personas con rebote (308), duro (259) y temporal (49) no cambian | Keily | 2026-12-15 | Pendiente |
+
 ## Ingeniero
 
 | Pendiente | A quién se le pidió | Fecha | Estado |

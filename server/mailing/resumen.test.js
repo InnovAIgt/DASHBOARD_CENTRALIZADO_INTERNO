@@ -1,29 +1,30 @@
-// Pruebas de server/mailing/resumen.js con eventos INVENTADOS (correos de example.com). No se llama a Supabase.
+// Pruebas de server/mailing/resumen.js con eventos INVENTADOS (correos inventados .test). No se llama a Supabase.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { leerParametroCampanas, responderResumen, resumirCampana, RESUMEN_CACHE_HTTP, RESUMEN_CACHE_MS, vaciarCacheResumen } from './resumen.js'
 import { leerEventos } from '../mktSupabase.js'
+import * as REGLAS from './reglas.js'
 
 const ev = (campana_id, correo, evento, fecha, motivo = null) => ({ campana_id, correo, evento, fecha_evento: fecha, motivo })
 
 /** Eventos inventados de 2 campañas. */
 const EVENTOS = [
   // campaña 10: 5 destinatarios
-  ev(10, 'persona1@example.com', 'delivered', '2026-11-24T10:00:00Z'),
-  ev(10, 'persona1@example.com', 'opened', '2026-11-24T10:05:00Z'),
-  ev(10, 'persona1@example.com', 'click', '2026-11-24T10:06:00Z'),
-  ev(10, 'persona2@example.com', 'hard_bounce', '2026-11-24T10:00:01Z', '550 5.1.1 user unknown (inventado)'),
-  ev(10, 'persona3@example.com', 'delivered', '2026-11-24T10:00:00Z'),
-  ev(10, 'persona3@example.com', 'soft_bounce', '2026-11-24T11:00:00Z', 'Mailbox full (inventado)'),
-  ev(10, 'persona4@example.com', 'delivered', '2026-11-24T10:00:00Z'),
-  ev(10, 'persona4@example.com', 'hard_bounce', '2026-11-24T10:00:00Z', 'empate inventado'),
-  ev(10, 'persona5@example.com', 'proxy_open', '2026-11-24T10:30:00Z'),
-  ev(10, 'persona5@example.com', 'evento_nuevo', '2026-11-24T10:31:00Z'),
+  ev(10, 'persona1@inventado.test', 'delivered', '2026-11-24T10:00:00Z'),
+  ev(10, 'persona1@inventado.test', 'opened', '2026-11-24T10:05:00Z'),
+  ev(10, 'persona1@inventado.test', 'click', '2026-11-24T10:06:00Z'),
+  ev(10, 'persona2@inventado.test', 'hard_bounce', '2026-11-24T10:00:01Z', '550 5.1.1 user unknown (inventado)'),
+  ev(10, 'persona3@inventado.test', 'delivered', '2026-11-24T10:00:00Z'),
+  ev(10, 'persona3@inventado.test', 'soft_bounce', '2026-11-24T11:00:00Z', 'Mailbox full (inventado)'),
+  ev(10, 'persona4@inventado.test', 'delivered', '2026-11-24T10:00:00Z'),
+  ev(10, 'persona4@inventado.test', 'hard_bounce', '2026-11-24T10:00:00Z', 'empate inventado'),
+  ev(10, 'persona5@inventado.test', 'proxy_open', '2026-11-24T10:30:00Z'),
+  ev(10, 'persona5@inventado.test', 'evento_nuevo', '2026-11-24T10:31:00Z'),
   // campaña 11: 2 destinatarios
-  ev(11, 'persona1@example.com', 'delivered', '2026-11-25T09:00:00Z'),
-  ev(11, 'persona1@example.com', 'unsubscribe', '2026-11-25T09:10:00Z'),
-  ev(11, 'persona6@example.com', 'hard_bounce', '2026-11-25T09:00:00Z', 'algo raro inventado'),
-  ev(11, 'persona6@example.com', 'spam', '2026-11-25T09:20:00Z'),
+  ev(11, 'persona1@inventado.test', 'delivered', '2026-11-25T09:00:00Z'),
+  ev(11, 'persona1@inventado.test', 'unsubscribe', '2026-11-25T09:10:00Z'),
+  ev(11, 'persona6@inventado.test', 'hard_bounce', '2026-11-25T09:00:00Z', 'algo raro inventado'),
+  ev(11, 'persona6@inventado.test', 'spam', '2026-11-25T09:20:00Z'),
 ]
 
 const leerFalso = (eventos = EVENTOS, falla = null) => {
@@ -62,23 +63,37 @@ test('resumirCampana: estados finales, empate, CORREGIR/MANTENER, apertura, clic
   assert.equal(r.ultimoEvento, '2026-11-24T11:00:00.000Z')
 })
 
-test('resumirCampana: rebote permanente sin causa reconocida → CORREGIR (regla 4); spam y bajas', () => {
+test('resumirCampana: motivo no reconocido → «Brevo no dio motivo» y MANTENER; spam y bajas', () => {
   const r = resumirCampana(EVENTOS.filter((e) => e.campana_id === 11))
-  assert.deepEqual(r.status, { CORREGIR: 1, MANTENER: 1 })
-  assert.deepEqual(r.motivosCorregir, { 'Rechazo sin causa específica': 1 })
+  assert.deepEqual(r.status, { CORREGIR: 0, MANTENER: 2 })
+  assert.deepEqual(r.motivosMantener, { 'Motivo no reconocido': 1 })
+  assert.deepEqual(r.grupos, { no_existe: 0, dominio: 0, temporal: 0, bloqueo: 0, sin_motivo: 1 })
   assert.equal(r.spam, 1)
   assert.equal(r.bajas, 1)
+})
+
+test('resumirCampana: «hard bounce» hereda el motivo de un rebote anterior de otra campaña', () => {
+  const todos = [
+    ev(30, 'persona8@inventado.test', 'hard_bounce', '2026-11-10T10:00:00Z', '550 5.1.1 user unknown (inventado)'),
+    ev(31, 'persona8@inventado.test', 'hard_bounce', '2026-11-20T10:00:00Z', 'hard bounce'),
+    ev(31, 'persona9@inventado.test', 'hard_bounce', '2026-11-20T10:00:00Z', 'hard bounce'),
+  ]
+  const { indiceMotivos } = REGLAS
+  const r = resumirCampana(todos.filter((e) => e.campana_id === 31), indiceMotivos(todos))
+  assert.deepEqual(r.status, { CORREGIR: 1, MANTENER: 1 })
+  assert.deepEqual(r.grupos, { no_existe: 1, dominio: 0, temporal: 0, bloqueo: 0, sin_motivo: 1 })
+  assert.deepEqual(r.estados.rebote_permanente, 2, 'los rebotes por campaña no cambian')
 })
 
 test('historial importado: apertura automática (Apple MPP sin apertura con fecha) y origen de los eventos', () => {
   const h = (correo, evento, fecha, extra = {}) => ({ ...ev(20, correo, evento, fecha), origen: 'historial', ...extra })
   const r = resumirCampana([
-    h('persona1@example.com', 'delivered', '2026-11-05T18:21:19Z'),
-    h('persona1@example.com', 'apple_mpp', '2026-11-05T18:21:19Z', { cantidad: 2 }), // solo automática
-    h('persona2@example.com', 'delivered', '2026-11-05T18:21:19Z'),
-    h('persona2@example.com', 'opened', '2026-11-05T19:00:00Z', { cantidad: 3 }),
-    h('persona2@example.com', 'apple_mpp', '2026-11-05T19:00:00Z', { cantidad: 1 }), // con fecha: gana REGISTRADA
-    { ...ev(20, 'persona3@example.com', 'opened', '2026-11-24T10:00:00Z'), origen: 'webhook' },
+    h('persona1@inventado.test', 'delivered', '2026-11-05T18:21:19Z'),
+    h('persona1@inventado.test', 'apple_mpp', '2026-11-05T18:21:19Z', { cantidad: 2 }), // solo automática
+    h('persona2@inventado.test', 'delivered', '2026-11-05T18:21:19Z'),
+    h('persona2@inventado.test', 'opened', '2026-11-05T19:00:00Z', { cantidad: 3 }),
+    h('persona2@inventado.test', 'apple_mpp', '2026-11-05T19:00:00Z', { cantidad: 1 }), // con fecha: gana REGISTRADA
+    { ...ev(20, 'persona3@inventado.test', 'opened', '2026-11-24T10:00:00Z'), origen: 'webhook' },
   ])
   assert.equal(r.aperturaRegistrada, 2)
   assert.equal(r.aperturaAutomatica, 1)
