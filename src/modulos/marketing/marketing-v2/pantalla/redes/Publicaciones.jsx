@@ -24,7 +24,7 @@ export function PublicacionesRedes({ datos, items, filtros, leadsRedes = null })
 
   return <>
     <TablaSemanalCompacta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} detalleDe={detalleDe}
-      itemsDetalle={conFormato} leadsMes={leadsMes} leadsListos={listos} actualizado={datos.actualizado} />
+      itemsDetalle={conFormato} leadsMes={leadsMes} leadsListos={listos} />
     <RendimientoPublicaciones items={conFormato} mes={filtros.mes} hoy={datos.hoy} leadsMes={leadsMes} leadsListos={listos} motivoLeads={motivo}
       redGlobal={filtros.red} detalleDe={detalleDe} />
   </>

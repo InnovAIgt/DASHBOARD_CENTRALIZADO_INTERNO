@@ -19,7 +19,9 @@ import { useAnioRedes } from '../../datos/useRedesDatos.js'
 import { avisoSinLeads, tarjetasPorPais } from '../../datos/tarjetasPais.js'
 import { columnasDelMes, hechasConMeta, publicacionesDeColumna } from '../../datos/publicacionesSemana.js'
 import { avisoSinReunion } from '../../datos/leadsReunion.js'
+import { leadsDeMarca } from '../../datos/ventanaMarca.js'
 import { TarjetasPais } from './Seguimiento.jsx'
+import { VentanaMarca } from './VentanaMarca.jsx'
 import { Anillo, BarrasCosto, BarrasProgramado, BarrasSemana, DonaRedes, PildoraImportante, TarjetaRedes } from './piezasRedes.jsx'
 
 const TEXTO_SEMAFORO = { verde: 'Cumplió', amarillo: 'Casi', rojo: 'Bajo' }
@@ -53,9 +55,9 @@ const Leads = ({ listos, n, motivo }) => (listos ? <>{numero(n)}</> : <span clas
  * Lo principal que pidió el ingeniero: publicaciones HECHAS por país y marca (RED GT = Guatemala; RED SV y DATA RED =
  * El Salvador) con la META de 14 al mes y los LEADS calificados de Redes. 08/12/2026: reemplaza a «hechas y programadas»
  * (Marketing no programa). «Al día / Atrasada» sale del mismo cálculo que la tabla de semanas (datos/publicacionesSemana.js).
- * Clic en una fila = detalle de la marca.
+ * Clic en una marca o en una de sus semanas = ventana de la marca (VentanaMarca.jsx).
  */
-export function TablaHechasMeta({ items, mes, hoy, marcas, filtros, leads, alAbrirMarca, detalleDe = detallePublicacion }) {
+export function TablaHechasMeta({ items, mes, hoy, marcas, filtros, leads, alAbrirMarca, alAbrirSemana, detalleDe = detallePublicacion }) {
   const abrir = useDetalle()
   const paises = hechasConMeta(items, mes, hoy, marcas)
   const cols = columnasDelMes(mes, hoy)
@@ -76,6 +78,7 @@ export function TablaHechasMeta({ items, mes, hoy, marcas, filtros, leads, alAbr
     if (s.resultado === 'futura') return <td className="mkv2-v7-sem-td"><span className={clase} data-tip={tip}>·</span></td>
     const abrirSemana = (e) => {
       e.stopPropagation()
+      if (!nombre.startsWith('Total')) { alAbrirSemana(marcasFila[0], s.n); return } // la fila «Total» sigue con su lista
       const pubs = publicacionesDeColumna(items, mes, '', s.desde, s.hasta).filter((p) => marcasFila.includes(p.marca)).sort((a, b) => a.fecha.localeCompare(b.fecha))
       abrir({ etiqueta: 'Publicaciones hechas', titulo: `${nombre} · ${titulo} · ${numero(pubs.length)}`, chips: [`Días ${s.desde}–${s.hasta}`, nombreMes(mes)],
         bloques: [{ t: 'Publicaciones', vacio: 'No hubo publicaciones en esos días', filas: pubs.map((p) => ({ l: tituloLimpio(p.titulo), tip: p.titulo, v: `${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}`,
@@ -182,6 +185,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const [lista, setLista] = useState('top')
   // «Mes elegido» o «Año» (enero → mes actual). El año se pide a Meta SOLO cuando se elige esta opción.
   const [vista, setVista] = useState('mes')
+  const [ventana, setVentana] = useState(null) // ventana de una marca: { marca, inicio }
   const mesActual = mesActualGt()
   const anio = useAnioRedes(mesActual, vista === 'anio')
   const selectorVista = <div className="mkv2-tc-vistas mkv2-redes-vista" role="tablist" aria-label="Ver el mes o el año">
@@ -275,8 +279,10 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
     </div>
 
     <Tarjeta titulo="Publicaciones hechas por país y marca · meta 14 al mes" sub={`${nombreMes(filtros.mes)} · 3 por semana + 2 flotantes = 14 por marca · Facebook e Instagram cuentan por separado · clic en una marca para ver el detalle`}>
-      <TablaHechasMeta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} leads={leads} alAbrirMarca={abrirMarca}
-        detalleDe={detalleDe} />
+      <TablaHechasMeta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} leads={leads} detalleDe={detalleDe}
+        alAbrirMarca={(m) => setVentana({ marca: m, inicio: { tipo: 'mes' } })} alAbrirSemana={(m, col) => setVentana({ marca: m, inicio: { tipo: 'semana', col } })} />
+      {ventana && <VentanaMarca marca={ventana.marca} inicio={ventana.inicio} items={base} mes={filtros.mes} hoy={datos.hoy} red={filtros.red} leadsMes={leads.delMes} leadsListos={listos}
+        leadsMarca={leadsDeMarca(leads.delMes, ventana.marca)} detalleDe={detalleDe} onMas={() => { setVentana(null); abrirMarca(ventana.marca) }} onCerrar={() => setVentana(null)} />}
     </Tarjeta>
 
     <div className="mkv2-redes-importantes" aria-label="Lo importante del mes">
