@@ -30,7 +30,7 @@ function Estado({ estado, detalle, por, cuando }) {
 }
 
 /** Ventana para escribir la clave de Marketing y el nombre (la valida el servidor). */
-function VentanaClave({ onListo, onCerrar }) {
+export function VentanaClave({ onListo, onCerrar, para = 'Para guardar cargo y objetivo.' }) {
   const [clave, setClave] = useState('')
   const [nombre, setNombre] = useState('')
   const [error, setError] = useState('')
@@ -45,7 +45,7 @@ function VentanaClave({ onListo, onCerrar }) {
     <form className="mkv2-modal mkv2-ventana-clave" role="dialog" aria-modal="true" aria-labelledby="mkv2-clave-titulo" onSubmit={enviar}
       onKeyDown={(e) => { if (e.key === 'Escape') onCerrar() }}>
       <div className="mkv2-modal-cabeza">
-        <div><h3 id="mkv2-clave-titulo"><KeyRound size={16} /> Clave de Marketing</h3><p>Para guardar cargo y objetivo. La valida el servidor; esta pestaña solo la recuerda mientras esté abierta.</p></div>
+        <div><h3 id="mkv2-clave-titulo"><KeyRound size={16} /> Clave de Marketing</h3><p>{para} La valida el servidor; esta pestaña solo la recuerda mientras esté abierta.</p></div>
         <button type="button" className="mkv2-x" onClick={onCerrar} aria-label="Cerrar"><X size={16} /></button>
       </div>
       <label className="mkv2-campo-v"><span>Clave de Marketing</span>

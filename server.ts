@@ -10,6 +10,7 @@ import { procesarWebhookBrevo } from './server/brevoWebhook.js';
 import { responderCampanas } from './server/mailing/campanas.js';
 import { responderResumen } from './server/mailing/resumen.js';
 import { responderCargo } from './server/mailing/cargoEditar.js';
+import { responderAvisos } from './server/mailing/avisos.js';
 import { responderDetalle } from './server/mailing/detalle.js';
 import { responderLeads } from './server/mailing/leads.js';
 import { responderRedes } from './server/redes/rutas.js';
@@ -85,6 +86,14 @@ app.all('/api/marketing/mailing/resumen', async (req, res) => {
 app.all('/api/marketing/mailing/cargo', async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'desconocida').split(',')[0].trim();
   const resultado = await responderCargo({ method: req.method, body: req.body, ip });
+  for (const [clave, valor] of Object.entries(resultado.headers)) res.setHeader(clave, valor);
+  res.status(resultado.status).send(resultado.body);
+});
+
+// Canales de marketing · Mailing: envío de avisos a ejecutivos. APAGADO por defecto (MAILING_AVISOS_MODO); el cron
+// programado solo existe en Vercel. En Vercel: api/marketing/canales.js (server/marketingCanales.js).
+app.all('/api/marketing/mailing/avisos', async (req, res) => {
+  const resultado = await responderAvisos({ method: req.method, body: req.body ?? {} });
   for (const [clave, valor] of Object.entries(resultado.headers)) res.setHeader(clave, valor);
   res.status(resultado.status).send(resultado.body);
 });

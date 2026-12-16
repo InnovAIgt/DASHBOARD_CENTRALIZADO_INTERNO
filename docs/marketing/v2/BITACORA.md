@@ -2,6 +2,148 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-15 · Redes: tabla semanal compacta y ventana del día (mockup v13)
+
+- Publicaciones: «4 de 3 · Cumplió» en una línea y un cuadrito por día; clic en un día abre la ventana del día (misma pieza
+  de Facebook e Instagram lado a lado). Componente nuevo `SemanasPublicaciones.jsx`; metas y conteos no cambian.
+- Se quitó la sección «Mejor día para publicar» de Publicaciones (pedido de Keily).
+- No se muestra «Orgánica» (Meta no lo da por publicación en lo que leemos) ni clics de Instagram.
+
+## 2026-12-15 · Mailing: plazo de 24 h y cumplimiento por ejecutivo
+
+- Plazo en una sola constante (`datos/plazo.js`): aviso, asunto, «+24 h», Avisado, recordatorio y resumen diario.
+- Barra de cumplimiento en las tarjetas y la ventana de cada ejecutivo, orden «Menor cumplimiento», CSV y PDF.
+- Grupo «Al día» (verde, al final) con los ejecutivos que ya corrigieron todo.
+
+## 2026-12-16 · Mailing: los 10 envíos a correos de prueba salen también de los totales (opción B)
+
+- `server/mailing/sinPruebas.js` (nuevo): por cada campaña resta lo que pasó con cada correo de prueba (enviado,
+  entregado, rebote temporal o duro, aperturas y clics) y recalcula «Sin confirmación», tasas y semáforo. Los eventos de
+  prueba se leen con `leerEventosPrueba()` (solo lectura). Si no se pueden leer, quedan los totales de Brevo con un aviso.
+- Afecta enviados, entregados, rebotes, %, «Incidencias de entrega», «Recorrido del mailing» y las tarjetas de rebote.
+- Notita al pie del detalle de las tarjetas de rebote y en el PDF: «No incluye 10 envíos a correos de prueba; por eso puede
+  diferir de Brevo por 10.»
+- Datos reales (32 campañas): enviados 5,866 · Entregado 5,026 (85.7 %) · Temporal 202 (3.4 %) · Duro 638 (10.9 %) ·
+  Sin confirmación 0 → suma 5,866. Tarjetas: duro 257 personas · 10.9 % de los envíos; temporal 49 · 3.4 %.
+- Pruebas: Marketing 149 de 149, servidor 221 de 221 (3 nuevas en `sinPruebas.test.js`); lint y build sin errores.
+
+## 2026-12-16 · Mailing: «Incidencias de entrega» suma exacto y usa la clasificación del dashboard
+
+- Sobraban 2: «Sin confirmación» se sumaba campaña por campaña y los negativos quedaban en 0. En las campañas 77 y 109
+  Brevo cuenta un rebote de más (−1) y en la 100 y la 101 falta confirmar 1 (+1): el total real es 0. Ahora se calcula
+  sobre el total de la selección (`sumarTotales`).
+- Duro y temporal con NUESTRA clasificación (igual que las tarjetas de rebote). El total de rebotes sigue siendo el de
+  Brevo; solo se reparte entre duro y temporal. Notita: «Clasificación del dashboard: un dominio que no existe cuenta como
+  duro aunque Brevo lo marque temporal.» En el centro del círculo: «5,876 enviados».
+- Datos reales (sin los envíos de prueba en la clasificación): Entregado 5,026 (85.5 %) · Temporal 212 (3.6 %) · Duro 638
+  (10.9 %) · Sin confirmación 0 = 5,876 enviados.
+- Pruebas: Marketing 149 de 149, servidor 218 de 218; lint y build sin errores.
+
+## 2026-12-15 · Mailing: registros de prueba fuera del dashboard
+
+- Revisión (solo lectura): llegaban al dashboard el ejecutivo «Ejecutivo Prueba Repetidos» (SV, 1 cliente), el cliente
+  TEST-REPETIDOS-001 «Empresa Inventada Prueba Repetidos» y sus contactos ana.prueba@test.local y
+  luis.diferente@test.local (en la cartera, el historial del Store y con 5 envíos cada uno en Brevo). «Zoe Prueba
+  Automatica» no tiene clientes y no llegaba.
+- Lista configurable en `server/clientes/registrosPrueba.js`, aplicada en dos puntos centrales: `leerSoloLectura()`
+  (todo el Store) y `leerEventos()` (todos los eventos de Brevo). No se borró nada.
+- Números (datos reales): por corregir 110 → 108; personas con rebote 308 → 306; duro 259 → 257 personas; temporal 49
+  igual. El % de las tarjetas sigue sumando los 850 envíos de Brevo: duro 11.0 % → 10.9 % y temporal 3.4 % → 3.6 %
+  (los 10 envíos de prueba quedan como los marcó Brevo, temporales). Tasa de entrega y números por campaña sin cambio.
+- Prueba nueva: falla si un registro de prueba llega a cualquier resultado. Las pruebas viejas que usaban correos
+  @example.com pasaron a dominios .test. Marketing 147 de 147, servidor 218 de 218; lint y build sin errores.
+
+## 2026-12-15 · Reemplazo de ejecutivos en un solo punto (Alexandra ya no aparece)
+
+- La tarjeta «Alexandra Londono Rubio» (posible por dominio) salía porque el portal local corría con código de antes
+  del reemplazo; el servidor no se recarga solo. Se reinició.
+- **Punto central:** el reemplazo se aplica dentro de `leerSoloLectura()` (cumplimiento.js), por donde pasa toda lectura de
+  Cumplimiento: ejecutivo, autor del historial, usuario y correo del ejecutivo. Leads (Prospekt): también el nombre del asesor.
+- Otros lugares donde aparecía: como **autora** de un cambio en el historial del Store (salía en «Corregidos») y como
+  **asesora** en Leads. Ya no. Queda su correo como **contacto GG del cliente INTELFON GUATEMALA, S.A** (dato del Store,
+  no se cambió; ver PENDIENTES).
+- Prueba nueva: falla si el nombre, el usuario o el correo de Alexandra aparecen en cualquier resultado (exacta, posible
+  por dominio, sin identificar, corregidos, cartera y leads).
+- Números sin cambio: 110 por corregir, 308 personas, duro 259, temporal 49. Pruebas: Marketing 147 de 147, servidor
+  215 de 215; lint y build sin errores.
+
+## 2026-12-15 · Mailing: correos corregidos (estados, sección nueva, resumen diario y recordatorio apagados)
+
+- **Detección** (`server/mailing/corregidos.js`): se lee el historial de cambios de correo del Store (solo SELECT) y se
+  compara con la cartera. Estados Pendiente (+48 h), Avisado, Corregido, Confirmado y Quitado (no cuenta como corregido).
+- **Pantalla:** tarjeta «Correos por corregir» solo con pendientes y avisados, barrita verde y «N ya corregidos este mes»;
+  «N ya corregidas» en Personas con rebote; botones de estado y columna «Estado» en el listado; sección nueva
+  «🟢 Corregidos» con «Descargar lista para Brevo»; filtro «Corregidos» en la ventana del ejecutivo.
+- **Enlace** `?vista=mailing-corregidos` (`datos/vistaInicial.js` y `PortalLayout.tsx`).
+- **Resumen diario a Marketing** y **recordatorio 48 h** (`server/mailing/resumenDiario.js`, `datos/resumenCorregidos.js`),
+  cron diario a las 18:00 de Guatemala: **apagados**. SQL 007 escrito, sin correr.
+- Correo de Eduardo Méndez en el reemplazo: el de Cumplimiento (confirmado por Keily).
+- `bun.lock` actualizado con bun (nodemailer y pg); sin `package-lock.json`.
+- Números (datos reales, solo lectura): por corregir 154 → 110; sin identificar 52 → 4; corregidos 36 (35 confirmados, 1
+  por actualizar en Brevo; 3 este mes). Sin cambio: 308 personas, duro 259, temporal 49.
+- Pruebas: Marketing 147 de 147, servidor 213 de 213 (incluye apagado / prueba / activo del resumen y del recordatorio con
+  envío falso); lint y build sin errores. No se envió ningún correo.
+
+## 2026-12-15 · Mailing: envío de avisos (apagado) y reemplazo Alexandra → Eduardo Méndez
+
+- **Envío de avisos armado pero APAGADO** (`server/mailing/avisos.js`, `smtpBrevo.js`): modos apagado / prueba / activo
+  (`MAILING_AVISOS_MODO`), SMTP de Brevo con nodemailer, clave de Marketing para enviar, 7 días sin repetir, 10 por
+  ejecución, registro en `mkt_avisos_ejecutivos` (SQL 006 listo, sin correr) y cron semanal apagado.
+- Botón **«Enviar aviso»** en la ventana del ejecutivo, con la confirmación «Vas a enviar N correos a <ejecutivo>. ¿Seguro?».
+  En apagado sale desactivado con la nota «Envío automático apagado»; copiar y .eml siguen igual.
+- **Reemplazo de ejecutivos** (`server/clientes/reemplazoEjecutivos.js`): Alexandra Londoño Rubio → Eduardo Méndez, correo
+  vacío. Con datos reales (solo lectura): Eduardo queda con 4 correos por corregir (coincidencia exacta) y 1 posible.
+- Se quitó `VITE_BREVO_API_KEY` de `.env.example`.
+- Números sin cambios: 308 personas con rebote, 154 por corregir, duro 259, temporal 49. Pruebas: Marketing 143 de 143,
+  servidor 197 de 197 (incluye apagado / prueba / activo con envío falso y el reemplazo); lint y build sin errores.
+- No se envió ningún correo, ni en pruebas.
+
+## 2026-12-15 · Mailing: sin «Por corregir» repetido y un solo aviso
+
+- Resultados generales: se quitó la tarjeta «Por corregir» de la fila «Lectura, entregas, rebotes y calidad de
+  contactos» (ya está en la franja «Personas con rebote»). La fila queda con 5 tarjetas.
+- Comparar campañas → «Por comercial»: «Aviso 48 h» abre ahora la MISMA ventana y plantilla dinámica de «Correos por
+  corregir» (avisoCorreo.js), con los correos por persona de ese ejecutivo. Se quitó el aviso anterior (vista simple y
+  «Correo simple») de `Ejecutivos.jsx`; solo queda la libreta de correos de ejecutivos. Sigue sin enviarse nada.
+- Números sin cambios (datos reales, solo lectura): 308 personas con rebote, 154 por corregir (66 + 88), duro 259,
+  temporal 49. Pruebas: Marketing 143 de 143, servidor 165 de 165; lint y build sin errores.
+
+## 2026-12-15 · Mailing: tarjetas «Rebote duro» y «Rebote temporal» por persona
+
+- Pedido de Keily (misma rama `mailing-rebotes`). En Resultados generales y en el PDF, el número grande de las tarjetas
+  es de **PERSONAS** (cada una una vez; si tuvo duro y temporal, cuenta en duro) y el % es de **envíos** («X % de los
+  envíos»), con nuestra clasificación: Correo no existe y Dominio no existe → duro (aunque Brevo marque el dominio
+  temporal); Temporal → temporal; Bloqueado y «Brevo no dio motivo» sin herencia → lo que dijo Brevo; el motivo heredado
+  manda.
+- Opción A de Keily: los 3 envíos con rebote que Brevo cuenta y nuestra tabla no tiene (campañas 77, 109 y 123) se suman
+  como Brevo los marcó (1 duro, 2 temporales), para que la suma dé los mismos 850 envíos.
+- **Números reales (desde el 01/11):** Rebote duro **259 personas · 11.0 % de los envíos** (648 envíos); Rebote temporal
+  **49 personas · 3.4 % de los envíos** (202 envíos). Suma 850 envíos = 14.47 %, igual que hoy (7.66 % + 6.81 %).
+- Clic en la tarjeta: ventana con la lista de personas (correo, cliente, ejecutivo, motivo, campañas con rebote, último
+  rebote) y, al pie, en gris: «Cada persona se cuenta una vez. Brevo cuenta N envíos con rebote…». Igual en el PDF.
+- No cambian: tasa de entrega, «Incidencias de entrega», números por campaña ni «Comparar» (siguen siendo de Brevo).
+  Sin detalle por correo, las tarjetas vuelven a los totales de Brevo.
+- Pruebas: Marketing 143 de 143, servidor 165 de 165; lint y build sin errores. Capturas con datos inventados.
+
+## 2026-12-15 · Mailing: rebotes por persona, 5 grupos y aviso dinámico
+
+- Rama `mailing-rebotes`. Pedido de Keily después de la revisión de rebotes (solo lectura de Supabase y Brevo).
+- **Clasificación** (`server/mailing/reglas.js`): 5 grupos y herencia de motivo; desaparece «Rechazo sin causa específica».
+  El detalle devuelve además el grupo, el código SMTP, lo que dijo Brevo (limpio) y la fecha del rebote heredado.
+- **Resultados generales:** indicador principal «Personas con rebote» con «N rebotes en total · una misma persona puede
+  rebotar en varias campañas» y su reparto (por corregir, temporales, bloqueados, sin motivo). También en el PDF.
+- **Correos por corregir** (`PorCorregir.jsx`, `datos/rebotes.js`): 4 tarjetas; ejecutivos con barrita roja/ámbar; listado
+  de una fila por correo (motivo + lo que dijo Brevo, campañas con rebote con rayitas, último rebote, filtros Todos ·
+  Correo no existe · Dominio no existe · GT · SV, «Exportar lista»); «Otros rebotes» con 3 tarjetas y su lista. Se quitó
+  el aviso de «casos (correo + campaña)».
+- **Ventana del ejecutivo:** correos agrupados por cliente con casillas, estado (Pendiente / Avisado dd/mm), vista
+  previa del aviso dinámico (`datos/avisoCorreo.js`), «Copiar diseño», «Borrador para Outlook (.eml)» (Para: ejecutivo,
+  CC: Marketing) y «Marcar como avisado» (solo en este navegador). Nunca se envía nada.
+- **Números reales (desde el 01/11, sin pruebas, solo lectura):** Brevo sigue en 450 temporales, 400 duros y 85,5 % de
+  entrega. Correos por corregir: **259 → 154** (66 correo no existe + 88 dominio). Personas con rebote: **308**. Otros
+  rebotes: 42 temporales, 13 bloqueados, 99 sin motivo. 170 personas rebotaron en 3 o más campañas.
+- Pruebas: servidor 165 de 165, Marketing 142 de 142; lint y build sin errores. Capturas con datos inventados.
+
 ## 2026-12-15 · Redes: «Rendimiento de publicaciones» compacto (mockup v9)
 
 - Pedido de Keily (misma rama `redes-rendimiento`): la sección ocupaba demasiado. Solo cambió el diseño:

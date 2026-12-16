@@ -10,6 +10,7 @@ import { GeneratorView } from '../views/GeneratorView';
 import { HistoryView } from '../views/HistoryView';
 import { RegionStatusBar } from './RegionStatusBar';
 import { MarketingV2 } from '../../modulos/marketing/marketing-v2/MarketingV2.jsx';
+import { tomarVistaInicial } from '../../modulos/marketing/marketing-v2/datos/vistaInicial.js';
 
 interface NavSectionDef {
   id: string;
@@ -34,7 +35,8 @@ export const PortalLayout: React.FC = () => {
   const { isFirebaseConnected } = useReport();
 
   // Página de inicio: Ingresos acumulados (la primera del menú). Antes era «Campañas de correo», que se retiró.
-  const [activePage, setActivePage] = useState<string>('ingresos-acumulados');
+  // ?vista=mailing-corregidos (enlace del resumen diario de Mailing) abre directo Canales de marketing.
+  const [activePage, setActivePage] = useState<string>(() => tomarVistaInicial() ?? 'ingresos-acumulados');
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set([
       'ingresos',

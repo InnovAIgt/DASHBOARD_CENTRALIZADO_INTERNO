@@ -6,6 +6,8 @@
 //    («foco»), con una franja que dice qué se está viendo y botones «Ver todos» y «Volver a resultados»;
 //  - «filtrar» cambia un filtro desde un clic (por ejemplo, un cargo o una campaña de una tabla).
 // Los datos los pide datos/useMailingDatos.js a NUESTRO servidor. Nunca se muestran correos.
+import { avisadosDe } from '../datos/rebotes.js'
+import { leerAvisos } from './mailing/PorCorregir.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, RefreshCw, X } from 'lucide-react'
 import { contadoresMailing, fechaCorta, filtrarCampanas, filtrarPorCliente, FILTROS_INICIALES, NOMBRE_CARGO, numero, opcionesFiltros } from '../datos/calculos.js'
@@ -76,7 +78,7 @@ export function Mailing({ sub, onSub }) {
   }, [datos.leads, filtros, filtradas, paisActivo])
   const cuenta = { corregir: cuentas.corregir, clientes: cuentas.clientes, leads: datos.leads?.fuente === 'prospekt' ? leads.filas.length : null }
   const tituloCuenta = {
-    corregir: cuentas.corregir != null ? `${numero(cuentas.corregir)} direcciones únicas · ${numero(cuentas.casosCorregir)} casos (correo + campaña)` : undefined,
+    corregir: cuentas.corregir != null ? `${numero(cuentas.corregir)} correos por corregir (cada correo una vez)` : undefined,
     clientes: cuentas.clientes != null ? `${numero(cuentas.clientes)} filas (correo + campaña)` : undefined,
     leads: cuenta.leads != null ? `${numero(cuenta.leads)} leads de Mailing con los filtros` : undefined,
   }
@@ -124,9 +126,9 @@ export function Mailing({ sub, onSub }) {
         buildReport: async (seleccion) => {
           const d = datosPdf.current
           const ids = new Set(d.filtradas.map((c) => c.id))
-          const corregir = (d.detalle?.mostrarCorreos ? d.detalle.filas : []).filter((f) => f.status === 'CORREGIR' && ids.has(f.campana_id))
-          return construirReporteMailing({ seleccion, campanas: d.filtradas, cuentas: d.cuentas, corregir, nombres: Object.fromEntries(d.filtradas.map((c) => [c.id, c])),
-            chips: chipsFiltros(d.filtros, d.elegidas), origen: window.location.origin })
+          const filas = (d.detalle?.mostrarCorreos ? d.detalle.filas : []).filter((f) => ids.has(f.campana_id))
+          return construirReporteMailing({ seleccion, campanas: d.filtradas, cuentas: d.cuentas, filas, nombres: Object.fromEntries(d.filtradas.map((c) => [c.id, c])),
+            chips: chipsFiltros(d.filtros, d.elegidas), origen: window.location.origin, avisados: avisadosDe(leerAvisos()) })
         },
         filename: () => nombreArchivoPdf(datosPdf.current.filtros),
       })

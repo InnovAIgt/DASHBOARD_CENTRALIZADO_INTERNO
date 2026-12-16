@@ -29,17 +29,13 @@ test('mostrarCorreos: por defecto sí; solo «no» los oculta', () => {
 test('indicación: tabla aprobada', () => {
   assert.equal(indicacion({ estado: 'entregado', status: 'MANTENER' }), 'Sin acción')
   assert.equal(indicacion({ estado: 'sin_confirmacion', status: 'MANTENER' }), 'Sin acción')
-  assert.equal(indicacion({ estado: 'rebote_temporal', status: 'CORREGIR', motivoTecnico: 'Dominio sin registros MX' }), 'Verificar el dominio y confirmar la dirección')
-  assert.match(indicacion({ estado: 'rebote_permanente', status: 'CORREGIR', motivoTecnico: 'Usuario desconocido' }), /^Pedir o confirmar la dirección correcta/)
-  const m = (categoria) => indicacion({ estado: 'rebote_temporal', status: 'MANTENER', categoria })
-  assert.equal(m('Conectividad'), 'Reintentar después')
-  assert.equal(m('Capacidad de buzón'), 'Pedir que libere espacio y reintentar')
-  assert.equal(m('Autenticación'), 'Revisar autenticación y permisos SMTP')
-  assert.equal(m('Restricción de servidor'), 'Revisar autenticación y permisos SMTP')
-  for (const c of ['Bloqueo de recepción', 'Restricción de seguridad', 'Bloqueo de seguridad']) assert.equal(m(c), 'Revisar reputación, autenticación y filtros del destinatario')
-  assert.equal(m('Restricción de entrega'), 'Revisar la política o ruta del servidor de destino')
-  assert.equal(m('Causa no especificada'), 'Revisar en el próximo envío')
-  assert.equal(m('Diagnóstico pendiente'), 'Revisar en el próximo envío')
+  const m = (grupo, motivoTecnico) => indicacion({ estado: 'rebote_temporal', grupo, motivoTecnico })
+  assert.equal(m('dominio'), 'Confirmar con el cliente lo que va después de la @')
+  assert.equal(m('no_existe'), 'Pedir al cliente el correo correcto')
+  assert.equal(m('temporal', 'Buzón lleno'), 'Pedir que libere espacio y reintentar')
+  assert.equal(m('temporal', 'Tiempo de espera agotado'), 'Reintentar: buzón lleno o servidor sin respuesta')
+  assert.equal(m('bloqueo'), 'Revisar el envío: filtros, autenticación y reputación')
+  assert.equal(m('sin_motivo'), 'Revisar a mano')
 })
 
 test('armarDetalle: una fila por correo y campaña, con estado, CORREGIR, apertura, clic y origen', () => {
@@ -54,7 +50,9 @@ test('armarDetalle: una fila por correo y campaña, con estado, CORREGIR, apertu
   const p4 = f('persona4@example.com', 10)
   assert.deepEqual([p4.apertura, p4.origen], ['APERTURA REGISTRADA', 'ambos'])
   assert.equal(f('persona6@example.com', 11).apertura, 'APERTURA AUTOMÁTICA')
-  assert.equal(f('persona5@example.com', 11).indicacion, 'Verificar el dominio y confirmar la dirección')
+  assert.equal(f('persona5@example.com', 11).indicacion, 'Confirmar con el cliente lo que va después de la @')
+  assert.deepEqual([p2.grupo, p2.codigo, p2.heredadoDe], ['no_existe', '5.1.1', null])
+  assert.equal(f('persona5@example.com', 11).categoria, 'Dominio no existe (Brevo lo marcó temporal)')
   assert.equal(p1.fechaEnvio, '2026-11-05T18:00:00.000Z')
   assert.deepEqual([p1.baja, p1.spam], [false, false])
   const conBaja = armarDetalle([ev(12, 'persona7@example.com', 'delivered', '2026-11-05T18:00:05Z'), ev(12, 'persona7@example.com', 'unsubscribe', '2026-11-05T19:00:00Z'), ev(12, 'persona7@example.com', 'spam', '2026-11-05T19:01:00Z')])[0]
@@ -73,11 +71,26 @@ test('armarDetalle: secuencia de eventos ordenada y destino del clic', () => {
   assert.equal(f.eventos[0].url, null, 'solo los clics llevan url')
 })
 
-test('armarDetalle: nunca devuelve el texto original del motivo (puede traer correos)', () => {
-  const texto = JSON.stringify(armarDetalle(EVENTOS))
-  assert.ok(!texto.includes('does not exist'))
-  assert.ok(!texto.includes('inventado'))
-  for (const fila of armarDetalle(EVENTOS)) assert.ok(!('motivo' in fila))
+test('armarDetalle: lo que dijo Brevo va corto y sin correos; nunca el texto original', () => {
+  const filas = armarDetalle(EVENTOS)
+  const p2 = filas.find((x) => x.correo === 'persona2@example.com')
+  assert.equal(p2.motivoBrevo, '550 5.1.1 [correo] does not exist (inventado)')
+  for (const fila of filas) {
+    assert.ok(!('motivo' in fila))
+    assert.ok(!String(fila.motivoBrevo ?? '').includes('@'))
+  }
+})
+
+test('armarDetalle: «hard bounce» hereda el motivo del rebote anterior de la misma persona en otra campaña', () => {
+  const filas = armarDetalle([
+    ev(10, 'persona2@example.com', 'hard_bounce', '2026-11-05T18:00:06Z', { motivo: '550 5.1.1 user unknown (inventado)' }),
+    ev(12, 'persona2@example.com', 'hard_bounce', '2026-11-20T18:00:01Z', { motivo: 'hard bounce' }),
+    ev(12, 'persona9@example.com', 'hard_bounce', '2026-11-20T18:00:01Z', { motivo: 'hard bounce' }),
+  ])
+  const h = filas.find((x) => x.campana_id === 12 && x.correo === 'persona2@example.com')
+  assert.deepEqual([h.grupo, h.status, h.heredadoDe, h.codigo], ['no_existe', 'CORREGIR', '2026-11-05T18:00:06.000Z', '5.1.1'])
+  const s = filas.find((x) => x.correo === 'persona9@example.com')
+  assert.deepEqual([s.grupo, s.status, s.heredadoDe, s.motivoTecnico], ['sin_motivo', 'MANTENER', null, 'Brevo no dio motivo'])
 })
 
 const leerFalso = (eventos = EVENTOS, falla = null) => {

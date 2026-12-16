@@ -97,51 +97,159 @@ export function estadoFinal(eventos = []) {
   return { estado: final.estado, motivo: final.estado === 'entregado' ? null : final.motivo, sinEventos: false, empate: false }
 }
 
-// --- Sección 4: Status de correo (CORREGIR / MANTENER) y motivo técnico ---
+// --- Sección 4: grupo del rebote, Status de correo (CORREGIR / MANTENER) y motivo técnico ---
 
-/** Tabla 4.2. Las de CORREGIR van primero: la regla 2 (error de dirección) gana sobre la regla 3. */
+/**
+ * Los 5 grupos de rebote (decisión de Keily, 15/12/2026). Solo «Correo no existe» y «Dominio no existe» van a
+ * «Correos por corregir»; los demás se muestran aparte porque no prueban que la dirección esté mal escrita.
+ */
+export const GRUPOS_REBOTE = {
+  no_existe: { etiqueta: 'Correo no existe', corregir: true, que: 'Pedir al cliente el correo correcto' },
+  dominio: { etiqueta: 'Dominio no existe', corregir: true, que: 'Confirmar con el cliente lo que va después de la @' },
+  temporal: { etiqueta: 'Temporal', corregir: false, que: 'Reintentar: buzón lleno o servidor sin respuesta' },
+  bloqueo: { etiqueta: 'Bloqueado por filtro o política', corregir: false, que: 'Revisar el envío: filtros, autenticación y reputación' },
+  sin_motivo: { etiqueta: 'Brevo no dio motivo', corregir: false, que: 'Revisar a mano' },
+}
+/** Texto cuando Brevo solo dice «hard bounce» y la persona no tiene un rebote anterior con motivo claro. */
+export const SIN_MOTIVO_EXPLICACION = 'Brevo no dio motivo (el correo ya estaba bloqueado por rebotes anteriores)'
+
+/** Tabla 4.2, en orden: gana la primera fila que se cumple (dominio → no existe → bloqueo → temporal). */
 const TABLA_MOTIVOS = [
-  { patron: /UNABLE TO FIND MX/, motivo: 'Dominio sin registros MX', categoria: 'Dominio o DNS', accion: 'CORREGIR' },
-  { patron: /\b5\.1\.1\b/, motivo: 'Cuenta destinataria inexistente', categoria: 'Rechazo de destinatario', accion: 'CORREGIR' },
-  { patron: /USER UNKNOWN/, motivo: 'Usuario desconocido', categoria: 'Destinatario no reconocido', accion: 'CORREGIR' },
-  { patron: /DOES NOT EXIST/, motivo: 'Cuenta no encontrada', categoria: 'Destinatario inexistente', accion: 'CORREGIR' },
-  { patron: /NO SUCH USER/, motivo: 'Usuario inexistente', categoria: 'Rechazo de destinatario', accion: 'CORREGIR' },
-  { patron: /NO MAILBOX BY THAT NAME/, motivo: 'Buzón no encontrado', categoria: 'Destinatario inexistente', accion: 'CORREGIR' },
-  { patron: /MAILBOX UNAVAILABLE/, motivo: 'Buzón no disponible', categoria: 'Rechazo de buzón', accion: 'CORREGIR' },
-  { patron: /CONNECTION TIMEOUT|TIMED OUT/, motivo: 'Tiempo de espera agotado', categoria: 'Conectividad', accion: 'MANTENER' },
-  { patron: /\b4\.2\.2\b|OUT OF STORAGE SPACE|OVERQUOTA|MAILBOX FULL/, motivo: 'Buzón lleno', categoria: 'Capacidad de buzón', accion: 'MANTENER' },
-  { patron: /SMTP AUTHENTICATION/, motivo: 'Servidor exige autenticación SMTP', categoria: 'Autenticación', accion: 'MANTENER' },
-  { patron: /NOT PERMITTED TO RELAY/, motivo: 'Retransmisión SMTP no autorizada', categoria: 'Restricción de servidor', accion: 'MANTENER' },
-  { patron: /ACCESS DENIED/, motivo: 'Acceso denegado por servidor', categoria: 'Bloqueo de recepción', accion: 'MANTENER' },
-  { patron: /BLOCKED/, motivo: 'Bloqueado por servidor', categoria: 'Restricción de seguridad', accion: 'MANTENER' },
-  { patron: /OXSUS/, motivo: 'Bloqueo del servidor receptor', categoria: 'Restricción de seguridad', accion: 'MANTENER' },
-  { patron: /\b5\.4\.1\b/, motivo: 'Rechazo por política o ruta', categoria: 'Restricción de entrega', accion: 'MANTENER' },
-  { patron: /SPAM/, motivo: 'Rechazo por filtro antispam', categoria: 'Bloqueo de seguridad', accion: 'MANTENER' },
-  { patron: /MESSAGE DELIVERY FAILED/, motivo: 'Fallo de entrega reportado', categoria: 'Causa no especificada', accion: 'MANTENER' },
+  { patron: /UNABLE TO FIND MX|INVALID MX/, motivo: 'Dominio sin registros MX', grupo: 'dominio' },
+  { patron: /\b5\.1\.1\b/, motivo: 'Cuenta destinataria inexistente', grupo: 'no_existe' },
+  { patron: /USER UNKNOWN/, motivo: 'Usuario desconocido', grupo: 'no_existe' },
+  { patron: /DOES NOT EXIST/, motivo: 'Cuenta no encontrada', grupo: 'no_existe' },
+  { patron: /NO SUCH USER/, motivo: 'Usuario inexistente', grupo: 'no_existe' },
+  { patron: /NO MAILBOX/, motivo: 'Buzón no encontrado', grupo: 'no_existe' },
+  { patron: /MAILBOX UNAVAILABLE|\b5\.5\.0\b/, motivo: 'Buzón no disponible', grupo: 'no_existe' },
+  { patron: /SMTP AUTHENTICATION|AUTHENTICATION REQUIRED/, motivo: 'Servidor exige autenticación SMTP', grupo: 'bloqueo' },
+  { patron: /RELAY/, motivo: 'Retransmisión SMTP no autorizada', grupo: 'bloqueo' },
+  { patron: /ACCESS DENIED/, motivo: 'Acceso denegado por servidor', grupo: 'bloqueo' },
+  { patron: /BLOCKED/, motivo: 'Bloqueado por servidor', grupo: 'bloqueo' },
+  { patron: /OXSUS|\b5\.5\.1\b/, motivo: 'Bloqueo del servidor receptor', grupo: 'bloqueo' },
+  { patron: /SPAM/, motivo: 'Rechazo por filtro antispam', grupo: 'bloqueo' },
+  { patron: /\b5\.4\.1\b|POLICY|\b5\.7\.\d+\b|AUTHENTICATION/, motivo: 'Rechazo por política o ruta', grupo: 'bloqueo' },
+  { patron: /\b[45]\.2\.2\b|OUT OF STORAGE|OVER ?QUOTA|MAILBOX FULL/, motivo: 'Buzón lleno', grupo: 'temporal' },
+  { patron: /TIMEOUT|TIMED OUT/, motivo: 'Tiempo de espera agotado', grupo: 'temporal' },
+  { patron: /MESSAGE DELIVERY FAILED/, motivo: 'Fallo de entrega reportado', grupo: 'temporal' },
+  { patron: /\b4\.\d{1,3}\.\d{1,3}\b|SYNTAX ERROR|\b5\.5\.2\b/, motivo: 'Rechazo temporal del servidor', grupo: 'temporal' },
 ]
 
 /**
- * Status de correo (reglas 4.1, en orden; gana la primera que se cumple).
- * @param {{estado: string, motivo?: string|null}} final  resultado de estadoFinal
- * @returns {{status: 'CORREGIR'|'MANTENER', motivoTecnico: string|null, categoria: string|null}}
+ * Grupo y motivo técnico de un texto de rebote de Brevo.
+ * Vacío o solo «hard bounce» → sin_motivo «Brevo no dio motivo». Texto que no reconoce ninguna fila → sin_motivo
+ * «Motivo no reconocido» (hoy no hay ninguno; si aparece, se revisa y se agrega a la tabla).
+ * @returns {{grupo: string, motivo: string, reconocido: boolean}}
  */
-export function statusCorreo({ estado, motivo }) {
-  // Regla 1: Entregado o Sin confirmación → MANTENER.
-  if (estado !== 'rebote_temporal' && estado !== 'rebote_permanente') return { status: 'MANTENER', motivoTecnico: null, categoria: null }
-  const texto = normalizar(motivo).trim()
-  const permanente = estado === 'rebote_permanente'
-  if (!texto) {
-    return permanente
-      ? { status: 'CORREGIR', motivoTecnico: 'Rebote permanente sin detalle', categoria: 'Rebote permanente genérico' }
-      : { status: 'MANTENER', motivoTecnico: 'Rechazo sin causa específica', categoria: 'Diagnóstico pendiente' }
-  }
-  // Reglas 2 y 3: según la tabla de motivos.
+export function grupoRebote(motivo) {
+  const texto = normalizar(motivo).replace(/\s+/g, ' ').trim()
+  if (!texto || texto === 'HARD BOUNCE' || texto === 'SOFT BOUNCE') return { grupo: 'sin_motivo', motivo: 'Brevo no dio motivo', reconocido: true }
   const fila = TABLA_MOTIVOS.find((m) => m.patron.test(texto))
-  if (fila) return { status: fila.accion, motivoTecnico: fila.motivo, categoria: fila.categoria }
-  // Regla 4: rebote permanente sin causa reconocida → CORREGIR. Regla 5: lo demás → MANTENER.
-  return permanente
-    ? { status: 'CORREGIR', motivoTecnico: 'Rechazo sin causa específica', categoria: 'Rebote permanente genérico' }
-    : { status: 'MANTENER', motivoTecnico: 'Rechazo sin causa específica', categoria: 'Diagnóstico pendiente' }
+  return fila ? { grupo: fila.grupo, motivo: fila.motivo, reconocido: true } : { grupo: 'sin_motivo', motivo: 'Motivo no reconocido', reconocido: false }
+}
+
+/** Código SMTP del texto de Brevo (ej. «5.1.1»), o null. */
+export function codigoSmtp(motivo) {
+  return String(motivo ?? '').match(/\b([245]\.\d{1,3}\.\d{1,3})\b/)?.[1] ?? null
+}
+
+/**
+ * Lo que dijo Brevo, corto y sin datos personales: correos → [correo], IP → [ip], enlaces fuera. Máximo 110 letras.
+ * (Decisión de Keily, 15/12/2026: mostrar lo que dijo Brevo; antes nunca se devolvía el texto.)
+ */
+export function textoBrevo(motivo) {
+  const limpio = String(motivo ?? '')
+    .replace(/[^\s@<>()[\]"';:,]+@[^\s@<>()[\]"';:,]+/g, '[correo]')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, '[ip]')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!limpio) return null
+  return limpio.length > 110 ? `${limpio.slice(0, 109).trimEnd()}…` : limpio
+}
+
+const TIPO_REBOTE = new Set(['soft_bounce', 'hard_bounce'])
+
+/**
+ * Herencia de motivo: por cada correo, sus rebotes CON motivo claro (todo menos «Brevo no dio motivo»), en orden.
+ * Se arma con TODOS los eventos (todas las campañas), para que un «hard bounce» pueda heredar de una campaña anterior.
+ * @returns {Map<string, Array<{tiempo: number, motivo: string}>>}
+ */
+export function indiceMotivos(eventos = []) {
+  const indice = new Map()
+  for (const e of eventos) {
+    if (!TIPO_REBOTE.has(e.evento)) continue
+    const tiempo = Date.parse(e.fecha_evento)
+    if (!Number.isFinite(tiempo) || grupoRebote(e.motivo).grupo === 'sin_motivo') continue
+    const clave = String(e.correo ?? '').trim().toLowerCase()
+    const lista = indice.get(clave) ?? []
+    lista.push({ tiempo, motivo: e.motivo })
+    indice.set(clave, lista)
+  }
+  for (const lista of indice.values()) lista.sort((a, b) => a.tiempo - b.tiempo)
+  return indice
+}
+
+/** El rebote con motivo claro más reciente ANTERIOR a «tiempo», o null. */
+export function motivoHeredado(indice, correo, tiempo) {
+  const lista = indice?.get(String(correo ?? '').trim().toLowerCase())
+  if (!lista || !Number.isFinite(tiempo)) return null
+  let elegido = null
+  for (const r of lista) {
+    if (r.tiempo < tiempo) elegido = r
+    else break
+  }
+  return elegido
+}
+
+/**
+ * Status de correo (reglas 4.1, en orden).
+ * 1. Entregado o Sin confirmación → MANTENER, sin motivo.
+ * 2. Rebote: grupo según la tabla. CORREGIR solo si el grupo es «Correo no existe» o «Dominio no existe»
+ *    (aunque Brevo lo haya marcado temporal: se muestra «Dominio no existe (Brevo lo marcó temporal)»).
+ * 3. «Brevo no dio motivo» con un rebote anterior claro (heredado) → toma el grupo y motivo de ese rebote.
+ * @param {{estado: string, motivo?: string|null}} final  resultado de estadoFinal
+ * @param {{motivo: string, tiempo: number}|null} [heredado]  de motivoHeredado
+ * @returns {{status: 'CORREGIR'|'MANTENER', motivoTecnico: string|null, categoria: string|null, grupo: string|null,
+ *   codigo: string|null, motivoBrevo: string|null, heredadoDe: string|null}}
+ */
+export function statusCorreo({ estado, motivo }, heredado = null) {
+  const vacio = { status: 'MANTENER', motivoTecnico: null, categoria: null, grupo: null, codigo: null, motivoBrevo: null, heredadoDe: null }
+  if (estado !== 'rebote_temporal' && estado !== 'rebote_permanente') return vacio
+  let r = grupoRebote(motivo)
+  let texto = motivo
+  let heredadoDe = null
+  if (r.grupo === 'sin_motivo' && heredado) {
+    r = grupoRebote(heredado.motivo)
+    texto = heredado.motivo
+    heredadoDe = new Date(heredado.tiempo).toISOString()
+  }
+  const g = GRUPOS_REBOTE[r.grupo]
+  const categoria = r.grupo === 'dominio' && estado === 'rebote_temporal' && !heredadoDe ? 'Dominio no existe (Brevo lo marcó temporal)' : g.etiqueta
+  return {
+    status: g.corregir ? 'CORREGIR' : 'MANTENER',
+    motivoTecnico: r.motivo,
+    categoria,
+    grupo: r.grupo,
+    codigo: codigoSmtp(texto),
+    motivoBrevo: textoBrevo(texto),
+    heredadoDe,
+  }
+}
+
+/**
+ * Estado final + status de UN destinatario en UNA campaña, con herencia de motivo.
+ * indice = indiceMotivos de TODOS los eventos (si no se da, se arma solo con estos).
+ */
+export function clasificarEnvio(eventos = [], indice = indiceMotivos(eventos)) {
+  const final = estadoFinal(eventos)
+  let heredado = null
+  if (final.estado === 'rebote_temporal' || final.estado === 'rebote_permanente') {
+    const tipo = final.estado === 'rebote_temporal' ? 'soft_bounce' : 'hard_bounce'
+    const tiempo = Math.max(...eventos.filter((e) => e.evento === tipo).map((e) => Date.parse(e.fecha_evento)).filter(Number.isFinite))
+    heredado = motivoHeredado(indice, eventos[0]?.correo, tiempo)
+  }
+  return { final, s: statusCorreo(final, heredado) }
 }
 
 // --- Sección 5: apertura y clic de cada destinatario ---

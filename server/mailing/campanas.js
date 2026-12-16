@@ -12,7 +12,8 @@
  * Caché en memoria del servidor (10 min) y en Vercel (5 min). Si Brevo falla y hay una copia anterior, se usa esa.
  * Documentación: docs/marketing/v2/MAILING.md, secciones 6, 7 y 10.
  */
-import { leerCargosManuales } from '../mktSupabase.js'
+import { leerCargosManuales, leerEventosPrueba } from '../mktSupabase.js'
+import { descontarPruebas } from './sinPruebas.js'
 import { objetivoDeTexto, textoDeHtml } from '../../src/modulos/marketing/marketing-v2/datos/objetivo.js'
 import { cargoDesdeNombre, cargoFinal, esCampanaPrueba, semaforoEntrega, tasas, totalesDesdeBrevo } from './reglas.js'
 
@@ -101,7 +102,7 @@ async function campanasPorEstado(estado, opciones) {
 }
 
 /** Lee Brevo (y los cargos manuales) y arma la respuesta. Sin caché. */
-export async function cargarCampanas({ env = process.env, fetchFn = fetch, esperaMs = BREVO_ESPERA_MS, leerCargos = leerCargosManuales } = {}) {
+export async function cargarCampanas({ env = process.env, fetchFn = fetch, esperaMs = BREVO_ESPERA_MS, leerCargos = leerCargosManuales, leerPruebas = leerEventosPrueba } = {}) {
   const llave = String(env?.BREVO_API_KEY ?? '').trim()
   if (!llave) throw new ErrorRuta(503, 'Falta configurar BREVO_API_KEY en el servidor.')
   const opciones = { llave, fetchFn, esperaMs }
@@ -116,7 +117,14 @@ export async function cargarCampanas({ env = process.env, fetchFn = fetch, esper
     avisos.push('No se pudieron leer los cargos elegidos a mano; se muestra el cargo sugerido por el nombre.')
   }
 
-  const campanas = [...programadas, ...enviadas].map((c) => filaCampana(c, cargos))
+  let campanas = [...programadas, ...enviadas].map((c) => filaCampana(c, cargos))
+  // Opción B (16/12/2026): los envíos a correos de prueba se descuentan de los totales de Brevo (sinPruebas.js).
+  try {
+    campanas = descontarPruebas(campanas, await leerPruebas({ env, fetchFn }))
+  } catch (err) {
+    console.warn('[Mailing] no se pudieron leer los envíos de prueba:', err?.message || 'error desconocido')
+    avisos.push('No se pudieron descontar los envíos a correos de prueba; los totales son los de Brevo.')
+  }
   // edicionHabilitada: hay clave de Marketing en el servidor (la clave nunca se envía).
   return { actualizado: new Date().toISOString(), campanas, avisos, edicionHabilitada: Boolean(String(env?.MKT_CLAVE_EDICION ?? '').trim()) }
 }

@@ -1863,3 +1863,206 @@
 .mkv2 .mkv2-rp-inter b.is-sin { font-size: 12px; font-weight: 600; color: #6b7080; }
 .mkv2 .mkv2-rp-mes { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #c3c7d3; }
 .mkv2 .mkv2-rp-mes b { color: var(--fv2-texto); font-variant-numeric: tabular-nums; }
+
+/* ---------------- Mailing · Correos por corregir con rebotes por persona (15/12/2026, PorCorregir.jsx) ---------------- */
+.mkv2 .mkv2-pc-kpis { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.mkv2 .mkv2-pc-kpi {
+  display: grid; align-content: start; gap: 4px; padding: 14px 16px; border-radius: 14px;
+  background: var(--fv2-tarjeta); border: 1px solid var(--fv2-borde); border-top: 3px solid var(--fv2-azul);
+}
+.mkv2 .mkv2-pc-kpi small { font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-kpi strong { font-size: 30px; font-weight: 900; line-height: 1.1; color: var(--fv2-texto); font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-pc-kpi > span { font-size: 11.5px; line-height: 1.45; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-kpi.is-rojo { border-top-color: var(--mkv2-duro, #c43c50); background: linear-gradient(180deg, rgba(196, 60, 80, .14), var(--fv2-tarjeta) 70%); }
+.mkv2 .mkv2-pc-kpi.is-rojo strong { font-size: 40px; color: #ff8a99; }
+.mkv2 .mkv2-pc-kpi.is-ambar { border-top-color: #d9a520; }
+.mkv2 .mkv2-pc-kpi.is-ambar strong { color: #f0c15a; }
+.mkv2 .mkv2-pc-kpi.is-verde { border-top-color: var(--fv2-verde-claro, #3f9c85); }
+.mkv2 .mkv2-pc-kpi b.is-rojo, .mkv2 .mkv2-pc-ventana strong.is-rojo { color: #ff8a99; }
+.mkv2 .mkv2-pc-kpi b.is-ambar, .mkv2 .mkv2-pc-ventana strong.is-ambar { color: #f0c15a; }
+
+/* Tarjetas de ejecutivo */
+.mkv2 .mkv2-pc-ejecutivo {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: 4px 12px;
+  width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--fv2-tarjeta); border: 1px solid var(--fv2-borde); border-radius: 12px; transition: transform .16s, border-color .16s;
+}
+.mkv2 .mkv2-pc-ejecutivo:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .2); }
+.mkv2 .mkv2-pc-ejecutivo:focus-visible { outline: 2px solid var(--fv2-azul-claro); outline-offset: 2px; }
+.mkv2 .mkv2-pc-ejecutivo.is-posible { border-style: dashed; border-color: rgba(217, 165, 32, .55); background: rgba(217, 165, 32, .06); }
+.mkv2 .mkv2-pc-ejecutivo.is-posible .mkv2-avatar { background: rgba(217, 165, 32, .18); color: #f0c15a; }
+.mkv2 .mkv2-pc-ejecutivo.is-sin .mkv2-avatar { background: rgba(255, 255, 255, .08); color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-ejecutivo.is-mas { display: flex; justify-content: center; color: #7fb0f0; font-weight: 800; border-style: dashed; }
+.mkv2 .mkv2-pc-ejecutivo-datos { display: grid; gap: 3px; min-width: 0; grid-row: span 2; }
+.mkv2 .mkv2-pc-ejecutivo-datos strong { overflow: hidden; font-size: 13px; color: var(--fv2-texto); text-overflow: ellipsis; white-space: nowrap; }
+.mkv2 .mkv2-pc-ejecutivo-datos small { font-size: 10.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-ejecutivo-num { justify-self: end; font-size: 22px; font-weight: 900; color: #ff8a99; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-pc-ejecutivo.is-posible .mkv2-pc-ejecutivo-num { color: #f0c15a; }
+.mkv2 .mkv2-pc-barrita { display: flex; gap: 2px; height: 5px; margin: 3px 0 1px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .07); }
+.mkv2 .mkv2-pc-barrita i, .mkv2 .mkv2-pc-leyenda i { display: inline-block; height: 100%; }
+.mkv2 .mkv2-pc-barrita i.is-rojo, .mkv2 .mkv2-pc-leyenda i.is-rojo { background: #e0566b; }
+.mkv2 .mkv2-pc-barrita i.is-ambar, .mkv2 .mkv2-pc-leyenda i.is-ambar { background: #d9a520; }
+.mkv2 .mkv2-pc-leyenda i { width: 10px; height: 10px; margin-right: 3px; border-radius: 3px; vertical-align: -1px; }
+
+/* Etiquetas de motivo, rayitas y chips */
+.mkv2 .mkv2-pc-motivo { display: grid; gap: 3px; justify-items: start; min-width: 0; }
+.mkv2 .mkv2-pc-motivo small { max-width: 300px; overflow: hidden; font-size: 10.5px; color: var(--fv2-tenue); text-overflow: ellipsis; white-space: nowrap; }
+.mkv2 .mkv2-pc-etiqueta { padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.mkv2 .mkv2-pc-etiqueta.is-no_existe { background: rgba(224, 86, 107, .18); color: #ff8a99; }
+.mkv2 .mkv2-pc-etiqueta.is-dominio { background: rgba(217, 165, 32, .18); color: #f0c15a; }
+.mkv2 .mkv2-pc-etiqueta.is-temporal { background: rgba(79, 143, 216, .18); color: #8fb9f2; }
+.mkv2 .mkv2-pc-etiqueta.is-bloqueo { background: rgba(150, 110, 220, .2); color: #c3a8f5; }
+.mkv2 .mkv2-pc-etiqueta.is-sin_motivo { background: rgba(255, 255, 255, .08); color: #c3c7d3; }
+.mkv2 .mkv2-pc-campanas { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.mkv2 .mkv2-pc-campanas b { min-width: 16px; font-size: 14px; font-weight: 900; color: var(--fv2-texto); text-align: right; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-pc-rayitas { display: inline-flex; align-items: center; gap: 2px; }
+.mkv2 .mkv2-pc-rayitas i { width: 4px; height: 12px; border-radius: 2px; background: #d9a520; }
+.mkv2 .mkv2-pc-rayitas.is-muchas i { background: #e0566b; }
+.mkv2 .mkv2-pc-rayitas b { margin-left: 3px; font-size: 10px; color: #ff8a99; }
+.mkv2 .mkv2-pc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.mkv2 .mkv2-pc-filtro {
+  padding: 5px 12px; border-radius: 99px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  background: var(--fv2-elevado); border: 1px solid var(--fv2-borde); color: #c3c7d3;
+}
+.mkv2 .mkv2-pc-filtro.is-activo { background: var(--mkv2-duro, #c43c50); border-color: var(--mkv2-duro, #c43c50); color: #fff; }
+.mkv2 .mkv2-pc-sub { display: block; font-size: 10.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-tabla .mkv2-celda-correo { min-width: 225px; }
+.mkv2 .mkv2-pc-tabla td { padding-top: 8px; padding-bottom: 8px; vertical-align: middle; }
+.mkv2 .mkv2-pc-ultimo { font-size: 12px; white-space: nowrap; }
+.mkv2 .mkv2-pc-ver-todos { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--fv2-tenue); }
+
+/* Otros rebotes */
+.mkv2 .mkv2-pc-otros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mkv2 .mkv2-pc-otro {
+  display: grid; gap: 6px; padding: 13px 14px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--fv2-caja); border: 1px solid var(--fv2-borde); border-left: 4px solid #8fb9f2; border-radius: 12px;
+}
+.mkv2 .mkv2-pc-otro.is-bloqueo { border-left-color: #c3a8f5; }
+.mkv2 .mkv2-pc-otro.is-sin_motivo { border-left-color: #8c93a3; }
+.mkv2 .mkv2-pc-otro.is-activo, .mkv2 .mkv2-pc-otro:hover { border-color: rgba(255, 255, 255, .22); }
+.mkv2 .mkv2-pc-otro-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; }
+.mkv2 .mkv2-pc-otro-cabeza strong { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-pc-otro small { font-size: 11.5px; line-height: 1.45; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-otros-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 8px; font-size: 13px; }
+
+/* Ventana del ejecutivo */
+.mkv2 .mkv2-pc-ventana { width: min(1240px, 100%); max-height: 92vh; padding: 0; overflow: auto; animation: mkv2-abre .2s ease both; }
+.mkv2 .mkv2-pc-ventana > .mkv2-alerta-ambar { margin: 12px 22px 0; }
+.mkv2 .mkv2-pc-ventana-cabeza {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 22px;
+  background: var(--fv2-tarjeta); border-bottom: 1px solid var(--fv2-borde);
+}
+.mkv2 .mkv2-pc-ventana-cabeza .mkv2-avatar { grid-row: auto; }
+.mkv2 .mkv2-pc-ventana-cabeza > div { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
+.mkv2 .mkv2-pc-ventana-cabeza strong { font-size: 16px; color: #fff; }
+.mkv2 .mkv2-pc-ventana-cabeza small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-ventana-cabeza .mkv2-x { margin-left: 0; }
+.mkv2 .mkv2-pc-chip { padding: 4px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.mkv2 .mkv2-pc-chip.is-rojo { background: rgba(224, 86, 107, .18); color: #ff8a99; }
+.mkv2 .mkv2-pc-chip.is-ambar { background: rgba(217, 165, 32, .16); color: #f0c15a; }
+.mkv2 .mkv2-pc-chip.is-verde { background: rgba(63, 156, 133, .2); color: #6fd3a6; }
+.mkv2 .mkv2-pc-ventana-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 18px; padding: 16px 22px 20px; }
+.mkv2 .mkv2-pc-ventana-cuerpo.is-solo { grid-template-columns: minmax(0, 1fr); }
+.mkv2 .mkv2-pc-numeritos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.mkv2 .mkv2-pc-numeritos span { display: grid; gap: 2px; padding: 9px 10px; border-radius: 10px; background: var(--fv2-caja); border: 1px solid var(--fv2-borde); font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-numeritos strong { font-size: 20px; font-weight: 900; color: var(--fv2-texto); font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-pc-clientes { display: grid; gap: 10px; }
+.mkv2 .mkv2-pc-cliente { border: 1px solid var(--fv2-borde); border-left: 3px solid #e0566b; border-radius: 10px; background: var(--fv2-caja); overflow: hidden; }
+.mkv2 .mkv2-pc-cliente-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 12px; background: rgba(255, 255, 255, .03); border-bottom: 1px solid var(--fv2-borde); }
+.mkv2 .mkv2-pc-cliente-cabeza strong { font-size: 13px; }
+.mkv2 .mkv2-pc-cliente-cabeza small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-correo {
+  display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer;
+}
+.mkv2 .mkv2-pc-correo + .mkv2-pc-correo { border-top: 1px solid var(--fv2-borde); }
+.mkv2 .mkv2-pc-correo .mkv2-pc-motivo, .mkv2 .mkv2-pc-correo .mkv2-pc-etiqueta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mkv2 .mkv2-pc-correo-datos { display: grid; gap: 1px; min-width: 0; }
+.mkv2 .mkv2-pc-correo-datos strong { overflow: hidden; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.mkv2 .mkv2-pc-correo-datos small { font-size: 10.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-estado { padding: 2px 8px; border-radius: 99px; background: rgba(217, 165, 32, .14); color: #f0c15a; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+.mkv2 .mkv2-pc-estado.is-pendiente { background: rgba(224, 86, 107, .16); color: #ff8a99; }
+.mkv2 .mkv2-pc-estado.is-pendiente.is-vencido { background: rgba(224, 86, 107, .3); color: #ffb3bd; }
+.mkv2 .mkv2-pc-estado.is-avisado { background: rgba(217, 165, 32, .16); color: #f0c15a; }
+.mkv2 .mkv2-pc-estado.is-corregido { background: rgba(63, 156, 133, .18); color: #7fd6b9; }
+.mkv2 .mkv2-pc-estado.is-confirmado { background: rgba(63, 156, 133, .3); color: #a5eccf; }
+.mkv2 .mkv2-pc-estado.is-quitado { background: rgba(255, 255, 255, .08); color: var(--fv2-tenue); }
+
+/* Correos corregidos (15/12/2026, Corregidos.jsx): avance, viejo tachado → nuevo en verde */
+.mkv2 .mkv2-pc-kpi b.is-verde { color: #7fd6b9; }
+.mkv2 .mkv2-pc-avance { display: block; height: 5px; margin: 2px 0; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .08); }
+.mkv2 .mkv2-pc-avance i { display: block; height: 100%; border-radius: 99px; background: #3f9c85; }
+.mkv2 .mkv2-pc-chips.is-estados { margin-bottom: 4px; }
+/* Con la columna «Estado» el listado sigue cabiendo a 1366 px (motivo más angosto, celdas más juntas). */
+.mkv2 .mkv2-pc-tabla.con-estado th, .mkv2 .mkv2-pc-tabla.con-estado td { padding-left: 8px; padding-right: 8px; }
+.mkv2 .mkv2-pc-tabla.con-estado .mkv2-pc-motivo { max-width: 200px; }
+.mkv2 .mkv2-pc-tabla.con-estado .mkv2-pc-motivo small { max-width: 200px; }
+.mkv2 .mkv2-pc-tabla.con-estado .mkv2-pc-etiqueta { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.mkv2 .mkv2-cg-cambio { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px; min-width: 0; font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-cg-cambio s { color: #ff8a99; opacity: .8; }
+.mkv2 .mkv2-cg-cambio b { color: #7fd6b9; font-weight: 700; }
+.mkv2 .mkv2-cg-autor { color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-correo.is-corregido { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; cursor: default; }
+.mkv2 .mkv2-pc-derecha { display: grid; align-content: start; gap: 10px; }
+.mkv2 .mkv2-pc-campos { display: grid; gap: 6px; }
+.mkv2 .mkv2-pc-campos label, .mkv2 .mkv2-pc-asunto { display: grid; grid-template-columns: 54px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 11.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-asunto strong { font-size: 12px; color: var(--fv2-texto); }
+.mkv2 .mkv2-pc-nota-envio { margin: 0; font-size: 11.5px; font-weight: 700; color: #f0c15a; }
+/* El aviso mide 620 px: la vista previa lo muestra completo, achicado al 70 %. */
+.mkv2 .mkv2-pc-vista-caja { height: 560px; overflow: hidden; border: 1px solid var(--fv2-borde); border-radius: 10px; background: #eceef4; }
+.mkv2 .mkv2-pc-vista { width: 670px; height: 800px; border: 0; transform: scale(.7); transform-origin: 0 0; background: #eceef4; }
+.mkv2 .mkv2-pc-historial { display: grid; gap: 4px; font-size: 12px; }
+.mkv2 .mkv2-pc-historial ul { margin: 0; padding-left: 18px; color: #c3c7d3; }
+.mkv2 .mkv2-pc-historial small { color: var(--fv2-tenue); }
+
+@media (max-width: 1100px) {
+  .mkv2 .mkv2-pc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mkv2 .mkv2-pc-ventana-cuerpo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .mkv2 .mkv2-pc-otros, .mkv2 .mkv2-pc-kpis, .mkv2 .mkv2-pc-numeritos { grid-template-columns: minmax(0, 1fr); }
+  .mkv2 .mkv2-pc-correo { grid-template-columns: auto minmax(0, 1fr); }
+}
+
+/* Detalle de las tarjetas «Rebote duro» / «Rebote temporal» */
+.mkv2 .mkv2-pc-personas { width: min(1180px, 100%); }
+.mkv2 .mkv2-pc-personas .fv2-tabla-caja { max-height: 60vh; overflow: auto; }
+.mkv2 .mkv2-pc-nota-pie { margin: 12px 0 0; font-size: 11px; color: var(--fv2-tenue); }
+
+/* Resultados generales · «Personas con rebote» (indicador principal, 15/12/2026) */
+.mkv2 .mkv2-personas-rebote {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; width: 100%; margin-bottom: 12px; padding: 14px 20px;
+  text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: 14px;
+  background: linear-gradient(100deg, rgba(196, 60, 80, .2), var(--fv2-tarjeta) 55%); border: 1px solid rgba(196, 60, 80, .4);
+}
+.mkv2 .mkv2-personas-rebote:hover { border-color: rgba(255, 138, 153, .7); }
+.mkv2 .mkv2-personas-rebote:focus-visible { outline: 2px solid var(--fv2-azul-claro); outline-offset: 2px; }
+.mkv2 .mkv2-personas-num { font-size: 46px; font-weight: 900; line-height: 1; color: #ff8a99; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-personas-texto { display: grid; gap: 4px; }
+.mkv2 .mkv2-personas-texto strong { font-size: 17px; font-weight: 800; color: var(--fv2-texto); }
+.mkv2 .mkv2-personas-texto small { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-personas-partes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.mkv2 .mkv2-personas-partes > span { display: grid; gap: 1px; min-width: 92px; padding: 6px 10px; border-radius: 10px; background: var(--fv2-caja); border: 1px solid var(--fv2-borde); border-top: 3px solid #8c93a3; font-size: 10.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-personas-partes b { font-size: 16px; font-weight: 900; color: var(--fv2-texto); font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-personas-partes .is-rojo { border-top-color: #e0566b; }
+.mkv2 .mkv2-personas-partes .is-azul { border-top-color: #8fb9f2; }
+.mkv2 .mkv2-personas-partes .is-morado { border-top-color: #c3a8f5; }
+@media (max-width: 1000px) { .mkv2 .mkv2-personas-rebote { grid-template-columns: auto minmax(0, 1fr); } .mkv2 .mkv2-personas-partes { grid-column: 1 / -1; justify-content: flex-start; } }
+
+/* Notita mini (por ejemplo, la clasificación del dashboard en «Incidencias de entrega»). */
+.mkv2 .mkv2-nota.mkv2-nota-mini { margin-top: 2px; font-size: 10.5px; opacity: .8; }
+
+/* Cumplimiento por ejecutivo (16/12/2026): verde ≥80 %, ámbar 50–79 %, rojo <50 % */
+.mkv2 .mkv2-pc-cumple { display: grid; gap: 2px; margin-top: 3px; }
+.mkv2 .mkv2-pc-cumple-barra { display: block; height: 5px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .07); }
+.mkv2 .mkv2-pc-cumple-barra i { display: block; height: 100%; border-radius: 99px; background: var(--fv2-tenue); }
+.mkv2 .mkv2-pc-cumple.is-verde .mkv2-pc-cumple-barra i { background: #3fbf7f; }
+.mkv2 .mkv2-pc-cumple.is-ambar .mkv2-pc-cumple-barra i { background: #e0a526; }
+.mkv2 .mkv2-pc-cumple.is-rojo .mkv2-pc-cumple-barra i { background: #e0566a; }
+.mkv2 .mkv2-pc-cumple.is-verde small { color: #7fd8a8; }
+.mkv2 .mkv2-pc-cumple.is-ambar small { color: #f0c46a; }
+.mkv2 .mkv2-pc-cumple.is-rojo small { color: #f08a98; }
+.mkv2 .mkv2-pc-izquierda > .mkv2-pc-cumple { margin: 2px 0 10px; }
+.mkv2 .mkv2-subtitulo-bloque.is-verde { color: #7fd8a8; }
+.mkv2 .mkv2-pc-ejecutivo.is-aldia { border-color: rgba(63, 191, 127, .45); background: rgba(63, 191, 127, .07); }
+.mkv2 .mkv2-pc-ejecutivo.is-aldia .mkv2-avatar { background: rgba(63, 191, 127, .18); color: #7fd8a8; }
+.mkv2 .mkv2-pc-ejecutivo.is-aldia .mkv2-pc-ejecutivo-num { color: #7fd8a8; }

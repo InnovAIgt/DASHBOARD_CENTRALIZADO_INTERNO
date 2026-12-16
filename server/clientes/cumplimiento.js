@@ -21,6 +21,8 @@
  * correos_usuarios (ejecutivo_id, correo: correo de cada ejecutivo, para prellenar el aviso).
  */
 import pg from 'pg'
+import { aplicarReemplazoCartera, aplicarReemplazoFilas } from './reemplazoEjecutivos.js'
+import { quitarPruebasStore } from './registrosPrueba.js'
 
 /** Código del proyecto Supabase de Cumplimiento de Clientes (no es secreto: aparece en su dirección pública). */
 export const CC_PROYECTO = 'grultaxaxbcruzoeljld'
@@ -57,6 +59,18 @@ export const CONSULTA_CARTERA = `
    order by e.nombre, c.pais`
 
 /** Conteos (sin datos personales) para la primera revisión. */
+/**
+ * Historial de cambios de CORREO de los contactos (tabla historial del Store; decisión de Keily, 15/12/2026). Solo
+ * para saber si un correo por corregir ya se cambió: cliente, cargo, correo anterior, nuevo, fecha y autor.
+ */
+export const CONSULTA_HISTORIAL_CORREOS = `
+  select c.pais, c.codigo, c.nombre as cliente, e.nombre as ejecutivo, h.cargo, h.anterior, h.nuevo,
+         h.creado_en, h.autor_nombre
+    from public.historial h
+    join public.clientes c on c.id = h.cliente_id
+    left join public.ejecutivos e on e.id = c.ejecutivo_id
+   where h.campo = 'email'`
+
 export const CONSULTA_CONTEOS = `
   select (select count(*) from public.clientes) as clientes,
          (select count(*) from public.ejecutivos) as ejecutivos,
@@ -113,7 +127,9 @@ export async function leerSoloLectura(sql, { env = process.env, Cliente = pg.Cli
     await cliente.query('BEGIN TRANSACTION READ ONLY')
     await cliente.query(`SET LOCAL statement_timeout = ${Number(CC_ESPERA_MS)}`)
     const r = await cliente.query(consulta)
-    return r.rows
+    // PUNTOS CENTRALES (toda lectura pasa por aquí): quitar registros de prueba (registrosPrueba.js) y reemplazo de
+    // ejecutivos (reemplazoEjecutivos.js).
+    return aplicarReemplazoFilas(quitarPruebasStore(r.rows))
   } finally {
     try { await cliente.query('ROLLBACK') } catch { /* la conexión ya se cierra */ }
     await cliente.end().catch(() => {})
@@ -123,15 +139,26 @@ export async function leerSoloLectura(sql, { env = process.env, Cliente = pg.Cli
 let copia = null // { filas, vence }
 
 /** Solo para pruebas. */
-export function vaciarCacheCumplimiento() { copia = null; copiaCartera = null }
+export function vaciarCacheCumplimiento() { copia = null; copiaCartera = null; copiaHistorial = null }
+
+let copiaHistorial = null // { filas, vence }
+
+/** Cambios de correo del historial del Store (caché de 30 min), con el reemplazo de ejecutivos aplicado. */
+export async function historialCorreosCumplimiento({ env = process.env, Cliente = pg.Client, ahora = Date.now() } = {}) {
+  if (copiaHistorial && copiaHistorial.vence > ahora) return copiaHistorial.filas
+  const filas = await leerSoloLectura(CONSULTA_HISTORIAL_CORREOS, { env, Cliente }) // reemplazo ya aplicado al leer
+  copiaHistorial = { filas, vence: ahora + CC_CACHE_MS }
+  return filas
+}
 
 let copiaCartera = null // { filas, vence }
 
 /** Cartera por ejecutivo y país (caché de 30 min, como los contactos). [{ejecutivo, pais, clientes}] */
 export async function carteraCumplimiento({ env = process.env, Cliente = pg.Client, ahora = Date.now() } = {}) {
   if (copiaCartera && copiaCartera.vence > ahora) return copiaCartera.filas
-  const filas = (await leerSoloLectura(CONSULTA_CARTERA, { env, Cliente }))
-    .map((f) => ({ ejecutivo: f.ejecutivo, pais: f.pais, clientes: Number(f.clientes) || 0 }))
+  // El reemplazo de ejecutivos se aplica al leer; aquí solo se juntan las filas del mismo ejecutivo y país.
+  const filas = aplicarReemplazoCartera((await leerSoloLectura(CONSULTA_CARTERA, { env, Cliente }))
+    .map((f) => ({ ejecutivo: f.ejecutivo, pais: f.pais, clientes: Number(f.clientes) || 0 })))
   copiaCartera = { filas, vence: ahora + CC_CACHE_MS }
   return filas
 }
@@ -139,6 +166,7 @@ export async function carteraCumplimiento({ env = process.env, Cliente = pg.Clie
 /** Contactos con correo de Cumplimiento (caché de 30 min en el servidor). */
 export async function contactosCumplimiento({ env = process.env, Cliente = pg.Client, ahora = Date.now() } = {}) {
   if (copia && copia.vence > ahora) return copia.filas
+  // Reemplazo de ejecutivos ya aplicado en leerSoloLectura (nombre nuevo y SOLO el correo del reemplazo).
   const filas = await leerSoloLectura(CONSULTA_CRUCE, { env, Cliente })
   copia = { filas, vence: ahora + CC_CACHE_MS }
   return filas

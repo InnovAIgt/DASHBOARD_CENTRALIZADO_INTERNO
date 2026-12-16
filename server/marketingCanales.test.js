@@ -17,7 +17,8 @@ function respuesta() {
 
 test('todas las rutas de antes tienen su manejador; reuniones (Flujo de ventas) no pasa por aquí', () => {
   // Nueva (25/11/2026): «Año» de Redes, en la misma función (no suma funciones en Vercel).
-  assert.deepEqual(Object.keys(RUTAS_CANALES).sort(), [...RUTAS_DE_ANTES, 'redes/anio'].sort())
+  // Nuevas (15/12/2026): envío de avisos a ejecutivos (apagado por defecto) y su cron, también en la misma función.
+  assert.deepEqual(Object.keys(RUTAS_CANALES).sort(), [...RUTAS_DE_ANTES, 'redes/anio', 'mailing/avisos', 'mailing/avisos-programados', 'mailing/resumen-diario'].sort())
   assert.equal(RUTAS_CANALES.reuniones, undefined)
 })
 

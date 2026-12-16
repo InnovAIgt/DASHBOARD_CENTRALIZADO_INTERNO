@@ -28,7 +28,7 @@ test('gruposEjecutivos: exacta, posible y sin identificar; direcciones únicas y
 test('textoCorreo: asunto con plazo; el grupo posible dice «confirmar antes de corregir»', () => {
   const g = gruposEjecutivos(FILAS)
   const exacta = textoCorreo(g.exacta[0])
-  assert.match(exacta.asunto, /^CORREOS POR CORREGIR \| 1 caso \| Plazo máximo: 48 horas$/)
+  assert.match(exacta.asunto, /^CORREOS POR CORREGIR \| 1 caso \| Plazo máximo: 24 horas$/)
   assert.ok(exacta.cuerpo.includes(ENLACE_CORREGIR))
   const posible = textoCorreo(g.posible[0])
   assert.match(posible.asunto, /CONFIRMAR ANTES DE CORREGIR/)
@@ -41,7 +41,7 @@ test('htmlCorreo: enlace correcto, plazo y todo escapado', () => {
   const html = htmlCorreo(g.exacta[0])
   assert.ok(html.includes(`href="${ENLACE_CORREGIR}"`))
   assert.ok(html.includes('IR A CORREGIR →'))
-  assert.ok(html.includes('Plazo: 48 horas.'))
+  assert.ok(html.includes('Plazo: 24 horas.'))
   assert.ok(!html.includes('<script>'))
   assert.ok(html.includes('Ana &lt;Ejemplo&gt;'))
   assert.equal(esc(`a&b<"'>`), 'a&amp;b&lt;&quot;&#39;&gt;')

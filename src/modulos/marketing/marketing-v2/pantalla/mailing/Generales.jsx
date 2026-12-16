@@ -2,7 +2,7 @@
 // Dinámico como la referencia: los filtros cambian todo al momento (números y barras se animan hacia el valor nuevo),
 // cada tarjeta, etapa, sector y cifra abre la sub-pestaña que corresponde ya enfocada (abrir), y el globo muestra el
 // valor exacto. Totales reales de Brevo; lo que necesita detalle por persona viene del webhook. Nunca correos.
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, Download, Eye, MousePointerClick, Send, X } from 'lucide-react'
 import { columnasCampana, textosCampana } from '../../datos/campana.js'
 import { aCsv, descargarCsv } from '../../datos/csv.js'
@@ -23,6 +23,8 @@ import {
   Numero, Pct, PildoraEntrega, Tarjeta, TablaOrdenable, TarjetaBajita, TEXTO_WEBHOOK, TituloCampana,
 } from './piezas.jsx'
 import { TarjetaLeads } from './Leads.jsx'
+import { GRUPOS, notaPersonas, notaPruebas, partesIncidencias, resumenRebotes, tarjetasRebote } from '../../datos/rebotes.js'
+import { TablaPersonas } from './PorCorregir.jsx'
 
 /** Abre «Detalle por correo» enfocado en un estado. */
 const verDetalle = (abrir, estado, titulo) => () => abrir({ vista: 'detalle', estado, titulo })
@@ -31,29 +33,83 @@ const verDetalle = (abrir, estado, titulo) => () => abrir({ vista: 'detalle', es
  * Las 6 tarjetas compactas (maqueta de tarjetas), con color por significado. Totales de Brevo.
  * El título va corto en una línea; el nombre completo y la explicación, en el globo del «?».
  */
-function Indicadores({ t, abrir }) {
+function Indicadores({ t, tr, abrir, verPersonas }) {
   const kpi = (titulo, completo, icono, valor, tasa, base, ayuda, color, estado) => <Kpi key={titulo} titulo={titulo} icono={icono}
     valor={<Numero n={valor} />} porcentaje={<Pct n={tasa} />} base={base} medidor={tasa ?? null} color={color}
     tip={`${completo}: ${numero(valor)} · ${pct(tasa)} ${base}\n${ayuda}\nClic para ver los destinatarios`} onClick={verDetalle(abrir, estado, completo)} />
+  // Rebotes (15/12/2026): con detalle por correo, el número es de PERSONAS y el % de envíos con nuestra clasificación.
+  // Sin detalle, quedan los totales de Brevo como antes. Sin aclaraciones en la tarjeta (pedido de Keily).
+  const rebote = (titulo, icono, tipo, color, estado, valorBrevo, tasaBrevo, ayudaBrevo) => (tr
+    ? <Kpi key={titulo} titulo={titulo} icono={icono} valor={<Numero n={tr[tipo].personas} />} porcentaje={<Pct n={tr[tipo].pct} />} base="de los envíos"
+      medidor={tr[tipo].pct ?? null} color={color} tip={`${titulo}: ${numero(tr[tipo].personas)} personas · ${pct(tr[tipo].pct)} de los envíos\nClic para ver la lista`}
+      onClick={() => verPersonas(tipo)} />
+    : kpi(titulo, titulo, icono, valorBrevo, tasaBrevo, 'de los envíos', ayudaBrevo, color, estado))
   return <div className="mkv2-kpis6">
     {kpi('Enviados', 'Correos enviados', Send, t.enviados, t.enviados ? 100 : null, 'de la selección', `Todos los destinatarios · ${numero(t.campanas)} campañas.`, COLOR_MAILING.enviados, 'todos')}
     {kpi('Entregados', 'Entregados', Check, t.entregados, t.tasas.entrega, 'de los envíos', 'Sin rebote posterior.', COLOR_MAILING.entregados, 'entregado')}
     {kpi('Apertura', 'Apertura registrada', Eye, t.aperturas, t.tasas.apertura, 'de entregados', `Incluye aperturas automáticas (Apple MPP ${numero(t.aperturasApple)}). No confirma lectura humana.`, COLOR_MAILING.apertura, 'apertura')}
     {kpi('Clic', 'Clic registrado', MousePointerClick, t.clics, t.tasas.clic, 'de entregados', 'Origen humano no confirmado.', COLOR_MAILING.clic, 'clic')}
-    {kpi('Rebote temporal', 'Rebote temporal', AlertTriangle, t.reboteTemporal, t.tasas.reboteTemporal, 'de los envíos', 'Problema temporal de entrega (buzón lleno, servidor caído…).', COLOR_MAILING.temporal, 'rebote_temporal')}
-    {kpi('Rebote duro', 'Rebote duro', X, t.rebotePermanente, t.tasas.rebotePermanente, 'de los envíos', 'Rechazo permanente de la dirección.', COLOR_MAILING.duro, 'rebote_permanente')}
+    {rebote('Rebote temporal', AlertTriangle, 'temporal', COLOR_MAILING.temporal, 'rebote_temporal', t.reboteTemporal, t.tasas.reboteTemporal, 'Problema temporal de entrega (buzón lleno, servidor caído…).')}
+    {rebote('Rebote duro', X, 'duro', COLOR_MAILING.duro, 'rebote_permanente', t.rebotePermanente, t.tasas.rebotePermanente, 'Rechazo permanente de la dirección.')}
+  </div>
+}
+
+/**
+ * Indicador PRINCIPAL «Personas con rebote» (15/12/2026): cada persona una vez, aunque rebote en varias campañas.
+ * Debajo, más chico, los rebotes de Brevo (que cuentan por envío). Las tarjetas de Brevo de arriba no cambian.
+ * r = resumenRebotes de las filas por correo (null si no hay detalle: no se inventa un número).
+ */
+function PersonasRebote({ t, r, abrir }) {
+  const rebotes = t.reboteTemporal + t.rebotePermanente
+  const ir = () => abrir({ vista: 'corregir', titulo: 'Correos por corregir' })
+  const partes = r ? [
+    ['Por corregir', r.porCorregir.length, 'is-rojo', 'Correo o dominio que no existe: van al aviso de los ejecutivos.'],
+    ['Temporales', r.otros.temporal.length, 'is-azul', GRUPOS.temporal.que],
+    ['Bloqueados por filtro', r.otros.bloqueo.length, 'is-morado', GRUPOS.bloqueo.que],
+    ['Brevo no dio motivo', r.otros.sin_motivo.length, 'is-gris', GRUPOS.sin_motivo.que],
+  ] : []
+  return <button type="button" className="mkv2-personas-rebote is-clic" onClick={ir}
+    data-tip={r ? `Personas con rebote: ${numero(r.personas)} (cada correo una vez).\nBrevo cuenta ${numero(rebotes)} rebotes porque una misma persona puede rebotar en varias campañas.\nClic para ver Correos por corregir.` : TEXTO_WEBHOOK}>
+    <span className="mkv2-personas-num">{r ? <Numero n={r.personas} /> : '—'}</span>
+    <span className="mkv2-personas-texto">
+      <strong>Personas con rebote</strong>
+      <small>{numero(rebotes)} rebotes en total · una misma persona puede rebotar en varias campañas</small>
+    </span>
+    {r && <span className="mkv2-personas-partes">{partes.map(([nombre, n, clase, tip]) => <span key={nombre} className={clase} data-tip={`${nombre}: ${numero(n)} personas\n${tip}`}><b>{numero(n)}</b>{nombre}</span>)}</span>}
+  </button>
+}
+
+/** Detalle de una tarjeta de rebote: lista de personas y, al pie, la nota gris con los envíos. */
+function VentanaPersonas({ tipo, datos, campanaDe, onCerrar, pruebas = 0 }) {
+  useEffect(() => {
+    const tecla = (e) => { if (e.key === 'Escape') onCerrar() }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [onCerrar])
+  const titulo = tipo === 'duro' ? 'Rebote duro' : 'Rebote temporal'
+  return <div className="mkv2-modal-fondo" onMouseDown={(e) => { if (e.target === e.currentTarget) onCerrar() }}>
+    <div className="mkv2-modal mkv2-pc-personas" role="dialog" aria-modal="true" aria-labelledby="mkv2-personas-titulo">
+      <div className="mkv2-modal-cabeza">
+        <div><h3 id="mkv2-personas-titulo">{titulo} · {numero(datos.personas)} {datos.personas === 1 ? 'persona' : 'personas'}</h3>
+          <p>{pct(datos.pct)} de los envíos · de más campañas con rebote a menos</p></div>
+        <button type="button" className="mkv2-x" onClick={onCerrar} aria-label="Cerrar"><X size={16} /></button>
+      </div>
+      <TablaPersonas lista={datos.lista} campanaDe={campanaDe} vacio="Ninguna persona con los filtros actuales." />
+      <p className="mkv2-nota mkv2-pc-nota-pie">{notaPersonas(datos.envios)}</p>
+      {pruebas > 0 && <p className="mkv2-nota mkv2-nota-mini">{notaPruebas(pruebas)}</p>}
+    </div>
   </div>
 }
 
 /** Fila de calidad en tarjetas bajitas: número + título; la explicación va en el «?». */
-function Calidad({ t, det, cuentas, abrir }) {
+// «Por corregir» ya no va aquí: está en la franja «Personas con rebote» (15/12/2026).
+function Calidad({ t, abrir }) {
   const sinConf = t.sinConfirmacionAjustado
     ? 'Con los totales de Brevo no se puede calcular exacto (la resta dio negativo y se muestra 0).'
     : 'Enviados sin entrega ni rebote informados.'
-  const hayCorregir = cuentas?.corregir != null && det.hayDatos
   return <>
     <Bloque titulo="Lectura, entregas, rebotes y calidad de contactos" />
-    <div className="mkv2-bajitas mkv2-bajitas6">
+    <div className="mkv2-bajitas mkv2-bajitas5">
       <TarjetaBajita valor={<Pct n={t.tasaLectura} />} titulo="Lectura estimada" sub={`${numero(t.lecturaEstimada)} personas`} color={COLOR_MAILING.apertura}
         tip={`Lectura estimada: ${numero(t.lecturaEstimada)} de ${numero(t.entregados)} entregados (${pct(t.tasaLectura)})
 Aperturas sin las automáticas de Apple: personas que abrieron según Brevo (${numero(t.aperturas)}) menos aperturas Apple MPP (${numero(t.aperturasApple)}), campaña por campaña.
@@ -62,9 +118,6 @@ Es estimada: Brevo da Apple MPP como total, no por persona. No confirma lectura 
         color={COLOR_SEMAFORO[t.semaforo] ?? COLOR_MAILING.gris}
         tip={`Tasa de entrega: ${numero(t.entregados)} de ${numero(t.enviados)} enviados (${pct(t.tasas.entrega)})\nSemáforo: 100 % verde · 90 a 99,9 % amarillo · menos de 90 % rojo.\nClic para comparar campañas.`}
         onClick={() => abrir({ vista: 'comparar', metrica: 'entrega', titulo: 'Tasa de entrega por campaña' })} />
-      <TarjetaBajita valor={hayCorregir ? <Numero n={cuentas.corregir} /> : '—'} titulo="Por corregir" sub={hayCorregir ? `${numero(cuentas.casosCorregir)} casos` : undefined} color={COLOR_MAILING.duro}
-        tip={hayCorregir ? `Direcciones únicas a corregir (${numero(cuentas.casosCorregir)} casos correo + campaña). Revisar antes del próximo envío.\nClic para ver la lista.` : TEXTO_WEBHOOK}
-        onClick={() => abrir({ vista: 'corregir', titulo: 'Correos por corregir' })} />
       <TarjetaBajita valor={<Numero n={t.sinConfirmacion} />} titulo="Sin confirmación" color={COLOR_MAILING.gris}
         tip={`Sin confirmación: ${numero(t.sinConfirmacion)}\n${sinConf}`} onClick={verDetalle(abrir, 'sin_confirmacion', 'Sin confirmación')} />
       <TarjetaBajita valor={<Numero n={t.bajas} />} titulo="Bajas" color={COLOR_MAILING.temporal}
@@ -102,19 +155,21 @@ function Recorrido({ t, abrir }) {
   </Tarjeta>
 }
 
-function Incidencias({ t, abrir }) {
+function Incidencias({ t, tr, abrir }) {
+  const n = partesIncidencias(t, tr)
   const parte = (nombre, valor, color, estado) => ({ nombre, valor, color, detalle: pct(porcentaje(valor, t.enviados)), onClick: verDetalle(abrir, estado, nombre) })
   const partes = [
-    parte('Entregado', t.entregados, COLOR_MAILING.entregados, 'entregado'),
-    parte('Rebote temporal', t.reboteTemporal, COLOR_MAILING.temporal, 'rebote_temporal'),
-    parte('Rebote duro', t.rebotePermanente, COLOR_MAILING.duro, 'rebote_permanente'),
-    parte('Sin confirmación', t.sinConfirmacion, COLOR_MAILING.gris, 'sin_confirmacion'),
+    parte('Entregado', n.entregados, COLOR_MAILING.entregados, 'entregado'),
+    parte('Rebote temporal', n.temporal, COLOR_MAILING.temporal, 'rebote_temporal'),
+    parte('Rebote duro', n.duro, COLOR_MAILING.duro, 'rebote_permanente'),
+    parte('Sin confirmación', n.sinConfirmacion, COLOR_MAILING.gris, 'sin_confirmacion'),
   ]
   return <Tarjeta titulo="Incidencias de entrega" sub="Resultado final del envío · cada sector y cada cajita es clicable" className="mkv2-compacta"
     acciones={<button type="button" className="fv2-pildora" onClick={verDetalle(abrir, 'rebotes', 'Con rebote')}>Ver rebotes ↗</button>}>
-    <DonaPartes partes={partes} total={t.enviados} centro={t.reboteTemporal + t.rebotePermanente} etiqueta="rebotes"
-      onCentro={verDetalle(abrir, 'rebotes', 'Con rebote')} />
-    <p className="mkv2-nota">Los 4 estados suman los enviados. Con solo totales de Brevo, «Sin confirmación» = enviados − entregados − rebotes.</p>
+    <DonaPartes partes={partes} total={t.enviados} centro={t.enviados} etiqueta="enviados"
+      onCentro={verDetalle(abrir, 'todos', 'Enviados')} tipCentro={`${numero(t.enviados)} enviados · clic para ver los destinatarios`} />
+    <p className="mkv2-nota">Los 4 estados suman los enviados. «Sin confirmación» = enviados − entregados − rebotes.</p>
+    {tr && <p className="mkv2-nota mkv2-nota-mini">Clasificación del dashboard: un dominio que no existe cuenta como duro aunque Brevo lo marque temporal.</p>}
   </Tarjeta>
 }
 
@@ -231,21 +286,38 @@ function Programadas({ campanas, filtrar }) {
   </Tarjeta>
 }
 
-export function ResultadosGenerales({ campanas, resumen, errorResumen, cuentas, leads, abrir, filtrar, reintentar }) {
+export function ResultadosGenerales({ campanas, resumen, errorResumen, detalleTodo, leads, abrir, filtrar, reintentar }) {
   const t = useMemo(() => sumarTotales(campanas), [campanas])
   const det = useMemo(() => detalleWebhook(campanas, resumen), [campanas, resumen])
+  // Personas con rebote de las campañas filtradas (sin el filtro de país: aquí no aplica, igual que los totales de Brevo).
+  const r = useMemo(() => {
+    if (!detalleTodo?.mostrarCorreos || !detalleTodo.filas?.length) return null
+    const ids = new Set(campanas.map((c) => c.id))
+    return resumenRebotes(detalleTodo.filas.filter((f) => ids.has(f.campana_id)))
+  }, [detalleTodo, campanas])
+  // Tarjetas «Rebote duro» y «Rebote temporal» por persona (null sin detalle: quedan los totales de Brevo).
+  const tr = useMemo(() => {
+    if (!detalleTodo?.mostrarCorreos || !detalleTodo.filas?.length) return null
+    const ids = new Set(campanas.map((c) => c.id))
+    return tarjetasRebote(detalleTodo.filas.filter((f) => ids.has(f.campana_id)), campanas)
+  }, [detalleTodo, campanas])
+  const [verTipo, setVerTipo] = useState('')
+  const cerrarPersonas = useCallback(() => setVerTipo(''), [])
+  const campanaDe = useCallback((id) => campanas.find((c) => c.id === id) ?? null, [campanas])
   return <>
     {errorResumen
       ? <Aviso titulo="No se pudo leer el detalle del webhook" texto={`${errorResumen} Se muestran solo los totales de Brevo.`} onReintentar={reintentar} />
       : !det.hayDatos && <Aviso icono="info" titulo="Detalle por correo"
         texto={`Motivo del rebote, CORREGIR / MANTENER y apertura sin automáticas: ${TEXTO_WEBHOOK.toLowerCase()} Las campañas anteriores se muestran solo con los totales de Brevo.`} />}
     <Bloque titulo="Resultados" />
-    <Indicadores t={t} abrir={abrir} />
-    <Calidad t={t} det={det} cuentas={cuentas} abrir={abrir} />
+    <PersonasRebote t={t} r={r} abrir={abrir} />
+    <Indicadores t={t} tr={tr} abrir={abrir} verPersonas={setVerTipo} />
+    {verTipo && tr && <VentanaPersonas tipo={verTipo} datos={tr[verTipo]} campanaDe={campanaDe} onCerrar={cerrarPersonas} pruebas={t.pruebasExcluidas} />}
+    <Calidad t={t} abrir={abrir} />
     <Bloque titulo="Recorrido e incidencias" />
     <div className="mkv2-duo">
       <Recorrido t={t} abrir={abrir} />
-      <Incidencias t={t} abrir={abrir} />
+      <Incidencias t={t} tr={tr} abrir={abrir} />
     </div>
     <Bloque titulo="Cargos y campañas" />
     <PorCargo campanas={campanas} abrir={abrir} filtrar={filtrar} />

@@ -1,15 +1,16 @@
-// Canales de marketing · Mailing · aviso a cada ejecutivo con sus correos por corregir (plazo de 48 horas).
+// Canales de marketing · Mailing · aviso a cada ejecutivo con sus correos por corregir (plazo en datos/plazo.js).
 // Misma estructura que la referencia visual de Mailing (grupos por ejecutivo, borrador de texto, correo con diseño y
 // borrador .eml). Escrito aquí: la referencia no se copia porque trae datos de clientes.
 // NUNCA envía nada: solo arma textos y archivos que la persona revisa y envía desde su propio correo.
 // Grupos: coincidencia exacta, POSIBLE por dominio (el correo dice «confirmar antes de corregir») y sin identificar.
 import { aCsv } from './csv.js'
+import { HORAS_PLAZO } from './plazo.js'
 import { empresasDe } from './calculos.js'
 import { campanaEnCorreo, columnasCampana } from './campana.js'
 
 export const ENLACE_CORREGIR = 'https://cumplimientoclientes-88n2.onrender.com'
 export const SIN_IDENTIFICAR = 'Sin identificar'
-export const PLAZO = '48 horas'
+export const PLAZO = `${HORAS_PLAZO} horas`
 
 const unicos = (lista) => [...new Set(lista.filter(Boolean))]
 const porNombre = (a, b) => String(a).localeCompare(String(b), 'es')
@@ -140,7 +141,7 @@ export function htmlCorreo(grupo) {
   ${avisoPosible}
   <tr><td style="padding:12px 23px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cuadro(total, posible ? 'por confirmar' : 'por corregir', true)}${cuadro(clientes, 'clientes')}${cuadro(campanas, 'campañas')}</tr></table></td></tr>
   <tr><td style="padding:6px 28px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff7e6;border:1px solid #f5dca3;border-radius:10px;border-collapse:separate"><tr>
-   <td width="50" align="center" style="padding:12px 0 12px 12px"><div style="width:34px;height:34px;border-radius:50%;background:#f5b400;color:#fff;font-weight:800;font-size:12px;line-height:34px;text-align:center">48h</div></td>
+   <td width="50" align="center" style="padding:12px 0 12px 12px"><div style="width:34px;height:34px;border-radius:50%;background:#f5b400;color:#fff;font-weight:800;font-size:12px;line-height:34px;text-align:center">${HORAS_PLAZO}h</div></td>
    <td style="padding:12px 14px;font-size:13px;color:#7a5800"><b>Plazo: ${PLAZO}.</b> ${posible ? 'Confirma y, si corresponde, corrige' : 'Corrige o confirma'} cada dirección en Cumplimiento de Clientes.</td></tr></table></td></tr>
   <tr><td style="padding:0 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e6eaf0;border-radius:10px;overflow:hidden;border-collapse:separate">
    <tr><th align="left" style="background:#f6f8fb;color:#55606f;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;border-bottom:1px solid #e6eaf0">Dirección</th><th align="right" style="background:#f6f8fb;color:#55606f;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;border-bottom:1px solid #e6eaf0">Motivo</th></tr>

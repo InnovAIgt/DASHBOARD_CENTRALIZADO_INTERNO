@@ -194,7 +194,7 @@ export function FilaBarra({ nombre, valor, max, color, cifra, detalle, title, on
  * por un sector o por su cajita de la leyenda, el centro muestra ese estado. Sectores, centro y leyenda se pueden abrir.
  * partes: [{nombre, valor, color, detalle, onClick}]
  */
-export function DonaPartes({ partes, centro, etiqueta, total, onCentro }) {
+export function DonaPartes({ partes, centro, etiqueta, total, onCentro, tipCentro }) {
   const [activa, setActiva] = useState(null)
   const R = 62
   const C = 2 * Math.PI * R
@@ -220,7 +220,7 @@ export function DonaPartes({ partes, centro, etiqueta, total, onCentro }) {
             onMouseEnter={() => setActiva(s.nombre)} onMouseLeave={() => setActiva(null)} onClick={s.onClick} />)}
         </g>
       </svg>
-      <Caja onClick={elegida?.onClick ?? onCentro} className="mkv2-dona-centro" tip={elegida ? tipDe(elegida) : onCentro ? `Ver los destinatarios con rebote (${centro})` : undefined}>
+      <Caja onClick={elegida?.onClick ?? onCentro} className="mkv2-dona-centro" tip={elegida ? tipDe(elegida) : tipCentro ?? (onCentro ? `Ver los destinatarios con rebote (${centro})` : undefined)}>
         {elegida
           ? <><strong><Numero n={elegida.valor} /></strong><small>{elegida.nombre.toLowerCase()}</small></>
           : <><strong><Numero n={centro} /></strong><small>{etiqueta}</small></>}

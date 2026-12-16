@@ -21,6 +21,7 @@
  * independiente y responde con «fuente» y un mensaje sin datos privados.
  */
 import { carteraCumplimiento } from '../clientes/cumplimiento.js'
+import { nombreEjecutivo, reemplazoDe, REEMPLAZOS_EJECUTIVOS } from '../clientes/reemplazoEjecutivos.js'
 import { leerEventos } from '../mktSupabase.js'
 import { obtenerCampanas } from './campanas.js'
 import { leerLeadsCalificados } from './prospekt.js'
@@ -152,17 +153,22 @@ export function cruzarAsesor(asesor, ejecutivos = []) {
  * Leads (de unirLeads) → filas para la pantalla, SIN correo ni teléfono, y el resumen de conteos.
  * @param {{leads: object[], campanas?: object[], eventos?: object[], ejecutivos?: string[]|null}} p
  */
-export function armarLeads({ leads = [], campanas = [], eventos = [], ejecutivos = null }) {
+export function armarLeads({ leads = [], campanas = [], eventos = [], ejecutivos = null, reemplazos = REEMPLAZOS_EJECUTIVOS }) {
   const visibles = campanasParaLeads(campanas)
   const destinatarios = indiceDestinatarios(eventos)
+  // Reemplazo de ejecutivos: el asesor de Prospekt también se cruza con el nombre ANTERIOR y se muestra el nuevo.
+  const lista = ejecutivos ? [...new Set([...ejecutivos, ...reemplazos.map((r) => r.de)])] : null
   const filas = leads.map((l) => {
     const a = atribuirLead(l, visibles, destinatarios)
-    const asesor = ejecutivos ? cruzarAsesor(l.asesor, ejecutivos) : { ejecutivo: null, cruce: 'sin_cruce' }
+    const cruce = lista ? cruzarAsesor(l.asesor, lista) : { ejecutivo: null, cruce: 'sin_cruce' }
+    const asesor = cruce.ejecutivo ? { ...cruce, ejecutivo: nombreEjecutivo(cruce.ejecutivo, reemplazos) } : cruce
+    // El nombre del asesor de Prospekt tampoco muestra al ejecutivo anterior (aunque Prospekt lo escriba distinto).
+    const nombreAsesor = cruce.ejecutivo && reemplazoDe(cruce.ejecutivo, reemplazos) ? asesor.ejecutivo : nombreEjecutivo(l.asesor || null, reemplazos)
     return {
       codigo: l.codigo,
       fecha: l.fecha,
       pais: l.pais || null,
-      asesor: l.asesor || null,
+      asesor: nombreAsesor || null,
       ejecutivo: asesor.ejecutivo,
       cruceEjecutivo: asesor.cruce,
       status: l.status || null,

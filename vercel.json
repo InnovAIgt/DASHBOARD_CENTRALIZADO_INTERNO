@@ -24,6 +24,14 @@
     {
       "path": "/api/marketing/mantener-supabase",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/marketing/mailing/avisos-programados",
+      "schedule": "0 14 * * 1"
+    },
+    {
+      "path": "/api/marketing/mailing/resumen-diario",
+      "schedule": "0 0 * * *"
     }
   ],
   "rewrites": [

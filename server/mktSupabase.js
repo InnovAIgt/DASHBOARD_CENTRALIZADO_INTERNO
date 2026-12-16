@@ -6,6 +6,7 @@
  * (docs/marketing/v2/sql/001_tablas_webhook.sql). Se usa la API REST de Supabase con fetch,
  * sin paquetes nuevos. Los mensajes de error nunca incluyen correos ni la llave.
  */
+import { esCorreoPrueba, quitarPruebasEventos, REGISTROS_PRUEBA } from './clientes/registrosPrueba.js'
 
 export const MKT_ESPERA_MS = 8_000
 
@@ -136,7 +137,8 @@ export async function leerEventos({ campanas = null, env = process.env, fetchFn 
       const lote = await r.json()
       if (!Array.isArray(lote)) throw new Error('Supabase devolvió un formato inesperado')
       filas.push(...lote)
-      if (lote.length < porPagina) return filas
+      // PUNTO CENTRAL: sin los correos de prueba (server/clientes/registrosPrueba.js).
+      if (lote.length < porPagina) return quitarPruebasEventos(filas)
     } catch (err) {
       if (err?.name === 'AbortError') throw new Error(`Supabase no respondió en ${esperaMs / 1000} s`)
       throw err
@@ -180,4 +182,80 @@ export async function guardarEventos(filas, { env = process.env, fetchFn = fetch
   } finally {
     clearTimeout(reloj)
   }
+}
+
+// ---------- Registro de avisos a ejecutivos (docs/marketing/v2/sql/006_avisos_ejecutivos.sql) ----------
+// Solo LEER e INSERTAR en mkt_avisos_ejecutivos. Si la tabla no existe (falta correr el SQL 006), leer lanza un error
+// y el modo «activo» no envía (server/mailing/avisos.js).
+export const TABLA_AVISOS = 'mkt_avisos_ejecutivos'
+
+async function pedirTablaAvisos(consulta, { method = 'GET', body, env = process.env, fetchFn = fetch, esperaMs = MKT_ESPERA_MS } = {}) {
+  const { url, llave } = configuracionMkt(env)
+  const control = new AbortController()
+  const reloj = setTimeout(() => control.abort(), esperaMs)
+  try {
+    const r = await fetchFn(`${url}/rest/v1/${TABLA_AVISOS}?${consulta}`, {
+      method,
+      headers: { apikey: llave, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json', Prefer: 'return=minimal' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: control.signal,
+    })
+    if (!r.ok) throw new Error(`Supabase respondió HTTP ${r.status} (tabla ${TABLA_AVISOS})`)
+    if (method !== 'GET') return []
+    const filas = await r.json().catch(() => [])
+    return Array.isArray(filas) ? filas : []
+  } catch (err) {
+    if (err?.name === 'AbortError') throw new Error(`Supabase no respondió en ${esperaMs / 1000} s`)
+    throw err
+  } finally {
+    clearTimeout(reloj)
+  }
+}
+
+/** Avisos ENVIADOS en modo activo a un ejecutivo desde una fecha: [{correos, creado_en}]. */
+/**
+ * SOLO los eventos de correos de prueba (registrosPrueba.js), para descontarlos de los totales de Brevo (opción B,
+ * 16/12/2026). Filtro en la consulta (pocas filas): correos que terminan en .local o son de los dominios de ejemplo.
+ */
+export async function leerEventosPrueba({ env = process.env, fetchFn = fetch, esperaMs = LECTURA_ESPERA_MS, lista = REGISTROS_PRUEBA } = {}) {
+  const { url, llave } = configuracionMkt(env)
+  const limpio = (t) => String(t).replace(/[^a-z0-9.@_-]/gi, '')
+  const condiciones = [
+    ...lista.terminacionesDominio.map((t) => `correo.ilike.*${limpio(t)}`),
+    ...lista.dominios.flatMap((d) => [`correo.ilike.*@${limpio(d)}`, `correo.ilike.*.${limpio(d)}`]),
+    ...lista.correos.map((c) => `correo.eq.${limpio(c)}`),
+  ]
+  if (!condiciones.length) return []
+  const control = new AbortController()
+  const reloj = setTimeout(() => control.abort(), esperaMs)
+  try {
+    const r = await fetchFn(`${url}/rest/v1/mkt_brevo_eventos?select=campana_id,evento,correo,fecha_evento,fecha_envio,motivo,origen&or=(${encodeURIComponent(condiciones.join(','))})&limit=5000`, {
+      headers: { apikey: llave, Accept: 'application/json' },
+      signal: control.signal,
+    })
+    if (!r.ok) throw new Error(`Supabase respondió HTTP ${r.status}`)
+    const filas = await r.json()
+    if (!Array.isArray(filas)) throw new Error('Supabase devolvió un formato inesperado')
+    return filas.filter((f) => esCorreoPrueba(f?.correo, lista))
+  } catch (err) {
+    if (err?.name === 'AbortError') throw new Error(`Supabase no respondió en ${esperaMs / 1000} s`)
+    throw err
+  } finally {
+    clearTimeout(reloj)
+  }
+}
+
+export async function leerAvisosRecientes(ejecutivo, desdeIso, opciones = {}) {
+  const consulta = [
+    `ejecutivo=eq.${encodeURIComponent(String(ejecutivo))}`,
+    'modo=eq.activo', 'resultado=eq.enviado',
+    `creado_en=gte.${encodeURIComponent(desdeIso)}`,
+    'select=*', // con el SQL 007 trae también «tipo» (aviso, recordatorio o resumen)
+  ].join('&')
+  return pedirTablaAvisos(consulta, opciones)
+}
+
+/** Guarda una fila del registro (solo insertar). */
+export async function guardarAviso(fila, opciones = {}) {
+  await pedirTablaAvisos('', { ...opciones, method: 'POST', body: [fila] })
 }

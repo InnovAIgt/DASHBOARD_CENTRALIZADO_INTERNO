@@ -71,52 +71,68 @@ campos distintos: un correo puede rebotar y quedar **MANTENER CORREO** si el mot
 significar: pedir la dirección correcta, confirmar la escritura del dominio, revisar un dominio sin MX o investigar un
 rebote permanente sin detalle. **Nunca** se corrige un correo automáticamente ni se cambia un dominio porque «se parece».
 
-### 4.1 Reglas del dashboard nuevo (decisión del 20/11/2026: seguir la tabla de criterios)
+### 4.1 Reglas del dashboard nuevo (cambiadas el 15/12/2026: 5 grupos de rebote)
 
-Se aplican en este orden; gana la primera que se cumple:
+**Por qué cambió (15/12/2026):** la revisión de los rebotes (solo lectura de Supabase y Brevo) mostró que casi no hay
+rebotes duplicados (1 en todo el historial). El número se ve grande porque **la misma persona rebota en varias
+campañas** y Brevo cuenta cada envío. Además, «Rechazo sin causa específica» casi siempre era un rebote que Brevo solo
+describe como «hard bounce», sin motivo: no prueba que el correo esté mal escrito.
 
-1. Estado final **Entregado** o **Sin confirmación** → **MANTENER CORREO**.
-2. El motivo del rebote indica **error de dirección** → **CORREGIR CORREO**.
-3. El motivo indica **bloqueo, capacidad, conectividad, autenticación, antispam o fallo sin causa** → **MANTENER CORREO**.
-4. **Rebote permanente** sin causa reconocida (genérico) → **CORREGIR CORREO**.
-5. Cualquier otro caso (rebote temporal sin causa reconocida) → **MANTENER CORREO**.
+Se aplican en este orden:
 
-Se usa el **motivo del rebote final** (el del rebote temporal si el estado final es Rebote temporal, el del permanente
-si es Rebote permanente). **Por confirmar con datos reales de la API de Brevo** (cómo entrega Brevo cada motivo).
+1. Estado final **Entregado** o **Sin confirmación** → **MANTENER CORREO**, sin grupo.
+2. Si es rebote, se busca el **grupo** en la tabla 4.2 (gana la primera fila que se cumple: dominio → correo no existe →
+   bloqueo → temporal).
+3. Si Brevo **solo dice «hard bounce»** (o no dice nada) y esa persona tiene un **rebote anterior con motivo claro**
+   (en cualquier campaña), **hereda ese motivo** y en pantalla dice «según su rebote del dd/mm». Si no tiene, queda en
+   «Brevo no dio motivo (el correo ya estaba bloqueado por rebotes anteriores)».
+4. **CORREGIR CORREO solo** para **Correo no existe** y **Dominio no existe** (este último aunque Brevo lo marque
+   temporal: se muestra «Dominio no existe (Brevo lo marcó temporal)»). Todo lo demás → **MANTENER CORREO** y se
+   muestra aparte en «Otros rebotes».
 
-> **Aviso (prueba del 20/11/2026):** la API de lectura **no trae el motivo del rebote por destinatario** (sección
-> 10.1). Sin el motivo, las reglas 2 a 5 no se pueden aplicar. **Decisión del 20/11/2026:** el motivo llegará por los
-> webhooks de marketing de Brevo, solo para campañas nuevas; las campañas anteriores se muestran solo con totales.
+Se usa el **motivo del rebote final**. En pantalla se muestra el grupo, un motivo técnico corto (máximo 5 palabras),
+el código SMTP (ej. 5.1.1) y **lo que dijo Brevo**, corto y **sin correos, IP ni enlaces** (decisión del 15/12/2026;
+antes nunca se mostraba). El texto original completo no sale del servidor.
 
-La comparación del motivo no distingue mayúsculas. El mensaje original se guarda para auditoría y en pantalla se
-muestra un **motivo técnico** corto (máximo 5 palabras).
+**Ningún correo dice «Rechazo sin causa específica»**: esa etiqueta ya no existe (pantalla, CSV/Excel, PDF ni aviso).
 
-### 4.2 Tabla de motivos
+**Rebotes por persona:** «Personas con rebote» cuenta cada correo **una vez**, aunque rebote en varias campañas. Los
+rebotes de Brevo (Rebote temporal, Rebote duro, por campaña y la tasa de entrega) **no cambian** y siguen cuadrando con
+Brevo; se muestran como «N rebotes en total · una misma persona puede rebotar en varias campañas».
 
-| Texto en el motivo de Brevo | Motivo técnico | Categoría | Acción |
+**Tarjetas «Rebote duro» y «Rebote temporal» (Resultados generales y PDF, 15/12/2026):** el número es de **personas**
+(cada una una vez; si tuvo duro y temporal, cuenta en duro) y el % es de **envíos** con rebote de ese tipo ÷ total de
+envíos. Duro = Correo no existe, Dominio no existe (aunque Brevo lo marque temporal) y, en Bloqueado o «Brevo no dio
+motivo» sin herencia, lo que Brevo marcó duro. Los envíos con rebote que Brevo cuenta y la tabla no tiene se suman como
+Brevo los marcó, así la suma de los dos % es la misma de Brevo. Código: `tarjetasRebote` en `datos/rebotes.js`.
+
+### 4.2 Tabla de motivos (5 grupos)
+
+| Grupo | Texto en el motivo de Brevo | Motivo técnico | ¿Va a Correos por corregir? |
 |---|---|---|---|
-| Unable to find MX of domain | Dominio sin registros MX | Dominio o DNS | CORREGIR |
-| 550 5.1.1 / 5.1.1 | Cuenta destinataria inexistente | Rechazo de destinatario | CORREGIR |
-| User unknown | Usuario desconocido | Destinatario no reconocido | CORREGIR |
-| Does not exist | Cuenta no encontrada | Destinatario inexistente | CORREGIR |
-| No such user | Usuario inexistente | Rechazo de destinatario | CORREGIR |
-| No mailbox by that name | Buzón no encontrado | Destinatario inexistente | CORREGIR |
-| Mailbox unavailable | Buzón no disponible | Rechazo de buzón | CORREGIR (ver nota) |
-| Hard bounce sin detalle | Rebote permanente sin detalle | Rebote permanente genérico | CORREGIR |
-| Connection timeout / Timed out | Tiempo de espera agotado | Conectividad | MANTENER |
-| 452 4.2.2 / Out of storage space / OverQuota / Mailbox full | Buzón lleno | Capacidad de buzón | MANTENER |
-| SMTP Authentication | Servidor exige autenticación SMTP | Autenticación | MANTENER |
-| Not permitted to relay | Retransmisión SMTP no autorizada | Restricción de servidor | MANTENER |
-| Access denied | Acceso denegado por servidor | Bloqueo de recepción | MANTENER |
-| Blocked | Bloqueado por servidor | Restricción de seguridad | MANTENER |
-| OXSUS | Bloqueo del servidor receptor | Restricción de seguridad | MANTENER |
-| 5.4.1 | Rechazo por política o ruta | Restricción de entrega | MANTENER |
-| Spam | Rechazo por filtro antispam | Bloqueo de seguridad | MANTENER |
-| Message delivery failed | Fallo de entrega reportado | Causa no especificada | MANTENER |
-| Otro rechazo no reconocido | Rechazo sin causa específica | Diagnóstico pendiente | MANTENER, salvo rebote permanente genérico (regla 4) |
+| Dominio no existe | Unable to find MX / Invalid MX | Dominio sin registros MX | Sí |
+| Correo no existe | 5.1.1 | Cuenta destinataria inexistente | Sí |
+| Correo no existe | User unknown | Usuario desconocido | Sí |
+| Correo no existe | Does not exist | Cuenta no encontrada | Sí |
+| Correo no existe | No such user | Usuario inexistente | Sí |
+| Correo no existe | No mailbox (550 «No mailbox») | Buzón no encontrado | Sí |
+| Correo no existe | Mailbox unavailable / 5.5.0 | Buzón no disponible | Sí |
+| Bloqueado por filtro o política | SMTP authentication / authentication required | Servidor exige autenticación SMTP | No (aparte) |
+| Bloqueado por filtro o política | Relay | Retransmisión SMTP no autorizada | No (aparte) |
+| Bloqueado por filtro o política | Access denied | Acceso denegado por servidor | No (aparte) |
+| Bloqueado por filtro o política | Blocked | Bloqueado por servidor | No (aparte) |
+| Bloqueado por filtro o política | OXSUS / 5.5.1 | Bloqueo del servidor receptor | No (aparte) |
+| Bloqueado por filtro o política | Spam | Rechazo por filtro antispam | No (aparte) |
+| Bloqueado por filtro o política | 5.4.1 / policy / 5.7.x | Rechazo por política o ruta | No (aparte) |
+| Temporal | 4.2.2 / 5.2.2 / over quota / mailbox full / out of storage | Buzón lleno | No (aparte) |
+| Temporal | Connection timeout / timed out | Tiempo de espera agotado | No (aparte) |
+| Temporal | Message delivery failed | Fallo de entrega reportado | No (aparte) |
+| Temporal | Otro código 4.x.x / syntax error / 5.5.2 | Rechazo temporal del servidor | No (aparte) |
+| Brevo no dio motivo | Solo «hard bounce» o vacío, sin rebote anterior claro | Brevo no dio motivo | No (aparte) |
+| Brevo no dio motivo | Texto que no reconoce ninguna fila (hoy 0 casos) | Motivo no reconocido | No (aparte); se revisa y se agrega a la tabla |
 
-**Nota:** «Mailbox unavailable» puede tener varias causas SMTP; se marca CORREGIR como **revisión**, no como prueba
-de que la cuenta no existe.
+Código: `server/mailing/reglas.js` (`grupoRebote`, `statusCorreo`, `indiceMotivos`, `clasificarEnvio`). La herencia
+usa todos los eventos (todas las campañas), por eso se calcula en el servidor.
 
 ### 4.3 Cuándo NO corresponde corregir la dirección
 
@@ -130,6 +146,77 @@ de que la cuenta no existe.
 | Error DNS / MX del dominio | Configuración del dominio | Verificar DNS y confirmar la dirección |
 
 No se culpa automáticamente al cliente ni a RED: el mensaje SMTP dice dónde investigar, no siempre quién es responsable.
+
+### 4.4 Aviso a los ejecutivos: envío (armado pero APAGADO, 15/12/2026)
+
+| Modo (`MAILING_AVISOS_MODO`) | Qué pasa |
+|---|---|
+| **apagado** (por defecto; también vacío u otro valor) | No se envía nada. «Enviar aviso» sale desactivado con la nota «Envío automático apagado». Copiar diseño y .eml funcionan igual. |
+| **prueba** | Va SOLO a `MAILING_AVISOS_CORREO_PRUEBA`, con «[PRUEBA]» en el asunto y una franja que dice a quién iría. Puede funcionar sin la tabla de registro. |
+| **activo** | Va al correo del ejecutivo **según la cartera** (con el reemplazo de ejecutivos), con CC y Reply-To a `MAILING_AVISOS_CC`. Exige la tabla `mkt_avisos_ejecutivos` (SQL 006). |
+
+- **Quién envía:** pide la clave de Marketing (`MKT_CLAVE_EDICION`); el nombre queda en el registro.
+- **Qué va:** el servidor rearma la lista y el diseño (`avisoCorreo.js`) con SOLO los correos marcados; si alguno no es de
+  ese ejecutivo, se rechaza.
+- **Protecciones:** no repite el mismo correo al mismo ejecutivo antes de `MAILING_AVISOS_DIAS_SIN_REPETIR` días (7);
+  máximo `MAILING_AVISOS_MAX_POR_EJECUCION` avisos por ejecución (10).
+- **Programado:** cron de `vercel.json` los lunes a las 8:00 de Guatemala (`/api/marketing/mailing/avisos-programados`,
+  protegido con `CRON_SECRET`). Solo envía si `MAILING_AVISOS_PROGRAMADO=si` y el modo no es apagado.
+- **SMTP:** `smtp-relay.brevo.com:587` con `BREVO_SMTP_USUARIO` y `BREVO_SMTP_CLAVE` (clave SMTP, solo envío);
+  remitente `MAILING_AVISOS_REMITENTE` (verificado en Brevo).
+- **Reemplazo de ejecutivos:** `server/clientes/reemplazoEjecutivos.js` (hoy: Alexandra Londoño Rubio → Eduardo Méndez,
+  con el correo que Eduardo tiene en Cumplimiento, confirmado por Keily el 15/12). Se aplica al leer Cumplimiento (solo lectura) y llega a todas las pantallas, al aviso, al CSV y al PDF.
+
+### 4.4.1 «Incidencias de entrega» (16/12/2026)
+
+Los 4 estados suman exactamente los enviados. Entregados y el total de rebotes son de Brevo; duro y temporal se reparten
+con la clasificación del dashboard (un dominio que no existe cuenta como duro). «Sin confirmación» = enviados −
+entregados − rebotes, calculado sobre el total de las campañas filtradas (no campaña por campaña).
+
+Los envíos a correos de prueba (lista de `registrosPrueba.js`) se restan de los totales de Brevo de cada campaña
+(`server/mailing/sinPruebas.js`). Hoy son 10; por eso enviados, entregados y rebotes pueden diferir de Brevo por 10.
+
+### 4.4.2 Cumplimiento por ejecutivo (15/12/2026)
+
+Cumplimiento = corregidos ÷ (corregidos + pendientes + avisados). Los «quitados» no cuentan. Verde ≥80 %, ámbar 50–79 %,
+rojo <50 %. «A tiempo» (corregido dentro del plazo desde el aviso) solo sale si hay registro de avisos; hoy ese registro es
+el del navegador de quien marcó el aviso. Un solo cálculo (`cumplimientoEjecutivo` en `datos/rebotes.js`) para la tarjeta,
+la ventana, el CSV y el PDF. Quien corrigió todo sale al final, en verde, en el grupo «Al día» (no suma correos por
+corregir). Si todavía le queda un «quitado» por revisar, se queda en su grupo. El plazo es UNA constante: `HORAS_PLAZO` en `datos/plazo.js` (24 h).
+
+### 4.5 Correos corregidos (15/12/2026)
+
+**Cómo se detecta** (`server/mailing/corregidos.js`, solo lectura del Store): un correo por corregir está corregido si ya no
+está en ningún contacto de la cartera y el historial del Store (`historial`, campo email) dice que ese contacto
+(cliente + cargo) lo cambió por otro. La fecha y quién lo cambió salen del historial.
+
+| Estado | Cuándo | ¿Cuenta en «Correos por corregir»? |
+|---|---|---|
+| 🔴 Pendiente | No ha cambiado (con «+24 h» si el aviso ya venció) | Sí |
+| 🟡 Avisado dd/mm | Se marcó o envió el aviso hace menos de 24 h | Sí |
+| 🟢 Corregido dd/mm | Cambió en el Store; falta cambiarlo en Brevo | No |
+| ✅ Confirmado | Además, el correo nuevo se entregó en una campaña posterior | No |
+| ⚪ Quitado | Se borró el correo y no se puso otro | Sí (para revisar) |
+
+Si el correo nuevo también rebota, el viejo vuelve a «Pendiente» con una nota (o, si el nuevo ya está por corregir, el
+caso sigue con el nuevo para no contarlo dos veces). Al corregido se le pone el cliente del historial, así deja de ser
+«sin identificar».
+
+**En la pantalla:** tarjeta «Correos por corregir» con barrita verde y «N ya corregidos este mes»; «Personas con rebote»
+con «N ya corregidas»; botones de estado en el listado (Pendientes / Avisados / Corregidos / Confirmados / Todos) y
+columna «Estado»; sección «🟢 Corregidos · N este mes» con viejo tachado → nuevo y «Descargar lista para Brevo» (CSV);
+filtro «Corregidos» en la ventana del ejecutivo.
+
+**Resumen diario y recordatorio** (`server/mailing/resumenDiario.js`, cron `/api/marketing/mailing/resumen-diario` a las
+18:00 de Guatemala), ambos **APAGADOS**:
+- Resumen a Marketing (`MAILING_RESUMEN_DIARIO=si`): solo si hubo correcciones en las últimas 24 h; va a
+  `MAILING_AVISOS_CC` (en prueba, al correo de prueba); lleva el CSV adjunto y los botones a
+  `MAILING_URL_DASHBOARD?vista=mailing-corregidos`. Una vez al día (en «activo» exige el registro).
+- Recordatorio (`MAILING_RECORDATORIO=si`): a las 24 h del aviso, si sigue pendiente; asunto «Recordatorio: …»; no se
+  repite antes de 7 días. Necesita el registro (SQL 006 y 007).
+
+«Avisado» en la pantalla sigue saliendo del navegador (lo que se marcó o envió desde ahí); el registro del servidor todavía
+no se muestra en pantalla.
 
 ## 5. Aperturas, clics y lectura
 
@@ -328,7 +415,7 @@ del destinatario.
 **Aviso a los ejecutivos** (desde «Correos por corregir»):
 - Correos **CORREGIR CORREO** agrupados por ejecutivo, **direcciones únicas** (sin repetir entre campañas), con
   cliente, campañas y motivo resumido.
-- Asunto: «CORREOS POR CORREGIR», con el número de casos y **plazo máximo de 48 horas**.
+- Asunto: «CORREOS POR CORREGIR», con el número de casos y **plazo máximo de 24 horas** (`datos/plazo.js`).
 - Botón **IR A CORREGIR** → https://cumplimientoclientes-88n2.onrender.com (el enlace de la plantilla anterior está
   desactualizado; ver PENDIENTES).
 - Se prepara un **borrador**: Marketing lo revisa y lo envía. **No** hay envío automático.
@@ -384,14 +471,12 @@ del destinatario.
 
   | Caso | Indicación |
   |---|---|
-  | CORREGIR · Dominio sin registros MX | Verificar el dominio y confirmar la dirección |
-  | CORREGIR · cualquier otro motivo | Pedir o confirmar la dirección correcta (es revisión, no prueba de que no exista) |
-  | MANTENER · Tiempo de espera agotado | Reintentar después |
-  | MANTENER · Buzón lleno | Pedir que libere espacio y reintentar |
-  | MANTENER · Autenticación / Relay no autorizado | Revisar autenticación y permisos SMTP |
-  | MANTENER · Bloqueo, antispam, acceso denegado | Revisar reputación, autenticación y filtros del destinatario |
-  | MANTENER · Rechazo por política o ruta | Revisar la política o ruta del servidor de destino |
-  | MANTENER · Fallo sin causa / diagnóstico pendiente | Revisar en el próximo envío |
+  | Dominio no existe | Confirmar con el cliente lo que va después de la @ |
+  | Correo no existe | Pedir al cliente el correo correcto |
+  | Temporal · Buzón lleno | Pedir que libere espacio y reintentar |
+  | Temporal · otros | Reintentar: buzón lleno o servidor sin respuesta |
+  | Bloqueado por filtro o política | Revisar el envío: filtros, autenticación y reputación |
+  | Brevo no dio motivo | Revisar a mano |
   | Entregado / Sin confirmación | Sin acción |
 
   Cliente y Ejecutivo dicen «Pendiente del cruce» hasta conectar Cumplimiento de Clientes (sección 8).
