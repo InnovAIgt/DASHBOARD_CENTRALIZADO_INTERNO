@@ -7,7 +7,7 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261215nc">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261215nc2">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script src="../../assets/js/facturacion-nc.js?v=20261215nc"></script>
@@ -648,7 +648,7 @@
   </div>
 
   <!-- MODAL DE CONCILIACIÓN: REFACTURACIÓN / MANUALES / POSIBLES VENCIDOS FALSOS -->
-  <div id="typeNcModal" class="sv-dte-overlay" role="dialog" aria-modal="true" aria-labelledby="typeNcModalTitle" hidden>
+  <div id="typeNcModal" class="sv-dte-overlay" role="dialog" aria-modal="true" aria-labelledby="typeNcModalTitle" hidden style="display: none;">
     <div class="sv-dte-modal">
       <div class="sv-dte-head">
         <div>
@@ -3223,13 +3223,19 @@
     const searchEl = $('typeNcModalSearch');
     if (searchEl) searchEl.value = '';
     const modal = $('typeNcModal');
-    if (modal) modal.hidden = false;
+    if (modal) {
+      modal.hidden = false;
+      modal.style.display = 'flex';
+    }
     renderTypeNcModal();
   }
 
   function closeTypeNcModal() {
     const modal = $('typeNcModal');
-    if (modal) modal.hidden = true;
+    if (modal) {
+      modal.hidden = true;
+      modal.style.display = 'none';
+    }
   }
 
   function renderTypeNcModal() {

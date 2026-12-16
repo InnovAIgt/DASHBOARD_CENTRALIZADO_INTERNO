@@ -2706,7 +2706,10 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   color: #f07b8a !important;
 }
 
-#svDteModal[hidden] {
+.sv-dte-overlay[hidden],
+#svDteModal[hidden],
+#typeNcModal[hidden],
+.bill-pager[hidden] {
   display: none !important;
 }
 
@@ -2914,6 +2917,10 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   font-size: 12.5px;
   line-height: 1.45;
   color: #f7e6b5;
+}
+
+.sv-dte-banner:empty {
+  display: none;
 }
 
 .sv-dte-banner strong {
