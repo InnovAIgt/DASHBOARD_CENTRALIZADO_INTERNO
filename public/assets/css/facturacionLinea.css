@@ -3727,14 +3727,13 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   border-top: 2px dashed #e0b52e;
   z-index: 4;
   pointer-events: none;
-  box-shadow: 0 0 8px rgba(224, 181, 46, 0.3);
 }
 
 .bill-lm-avg-pill {
   position: absolute;
   right: 8px;
   top: -22px;
-  background: rgba(24, 21, 12, 0.94);
+  background: rgba(15, 17, 23, 0.94);
   border: 1px solid rgba(224, 181, 46, 0.65);
   color: #fde68a;
   font-family: var(--font-mono);
@@ -3743,6 +3742,9 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   padding: 2px 8px;
   border-radius: 6px;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .bill-lm-avg-pill.is-below {
@@ -4181,15 +4183,9 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
 
 .bill-mix-grid {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: 1fr;
   gap: 16px;
   margin-top: 14px;
-}
-
-@media (max-width: 1024px) {
-  .bill-mix-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .bill-mix-subpanel {

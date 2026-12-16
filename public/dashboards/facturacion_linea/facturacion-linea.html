@@ -7,7 +7,7 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261215nc3">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261216v1">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script src="../../assets/js/facturacion-nc.js?v=20261215nc"></script>
@@ -256,13 +256,13 @@
       </div>
     </section>
 
-    <!-- GRÁFICA MENSUAL MIXTA: TIPO DE FACTURACIÓN Y CARTERA ACTIVA VS INACTIVA -->
+    <!-- GRÁFICA MENSUAL MIXTA: TIPO DE FACTURACIÓN -->
     <section class="bill-card bill-panel bill-mix-card" id="monthlyMixCard">
       <div class="bill-line-monthly-head">
         <div>
           <p class="bill-eyebrow" id="monthlyMixEyebrow">COMPOSICIÓN MENSUAL</p>
-          <h2 id="monthlyMixTitle">Mix mensual por tipo de factura y cartera de clientes</h2>
-          <span class="caption" id="monthlyMixCaption">Cíclica, Manuales y Refacturación junto a clientes activos vs. inactivos mes a mes</span>
+          <h2 id="monthlyMixTitle">Mix mensual por tipo de facturación</h2>
+          <span class="caption" id="monthlyMixCaption">Cíclica, Manuales y Refacturación mes a mes</span>
         </div>
       </div>
       <div class="bill-mix-grid" id="monthlyMixGrid"></div>
@@ -692,6 +692,7 @@
   let selectedPayStatuses = PAY_STATUS_OPTIONS.map(p => p.value);
   let selectedClientStatus = 'ALL'; // 'ALL' | 'ACTIVO' | 'INACTIVO'
   let overdueDrawerGroup = null; // null | 'ACTIVO' | 'INACTIVO'
+  let overdueDrawerMonth = null; // null | { sortKey: string, label: string }
   let overdueDrawerSearch = '';
   let chartDrillFilter = null; // null | { monthKey: string, monthLabel: string, status: 'pagada' | 'pendiente' | 'vencida' | 'ALL', line?: string }
   
@@ -1687,15 +1688,15 @@
     safeText('monthlyLineTitle', `${lineAction} (${d.linesShort})${clientSuffix} — ${d.countryFull}`);
     safeText(
       'monthlyLineCaption',
-      `Período: ${d.periodTxt} · Estado: ${d.payTxt} · Cartera: ${d.clientStatusLabel} · Tipo: ${d.typesTxt} · Línea punteada = promedio fijo del período por barra (línea/mes)`
+      `Período: ${d.periodTxt} · Estado: ${d.payTxt} · Cartera: ${d.clientStatusLabel} · Tipo: ${d.typesTxt} · Líneas punteadas = promedio mensual por línea de negocio`
     );
 
-    // Gráfico 3: Mix mensual (Tipo de facturación + Activos vs Inactivos)
+    // Gráfico 3: Mix mensual (Tipo de facturación)
     safeText('monthlyMixEyebrow', `COMPOSICIÓN MENSUAL · ${d.countryTitle}`);
-    safeText('monthlyMixTitle', `Mix mensual por tipo de factura y cartera${clientSuffix} — ${d.countryFull}`);
+    safeText('monthlyMixTitle', `Mix mensual por tipo de facturación${clientSuffix} — ${d.countryFull}`);
     safeText(
       'monthlyMixCaption',
-      `Período: ${d.periodTxt} · Líneas: ${d.linesShort} · Estado: ${d.payTxt} · Clic en cada barra para auditar detalle o refacturación`
+      `Período: ${d.periodTxt} · Líneas: ${d.linesShort} · Estado: ${d.payTxt} · Clic en cada barra para ver detalle`
     );
 
     // Sección 3: Cruce de cartera activa
@@ -1787,15 +1788,28 @@
     };
   }
 
-  function renderOverdueClientsDrawer(groups) {
+  function getScopedOverdueGroups() {
+    if (!overdueDrawerMonth || !overdueDrawerMonth.sortKey) {
+      return overdueGroupsCache || buildOverdueGroups(listForBarsCache);
+    }
+    const mk = overdueDrawerMonth.sortKey;
+    const monthOnly = (listForBarsCache || []).filter((r) => {
+      const d = getInvoiceDate(r);
+      return d && d.startsWith(mk);
+    });
+    return buildOverdueGroups(monthOnly);
+  }
+
+  function renderOverdueClientsDrawer(groupsOpt = null) {
     const drawer = $('overdueClientsDrawer');
     if (!drawer) return;
-    if (!overdueDrawerGroup) {
+    if (!overdueDrawerGroup || !selectedPayStatuses.includes('vencida')) {
       drawer.hidden = true;
       drawer.innerHTML = '';
       return;
     }
 
+    const groups = groupsOpt || getScopedOverdueGroups();
     const isAct = overdueDrawerGroup === 'ACTIVO';
     const grp = groups[overdueDrawerGroup] || groups.ACTIVO;
     const actGrp = groups.ACTIVO || { overdueAmount: 0, overdueClientsList: [] };
@@ -1811,24 +1825,29 @@
         )
       : rowsAll;
 
+    const monthScopeTxt = overdueDrawerMonth && overdueDrawerMonth.label
+      ? ` — ${overdueDrawerMonth.label}`
+      : ' — Período completo';
+
     drawer.hidden = false;
     drawer.innerHTML = `
       <div class="bill-overdue-drawer-head">
         <div>
-          <h3>${isAct ? 'Clientes activos con saldo vencido (en cartera SAP)' : 'Clientes inactivos con saldo vencido (fuera de cartera activa)'}</h3>
+          <h3>${isAct ? 'Clientes activos con saldo vencido' : 'Clientes inactivos con saldo vencido'}${escapeHTML(monthScopeTxt)}</h3>
           <span class="caption">${rowsAll.length} ${rowsAll.length === 1 ? 'cliente' : 'clientes'} · Vencido: <strong style="color:#f07b8a;">${formatMoney(grp.overdueAmount)}</strong> (${grp.overdueDocs} fact.)</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div class="bill-ob-tabs">
             <button type="button" class="bill-ob-tab ${isAct ? 'is-active' : ''}" data-ob-switch="ACTIVO">
               <span class="bill-ob-dot" style="background:#c43c50;"></span>
-              Activos (${actGrp.overdueClientsList.length}) · ${formatMoney(actGrp.overdueAmount)}
+              Ver activos (${actGrp.overdueClientsList.length}) · ${formatMoney(actGrp.overdueAmount)}
             </button>
             <button type="button" class="bill-ob-tab is-inactive-tab ${!isAct ? 'is-active' : ''}" data-ob-switch="INACTIVO">
               <span class="bill-ob-dot" style="background:#8b909e;"></span>
-              Inactivos (${inactGrp.overdueClientsList.length}) · ${formatMoney(inactGrp.overdueAmount)}
+              Ver inactivos (${inactGrp.overdueClientsList.length}) · ${formatMoney(inactGrp.overdueAmount)}
             </button>
           </div>
+          ${overdueDrawerMonth ? `<button type="button" class="bill-pay-pill" id="btnScopeAllOverdueMonths" title="Ver vencidos de todo el período filtrado">Ver todos los meses</button>` : ''}
           <button type="button" class="bill-drill-clear-btn" id="btnCloseOverdueDrawer">✕ Ocultar</button>
         </div>
       </div>
@@ -1873,7 +1892,16 @@
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
         overdueDrawerGroup = null;
+        overdueDrawerMonth = null;
         renderOverdueClientsDrawer(groups);
+      });
+    }
+    const allMonthsBtn = $('btnScopeAllOverdueMonths');
+    if (allMonthsBtn) {
+      allMonthsBtn.addEventListener('click', () => {
+        overdueDrawerMonth = null;
+        overdueDrawerSearch = '';
+        renderOverdueClientsDrawer();
       });
     }
     drawer.querySelectorAll('[data-ob-switch]').forEach(tabBtn => {
@@ -1908,11 +1936,31 @@
   let listForBarsCache = [];
   let overdueGroupsCache = null;
 
+  function openOverdueDrawerForMonth(monthKey, monthLabel) {
+    overdueDrawerMonth = monthKey ? { sortKey: monthKey, label: monthLabel || monthKey } : null;
+    const ovGroups = getScopedOverdueGroups();
+    if (selectedClientStatus === 'INACTIVO') {
+      overdueDrawerGroup = 'INACTIVO';
+    } else if (selectedClientStatus === 'ACTIVO') {
+      overdueDrawerGroup = 'ACTIVO';
+    } else {
+      const hasAct = ovGroups.ACTIVO.overdueClientsList.length > 0;
+      const hasInact = ovGroups.INACTIVO.overdueClientsList.length > 0;
+      overdueDrawerGroup = (hasAct || !hasInact) ? 'ACTIVO' : 'INACTIVO';
+    }
+    overdueDrawerSearch = '';
+    renderOverdueClientsDrawer(ovGroups);
+    const drawer = $('overdueClientsDrawer');
+    if (drawer && !drawer.hidden) {
+      drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
   function renderMonthBarsAndOverdue(list, monthlySortedOpt = null) {
     listForBarsCache = list || [];
     const groups = buildOverdueGroups(listForBarsCache);
     overdueGroupsCache = groups;
-    if (overdueDrawerGroup) renderOverdueClientsDrawer(groups);
+    if (overdueDrawerGroup) renderOverdueClientsDrawer();
     else {
       const drawer = $('overdueClientsDrawer');
       if (drawer) { drawer.hidden = true; drawer.innerHTML = ''; }
@@ -2007,7 +2055,7 @@
     monthBars.innerHTML = `
       <div class="bill-bars-legend" style="display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:11px;color:var(--text-muted);flex-wrap:wrap;">
         ${legendItems.join('')}
-        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Pasa sobre una faja para ver el detalle${showOverdue ? ' · clic en Vencido para ver clientes' : ''}</span>
+        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">Pasa sobre una faja para ver el detalle${showOverdue ? ' · en Vencido verás Activos vs. Inactivos y al pulsar se abre la tabla' : ''}</span>
       </div>
       <div class="bill-bars-list" style="display:grid;gap:14px;">
         ${monthsList.map((mo) => {
@@ -2117,11 +2165,10 @@
         hideBarTip();
         const st = seg.getAttribute('data-bar-status');
         if (st === 'vencida') {
-          const ovGroups = groups || overdueGroupsCache || buildOverdueGroups(listForBarsCache);
-          const hasAct = ovGroups.ACTIVO.overdueClientsList.length > 0;
-          overdueDrawerGroup = (hasAct || ovGroups.INACTIVO.overdueClientsList.length === 0) ? 'ACTIVO' : 'INACTIVO';
-          overdueDrawerSearch = '';
-          renderOverdueClientsDrawer(ovGroups);
+          openOverdueDrawerForMonth(
+            seg.getAttribute('data-bar-month'),
+            seg.getAttribute('data-bar-label')
+          );
           return;
         }
         openChartDrillDown(
@@ -2143,15 +2190,10 @@
       btn.addEventListener('mouseleave', hideBarTip);
       btn.addEventListener('click', () => {
         hideBarTip();
-        const ovGroups = groups || overdueGroupsCache || buildOverdueGroups(listForBarsCache);
-        const hasAct = ovGroups.ACTIVO.overdueClientsList.length > 0;
-        if (overdueDrawerGroup) {
-          overdueDrawerGroup = null;
-        } else {
-          overdueDrawerGroup = (hasAct || ovGroups.INACTIVO.overdueClientsList.length === 0) ? 'ACTIVO' : 'INACTIVO';
-          overdueDrawerSearch = '';
-        }
-        renderOverdueClientsDrawer(ovGroups);
+        openOverdueDrawerForMonth(
+          btn.getAttribute('data-ov-month'),
+          btn.getAttribute('data-ov-label')
+        );
       });
     });
 
@@ -2167,14 +2209,14 @@
     });
   }
 
-  // GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (CON LÍNEA PROMEDIO Y BULLET FLOTANTE SEGÚN FILTROS)
+  // GRÁFICA MENSUAL POR LÍNEA DE NEGOCIO (CON LÍNEA PROMEDIO POR LÍNEA Y BULLET FLOTANTE SEGÚN FILTROS)
   const BILL_LINE_COLORS = {
     DATARED: '#4f8fd8',
     INFRA: '#e0b52e',
     'Red PTT': '#7fb0f0'
   };
   const BILL_LINE_SHORT = {
-    DATARED: 'DR',
+    DATARED: 'DATA',
     INFRA: 'INF',
     'Red PTT': 'PTT'
   };
@@ -2195,7 +2237,7 @@
       if (showPaid) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#2f8f76;"></span>Pagado</span>');
       if (showPending) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c59600;"></span>Pendiente</span>');
       if (showOverdue) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#c43c50;"></span>Vencido</span>');
-      items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-avg"></span>Promedio</span>');
+      items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-avg"></span>Promedio por línea</span>');
       activeLines.forEach(l => {
         items.push(`
           <span class="bill-line-legend-item" style="border-left:1px solid rgba(255,255,255,0.12);padding-left:10px;">
@@ -2207,8 +2249,9 @@
       legendEl.innerHTML = items.join('');
     }
 
-    const oldAvg = stage ? stage.querySelector('.bill-lm-avg-line') : null;
-    if (oldAvg) oldAvg.remove();
+    if (stage) {
+      stage.querySelectorAll('.bill-lm-avg-line').forEach(el => el.remove());
+    }
 
     if (!list || list.length === 0 || activeLines.length === 0) {
       container.innerHTML = '<span style="color:var(--text-muted);font-size:12px;margin:auto;">Sin facturas para graficar por línea con los filtros seleccionados.</span>';
@@ -2273,23 +2316,24 @@
 
     const multiYear = new Set(months.map(m => m.year)).size > 1;
     let maxBarVal = 1;
-    let barValuesSum = 0;
-    let barSlotsCount = 0;
-    let monthTotalSum = 0;
+    const lineTotalsMap = {};
+    activeLines.forEach(l => { lineTotalsMap[l] = 0; });
     months.forEach(mo => {
-      monthTotalSum += mo.total;
       activeLines.forEach(l => {
         const v = mo.lines[l]?.total || 0;
         if (v > maxBarVal) maxBarVal = v;
-        if (v > 0) {
-          barValuesSum += v;
-          barSlotsCount += 1;
-        }
+        lineTotalsMap[l] += v;
       });
     });
 
-    const avgPerBar = barSlotsCount > 0 ? barValuesSum / barSlotsCount : 0;
-    const avgPerMonth = months.length > 0 ? monthTotalSum / months.length : 0;
+    const lineAvgEntries = activeLines
+      .map(l => ({
+        lineName: l,
+        shortName: BILL_LINE_SHORT[l] || l,
+        color: BILL_LINE_COLORS[l] || '#7fb0f0',
+        avg: months.length > 0 ? lineTotalsMap[l] / months.length : 0
+      }))
+      .filter(entry => entry.avg > 0);
 
     const fmtCompact = (val) => {
       if (val <= 0) return '';
@@ -2350,17 +2394,42 @@
       `;
     }).join('');
 
-    // Dibujar línea punteada horizontal de promedio exactamente alineada a la altura de 175px de .bill-lm-bars
-    if (stage && avgPerBar > 0) {
+    // Dibujar una línea punteada horizontal de promedio por cada línea de negocio seleccionada
+    if (stage && lineAvgEntries.length > 0) {
       const PLOT_H = 175;
-      const avgY = Math.max(2, Math.min(PLOT_H - 2, PLOT_H * (1 - (avgPerBar / maxBarVal))));
-      const avgEl = document.createElement('div');
-      avgEl.className = 'bill-lm-avg-line';
-      avgEl.style.top = `${avgY.toFixed(1)}px`;
-      avgEl.title = 'Línea horizontal fija: promedio global de todas las barras activas por línea y mes en el período';
-      const pillCls = avgY < 26 ? 'bill-lm-avg-pill is-below' : 'bill-lm-avg-pill';
-      avgEl.innerHTML = `<span class="${pillCls}" title="Promedio constante calculado sobre todas las barras activas del período">Prom. fijo/línea: ${escapeHTML(formatMoney(avgPerBar))} · Mes prom: ${escapeHTML(formatMoney(avgPerMonth))}</span>`;
-      stage.appendChild(avgEl);
+      const positioned = lineAvgEntries
+        .map(entry => ({
+          ...entry,
+          avgY: Math.max(2, Math.min(PLOT_H - 2, PLOT_H * (1 - (entry.avg / maxBarVal))))
+        }))
+        .sort((a, b) => a.avgY - b.avgY);
+
+      const placedPills = [];
+      positioned.forEach((entry, idx) => {
+        const avgEl = document.createElement('div');
+        avgEl.className = 'bill-lm-avg-line';
+        avgEl.style.top = `${entry.avgY.toFixed(1)}px`;
+        avgEl.style.borderTopColor = entry.color;
+        avgEl.title = `Promedio mensual de ${entry.lineName}: ${formatMoney(entry.avg)}`;
+
+        // Evita traslape de etiquetas cuando dos líneas tienen promedios muy cercanos (ej. DATA e INF)
+        let lane = 0;
+        while (placedPills.some(p => p.lane === lane && Math.abs(p.y - entry.avgY) < 24)) {
+          lane += 1;
+        }
+        placedPills.push({ y: entry.avgY, lane });
+
+        const pillCls = entry.avgY < 26 ? 'bill-lm-avg-pill is-below' : 'bill-lm-avg-pill';
+        const pillTextColor = entry.lineName === 'INFRA' ? '#fde68a' : '#dbeafe';
+        let posStyle = '';
+        if (lane === 1) {
+          posStyle = months.length <= 2 ? 'left:8px;right:auto;' : 'right:180px;';
+        } else if (lane >= 2) {
+          posStyle = months.length <= 2 ? 'left:8px;right:auto;top:5px;' : `right:${180 * lane}px;`;
+        }
+        avgEl.innerHTML = `<span class="${pillCls}" style="border-color:${entry.color};color:${pillTextColor};${posStyle}"><span style="width:7px;height:7px;border-radius:50%;background:${entry.color};display:inline-block;"></span>Prom. ${escapeHTML(entry.shortName)}: ${escapeHTML(formatMoney(entry.avg))}</span>`;
+        stage.appendChild(avgEl);
+      });
     }
 
     const tip = getOrCreateBarTip();
@@ -2672,16 +2741,12 @@
           docs: 0,
           ciclica: { total: 0, docs: 0 },
           manual: { total: 0, docs: 0 },
-          refact: { total: 0, docs: 0 },
-          activos: { total: 0, docs: 0, clients: new Set() },
-          inactivos: { total: 0, docs: 0, clients: new Set() }
+          refact: { total: 0, docs: 0 }
         });
       }
       const entry = monthMap.get(sortKey);
       const amt = rowTotal(row);
       const cat = getInvoiceCategory(row);
-      const cli = clientKey(row) || `SIN_COD:${String(row.cliente || '').trim().toUpperCase()}`;
-      const isAct = isClientActiveInPortfolio(row);
 
       entry.total += amt;
       entry.docs += 1;
@@ -2696,11 +2761,6 @@
         entry.ciclica.total += amt;
         entry.ciclica.docs += 1;
       }
-
-      const grp = isAct ? entry.activos : entry.inactivos;
-      grp.total += amt;
-      grp.docs += 1;
-      if (cli) grp.clients.add(cli);
     });
 
     const months = Array.from(monthMap.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
@@ -2734,27 +2794,6 @@
       `;
     }).join('');
 
-    const clientRowsHtml = months.map((mo) => {
-      const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
-      const denom = mo.total > 0 ? mo.total : 1;
-      const wAct = mo.activos.total > 0 ? (mo.activos.total / denom) * 100 : 0;
-      const wIna = mo.inactivos.total > 0 ? (mo.inactivos.total / denom) * 100 : 0;
-      const totalCli = mo.activos.clients.size + mo.inactivos.clients.size;
-      return `
-        <div class="bill-mix-row">
-          <div class="bill-mix-month">${escapeHTML(moTag)}<small>${totalCli} cli.</small></div>
-          <div class="bill-mix-bar-wrap">
-            ${wAct > 0 ? `<div class="bill-mix-seg" data-mix-kind="portfolio" data-mix-status="ACTIVO" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Clientes activos" data-mix-amt="${mo.activos.total}" data-mix-docs="${mo.activos.docs}" data-mix-cli="${mo.activos.clients.size}" data-mix-pct="${pctStr(mo.activos.total, mo.total)}" style="width:${wAct.toFixed(2)}%;background:#2f8f76;"></div>` : ''}
-            ${wIna > 0 ? `<div class="bill-mix-seg" data-mix-kind="portfolio" data-mix-status="INACTIVO" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Clientes inactivos" data-mix-amt="${mo.inactivos.total}" data-mix-docs="${mo.inactivos.docs}" data-mix-cli="${mo.inactivos.clients.size}" data-mix-pct="${pctStr(mo.inactivos.total, mo.total)}" style="width:${wIna.toFixed(2)}%;background:#64748b;"></div>` : ''}
-          </div>
-          <div class="bill-mix-right">
-            <span style="color:#42b998;">${formatMoney(mo.activos.total)}</span>
-            <small>Inact: ${formatMoney(mo.inactivos.total)}</small>
-          </div>
-        </div>
-      `;
-    }).join('');
-
     grid.innerHTML = `
       <div class="bill-mix-subpanel">
         <div class="bill-mix-subhead">
@@ -2767,39 +2806,23 @@
         </div>
         <div class="bill-mix-rows">${typeRowsHtml}</div>
       </div>
-
-      <div class="bill-mix-subpanel">
-        <div class="bill-mix-subhead">
-          <h3>Cartera: Activos vs. Inactivos</h3>
-          <div class="bill-mix-legend">
-            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#2f8f76;display:inline-block;"></span>Activos</span>
-            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#64748b;display:inline-block;"></span>Inactivos</span>
-          </div>
-        </div>
-        <div class="bill-mix-rows">${clientRowsHtml}</div>
-      </div>
     `;
 
     const tip = getOrCreateBarTip();
     grid.querySelectorAll('.bill-mix-seg').forEach((seg) => {
       seg.addEventListener('mouseenter', (e) => {
-        const kind = seg.getAttribute('data-mix-kind');
         const label = seg.getAttribute('data-mix-label') || '';
         const title = seg.getAttribute('data-mix-title') || '';
         const amt = Number(seg.getAttribute('data-mix-amt')) || 0;
         const docs = Number(seg.getAttribute('data-mix-docs')) || 0;
         const pct = seg.getAttribute('data-mix-pct') || '0.0';
-        const cli = Number(seg.getAttribute('data-mix-cli')) || 0;
-        const extra = kind === 'portfolio'
-          ? `${cli} clientes · ${docs} fact. · clic para ver detalle`
-          : `${docs} fact. · clic para auditar`;
         tip.innerHTML = `
           <div class="bill-donut-tip-head">
             <span>${escapeHTML(label)}</span>
             <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.1);color:#ffffff;">${escapeHTML(title)}</span>
           </div>
           <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
-          <div class="bill-donut-tip-sub">${pct}% del mes · ${escapeHTML(extra)}</div>
+          <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para ver detalle</div>
         `;
         positionBarTip(tip, e.clientX, e.clientY);
       });
