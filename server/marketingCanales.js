@@ -10,7 +10,7 @@
  *   GET/POST /api/marketing/mailing/avisos       → server/mailing/avisos.js (envío de avisos; APAGADO por defecto)
  *   GET  /api/marketing/mailing/avisos-programados → cron de vercel.json (CRON_SECRET; solo si MAILING_AVISOS_PROGRAMADO = si)
  *   GET  /api/marketing/mailing/resumen-diario     → cron diario: recordatorio 24 h y resumen de corregidos (APAGADOS)
- *   GET  /api/marketing/redes/{cuentas,publicaciones,programadas,anuncios,anuncios-detalle,anio,leads}
+ *   GET  /api/marketing/redes/{cuentas,publicaciones,programadas,anuncios,anuncios-detalle,anio,leads,pauta}
  *
  * vercel.json manda esas URLs a api/marketing/canales.js con ?ruta=… (rewrite). /api/marketing/reuniones (Flujo de
  * ventas) NO pasa por aquí: sigue en su propia función.
@@ -25,6 +25,7 @@ import { responderLeads } from './mailing/leads.js'
 import { responderResumen } from './mailing/resumen.js'
 import { responderMantener } from './mktMantener.js'
 import { responderLeadsRedes } from './redes/leads.js'
+import { responderPauta } from './redes/pauta.js'
 import { responderRedes } from './redes/rutas.js'
 
 const RECURSOS_REDES = ['cuentas', 'publicaciones', 'programadas', 'anuncios', 'anuncios-detalle', 'anio']
@@ -51,6 +52,7 @@ export const RUTAS_CANALES = {
   'mailing/avisos-programados': (req) => responderAvisosProgramados({ method: req.method, headers: req.headers }),
   'mailing/resumen-diario': (req) => responderResumenDiario({ method: req.method, headers: req.headers }),
   'redes/leads': (req) => responderLeadsRedes({ method: req.method }),
+  'redes/pauta': (req, q) => responderPauta({ method: req.method, query: Object.fromEntries(['mes', 'pais', 'marca', 'red'].map((k) => [k, q.get(k) ?? ''])) }),
   ...Object.fromEntries(RECURSOS_REDES.map((r) => [`redes/${r}`, (req, q) => responderRedes({ recurso: r, method: req.method, query: { mes: q.get('mes') ?? '' } })])),
 }
 

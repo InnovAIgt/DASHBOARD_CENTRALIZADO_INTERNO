@@ -1,0 +1,56 @@
+/* Redes · Resumen · Indicadores de pauta (16/12/2026). Archivo propio: no toca piezas compartidas. */
+.mkv2 .mkv2-ip h2 { margin: 0 0 7px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-fila { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.mkv2 .mkv2-ip-fila button { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-width: 0; padding: 11px 14px; font: inherit; text-align: left; cursor: pointer; background: color-mix(in srgb, var(--c) 6%, var(--fv2-tarjeta)); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 11px; transition: transform .15s, border-color .15s; }
+.mkv2 .mkv2-ip-fila button:not(:disabled):hover, .mkv2 .mkv2-ip-fila button:focus-visible { border-color: var(--c); outline: none; transform: translateY(-1px); }
+.mkv2 .mkv2-ip-fila button:disabled { cursor: default; }
+.mkv2 .mkv2-ip-fila strong { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--c); }
+.mkv2 .mkv2-ip-fila small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-fila b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c); }
+.mkv2 .mkv2-ip > .mkv2-nota { margin: 6px 0 0; }
+
+.mkv2 .mkv2-ip-fondo { position: fixed; inset: 0; z-index: 110; display: flex; justify-content: flex-end; background: rgba(5, 6, 10, .62); backdrop-filter: blur(3px); }
+.mkv2 .mkv2-ip-panel { width: min(460px, 100%); height: 100%; padding: 20px 22px 28px; overflow: auto; background: var(--fv2-tarjeta); border-left: 3px solid var(--c); outline: none; box-shadow: -24px 0 60px rgba(0, 0, 0, .5); animation: mkv2-ip-entra .2s ease; }
+@keyframes mkv2-ip-entra { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.mkv2 .mkv2-ip-panel header { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.mkv2 .mkv2-ip-panel header small { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--c); }
+.mkv2 .mkv2-ip-panel h3 { margin: 2px 0; font-size: 22px; font-weight: 800; color: var(--fv2-texto); }
+.mkv2 .mkv2-ip-panel header span { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-valores { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 12px; align-items: end; margin: 14px 0; padding: 12px 14px; background: color-mix(in srgb, var(--c) 8%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 12px; }
+.mkv2 .mkv2-ip-valores small { display: block; font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-valores b { font-size: 30px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--c); }
+.mkv2 .mkv2-ip-valores b.is-antes { font-size: 19px; font-weight: 700; color: var(--fv2-texto); }
+.mkv2 .mkv2-ip-panel .mkv2-ip-valores p { grid-column: 1 / -1; font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-panel em { font-size: 13px; font-style: normal; font-weight: 800; white-space: nowrap; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-panel em.is-bueno { color: #6fe0bd; }
+.mkv2 .mkv2-ip-panel em.is-malo { color: #ff8a9b; }
+.mkv2 .mkv2-ip-panel section { margin-top: 16px; }
+.mkv2 .mkv2-ip-panel h4 { margin: 0 0 7px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-panel p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fv2-texto); }
+.mkv2 .mkv2-ip-panel p.is-formula, .mkv2 .mkv2-ip-panel p.mkv2-ip-nota { margin-top: 5px; font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-panel p.mkv2-ip-nota { margin-top: 16px; }
+.mkv2 .mkv2-ip-panel p.mkv2-ip-nota.is-mini { margin-top: 4px; font-size: 10.5px; opacity: .85; }
+.mkv2 .mkv2-ip-pais { display: grid; grid-template-columns: 1fr auto auto 72px; gap: 12px; align-items: baseline; padding: 7px 0; font-size: 13px; color: var(--fv2-texto); border-bottom: 1px solid var(--fv2-borde); }
+.mkv2 .mkv2-ip-pais b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-ip-pais small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-pais em { font-size: 12px; text-align: right; }
+.mkv2 .mkv2-ip-semanas { display: flex; gap: 10px; }
+.mkv2 .mkv2-ip-semanas > div { flex: 1; min-width: 0; text-align: center; }
+.mkv2 .mkv2-ip-semanas b { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--fv2-texto); }
+.mkv2 .mkv2-ip-semanas span { display: flex; align-items: flex-end; justify-content: center; height: 70px; margin: 4px 0; }
+.mkv2 .mkv2-ip-semanas i { width: min(38px, 70%); min-height: 2px; background: var(--c); border-radius: 4px 4px 0 0; }
+.mkv2 .mkv2-ip-semanas small { font-size: 10.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-campana { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 8px; margin-bottom: 4px; border: 1px solid transparent; border-radius: 9px; color: var(--fv2-texto); }
+.mkv2 .mkv2-ip-campana > b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-ip-n { font-size: 12px; font-weight: 800; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-nombre b { display: block; overflow: hidden; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.mkv2 .mkv2-ip-nombre small { font-size: 10.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ip-barra { display: block; height: 4px; margin-top: 4px; overflow: hidden; background: var(--fv2-elevado); border-radius: 99px; }
+.mkv2 .mkv2-ip-barra i { display: block; height: 100%; background: var(--c); border-radius: 99px; }
+.mkv2 .mkv2-ip-campana.is-mejor { background: rgba(63, 191, 127, .10); border-color: rgba(63, 191, 127, .4); }
+.mkv2 .mkv2-ip-campana.is-mejor strong { color: #6fe0bd; }
+.mkv2 .mkv2-ip-campana.is-peor { background: rgba(224, 72, 95, .10); border-color: rgba(224, 72, 95, .4); }
+.mkv2 .mkv2-ip-campana.is-peor strong { color: #ff8a9b; }
+.mkv2 .mkv2-ip-campana.is-pocos { opacity: .6; }
+@media (max-width: 1100px) { .mkv2 .mkv2-ip-fila { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .mkv2 .mkv2-ip-panel { animation: none; } }

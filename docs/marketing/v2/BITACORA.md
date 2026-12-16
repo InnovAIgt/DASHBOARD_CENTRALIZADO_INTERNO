@@ -2,6 +2,14 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-16 · Redes: indicadores de pauta en el Resumen
+
+- Fila con CTR, CTR enlaces, costo por clic, CPM y frecuencia (`server/redes/pauta.js`, `datos/indicadoresPauta.js`). De Meta
+  solo números crudos; se suma primero y se divide al final. Clic = panel a la derecha.
+- El alcance no se suma entre cuentas: con los dos países la frecuencia total es «—» y se ve por país.
+- Sin campañas de reclutamiento, igual que la tarjeta Inversión (decisión de Keily): el gasto es el mismo en el Resumen.
+- El mes en curso se compara con los mismos días del mes anterior.
+
 ## 2026-12-16 · Redes: todas las gráficas abren su detalle
 
 - `datos/detalleGraficas.js` (nuevo, con pruebas): leads, alcance, publicaciones, pauta, año, horas y no calificados. Solo

@@ -14,6 +14,7 @@ import { responderAvisos } from './server/mailing/avisos.js';
 import { responderDetalle } from './server/mailing/detalle.js';
 import { responderLeads } from './server/mailing/leads.js';
 import { responderRedes } from './server/redes/rutas.js';
+import { responderPauta } from './server/redes/pauta.js';
 import { responderLeadsRedes } from './server/redes/leads.js';
 import { responderFlash } from './server/ventasFlash.js';
 import { obtenerDteNoEntregados } from './server/facturacionDte.js';
@@ -118,6 +119,14 @@ app.all('/api/marketing/mailing/leads', async (req, res) => {
 // Canales de marketing · Redes sociales · leads de Prospekt (solo lectura). En Vercel: api/marketing/redes/leads.js.
 app.all('/api/marketing/redes/leads', async (req, res) => {
   const resultado = await responderLeadsRedes({ method: req.method });
+  for (const [clave, valor] of Object.entries(resultado.headers)) res.setHeader(clave, valor);
+  res.status(resultado.status).send(resultado.body);
+});
+
+// Canales de marketing · Redes sociales · indicadores de pauta del Resumen (solo lectura de Meta).
+app.all('/api/marketing/redes/pauta', async (req, res) => {
+  const query = Object.fromEntries(['mes', 'pais', 'marca', 'red'].map((k) => [k, typeof req.query[k] === 'string' ? req.query[k] : '']));
+  const resultado = await responderPauta({ method: req.method, query });
   for (const [clave, valor] of Object.entries(resultado.headers)) res.setHeader(clave, valor);
   res.status(resultado.status).send(resultado.body);
 });

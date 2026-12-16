@@ -23,6 +23,7 @@ import { avisoSinReunion, tieneReunion } from '../../datos/leadsReunion.js'
 import { leadsDeMarca } from '../../datos/ventanaMarca.js'
 import { TarjetasPais } from './Seguimiento.jsx'
 import { VentanaMarca } from './VentanaMarca.jsx'
+import { IndicadoresPauta } from './IndicadoresPauta.jsx'
 import { Anillo, BarrasCosto, BarrasProgramado, BarrasSemana, DonaRedes, PildoraImportante, TarjetaRedes } from './piezasRedes.jsx'
 
 const TEXTO_SEMAFORO = { verde: 'Cumplió', amarillo: 'Casi', rojo: 'Bajo' }
@@ -294,6 +295,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
         sub={<><b>{dineroPorMoneda(t.porMoneda, 'costoMensaje')}</b> c/u {unaMoneda && <Variacion v={variacion(unaMoneda.costoMensaje, costoAnt)} inverso />}</>}
         tip="Clic para ver el detalle" onClick={() => abrir(verPauta('mensajes'))} />
     </div>
+    <IndicadoresPauta filtros={filtros} />
 
     <Tarjeta titulo="Publicaciones hechas por país y marca · meta 14 al mes" sub={`${nombreMes(filtros.mes)} · 3 por semana + 2 flotantes = 14 por marca · Facebook e Instagram cuentan por separado · clic en una marca para ver el detalle`}>
       <TablaHechasMeta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} leads={leads} detalleDe={detalleDe}
