@@ -335,7 +335,7 @@ reclutamiento; pantalla; documentos.
   (una persona puede contarse más de una vez); compara con el mes anterior solo si el mes ya cerró. Inversión,
   mensajes y costo por mensaje **sin reclutamiento**; el reclutamiento sale aparte con su gasto. RED GT: «sin pauta en
   las cuentas que ve el token».
-- **Publicaciones:** columnas Vistas y Clics; calendario y «Mejor día» en hora de Guatemala/El Salvador.
+- **Publicaciones:** columnas Vistas y Clics; calendario y «Mejor día» en hora de Guatemala/El Salvador. («Mejor día» se quitó el 15/12/2026.)
 - **Anuncios:** reclutamiento fuera de los indicadores, con nota aparte; columna Marca «Sin página» cuando aplica.
 - **PDF:** igual que la pantalla (tabla por país y marca, alcance como suma diaria, reclutamiento aparte).
 
@@ -591,6 +591,10 @@ hechas y el color de la tabla de semanas (clic = sus publicaciones; en el PDF, n
 Instagram en el globo; los conteos de siempre), «Meta del mes» (X de 14 con barrita; el total del país, X de 14 ×
 marcas), «Estado» (Al día / Atrasada, con la misma regla de la tabla de semanas) y leads calificados. Sin columnas de
 programadas: Marketing no programa.
+
+**Tabla compacta y ventana del día** (15/12/2026, mockup v13; `SemanasPublicaciones.jsx`, `datos/diaPublicaciones.js`): un
+cuadrito por día (gris 0, azul suave 1, azul fuerte 2 o más, hoy con borde, futuros apagados). Clic en un día = ventana con
+el resumen del día y cada publicación frente al promedio del mes. Las metas y los conteos son los de abajo, sin cambios.
 
 **Publicaciones hechas por semana** (Publicaciones; reemplaza el calendario; `datos/publicacionesSemana.js`):
 - `META_PUBLICACIONES_MES = 14`, `META_SEMANAL = 3`, `FLOTANTES = 2`. Semanas 1–7, 8–14, 15–21, 22–28 y flotantes del 29 al
