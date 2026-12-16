@@ -9,6 +9,7 @@
 // correo y los leads asignados a ellas (datos/corteMailing.js). Todas las sub-pestañas y el PDF ya reciben eso.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { aplicarManual } from './calculos.js'
+import { conCargoPorDestinatarios } from './campanasAgrupadas.js'
 import { idsDe, recortarCampanas, recortarDetalle, recortarLeads } from './corteMailing.js'
 
 async function pedir(url, señal) {
@@ -55,7 +56,8 @@ export function useMailingDatos() {
         return
       }
       const ok = (r) => r.status === 'fulfilled'
-      const recortadas = recortarCampanas(campanas.value.campanas ?? [])
+      const deBrevo = recortarCampanas(campanas.value.campanas ?? [])
+      const recortadas = conCargoPorDestinatarios(deBrevo, ok(detalle) ? detalle.value?.filas ?? [] : [])
       setEstado({
         cargando: false,
         error: null,

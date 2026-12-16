@@ -10,6 +10,7 @@ import { avisadosDe } from '../datos/rebotes.js'
 import { leerAvisos } from './mailing/PorCorregir.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, RefreshCw, X } from 'lucide-react'
+import { grupoCargo, NOMBRE_GRUPO_CARGO } from '../datos/campanasAgrupadas.js'
 import { contadoresMailing, fechaCorta, filtrarCampanas, filtrarPorCliente, FILTROS_INICIALES, NOMBRE_CARGO, numero, opcionesFiltros } from '../datos/calculos.js'
 import { textosCampana } from '../datos/campana.js'
 import { INICIO_MAILING } from '../datos/corteMailing.js'
@@ -54,10 +55,12 @@ export function Mailing({ sub, onSub }) {
   const opciones = useMemo(() => opcionesFiltros(datos.campanas, filtros.mostrarPrueba), [datos.campanas, filtros.mostrarPrueba])
   const filtradas = useMemo(() => filtrarCampanas(datos.campanas, filtros), [datos.campanas, filtros])
   const ocultas = useMemo(() => datos.campanas.filter((c) => c.esPrueba).length, [datos.campanas])
+  const porId = useMemo(() => new Map(datos.campanas.map((c) => [Number(c.id), c])), [datos.campanas])
   // País y Cliente (cruce con Cumplimiento) solo aplican a las filas por correo; los totales de Brevo no se separan.
   const detalle = useMemo(() => (datos.detalle?.mostrarCorreos
-    ? { ...datos.detalle, filas: filtrarPorCliente(datos.detalle.filas, { pais: filtros.pais, cliente: filtros.cliente }) }
-    : datos.detalle), [datos.detalle, filtros.pais, filtros.cliente])
+    ? { ...datos.detalle, filas: filtrarPorCliente(datos.detalle.filas, { pais: filtros.pais, cliente: filtros.cliente })
+      .filter((x) => !filtros.cargoPersona || grupoCargo(x, porId.get(Number(x.campana_id))) === filtros.cargoPersona) }
+    : datos.detalle), [datos.detalle, filtros.pais, filtros.cliente, filtros.cargoPersona, porId])
   // Contadores: «Correos por corregir» = direcciones únicas; «Relación con clientes» = filas (correo + campaña).
   const cuentas = useMemo(() => contadoresMailing(detalle?.mostrarCorreos ? detalle.filas : null, filtradas), [detalle, filtradas])
   const vistaPorCorreo = ['corregir', 'detalle', 'clientes'].includes(actual)
@@ -103,6 +106,7 @@ export function Mailing({ sub, onSub }) {
     (filtros.desde || filtros.hasta) && { quitar: { desde: '', hasta: '' }, texto: `Período: ${filtros.desde ? dia(filtros.desde) : 'inicio'} – ${filtros.hasta ? dia(filtros.hasta) : 'hoy'}` },
     ...etiquetasCampana,
     filtros.cargo && { quitar: { cargo: '' }, texto: NOMBRE_CARGO[filtros.cargo] && filtros.cargo !== NOMBRE_CARGO[filtros.cargo] ? `${filtros.cargo} · ${NOMBRE_CARGO[filtros.cargo]}` : filtros.cargo },
+    filtros.cargoPersona && { quitar: { cargoPersona: '' }, texto: `Cargo de la persona: ${NOMBRE_GRUPO_CARGO[filtros.cargoPersona]}${vistaPorCorreo ? '' : ' (no aplica aquí)'}` },
     filtros.asunto && { quitar: { asunto: '' }, texto: `Asunto: ${filtros.asunto}` },
     filtros.cliente && { quitar: { cliente: '' }, texto: `Cliente: ${filtros.cliente}` },
     filtros.mostrarPrueba && { quitar: { mostrarPrueba: false }, texto: 'Con campañas de prueba' },

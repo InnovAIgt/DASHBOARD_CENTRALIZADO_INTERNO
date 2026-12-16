@@ -51,3 +51,17 @@ test('si no se pueden leer los envíos de prueba, quedan los totales de Brevo y 
   const r2 = await cargarCampanas({ env: { BREVO_API_KEY: 'llave-inventada' }, fetchFn: brevo, leerCargos: async () => new Map(), leerPruebas: async () => [ev(1, 'ana.prueba@test.local', 'soft_bounce')] })
   assert.deepEqual([r2.campanas[0].totales.enviados, r2.campanas[0].totales.reboteTemporal, r2.campanas[0].totales.pruebasExcluidas], [9, 0, 1])
 })
+
+test('correos internos de RED: no cuentan; un envío solo a internos es prueba; «Prueba2» y G.G.F.O por el nombre', async () => {
+  const { cargoDesdeNombre, clasificarCruce, esCampanaPrueba } = await import('./reglas.js')
+  const { quitarPruebasEventos, quitarPruebasStore } = await import('../clientes/registrosPrueba.js')
+  const E = [ev(5, 'uno@red.com.sv', 'delivered'), ev(5, 'dos@red.com.gt', 'delivered'), ev(6, 'uno@red.com.sv', 'delivered'), ev(6, 'real@infored.com.sv', 'delivered')]
+  const [solo, mixta] = descontarPruebas([campana(5, 2, 2, 0, 0), campana(6, 10, 9, 1, 0)], E)
+  assert.deepEqual([solo.esPrueba, solo.totales.enviados], [true, 2])
+  assert.deepEqual([mixta.esPrueba, mixta.totales.enviados, mixta.totales.entregados], [undefined, 9, 8])
+  assert.deepEqual(quitarPruebasEventos(E).map((e) => e.correo), ['real@infored.com.sv'])
+  assert.equal(quitarPruebasStore([{ email: 'uno@red.com.gt' }]).length, 1, 'la cartera del Store no cambia')
+  assert.deepEqual(['Prueba2', 'Probando ventas'].map(esCampanaPrueba), [true, false])
+  assert.deepEqual(['Rondas Industria- G.G.F.O', 'BOLETIN DATA RED 2026', 'DATA RED - GF - Nov'].map((n) => cargoDesdeNombre(n).cargo), ['GG+GF+GO', 'DATA RED', 'GF'])
+  assert.equal(clasificarCruce({ clientes: [{ cargos: ['GO'] }] }, 'GG+GF+GO'), 'objetivo')
+})

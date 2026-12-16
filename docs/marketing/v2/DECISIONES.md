@@ -3,6 +3,14 @@
 Decisiones tomadas para el dashboard Canales de marketing, con fecha y quién decidió. Lo más reciente va arriba.
 El detalle técnico de cada una está en [MAILING.md](MAILING.md) y su seguimiento en [PENDIENTES.md](PENDIENTES.md).
 
+## 2026-12-16 · Mailing: campaña = envíos del mismo tema y mes
+
+- **Decisión de Keily:** el segmento es cargo + sector. Los 16 envíos de «Dashboard de rondas» (1 y 2 de diciembre) son una
+  sola campaña: 556 de las 557 personas del día 1 volvieron a recibir el día 2.
+- El grupo sale del nombre del envío (se quitan cargo, sector y día). Para corregir uno: `AGRUPAR_A_MANO` en `datos/campanasAgrupadas.js`.
+- Cargo: cada correo cuenta una vez, según la cartera; quien tiene dos o tres va en «Más de un cargo».
+- Los correos internos de RED no cuentan (`dominiosInternos` en `server/clientes/registrosPrueba.js`).
+
 ## 2026-12-15 · Envío de avisos a ejecutivos: armado pero APAGADO
 
 - **Decisión de Keily:** el portal puede enviar el aviso de «Correos por corregir» por **SMTP de Brevo** (nodemailer,

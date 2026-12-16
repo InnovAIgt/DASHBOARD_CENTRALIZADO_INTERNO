@@ -23,6 +23,8 @@ import {
   Numero, Pct, PildoraEntrega, Tarjeta, TablaOrdenable, TarjetaBajita, TEXTO_WEBHOOK, TituloCampana,
 } from './piezas.jsx'
 import { TarjetaLeads } from './Leads.jsx'
+import { porCargoPersona } from '../../datos/campanasAgrupadas.js'
+import { ResultadosCampana } from './ResultadosCampana.jsx'
 import { GRUPOS, notaPersonas, notaPruebas, partesIncidencias, resumenRebotes, tarjetasRebote } from '../../datos/rebotes.js'
 import { TablaPersonas } from './PorCorregir.jsx'
 
@@ -187,14 +189,18 @@ const CIFRAS = [
  * Análisis por cargo como la referencia (renderRolesInGeneral): leyenda arriba, una barra por cargo con solo el % a
  * la derecha (la barra siempre tiene espacio) y la tabla de 8 columnas al lado; cifras que abren sus destinatarios.
  */
-function PorCargo({ campanas, abrir, filtrar }) {
-  const filas = porCargo(campanas)
-  const nombre = (f) => NOMBRE_CARGO[f.cargo] ?? f.cargo
-  const abrirCifra = (f, estado, label) => () => { filtrar({ cargo: f.cargo }); abrir({ vista: 'detalle', estado, titulo: `${label} · ${nombre(f)}` }) }
+function PorCargo({ campanas, filasDetalle, abrir, filtrar }) {
+  // Por el cargo REAL de cada persona en la cartera (16/12/2026): cada correo cuenta una sola vez. Sin detalle por correo,
+  // queda el cargo del envío, como antes.
+  const filas = useMemo(() => (filasDetalle ? porCargoPersona(filasDetalle, campanas) : porCargo(campanas)), [filasDetalle, campanas])
+  const nombre = (f) => f.nombre ?? NOMBRE_CARGO[f.cargo] ?? f.cargo
+  const elegir = (f) => filtrar(filasDetalle ? { cargoPersona: f.cargo } : { cargo: f.cargo })
+  const verTodos = (f) => { elegir(f); if (filasDetalle) abrir({ vista: 'detalle', estado: 'todos', titulo: `Enviados · ${nombre(f)}` }) }
+  const abrirCifra = (f, estado, label) => () => { elegir(f); abrir({ vista: 'detalle', estado, titulo: `${label} · ${nombre(f)}` }) }
   const cifra = (f, n, estado, label) => <Cifra n={n} onClick={abrirCifra(f, estado, label)} tip={`${label} · ${nombre(f)}: ${numero(n)} — clic para ver los destinatarios`} />
   const columnas = [
     { id: 'cargo', label: 'Cargo', valor: (f) => nombre(f), celda: (f) => <strong className="mkv2-texto-fuerte">{nombre(f)}</strong> },
-    { id: 'campanas', label: 'Campañas', num: true, valor: (f) => f.campanas, celda: (f) => numero(f.campanas) },
+    { id: 'campanas', label: 'Envíos', num: true, valor: (f) => f.campanas, celda: (f) => numero(f.campanas) },
     { id: 'enviados', label: 'Enviados', num: true, valor: (f) => f.enviados, celda: (f) => cifra(f, f.enviados, 'todos', 'Enviados') },
     { id: 'entregados', label: 'Entregados', num: true, valor: (f) => f.entregados, celda: (f) => cifra(f, f.entregados, 'entregado', 'Entregados') },
     { id: 'aperturas', label: 'Aperturas', num: true, valor: (f) => f.aperturas, celda: (f) => cifra(f, f.aperturas, 'apertura', 'Aperturas') },
@@ -203,21 +209,23 @@ function PorCargo({ campanas, abrir, filtrar }) {
     { id: 'entrega', label: '% Entrega', num: true, valor: (f) => f.tasas.entrega, celda: (f) => <PildoraEntrega tasa={f.tasas.entrega} semaforo={f.semaforo} /> },
   ]
   const tabla = useOrdenTabla(columnas, filas.filter((f) => f.campanas))
-  return <Tarjeta titulo="Análisis por cargo destinatario" sub="Comparación lista para Gerencia General, Financiera y Operaciones">
+  return <Tarjeta titulo="Análisis por cargo destinatario" sub={filasDetalle ? 'Según el cargo de cada persona en la cartera de clientes · cada correo cuenta una sola vez' : 'Comparación lista para Gerencia General, Financiera y Operaciones'}>
     <div className="mkv2-cargos-rejilla">
       <div>
         <LeyendaSemaforo />
         <div className="mkv2-embudo mkv2-embudo-rol">
           {filas.map((f) => <FilaBarra key={f.cargo} nombre={nombre(f)} valor={f.campanas ? f.tasas.entrega ?? 0 : 0} max={100} meta={90}
             color={COLOR_SEMAFORO[f.semaforo] ?? COLOR_MAILING.gris} cifra={f.campanas ? <Pct n={f.tasas.entrega} /> : <span className="fv2-tenue">Sin datos</span>}
-            tip={f.campanas ? `${nombre(f)}: ${pct(f.tasas.entrega)} de entrega (${numero(f.entregados)} de ${numero(f.enviados)}) · ${numero(f.campanas)} campañas · meta 90 % — clic para filtrar` : `${nombre(f)}: sin campañas en la selección`}
-            onClick={() => filtrar({ cargo: f.cargo })} />)}
+            tip={f.campanas ? `${nombre(f)}: ${pct(f.tasas.entrega)} de entrega (${numero(f.entregados)} de ${numero(f.enviados)}) · ${numero(f.campanas)} envíos · meta 90 % — clic para ver sus correos` : `${nombre(f)}: sin campañas en la selección`}
+            onClick={() => verTodos(f)} />)}
         </div>
       </div>
       <TablaOrdenable columnas={columnas} filas={tabla.filas} orden={tabla.orden} onOrden={tabla.onOrden} clave={(f) => f.cargo} vacio="Sin campañas enviadas con los filtros actuales."
-        onFila={(f) => filtrar({ cargo: f.cargo })} tituloFila={(f) => `Filtrar por ${nombre(f)}`} />
+        onFila={verTodos} tituloFila={(f) => `Ver los correos de ${nombre(f)}`} />
     </div>
-    <p className="mkv2-nota">«Sin campañas cargadas» no equivale a un resultado de cero. Puedes hacer clic en las cifras disponibles para ver los correos.</p>
+    <p className="mkv2-nota">{filasDetalle
+      ? <>«Más de un cargo» = la misma persona tiene dos o tres cargos en la cartera. Se cuenta por correo: la suma da {numero(filas.reduce((n, f) => n + f.enviados, 0))} y Brevo cuenta {numero(sumarTotales(campanas).enviados)}{filas.reduce((n, f) => n + f.enviados, 0) === sumarTotales(campanas).enviados ? '' : ' (la diferencia son envíos que no están en el detalle)'}.{filas.reduce((n, f) => n + f.clics, 0) < sumarTotales(campanas).clics && <> Las aperturas y los clics por persona son menos que los de Brevo ({numero(filas.reduce((n, f) => n + f.aperturas, 0))} de {numero(sumarTotales(campanas).aperturas)} y {numero(filas.reduce((n, f) => n + f.clics, 0))} de {numero(sumarTotales(campanas).clics)}): el detalle por correo no los trae todos.</>}</>
+      : '«Sin campañas cargadas» no equivale a un resultado de cero. Puedes hacer clic en las cifras disponibles para ver los correos.'}</p>
   </Tarjeta>
 }
 
@@ -259,7 +267,7 @@ function PorCampana({ campanas, resumen, abrir, filtrar }) {
     { label: '% Entrega', valor: (c) => (enviada(c) ? c.tasas.entrega : null) },
     { label: 'Semáforo', valor: (c) => (enviada(c) ? c.semaforo : null) },
   ], filas))
-  return <Tarjeta titulo="Resultado por campaña" sub="Clic en una campaña para ver solo esa en todo el dashboard · clic en una cifra para ver sus destinatarios · «Por corregir» solo con detalle del webhook"
+  return <Tarjeta titulo="Resultado por envío" sub="Cada correo masivo de Brevo, uno por uno · clic en uno para ver solo ese en todo el dashboard · clic en una cifra para ver sus destinatarios · «Por corregir» solo con detalle del webhook"
     acciones={<button type="button" className="fv2-pildora" onClick={csv} disabled={!filas.length}><Download size={13} aria-hidden="true" />Descargar resumen CSV</button>}>
     <TablaOrdenable columnas={columnas} filas={tabla.filas} orden={tabla.orden} onOrden={tabla.onOrden} clave={(c) => c.id} vacio="Sin campañas con los filtros actuales."
       onFila={(c) => filtrar({ campanas: [String(c.id)] })} tituloFila={(c) => `Ver solo «${textosCampana(c).corto}»`} />
@@ -301,6 +309,12 @@ export function ResultadosGenerales({ campanas, resumen, errorResumen, detalleTo
     const ids = new Set(campanas.map((c) => c.id))
     return tarjetasRebote(detalleTodo.filas.filter((f) => ids.has(f.campana_id)), campanas)
   }, [detalleTodo, campanas])
+  // Filas por correo de las campañas filtradas (null sin detalle): resultados por campaña, país y cargo de la persona.
+  const filasDetalle = useMemo(() => {
+    if (!detalleTodo?.mostrarCorreos || !detalleTodo.filas?.length || detalleTodo.cruce !== 'ok') return null
+    const ids = new Set(campanas.map((c) => c.id))
+    return detalleTodo.filas.filter((f) => ids.has(f.campana_id))
+  }, [detalleTodo, campanas])
   const [verTipo, setVerTipo] = useState('')
   const cerrarPersonas = useCallback(() => setVerTipo(''), [])
   const campanaDe = useCallback((id) => campanas.find((c) => c.id === id) ?? null, [campanas])
@@ -319,8 +333,9 @@ export function ResultadosGenerales({ campanas, resumen, errorResumen, detalleTo
       <Recorrido t={t} abrir={abrir} />
       <Incidencias t={t} tr={tr} abrir={abrir} />
     </div>
-    <Bloque titulo="Cargos y campañas" />
-    <PorCargo campanas={campanas} abrir={abrir} filtrar={filtrar} />
+    <Bloque titulo="Campañas y cargos" />
+    <ResultadosCampana campanas={campanas} filas={filasDetalle} filtrar={filtrar} />
+    <PorCargo campanas={campanas} filasDetalle={filasDetalle} abrir={abrir} filtrar={filtrar} />
     <PorCampana campanas={campanas} resumen={resumen} abrir={abrir} filtrar={filtrar} />
     <Bloque titulo="Campañas programadas" />
     <Programadas campanas={campanas} filtrar={filtrar} />

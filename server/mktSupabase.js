@@ -6,7 +6,7 @@
  * (docs/marketing/v2/sql/001_tablas_webhook.sql). Se usa la API REST de Supabase con fetch,
  * sin paquetes nuevos. Los mensajes de error nunca incluyen correos ni la llave.
  */
-import { esCorreoPrueba, quitarPruebasEventos, REGISTROS_PRUEBA } from './clientes/registrosPrueba.js'
+import { esCorreoExcluido, quitarPruebasEventos, REGISTROS_PRUEBA } from './clientes/registrosPrueba.js'
 
 export const MKT_ESPERA_MS = 8_000
 
@@ -222,7 +222,7 @@ export async function leerEventosPrueba({ env = process.env, fetchFn = fetch, es
   const limpio = (t) => String(t).replace(/[^a-z0-9.@_-]/gi, '')
   const condiciones = [
     ...lista.terminacionesDominio.map((t) => `correo.ilike.*${limpio(t)}`),
-    ...lista.dominios.flatMap((d) => [`correo.ilike.*@${limpio(d)}`, `correo.ilike.*.${limpio(d)}`]),
+    ...[...lista.dominios, ...(lista.dominiosInternos ?? [])].flatMap((d) => [`correo.ilike.*@${limpio(d)}`, `correo.ilike.*.${limpio(d)}`]),
     ...lista.correos.map((c) => `correo.eq.${limpio(c)}`),
   ]
   if (!condiciones.length) return []
@@ -236,7 +236,7 @@ export async function leerEventosPrueba({ env = process.env, fetchFn = fetch, es
     if (!r.ok) throw new Error(`Supabase respondió HTTP ${r.status}`)
     const filas = await r.json()
     if (!Array.isArray(filas)) throw new Error('Supabase devolvió un formato inesperado')
-    return filas.filter((f) => esCorreoPrueba(f?.correo, lista))
+    return filas.filter((f) => esCorreoExcluido(f?.correo, lista))
   } catch (err) {
     if (err?.name === 'AbortError') throw new Error(`Supabase no respondió en ${esperaMs / 1000} s`)
     throw err

@@ -8,6 +8,10 @@
 
 export const SIN_CLASIFICAR = 'Sin clasificar'
 export const CARGOS = ['GG', 'GF', 'GO']
+/** Envío dirigido a los tres cargos a la vez («… G.G.F.O»). Solo sugerido: a mano se elige uno de los tres. */
+export const CARGOS_TODOS = 'GG+GF+GO'
+/** Envío de la marca DATA RED a contactos que no son de la cartera (decisión de Keily, 16/12/2026): va aparte. */
+export const CARGO_DATA_RED = 'DATA RED'
 
 /** Mayúsculas y sin tildes, para comparar textos sin que importen acentos ni mayúsculas. */
 export function normalizar(texto) {
@@ -43,14 +47,15 @@ export function cargoDesdeNombre(nombre) {
   const texto = normalizar(nombre).trim()
   const oficial = texto.match(REGLA_OFICIAL)
   if (oficial) return { codigo: oficial[1], cargo: oficial[2], sector: oficial[3].trim(), sigueRegla: true }
+  if (/G\.\s?G\.\s?F\.\s?O(?![A-Z0-9])/.test(texto)) return { codigo: null, cargo: CARGOS_TODOS, sector: null, sigueRegla: false }
   const encontrados = new Set(FORMAS_VIEJAS.filter((f) => f.patron.test(texto)).map((f) => f.cargo))
-  return { codigo: null, cargo: encontrados.size === 1 ? [...encontrados][0] : null, sector: null, sigueRegla: false }
+  return { codigo: null, cargo: encontrados.size === 1 ? [...encontrados][0] : !encontrados.size && /\bDATA\s*RED\b/.test(texto) ? CARGO_DATA_RED : null, sector: null, sigueRegla: false }
 }
 
 /** Sección 7.1: lo elegido a mano gana sobre lo sugerido por el nombre; sin ninguno, «Sin clasificar». */
 export function cargoFinal(manual, sugerido) {
   if (CARGOS.includes(manual)) return manual
-  if (CARGOS.includes(sugerido)) return sugerido
+  if (CARGOS.includes(sugerido) || sugerido === CARGOS_TODOS || sugerido === CARGO_DATA_RED) return sugerido
   return SIN_CLASIFICAR
 }
 
@@ -60,12 +65,12 @@ export function cargoFinal(manual, sugerido) {
  * Campaña de prueba (oculta por defecto). Decisión de Keily del 24/11/2026 (DECISIONES.md), sin importar mayúsculas ni
  * tildes y también en plural:
  *  - [VALIDACIÓN], [TEST] o [PRUEBA] ENTRE CORCHETES (por ejemplo «[VALIDACIÓN] Gerentes - Test Entregabilidad»), o
- *  - explícitamente de prueba: la palabra TEST o PRUEBA sola (por ejemplo «MARKETING TEST 1»).
+ *  - explícitamente de prueba: la palabra TEST o PRUEBA sola, o con número pegado («MARKETING TEST 1», «Prueba2»).
  * «Validación» SIN corchetes NO es prueba: «2da Campaña Validación - GG - Nov19» (77, 78 y 79) se envió a la base real.
  */
 export function esCampanaPrueba(nombre) {
   const n = normalizar(nombre)
-  return /\[\s*(VALIDACION(ES)?|TESTS?|PRUEBAS?)\s*\]/.test(n) || /\b(TESTS?|PRUEBAS?)\b/.test(n)
+  return /\[\s*(VALIDACION(ES)?|TESTS?|PRUEBAS?)\s*\]/.test(n) || /\b(TESTS?|PRUEBAS?)\d*\b/.test(n)
 }
 
 // --- Sección 3: estado final de cada destinatario ---
@@ -283,7 +288,7 @@ export const CLASIFICACIONES = {
  */
 export function clasificarCruce({ clientes = [], posibles = [] } = {}, cargoObjetivo) {
   if (clientes.length > 1) return 'varias'
-  if (clientes.length === 1) return clientes[0].cargos?.includes(cargoObjetivo) ? 'objetivo' : 'otro'
+  if (clientes.length === 1) return (cargoObjetivo === CARGOS_TODOS ? CARGOS : [cargoObjetivo]).some((c) => clientes[0].cargos?.includes(c)) ? 'objetivo' : 'otro'
   if (posibles.length) return 'posible'
   return 'sin'
 }
