@@ -20,20 +20,22 @@ const Punto = ({ marca }) => <span className="mkv2-redes-punto" style={{ backgro
 
 /* ---------------------------------------------------------------- Tarjetas por país (Resumen) */
 
-export function TarjetasPais({ tarjetas, leadsListos, motivoLeads, aviso }) {
+export function TarjetasPais({ tarjetas, leadsListos, motivoLeads, aviso, alAbrir = null }) {
+  // Cada número abre su detalle (16/12/2026).
+  const clic = (campo, t, puede = true) => (alAbrir && puede ? { className: 'mkv2-redes-clic', role: 'button', tabIndex: 0, onClick: () => alAbrir(campo, t), onKeyDown: (e) => { if (e.key === 'Enter') alAbrir(campo, t) } } : {})
   return <>
     <div className="mkv2-v7-paises" style={{ gridTemplateColumns: `repeat(${tarjetas.length}, minmax(0, 1fr))` }}>
       {tarjetas.map((t) => <section key={t.pais} className="mkv2-v7-pais" aria-label={t.nombre}>
         <div className="mkv2-v7-pais-cabeza"><span className="mkv2-v7-pais-punto" style={{ background: COLOR_PAIS[t.pais] }} />{t.nombre}
           {t.pais === 'SV' && <small>RED SV + DATA RED</small>}</div>
         <div className="mkv2-v7-pais-cifras">
-          <div data-tip="Leads calificados de Prospekt con origen «PostIAlo Redes Sociales» (exactos), del país y mes">
+          <div {...clic('leads', t, leadsListos)} data-tip="Leads calificados de Prospekt con origen «PostIAlo Redes Sociales» (exactos), del país y mes">
             <span>Leads calificados</span>
             <b className="mkv2-v7-pais-leads">{leadsListos ? numero(t.leads) : <span className="mkv2-redes-por-conectar" data-tip={motivoLeads}>por conectar</span>}</b></div>
-          <div data-tip="Publicaciones hechas en el mes: Facebook e Instagram cuentan por separado (sin historias)"><span>Publicaciones</span><b>{numero(t.publicaciones)}</b></div>
-          <div data-tip="Suma del alcance de cada día de las cuentas del país (el mismo cálculo de la tarjeta Alcance): una persona puede contarse más de una vez">
+          <div {...clic('publicaciones', t)} data-tip="Publicaciones hechas en el mes: Facebook e Instagram cuentan por separado (sin historias)"><span>Publicaciones</span><b>{numero(t.publicaciones)}</b></div>
+          <div {...clic('alcance', t, t.alcance !== null)} data-tip="Suma del alcance de cada día de las cuentas del país (el mismo cálculo de la tarjeta Alcance): una persona puede contarse más de una vez">
             <span>Alcance</span><b>{t.alcance === null ? '—' : numero(t.alcance)}</b></div>
-          <div data-tip="Clics de las publicaciones del mes. Instagram no da clics por publicación: solo cuentan los de Facebook"><span>Clics</span><b>{numero(t.clics)}</b></div>
+          <div {...clic('clics', t)} data-tip="Clics de las publicaciones del mes. Instagram no da clics por publicación: solo cuentan los de Facebook"><span>Clics</span><b>{numero(t.clics)}</b></div>
         </div>
       </section>)}
     </div>

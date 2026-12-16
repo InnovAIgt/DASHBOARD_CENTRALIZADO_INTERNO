@@ -2,6 +2,15 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-16 · Redes: todas las gráficas abren su detalle
+
+- `datos/detalleGraficas.js` (nuevo, con pruebas): leads, alcance, publicaciones, pauta, año, horas y no calificados. Solo
+  reparten los números de la pantalla; no cambia ningún cálculo.
+- Nuevas con clic: embudo «Del post al cliente» completo, Cerrados, No calificados, aviso sin reunión, tarjetas por país,
+  Conversiones, top 3 de horas, mapa por hora y totales de hombres y mujeres.
+- Más detalladas: Publicaciones, Alcance, Interacciones, Inversión, Mensajes, alcance por semana y año. Las donas abren el
+  detalle (antes filtraban y cambiaban de pestaña); el filtro queda como botón dentro de la ventana.
+
 ## 2026-12-15 · Redes: tabla semanal compacta y ventana del día (mockup v13)
 
 - Publicaciones: «4 de 3 · Cumplió» en una línea y un cuadrito por día; clic en un día abre la ventana del día (misma pieza
