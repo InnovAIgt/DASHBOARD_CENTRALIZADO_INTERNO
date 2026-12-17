@@ -1261,3 +1261,4 @@ Se **quedan**: `BREVO_API_KEY` (la usará Mailing) y `RED_API_KEY` (Flujo de ven
 - «Por red y formato»: tarjetas por red y formato ordenadas por alcance por publicación, 🏆 al mejor (con 2 o más publicaciones) y lectura.
 - «¿Qué marca va mejor?»: barra con la parte del alcance de cada marca, alcance con cambio contra el mes anterior (×N cuando el mes anterior casi no tuvo; antes salía «82 750 %»), mini línea del alcance de cada día y publicadas, alcance por publicación, interacción y leads.
 - Cálculos en `datos/contenidoRedes.js` (con pruebas); pantalla en `pantalla/redes/ContenidoRedes.jsx`.
+- Se probó una versión con mapa de burbujas y matriz de formatos; David prefirió la versión anterior (barras FB/IG, tarjetas por formato y tarjetas por marca con mini línea), que es la que queda.
