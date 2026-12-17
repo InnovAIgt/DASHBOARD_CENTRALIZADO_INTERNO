@@ -151,3 +151,26 @@ export function useDetalleAnuncios(mes, activo = true) {
   }, [mes, activo, vuelta])
   return { ...estado, reintentar }
 }
+
+/**
+ * «Estado de la cuenta» (17/12/2026): cambios en la cuenta, recomendaciones de Meta y anuncios con problemas.
+ * Estado: { cargando, error, estado: { cuentas, cambios, recomendaciones, problemas }, avisos }.
+ */
+export function useEstadoCuenta(mes, activo = true) {
+  const [estado, setEstado] = useState({ cargando: true, error: null, estado: null, avisos: [] })
+  const [vuelta, setVuelta] = useState(0)
+  const reintentar = useCallback(() => setVuelta((v) => v + 1), [])
+  useEffect(() => {
+    if (!mes || !activo) return undefined
+    const control = new AbortController()
+    setEstado({ cargando: true, error: null, estado: null, avisos: [] })
+    pedir('estado-cuenta', control.signal, mes)
+      .then((d) => { if (!control.signal.aborted) setEstado({ cargando: false, error: null, estado: d?.estado?.[0] ?? null, avisos: d?.avisos ?? [] }) })
+      .catch((err) => {
+        if (control.signal.aborted) return
+        setEstado({ cargando: false, error: err instanceof TypeError ? TEXTO_SIN_SERVIDOR : err.message || 'No se pudo leer el estado de la cuenta.', estado: null, avisos: [] })
+      })
+    return () => control.abort()
+  }, [mes, activo, vuelta])
+  return { ...estado, reintentar }
+}

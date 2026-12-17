@@ -285,6 +285,7 @@ export function anunciosPorPagina({ insights = [], ads = [], campanas = [], cuen
   const marcaPorAnuncio = new Map(ads.map((a) => [String(a.id), marcaDe.get(paginaDelAnuncio(a)) ?? '']))
   const adPorId = new Map(ads.map((a) => [String(a.id), a]))
   const gastoTexto = new Map() // clave de fila → gasto del anuncio cuyo texto se muestra (el de más gasto)
+  const gastoImagen = new Map()
   const filas = new Map()
   for (const f of insights) {
     const mes = String(f.date_start).slice(0, 7)
@@ -300,6 +301,8 @@ export function anunciosPorPagina({ insights = [], ads = [], campanas = [], cuen
         presupuestoDiario: c.daily_budget ? Number(c.daily_budget) / 100 : null,
         gastado: 0, alcance: 0, visualizaciones: 0, clics: 0, mensajes: 0, reclutamiento: esReclutamiento(campana),
         objetivo: c.objective ?? null, tipo: tipoDeCampana(c), texto: null, publicacion: null,
+        // Vista previa (17/12/2026): imagen del anuncio de mayor gasto y su enlace para verlo en Facebook.
+        miniatura: null, vistaPrevia: null,
       }
       filas.set(clave, fila)
     }
@@ -309,6 +312,12 @@ export function anunciosPorPagina({ insights = [], ads = [], campanas = [], cuen
       gastoTexto.set(clave, Number(f.spend) || 0)
       fila.texto = txt || fila.texto
       fila.publicacion = ad?.creative?.effective_object_story_id ?? fila.publicacion
+    }
+    const img = ad?.creative?.thumbnail_url || ad?.creative?.image_url || null
+    if (img && (Number(f.spend) || 0) >= (gastoImagen.get(clave) ?? -1)) {
+      gastoImagen.set(clave, Number(f.spend) || 0)
+      fila.miniatura = img
+      fila.vistaPrevia = ad?.preview_shareable_link ?? fila.vistaPrevia
     }
     fila.gastado += Number(f.spend) || 0
     fila.alcance += Number(f.reach) || 0

@@ -17,6 +17,7 @@ import { COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/pieza
 import { clicDetalle, useDetalle } from './Detalle.jsx'
 import { useDetallePublicacion } from './DetallePublicacion.jsx'
 import { AnioRedes } from './Anio.jsx'
+import { HistoricoRedes } from './Historico.jsx'
 import { useAnioRedes } from '../../datos/useRedesDatos.js'
 import { avisoSinLeads, tarjetasPorPais } from '../../datos/tarjetasPais.js'
 import { columnasDelMes, hechasConMeta, publicacionesDeColumna } from '../../datos/publicacionesSemana.js'
@@ -256,7 +257,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const anio = useAnioRedes(mesActual, vista === 'anio')
   const selectorVista = <div className="mkv2-tc-vistas mkv2-redes-vista" role="tablist" aria-label="Ver el mes o el año">
     <button type="button" role="tab" aria-selected={vista === 'mes'} className={vista === 'mes' ? 'is-activo' : ''} onClick={() => setVista('mes')}>{nombreMes(filtros.mes)}</button>
-    <button type="button" role="tab" aria-selected={vista === 'anio'} className={vista === 'anio' ? 'is-activo' : ''} onClick={() => setVista('anio')}>Año {mesActual.slice(0, 4)}</button>
+    <button type="button" role="tab" aria-selected={vista === 'anio'} className={vista === 'anio' ? 'is-activo' : ''} onClick={() => setVista('anio')}>Histórico</button>
   </div>
   const f = { ...filtros, formato: '', estado: '' }
   const base = useMemo(() => filtrarRedes(items, f), [items, f.pais, f.marca, f.red, f.mes]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -329,7 +330,11 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   }
 
   if (vista === 'anio') {
-    return <>{selectorVista}<AnioRedes anio={anio} leads={leadsRedes?.leads ?? []} leadsListos={listos} filtros={{ ...filtros, mesActual }}
+    // 17/12/2026: «Año» pasa a «Histórico»: arriba GT contra SV en los meses elegidos y alertas; abajo, el año completo.
+    return <>{selectorVista}
+      {anio.anio && <HistoricoRedes anio={anio.anio} leads={leadsRedes?.leads ?? []} leadsListos={listos} noCalificados={leadsRedes?.noCalificados ?? null}
+        filtros={filtros} tcGtq={tcGtq} alElegirMes={(m) => { filtrar({ mes: m }); setVista('mes') }} />}
+      <AnioRedes anio={anio} leads={leadsRedes?.leads ?? []} leadsListos={listos} filtros={{ ...filtros, mesActual }}
       alElegirMes={(m) => { filtrar({ mes: m }); setVista('mes') }} /></>
   }
 

@@ -5,6 +5,8 @@
  *   GET /api/marketing/redes/publicaciones   → publicaciones hechas del mes pedido y del anterior (?mes=AAAA-MM)
  *   GET /api/marketing/redes/programadas     → programadas de Facebook (scheduled_posts)
  *   GET /api/marketing/redes/anuncios        → resultados por campaña del mes y del anterior (fase 2)
+ *   GET /api/marketing/redes/estado-cuenta   → cambios en la cuenta, recomendaciones de Meta y anuncios con problemas
+ *                                              (saludCuenta.js; 17/12/2026)
  *   GET /api/marketing/redes/anio            → «Año»: por mes, de enero al mes pedido, publicaciones, alcance de las
  *                                              cuentas, inversión y mensajes (liviano; solo cuando se elige «Año»)
  *
@@ -17,11 +19,12 @@ import { CUADRO_MARCAS, cuadroListo, cuentasDelCuadro, marcaPorCuenta } from './
 import { ErrorMeta, llamarMeta, llamarMetaTodo } from './meta.js'
 import { esReclutamiento } from './reclutamiento.js'
 import { leerDetalle } from './detalleAnuncios.js'
+import { juntarEstados, leerEstadoCuenta } from './saludCuenta.js'
 import { conOriginal, filasEnUsd, tipoCambio } from './moneda.js'
 import { ESTADOS_ANUNCIO, fechaGt } from './transformar.js'
 import { alcancePorDia, anunciosPorPagina, cuentaDashboard, paginaDelAnuncio, METRICAS, mesAnterior, metricasInstagram, metricasPagina, programadasFacebook, publicacionesFacebook, publicacionesInstagram, rangoMes, tramos } from './transformar.js'
 
-export const RECURSOS = ['cuentas', 'publicaciones', 'programadas', 'anuncios', 'anuncios-detalle', 'anio']
+export const RECURSOS = ['cuentas', 'publicaciones', 'programadas', 'anuncios', 'anuncios-detalle', 'anio', 'estado-cuenta']
 export const CACHE_MS = 30 * 60 * 1000
 /** Mes ya cerrado: sus datos casi no cambian, la copia dura 24 h. */
 export const CACHE_CERRADO_MS = 24 * 3600 * 1000
@@ -135,6 +138,16 @@ const LECTORES = {
     return { datos: { meses, filas: [...parteCerrada.filas, ...actual.filas], anuncios: [...parteCerrada.anuncios, ...actual.anuncios] },
       avisos: [...new Set([...parteCerrada.avisos, ...actual.avisos])] }
   },
+  // «Estado de la cuenta» (17/12/2026): cambios, recomendaciones de Meta y anuncios con problemas, por cuenta publicitaria.
+  // Es lo actual de la cuenta (no depende del mes); la pantalla filtra los cambios por mes.
+  async 'estado-cuenta'(cuentas, _mes, op) {
+    const unicas = [...new Map(cuentas.filter((c) => c.red === 'ads').map((c) => [c.id, c])).values()]
+    const r = await porCuenta(unicas, async (c) => [await leerEstadoCuenta({ cuentaId: c.id, marca: c.marca, pais: c.pais,
+      llamar: (ruta, p) => llamarMeta(ruta, p, op), llamarTodo: (ruta, p) => llamarMetaTodo(ruta, p, op) })])
+    const junto = juntarEstados(r.datos)
+    const fallidos = [...new Set(r.datos.flatMap((d) => Object.keys(d.errores ?? {})))]
+    return { datos: [junto], avisos: fallidos.length ? [...r.avisos, `Meta no dejó leer: ${fallidos.join(', ')} (puede faltar un permiso del token).`] : r.avisos }
+  },
   // Fase 2 de Anuncios (REDES.md, 7.4): solo el mes pedido, sin reclutamiento, por página del anuncio.
   async 'anuncios-detalle'(cuentas, mes, op) {
     const marcaDe = marcaPorCuenta(op.cuadro ?? CUADRO_MARCAS)
@@ -210,7 +223,7 @@ async function leerAnuncios(cuentas, since, until, op) {
       llamarMeta(`/act_${c.id}`, { fields: 'name,currency' }, op),
       llamarMetaTodo(`/act_${c.id}/campaigns`, { fields: 'id,name,objective,daily_budget,lifetime_budget,effective_status,boosted_object_id' }, op),
       // Incluye anuncios archivados y borrados, para saber la página de todo lo que gastó.
-      llamarMetaTodo(`/act_${c.id}/ads`, { fields: 'id,campaign_id,creative{actor_id,body,object_story_spec{page_id,instagram_user_id,link_data{message},video_data{message}},effective_object_story_id,instagram_user_id}',
+      llamarMetaTodo(`/act_${c.id}/ads`, { fields: 'id,campaign_id,preview_shareable_link,creative{actor_id,body,thumbnail_url,image_url,object_story_spec{page_id,instagram_user_id,link_data{message},video_data{message}},effective_object_story_id,instagram_user_id}',
         effective_status: ESTADOS_ANUNCIO }, op),
       llamarMetaTodo(`/act_${c.id}/insights`, { level: 'ad', time_increment: 'monthly', time_range: { since, until }, limit: 500,
         fields: 'ad_id,campaign_id,campaign_name,spend,reach,impressions,clicks,actions' }, op),
@@ -280,7 +293,7 @@ async function porCuenta(cuentas, leer) {
   return { datos, avisos }
 }
 
-const CLAVE_DATOS = { cuentas: 'cuentas', publicaciones: 'publicaciones', programadas: 'programadas', anuncios: 'anuncios', 'anuncios-detalle': 'detalle', anio: 'anio' }
+const CLAVE_DATOS = { cuentas: 'cuentas', publicaciones: 'publicaciones', programadas: 'programadas', anuncios: 'anuncios', 'anuncios-detalle': 'detalle', anio: 'anio', 'estado-cuenta': 'estado' }
 
 /**
  * @param {{recurso: string, method: string, query?: {mes?: string}, env?: object, fetchFn?: Function, ahora?: () => Date, cuadro?: object}} p
@@ -305,7 +318,7 @@ export async function responderRedes({ recurso, method, query = {}, env = proces
   try {
     const { datos, avisos, extra = {} } = await LECTORES[recurso](cuentasDelCuadro(cuadro), mes, { env, fetchFn, ahoraMs: ahora().getTime(), cuadro })
     const cuerpo = { fuente: 'meta', actualizado: ahora().toISOString(), hoy: new Date(ahora().getTime() - 6 * 3600 * 1000).toISOString().slice(0, 10),
-      meses: recurso === 'anio' ? mesesDelAnio(mes) : recurso === 'programadas' || recurso === 'anuncios-detalle' ? [mes] : [mes, mesAnterior(mes)], avisos, [CLAVE_DATOS[recurso]]: datos, ...extra }
+      meses: recurso === 'anio' ? mesesDelAnio(mes) : recurso === 'programadas' || recurso === 'anuncios-detalle' || recurso === 'estado-cuenta' ? [mes] : [mes, mesAnterior(mes)], avisos, [CLAVE_DATOS[recurso]]: datos, ...extra }
     cache.set(clave, { en: ahora().getTime(), cuerpo })
     return responder(200, cuerpo)
   } catch (err) {

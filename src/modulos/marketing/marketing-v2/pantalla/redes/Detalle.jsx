@@ -190,6 +190,11 @@ export function VentanaDetalle({ d, puedeVolver, onVolver, onIr, onCerrar }) {
         </div>
         <button type="button" className="mkv2-redes-det-cerrar" onClick={onCerrar} aria-label="Cerrar"><X size={15} /></button>
       </div>
+      {d.imagen?.src && <figure className="mkv2-redes-det-anuncio">
+        <img src={d.imagen.src} alt="Vista previa del anuncio" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.closest('figure').style.display = 'none' }} />
+        <figcaption><b>El anuncio</b><small>Imagen del anuncio que más gastó en esta campaña</small>
+          {d.imagen.enlace && <a className="fv2-pildora" href={d.imagen.enlace} target="_blank" rel="noopener noreferrer">Ver el anuncio en Facebook ↗</a>}</figcaption>
+      </figure>}
       {typeof d.cuerpo === 'function' ? d.cuerpo({ ir: onIr }) : d.cuerpo}
       {d.kpis?.length > 0 && <div className="mkv2-redes-det-kpis">
         {d.kpis.map((k) => <div key={k.t} className={`mkv2-redes-det-kpi ${k.ir ? 'mkv2-redes-clic' : ''}`} style={{ '--c': k.c ?? 'var(--fv2-borde-fuerte)' }}

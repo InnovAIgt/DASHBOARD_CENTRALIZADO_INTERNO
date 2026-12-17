@@ -17,6 +17,7 @@ import { campanasConDias, leadsDeFila, leadsPorCampana, REGLA_LEADS_CAMPANA, tex
 import { DIAS, META_COSTO_MENSAJE } from '../../datos/redesVista.js'
 import { detalleDelPais, metasConQuetzales, tipoCambioGtq } from '../../datos/monedaPais.js'
 import { useDetalleAnuncios } from '../../datos/useRedesDatos.js'
+import { EstadoCuenta } from './EstadoCuenta.jsx'
 import { Aviso, COLOR_MAILING, Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
 import { ventanaSegmento } from './DetalleSegmento.jsx'
@@ -464,8 +465,10 @@ export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
     const m = q.reduce((n, a) => n + a.mensajes, 0)
     return m > 0 ? g / m : null
   }
-  const ventanaDe = (p) => ventanaCampana({ c: p, todas: pres, moneda: monedaDet, meta: metaDet, leadsEst: leadsEstDe(p.campanaId, p.gastado),
-    mes: filtros.mes, hoy: datos.hoy, anterior: costoAnterior(p.campanaId, p.marca), textoDe })
+  // Imagen del anuncio (17/12/2026): la de la fila de la campaña en /anuncios (anuncio de mayor gasto).
+  const imagenDe = (campanaId) => { const a = datos.anuncios.find((x) => x.mes === filtros.mes && String(x.id).split('-')[1] === String(campanaId) && x.miniatura); return a ? { src: a.miniatura, enlace: a.vistaPrevia ?? null } : null }
+  const ventanaDe = (p) => ({ ...ventanaCampana({ c: p, todas: pres, moneda: monedaDet, meta: metaDet, leadsEst: leadsEstDe(p.campanaId, p.gastado),
+    mes: filtros.mes, hoy: datos.hoy, anterior: costoAnterior(p.campanaId, p.marca), textoDe }), imagen: imagenDe(p.campanaId) })
   const abrirCampana = (p) => abrir(ventanaDe(p))
   // Fila de la tabla de campañas (ruta /anuncios, id «ad-<campaña>-<marca>-<mes>») → su campaña del detalle del mes.
   const detCampana = (a) => {
@@ -548,6 +551,7 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
       <TablaCampanas campanas={campanas} d={d} meta={meta} est={est} leadsEstDe={leadsEstDe} textoDe={textoDe} abrirFila={abrirFila} />
       <NotaLeadsCampana est={est} listos={listos} filtros={filtros} cargando={leadsRedes?.cargando} />
     </Tarjeta>
+    <EstadoCuenta mes={filtros.mes} filtros={filtros} />
   </>
 }
 
@@ -577,7 +581,7 @@ ${REGLA_LEADS_CAMPANA}`}>Costo por lead</ThOrden></tr></thead>
           const nom = nombreConTexto({ texto: textoDe(a), campana: a.campana, objetivo: a.objetivo })
           const nLeads = leadsEstDe(String(a.id).split('-')[1], a.gastado)
           return <tr key={a.id} className={`mkv2-redes-clic ${pocos ? 'is-pocos' : ''}`} tabIndex={0} onClick={() => abrirFila(a)} onKeyDown={(e) => { if (e.key === 'Enter') abrirFila(a) }}>
-            <td className="mkv2-celda-campana"><b className="mkv2-una-linea" data-tip={nom.tip}>{nom.titulo}</b>
+            <td className="mkv2-celda-campana">{a.miniatura && <img className="mkv2-redes-mini-anuncio" src={a.miniatura} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none' }} />}<b className="mkv2-una-linea" data-tip={nom.tip}>{nom.titulo}</b>
               {nom.sub && <small className="mkv2-una-linea mkv2-redes-campana-sub" data-tip={a.campana}>{nom.sub}</small>}</td>
             <td>{a.tipo ? <span className={`mkv2-tc-pildora mkv2-tipo-${a.tipo}`}>{a.tipo === 'ads' ? 'ADS' : 'Pauta'}</span> : '—'}</td>
             <td>{MARCAS[a.marca]?.corto ?? 'Sin página'}</td><td className="num">{d(a.gastado)}
