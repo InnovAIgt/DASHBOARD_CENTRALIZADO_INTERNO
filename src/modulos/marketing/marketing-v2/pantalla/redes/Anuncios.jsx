@@ -45,19 +45,44 @@ function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe }) {
   const lectura = P.costo !== null && A.costo !== null
     ? `${A.costo <= P.costo ? 'Los ADS' : 'La pauta normal'} traen mensajes ${Math.round(Math.abs(1 - Math.min(A.costo, P.costo) / Math.max(A.costo, P.costo)) * 100)} % más baratos; la pauta normal se lleva ${Math.round((P.g / G) * 100)} % del dinero.`
     : 'Uno de los dos tipos tiene menos de 5 mensajes: todavía no se puede comparar el costo.'
+  const ganador = P.costo !== null && A.costo !== null && P.costo !== A.costo ? (A.costo < P.costo ? 'ads' : 'pauta') : null
+  const filas = [
+    { t: 'Inversión', vP: P.g, vA: A.g, fmt: d, neutro: true }, // gastar más no es «ganar»
+    { t: 'Mensajes', vP: P.m, vA: A.m, fmt: numero },
+    { t: 'Costo por mensaje', vP: P.costo, vA: A.costo, fmt: d, menor: true },
+    { t: 'Leads (estimado)', vP: P.leads === null ? null : Math.round(P.leads), vA: A.leads === null ? null : Math.round(A.leads), fmt: numero },
+    { t: 'Costo por lead', vP: P.leads ? P.g / P.leads : null, vA: A.leads ? A.g / A.leads : null, fmt: d, menor: true },
+  ]
   return <TarjetaCompacta color={COLOR_TIPO.ads} icono={<Target size={15} />} titulo="Pautas normales vs ADS" sub="La pauta del mes separada por cómo se creó · usá el filtro Tipo para ver solo una" lectura={lectura}>
-    <div className="mkv2-tipo-duo">
-      {lados.map((x) => <div key={x.k} className="mkv2-tipo-lado" style={{ '--c': COLOR_TIPO[x.k] }}>
-        <div className="mkv2-tipo-cabeza"><b>{TIPOS_PAUTA[x.k]}</b><small>{x.k === 'pauta' ? 'botón «Promocionar»' : 'Administrador de anuncios'} · {numero(x.n)} {x.n === 1 ? 'campaña' : 'campañas'}</small></div>
-        <div className="mkv2-tipo-kpis">
-          <div className="mkv2-redes-mini-kpi" style={{ '--c': COLOR_TIPO[x.k] }}><small>Inversión</small><b>{d(x.g)}</b><span>{Math.round((x.g / G) * 100)} % del mes</span></div>
-          <div className="mkv2-redes-mini-kpi" style={{ '--c': COLOR_TIPO[x.k] }}><small>Mensajes</small><b>{numero(x.m)}</b><span>conversaciones iniciadas</span></div>
-          <div className="mkv2-redes-mini-kpi" style={{ '--c': COLOR_TIPO[x.k] }}><small>Costo c/u</small><b>{x.costo === null ? '—' : d(x.costo)}</b><span>{x.costo === null ? 'pocos datos' : meta ? (x.costo <= meta ? 'en meta' : 'sobre la meta') : 'sin meta'}</span></div>
-          <div className="mkv2-redes-mini-kpi" style={{ '--c': COLOR_TIPO[x.k] }}><small>Leads <em className="mkv2-redes-estimado">estimado</em></small><b>{x.leads === null ? '—' : numero(Math.round(x.leads))}</b><span>{x.leads === null ? 'por conectar' : x.leads ? `${d(x.g / x.leads)} c/u` : 'sin leads'}</span></div>
+    {/* Cara a cara (16/12/2026, David: «más profesional»): a los lados cada tipo con su costo por mensaje y su parte de
+        la inversión; al centro, métrica por métrica, quién gana (en costo gana el más bajo). */}
+    <div className="mkv2-tipo-vs">
+      {[P, null, A].map((x, i) => x === null
+        ? <div key="centro" className="mkv2-tipo-centro">
+          {filas.map((f) => {
+            const gana = f.neutro || f.vP === null || f.vA === null || f.vP === f.vA ? null : (f.menor ? f.vP < f.vA : f.vP > f.vA) ? 'pauta' : 'ads'
+            const top = Math.max(f.vP ?? 0, f.vA ?? 0) || 1
+            return <div key={f.t} className="mkv2-tipo-fila">
+              <span className={`mkv2-tipo-val ${gana === 'pauta' ? 'is-gana' : ''}`} style={{ '--c': COLOR_TIPO.pauta }}>{gana === 'pauta' && '👑 '}{f.vP === null ? '—' : f.fmt(f.vP)}</span>
+              <span className="mkv2-tipo-medio">
+                <span className="mkv2-tipo-bar is-izq"><i style={{ width: `${((f.vP ?? 0) / top) * 100}%`, background: COLOR_TIPO.pauta, opacity: gana === 'ads' ? 0.45 : 1 }} /></span>
+                <small>{f.t}</small>
+                <span className="mkv2-tipo-bar"><i style={{ width: `${((f.vA ?? 0) / top) * 100}%`, background: COLOR_TIPO.ads, opacity: gana === 'pauta' ? 0.45 : 1 }} /></span>
+              </span>
+              <span className={`mkv2-tipo-val is-der ${gana === 'ads' ? 'is-gana' : ''}`} style={{ '--c': COLOR_TIPO.ads }}>{f.vA === null ? '—' : f.fmt(f.vA)}{gana === 'ads' && ' 👑'}</span>
+            </div>
+          })}
         </div>
-      </div>)}
+        : <div key={x.k} className={`mkv2-tipo-heroe ${i === 2 ? 'is-der' : ''} ${ganador === x.k ? 'is-ganador' : ''}`} style={{ '--c': COLOR_TIPO[x.k], '--p': `${(x.g / G) * 100}` }}>
+          <div className="mkv2-tipo-anillo" data-tip={`${Math.round((x.g / G) * 100)} % de la inversión del mes`}><b>{Math.round((x.g / G) * 100)}%</b><small>de la inversión</small></div>
+          <div className="mkv2-tipo-heroe-txt">
+            <span className="mkv2-tipo-chip">{TIPOS_PAUTA[x.k]}{ganador === x.k && <em>más rentable</em>}</span>
+            <b>{x.costo === null ? '—' : d(x.costo)}<small> / mensaje</small></b>
+            <span>{x.k === 'pauta' ? 'Botón «Promocionar»' : 'Administrador de anuncios'} · {numero(x.n)} {x.n === 1 ? 'campaña' : 'campañas'}</span>
+            {x.costo !== null && meta ? <span className={`mkv2-tipo-meta ${x.costo <= meta ? 'is-ok' : 'is-mal'}`}>{x.costo <= meta ? '✓ dentro de la meta' : `▲ ${d(x.costo - meta)} sobre la meta`}</span> : null}
+          </div>
+        </div>)}
     </div>
-    <div className="mkv2-tipo-barra" data-tip="Reparto de la inversión del mes">{lados.map((x) => <i key={x.k} style={{ width: `${(x.g / G) * 100}%`, background: COLOR_TIPO[x.k] }} />)}</div>
   </TarjetaCompacta>
 }
 

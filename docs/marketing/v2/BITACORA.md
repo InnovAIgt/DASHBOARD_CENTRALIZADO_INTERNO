@@ -29,6 +29,9 @@ Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
   casilla trae las interacciones promedio, el % contra el promedio del mes y cuántas publicaciones hubo. Verde = rinde
   más, rojo = rinde menos, morado = parecido, rayado = pocos datos, ★ = mejor horario. Abajo una lectura con el mejor
   horario, el peor y cuántas publicaciones salieron en horarios flojos.
+- **«Pautas normales vs ADS» rediseñada (cara a cara):** a cada lado el tipo con su costo por mensaje, un anillo con
+  su parte de la inversión y si está en meta; al centro, barras espejo por métrica (mensajes, costo por mensaje,
+  leads, costo por lead) con 👑 para el que gana. La inversión no tiene ganador. Sello «más rentable» al más barato.
 - Pruebas: servidor de Redes 38 de 38; `datos/` 150 de 152 (las mismas 2 que ya fallaban en `main`).
 
 ## 2026-12-16 · Redes: embudo en columnas, calidad de leads por país y mejor día y hora

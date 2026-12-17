@@ -2134,6 +2134,41 @@
 .mkv2 .mkv2-pc-ejecutivo.is-aldia .mkv2-pc-ejecutivo-num { color: #7fd8a8; }
 
 /* Pautas normales vs ADS (16/12/2026): tarjeta en Anuncios, «VS» y pestañas en Segmentaciones, píldora en la tabla */
+/* Pautas normales vs ADS · cara a cara */
+.mkv2 .mkv2-tipo-vs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.mkv2 .mkv2-tipo-heroe { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, transparent), rgba(255, 255, 255, .01) 70%); animation: mkv2-sube .45s ease both; }
+.mkv2 .mkv2-tipo-heroe.is-der { flex-direction: row-reverse; text-align: right; background: linear-gradient(225deg, color-mix(in srgb, var(--c) 14%, transparent), rgba(255, 255, 255, .01) 70%); }
+.mkv2 .mkv2-tipo-heroe.is-ganador { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), 0 8px 26px color-mix(in srgb, var(--c) 18%, transparent); }
+.mkv2 .mkv2-tipo-anillo { flex: none; display: grid; place-content: center; width: 92px; height: 92px; text-align: center; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--fv2-tarjeta, #141820) 76%, transparent 78% 100%), conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255, 255, 255, .07) 0); }
+.mkv2 .mkv2-tipo-anillo b { font-size: 20px; font-weight: 800; line-height: 1; }
+.mkv2 .mkv2-tipo-anillo small { font-size: 9px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-tipo-heroe-txt { display: grid; gap: 4px; min-width: 0; }
+.mkv2 .mkv2-tipo-heroe-txt > b { font-size: 24px; font-weight: 800; line-height: 1.1; color: color-mix(in srgb, var(--c) 70%, #fff); }
+.mkv2 .mkv2-tipo-heroe-txt > b small { font-size: 12px; font-weight: 600; color: var(--fv2-tenue); }
+.mkv2 .mkv2-tipo-heroe-txt > span { font-size: 11px; color: var(--mkv2-suave); }
+.mkv2 .mkv2-tipo-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px !important; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c) !important; }
+.mkv2 .mkv2-tipo-heroe.is-der .mkv2-tipo-chip { justify-content: flex-end; }
+.mkv2 .mkv2-tipo-chip em { padding: 1px 7px; font-size: 9.5px; font-style: normal; letter-spacing: .03em; color: #0d1117; background: #f0c341; border-radius: 99px; }
+.mkv2 .mkv2-tipo-meta { justify-self: start; padding: 1px 8px; font-weight: 700; border-radius: 99px; }
+.mkv2 .mkv2-tipo-heroe.is-der .mkv2-tipo-meta { justify-self: end; }
+.mkv2 .mkv2-tipo-meta.is-ok { color: #3fcf8e !important; background: rgba(24, 147, 95, .16); }
+.mkv2 .mkv2-tipo-meta.is-mal { color: #ff9b9e !important; background: rgba(229, 72, 77, .14); }
+.mkv2 .mkv2-tipo-centro { display: grid; align-content: center; gap: 9px; padding: 4px 0; }
+.mkv2 .mkv2-tipo-fila { display: grid; grid-template-columns: 86px minmax(0, 1fr) 86px; gap: 10px; align-items: center; font-size: 12.5px; }
+.mkv2 .mkv2-tipo-val { font-weight: 700; color: var(--mkv2-suave); white-space: nowrap; }
+.mkv2 .mkv2-tipo-val.is-der { text-align: right; }
+.mkv2 .mkv2-tipo-val.is-gana { color: color-mix(in srgb, var(--c) 70%, #fff); }
+.mkv2 .mkv2-tipo-medio { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.mkv2 .mkv2-tipo-medio small { min-width: 104px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-align: center; text-transform: uppercase; color: var(--fv2-tenue); }
+.mkv2 .mkv2-tipo-bar { display: flex; height: 8px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .04); }
+.mkv2 .mkv2-tipo-bar.is-izq { justify-content: flex-end; }
+.mkv2 .mkv2-tipo-bar i { display: block; height: 100%; border-radius: 99px; animation: mkv2-redes-crece .7s ease both; }
+.mkv2 .mkv2-tipo-bar.is-izq i { transform-origin: right; }
+.mkv2 .mkv2-tipo-bar:not(.is-izq) i { transform-origin: left; }
+@media (max-width: 1100px) { .mkv2 .mkv2-tipo-vs { grid-template-columns: 1fr 1fr; } .mkv2 .mkv2-tipo-centro { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 640px) { .mkv2 .mkv2-tipo-vs { grid-template-columns: 1fr; } .mkv2 .mkv2-tipo-heroe.is-der { flex-direction: row; text-align: left; } }
 .mkv2 .mkv2-tipo-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .mkv2 .mkv2-tipo-lado { display: grid; gap: 8px; }
 .mkv2 .mkv2-tipo-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
