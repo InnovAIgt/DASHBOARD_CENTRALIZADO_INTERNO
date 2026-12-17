@@ -1321,3 +1321,25 @@ Se **quedan**: `BREVO_API_KEY` (la usará Mailing) y `RED_API_KEY` (Flujo de ven
   y número, sugerido = lo del último mes completo) y 3 escenarios de mensajes y leads calificados: conservador (último
   mes completo), base (los 2 últimos completos) y optimista (mejor costo por lead de los últimos 6). Cada país en su
   moneda, sin reclutamiento, el mes en curso no cuenta (datos/proyeccion.js, pantalla/redes/ProyeccionMes.jsx).
+
+## 2026-12-17 · Mailing: quién abrió y quién hizo clic en cada campaña (rama mailing-quien-abrio)
+- Tarea de Keily: «Profundizar el análisis por campaña integrando la identidad del destinatario». En el detalle de
+  cada campaña (Comparar campañas) va «¿Quién abrió y quién hizo clic?» (pantalla/mailing/QuienAbrio.jsx,
+  datos/quienAbrio.js): pestañas Hizo clic · Abrió · Solo apertura automática (Apple) · No abrió; resumen de personas y
+  empresas con clic, empresas más interesadas y, por ejecutivo, cuántos de sus clientes abrieron o hicieron clic; tabla
+  por persona (cliente, país, cargo, ejecutivo, primera apertura y veces, primer clic y enlaces) con buscador, «solo
+  clientes identificados», ficha al dar clic y descarga en Excel.
+- Usa las filas del detalle por correo que ya existían (webhook e historial de Brevo, cruce con Cumplimiento en solo
+  lectura). No toca Brevo, Supabase ni el servidor. Los rebotes siguen en su sección. Los leads no se marcan por persona
+  (la ruta de leads no trae correos, a propósito).
+- «Rendimiento de campañas y comerciales» (Comparar campañas) más claro (Keily): botones de medida grandes con ícono y
+  una frase que explica la medida en palabras sencillas (y si más alto o más bajo es mejor); 4 cuadritos de resumen
+  (promedio, cuántas cumplen la meta o están del lado bueno del promedio, la mejor y la más baja, con clic); las dos
+  listas con ícono y título claro, y cada campaña o comercial en una fila compacta (medalla, nombre limpio sin «#79» ni
+  «[NOMBRE]», etiqueta y enviados, barra con la línea de la meta y el % en su color); 6 a la vista y «Ver las N».
+  El detalle se sigue abriendo ahí mismo. Estilos en pantalla/mailing/compararCampanas.css (no se tocó el compartido).
+- Detalle de un comercial (Comparar campañas → «Por comercial», al abrir su fila): ahora trae también «¿Quién abrió y
+  quién hizo clic?» con las personas de su cartera en todas sus campañas. Opción B de Keily: una sola fila por persona
+  con su mejor resultado y «Clic en 1 de 3 campañas» (un puntito de color por campaña); sin «A quién llamar» (ya es un
+  solo comercial); la ficha recorre todas sus campañas; Excel `quien-abrio-comercial-<nombre>`. Cálculo:
+  juntarPorPersona / quienAbrio(filas, { porPersona: true }) en datos/quienAbrio.js (+prueba).
