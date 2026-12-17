@@ -149,6 +149,17 @@ function CuandoPublicar({ pubs, abrir }) {
     kpis: [{ t: 'Publicaciones', v: numero(c.n), c: '#2fb8c4' }, { t: 'Interacciones', v: numero(c.inter), c: '#9085e9' }, { t: 'Promedio por publicación', v: c.pocos ? 'pocos datos' : r1(c.prom), c: '#18935f' }],
     bloques: [{ t: 'Publicaciones', filas: pubs.filter((p) => (c.dia === undefined || (new Date(Date.parse(`${p.fecha}T12:00:00Z`)).getUTCDay() + 6) % 7 === c.dia) && (c.franja === undefined || Math.floor(Number(p.hora) / 2) === c.franja))
       .sort((a, b) => (b.interacciones ?? 0) - (a.interacciones ?? 0)).slice(0, 12).map((p) => ({ l: p.titulo || 'Sin texto', v: numero(p.interacciones ?? 0), n: p.interacciones ?? 0, c: '#9085e9', sub: `${p.fecha} · ${hh(p.hora)}` })) }] })
+  // Promedio del mes y horas que se usaron (solo esas columnas van en el mapa).
+  const promMes = h.total ? h.dias.reduce((x, d) => x + d.inter, 0) / h.total : 0
+  const cols = h.franjas.filter((f) => f.n).map((f) => f.franja)
+  const celdas = h.matriz.flat().filter((c) => c.n && !c.pocos)
+  const peor = [...celdas].sort((a, b) => a.prom - b.prom)[0]
+  const enMalas = h.matriz.flat().filter((c) => c.n && promMes && c.prom < promMes * 0.9).reduce((x, c) => x + c.n, 0)
+  const lecturaMapa = !h.mejorCelda ? '' : [
+    `Lo que mejor funciona es publicar los ${DIAS_LARGOS[h.mejorCelda.dia]} de ${hh(h.mejorCelda.desde)} a ${hh(h.mejorCelda.hasta)}: ${pct((h.mejorCelda.prom / promMes - 1) * 100)} más interacciones que el promedio.`,
+    peor && peor !== h.mejorCelda && peor.prom < promMes ? `Lo que menos rinde: ${DIAS_LARGOS[peor.dia]} de ${hh(peor.desde)} a ${hh(peor.hasta)} (${pct((1 - peor.prom / promMes) * 100)} menos).` : '',
+    enMalas ? `${numero(enMalas)} de ${numero(h.total)} publicaciones (${pct((enMalas / h.total) * 100)}) salieron en horarios que rinden menos que el promedio: moverlas a los horarios en verde.` : '',
+  ].filter(Boolean).join(' ')
   const mejor = [
     { t: 'Mejor día', c: '#2fb8c4', x: h.mejorDia, v: (x) => x.nombre.replace(/^./, (l) => l.toUpperCase()), det: (x) => detCelda({ ...x, franja: undefined }, x.nombre) },
     { t: 'Mejor hora', c: '#9085e9', x: h.mejorFranja, v: (x) => `${hh(x.desde)} a ${hh(x.hasta)}`, det: (x) => detCelda({ ...x, dia: undefined }, `${hh(x.desde)} a ${hh(x.hasta)} · toda la semana`) },
@@ -177,16 +188,35 @@ function CuandoPublicar({ pubs, abrir }) {
         {h.dias.map((d) => <div key={d.dia} className="mkv2-redes-dia-fila"><span>{DIAS[d.dia]}</span><span className="mkv2-redes-det-barra"><i style={{ width: `${(d.n / Math.max(1, ...h.dias.map((x) => x.n))) * 100}%`, background: '#5b6b84' }} /></span><b>{numero(d.n)}</b></div>)}
       </div>
     </div>
+    {/* Mapa día × hora (16/12/2026, David: «que se entienda y sirva a la empresa»): cada casilla dice cuántas
+        interacciones trae en promedio una publicación a esa hora y cuánto rinde contra el promedio del mes (verde = más,
+        rojo = menos). Solo se muestran las horas en que se publicó algo. */}
     <div>
-      <h4 className="mkv2-redes-subtitulo">Mapa por día y hora <small className="fv2-tenue">(interacciones promedio por publicación · borde dorado = la mejor combinación)</small></h4>
-      <div className="mkv2-redes-heat">
-        <span />{Array.from({ length: 12 }, (_, b) => <span key={b} className="mkv2-redes-heat-h">{b * 2}h</span>)}
-        {h.matriz.map((fila, di) => <Fragment key={di}><span className="mkv2-redes-heat-d">{DIAS[di]}</span>
-          {fila.map((c) => <span key={c.franja} className={`mkv2-redes-heat-c ${c.n ? 'mkv2-redes-clic' : ''} ${h.mejorCelda === c ? 'is-mejor' : ''}`}
-            {...(c.n ? clicDetalle(abrir, () => detCelda(c, `${DIAS[di]} · ${hh(c.desde)} a ${hh(c.hasta)}`)) : {})}
-            style={{ background: `rgba(144,133,233,${(0.08 + 0.92 * (c.prom / maxC)).toFixed(2)})` }}
-            data-tip={`${DIAS[di]} ${hh(c.desde)}–${hh(c.hasta)}\n${numero(c.n)} publicaciones${c.n ? ` · ${r1(c.prom)} interacciones c/u` : ''}${c.n && c.pocos ? '\nPocos datos' : ''}`} />)}</Fragment>)}
+      <h4 className="mkv2-redes-subtitulo">¿A qué hora rinde más publicar? <small className="fv2-tenue">(interacciones promedio por publicación · clic para ver cuáles)</small></h4>
+      <div className="mkv2-redes-pubmapa" style={{ '--cols': cols.length }}>
+        <span />{cols.map((b) => <span key={b} className="mkv2-redes-pubmapa-h">{hh(b * 2)}<br /><small>a {hh(b * 2 + 2)}</small></span>)}
+        {h.matriz.map((fila, di) => <Fragment key={di}><span className="mkv2-redes-pubmapa-d">{DIAS[di]}</span>
+          {cols.map((b) => {
+            const c = fila[b]
+            if (!c.n) return <span key={b} className="mkv2-redes-pubmapa-c is-vacia" data-tip={`${DIAS[di]} ${hh(c.desde)}–${hh(c.hasta)}\nNo se publicó a esta hora`} />
+            const dif = promMes ? (c.prom / promMes - 1) * 100 : 0
+            const tono = c.pocos ? 'is-pocos' : dif >= 10 ? 'is-arriba' : dif <= -10 ? 'is-abajo' : 'is-igual'
+            const fuerza = Math.min(1, Math.abs(dif) / 80)
+            return <span key={b} className={`mkv2-redes-pubmapa-c mkv2-redes-clic ${tono} ${h.mejorCelda === c ? 'is-mejor' : ''}`} style={{ '--f': (0.25 + 0.75 * fuerza).toFixed(2) }}
+              {...clicDetalle(abrir, () => detCelda(c, `${DIAS[di]} · ${hh(c.desde)} a ${hh(c.hasta)}`))}
+              data-tip={`${DIAS[di]} ${hh(c.desde)}–${hh(c.hasta)}\n${numero(c.n)} publicaciones · ${r1(c.prom)} interacciones c/u\n${dif >= 0 ? '+' : ''}${pct(dif)} contra el promedio del mes${c.pocos ? '\nPocos datos (menos de ' + MIN_PUBLICACIONES + ')' : ''}`}>
+              {h.mejorCelda === c && <i>★</i>}<b>{r1(c.prom)}</b><small>{c.pocos ? `${c.n} pub. · pocos` : `${dif >= 0 ? '+' : ''}${Math.round(dif)} % · ${c.n} pub.`}</small></span>
+          })}</Fragment>)}
       </div>
+      <div className="mkv2-redes-leyenda mkv2-redes-pubmapa-ley">
+        <span><i className="is-arriba" /> Rinde más que el promedio ({r1(promMes)} por publicación)</span>
+        <span><i className="is-igual" /> Parecido al promedio (±10 %)</span>
+        <span><i className="is-abajo" /> Rinde menos</span>
+        <span><i className="is-pocos" /> Pocos datos</span>
+        <span><i className="is-vacia" /> No se publicó</span>
+        <span>★ Mejor horario</span>
+      </div>
+      {lecturaMapa && <p className="mkv2-redes-lectura"><b>Lectura:</b> {lecturaMapa}</p>}
     </div>
   </div>
 }

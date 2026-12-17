@@ -25,6 +25,10 @@ Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
   los leads». Sus totales pasaron arriba de Calidad (calificados con % de todos los leads, no calificados con %,
   cerrados «de los calificados» y «costo por calificado», que antes se llamaba costo por lead). El embudo ocupa todo el
   ancho, con la lectura y los costos a la derecha, y Calidad va debajo, sin espacios vacíos.
+- **«¿Cuándo publicar?» → mapa nuevo «¿A qué hora rinde más publicar?»:** solo las horas en que se publicó; cada
+  casilla trae las interacciones promedio, el % contra el promedio del mes y cuántas publicaciones hubo. Verde = rinde
+  más, rojo = rinde menos, morado = parecido, rayado = pocos datos, ★ = mejor horario. Abajo una lectura con el mejor
+  horario, el peor y cuántas publicaciones salieron en horarios flojos.
 - Pruebas: servidor de Redes 38 de 38; `datos/` 150 de 152 (las mismas 2 que ya fallaban en `main`).
 
 ## 2026-12-16 · Redes: embudo en columnas, calidad de leads por país y mejor día y hora

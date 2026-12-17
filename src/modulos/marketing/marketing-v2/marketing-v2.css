@@ -1048,6 +1048,27 @@
 .mkv2 .mkv2-redes-fase-nota { margin: 0; font-size: 12px; color: var(--mkv2-suave); }
 .mkv2 .mkv2-redes-fase-nota .mkv2-redes-fase { margin: 0 6px 0 0; }
 .mkv2 .mkv2-redes-duo-ads { grid-template-columns: 1.3fr 1fr; }
+/* Mapa «¿A qué hora rinde más publicar?» (16/12/2026): número dentro de cada casilla y color contra el promedio del mes. */
+.mkv2 .mkv2-redes-pubmapa { display: grid; grid-template-columns: 40px repeat(var(--cols), minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.mkv2 .mkv2-redes-pubmapa-h { font-size: 10.5px; font-weight: 700; line-height: 1.15; text-align: center; color: var(--mkv2-suave); }
+.mkv2 .mkv2-redes-pubmapa-h small { font-weight: 500; color: var(--fv2-tenue); }
+.mkv2 .mkv2-redes-pubmapa-d { display: flex; align-items: center; font-size: 11px; font-weight: 700; color: var(--mkv2-suave); }
+.mkv2 .mkv2-redes-pubmapa-c { position: relative; display: grid; place-content: center; min-height: 44px; padding: 4px 2px; text-align: center; border-radius: 8px;
+  animation: mkv2-sube .4s ease both; transition: transform .12s; }
+.mkv2 .mkv2-redes-pubmapa-c:not(.is-vacia):hover { transform: translateY(-2px); outline: 1px solid rgba(255, 255, 255, .45); }
+.mkv2 .mkv2-redes-pubmapa-c b { font-size: 14px; font-weight: 800; line-height: 1.1; color: #fff; }
+.mkv2 .mkv2-redes-pubmapa-c small { font-size: 9.5px; font-weight: 600; color: rgba(255, 255, 255, .78); white-space: nowrap; }
+.mkv2 .mkv2-redes-pubmapa-c i { position: absolute; top: 2px; right: 5px; font-size: 11px; font-style: normal; color: #f0c341; }
+.mkv2 .mkv2-redes-pubmapa-c.is-arriba, .mkv2 .mkv2-redes-pubmapa-ley i.is-arriba { background: rgba(24, 147, 95, var(--f, .8)); }
+.mkv2 .mkv2-redes-pubmapa-c.is-abajo, .mkv2 .mkv2-redes-pubmapa-ley i.is-abajo { background: rgba(229, 72, 77, var(--f, .7)); }
+.mkv2 .mkv2-redes-pubmapa-c.is-igual, .mkv2 .mkv2-redes-pubmapa-ley i.is-igual { background: rgba(144, 133, 233, .35); }
+.mkv2 .mkv2-redes-pubmapa-c.is-pocos, .mkv2 .mkv2-redes-pubmapa-ley i.is-pocos { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .08) 0 5px, rgba(255, 255, 255, .03) 5px 10px); }
+.mkv2 .mkv2-redes-pubmapa-c.is-pocos b { color: var(--mkv2-suave); }
+.mkv2 .mkv2-redes-pubmapa-c.is-vacia, .mkv2 .mkv2-redes-pubmapa-ley i.is-vacia { border: 1px dashed rgba(255, 255, 255, .1); background: transparent; }
+.mkv2 .mkv2-redes-pubmapa-c.is-mejor { outline: 2px solid #f0c341; outline-offset: 1px; box-shadow: 0 0 14px rgba(240, 195, 65, .35); }
+.mkv2 .mkv2-redes-pubmapa-ley { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 11px; color: var(--mkv2-suave); }
+.mkv2 .mkv2-redes-pubmapa-ley span { display: inline-flex; align-items: center; gap: 6px; }
+.mkv2 .mkv2-redes-pubmapa-ley i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
 .mkv2 .mkv2-redes-heat { display: grid; grid-template-columns: 34px repeat(12, minmax(0, 1fr)); gap: 3px; margin-top: 8px; font-size: 10px; color: var(--fv2-tenue); }
 .mkv2 .mkv2-redes-heat-h { text-align: center; }
 .mkv2 .mkv2-redes-heat-d { display: flex; align-items: center; }
