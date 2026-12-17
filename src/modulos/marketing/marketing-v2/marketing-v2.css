@@ -976,6 +976,8 @@
 .mkv2 .mkv2-redes-pauta-fila:last-child { border-bottom: 0; }
 /* Resumen · fila de abajo (¿Qué marca va mejor?, Top 5, Pauta): misma altura, sin huecos grandes, nada se sale */
 .mkv2 .mkv2-redes-fila-baja { align-items: stretch; }
+.mkv2 .mkv2-redes-tres.is-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { .mkv2 .mkv2-redes-tres.is-dos { grid-template-columns: 1fr; } }
 .mkv2 .mkv2-redes-baja { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .mkv2 .mkv2-redes-baja > .mkv2-redes-marcas, .mkv2 .mkv2-redes-baja > .mkv2-redes-lista-llena { flex: 1; grid-auto-rows: 1fr; align-content: stretch; }
 .mkv2 .mkv2-redes-baja .mkv2-redes-marca { align-items: center; }
@@ -1399,6 +1401,21 @@
 .mkv2 .mkv2-ec-problema > span { display: flex; flex-direction: column; gap: 2px; }
 .mkv2 .mkv2-ec-problema small { font-size: 12px; color: var(--fv2-tenue); }
 .mkv2 .mkv2-ec-problema ul { margin: 4px 0 0; padding-left: 16px; font-size: 12.5px; }
+.mkv2 .mkv2-ec-grupo { border-radius: 12px; background: rgba(255, 255, 255, .03); border-left: 4px solid #f0c341; }
+.mkv2 .mkv2-ec-grupo.is-disapproved { border-left-color: #f08a96; background: rgba(217, 95, 110, .07); }
+.mkv2 .mkv2-ec-grupo.is-pending_review { border-left-color: #7fb0f0; }
+.mkv2 .mkv2-ec-grupo > summary { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; cursor: pointer; list-style: none; }
+.mkv2 .mkv2-ec-grupo > summary::-webkit-details-marker { display: none; }
+.mkv2 .mkv2-ec-grupo > summary > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; }
+.mkv2 .mkv2-ec-grupo small { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-ec-grupo-fotos { display: flex; }
+.mkv2 .mkv2-ec-grupo-fotos img, .mkv2 .mkv2-ec-grupo-fotos .mkv2-ec-sin-img { width: 42px; height: 42px; margin-left: -12px; border: 2px solid #1a1f2b; border-radius: 8px; object-fit: cover; }
+.mkv2 .mkv2-ec-grupo-fotos > :first-child { margin-left: 0; }
+.mkv2 .mkv2-ec-grupo-lista { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 14px 12px 14px; list-style: none; }
+.mkv2 .mkv2-ec-grupo-lista li { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, .03); }
+.mkv2 .mkv2-ec-grupo-lista img, .mkv2 .mkv2-ec-grupo-lista .mkv2-ec-sin-img { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; }
+.mkv2 .mkv2-ec-grupo-lista span { display: flex; flex-direction: column; font-size: 12.5px; }
+.mkv2 .mkv2-ec-ver-ant { align-self: flex-start; padding: 6px 12px; font: inherit; font-size: 12px; color: var(--fv2-tenue); background: none; border: 1px dashed rgba(255, 255, 255, .18); border-radius: 999px; cursor: pointer; }
 .mkv2 .mkv2-ec-estado { padding: 2px 10px; font-size: 11px; font-style: normal; font-weight: 800; border-radius: 999px; background: rgba(255, 255, 255, .06); }
 .mkv2 .mkv2-ec-problema.is-disapproved .mkv2-ec-estado { color: #f08a96; background: rgba(217, 95, 110, .16); }
 .mkv2 .mkv2-det-cal-lectura { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }

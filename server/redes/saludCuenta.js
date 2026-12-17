@@ -15,7 +15,8 @@
 
 export const ESTADOS_PROBLEMA = ['DISAPPROVED', 'WITH_ISSUES', 'PENDING_REVIEW']
 const CAMPOS_ACTIVIDAD = 'event_type,translated_event_type,event_time,actor_name,object_name,object_type,extra_data'
-const CAMPOS_PROBLEMA = 'id,name,effective_status,campaign{name},issues_info,ad_review_feedback,creative{thumbnail_url,image_url}'
+// configured_status, campaign y adset con su estado: para separar los anuncios que siguen activos de los viejos (17/12/2026).
+const CAMPOS_PROBLEMA = 'id,name,effective_status,configured_status,updated_time,campaign{name,effective_status},adset{effective_status},issues_info,ad_review_feedback,creative{thumbnail_url,image_url}'
 
 /** Hora de Guatemala (UTC−6) «AAAA-MM-DD HH:MM» de una fecha de Meta. */
 export function horaGt(fecha) {
@@ -74,18 +75,25 @@ export function anuncioConProblema(ad = {}) {
     nombre: ad.name ?? 'Sin nombre',
     campana: ad.campaign?.name ?? null,
     estado: ad.effective_status ?? null,
+    // Activo = el anuncio, su conjunto y su campaña están encendidos: el problema le pega a algo que hoy corre.
+    activo: ad.configured_status === 'ACTIVE' && (ad.campaign?.effective_status ?? 'ACTIVE') === 'ACTIVE' && (ad.adset?.effective_status ?? 'ACTIVE') === 'ACTIVE',
+    actualizado: horaGt(ad.updated_time),
     motivos: [...new Set(motivos.filter(Boolean))].slice(0, 4),
     miniatura: ad.creative?.thumbnail_url || ad.creative?.image_url || null,
   }
 }
 
 /** Lee el estado de UNA cuenta publicitaria. `llamar(ruta, params)` = una página; `llamarTodo` = todas las páginas. */
-export async function leerEstadoCuenta({ cuentaId, marca, pais, llamar, llamarTodo }) {
+export async function leerEstadoCuenta({ cuentaId, marca, pais, llamar, llamarTodo, rango = null }) {
   const act = `/act_${cuentaId}`
   const errores = {}
   const parte = async (nombre, fn) => { try { return await fn() } catch (e) { errores[nombre] = e?.message ?? 'no se pudo leer'; return null } }
   const [actividades, recs, problemas, negocio] = await Promise.all([
-    parte('cambios', () => llamar(`${act}/activities`, { fields: CAMPOS_ACTIVIDAD, limit: 100 })),
+    // Con el rango del mes (since/until): sin él, Meta da solo lo más reciente y un mes pasado sale vacío. Si Meta no
+    // acepta el rango, se pide sin él (17/12/2026: el mes salía con 0 cambios).
+    parte('cambios', () => (rango
+      ? llamar(`${act}/activities`, { fields: CAMPOS_ACTIVIDAD, limit: 200, since: rango.since, until: rango.until }).catch(() => llamar(`${act}/activities`, { fields: CAMPOS_ACTIVIDAD, limit: 100 }))
+      : llamar(`${act}/activities`, { fields: CAMPOS_ACTIVIDAD, limit: 100 }))),
     parte('recomendaciones', () => llamar(`${act}/recommendations`, {})),
     parte('problemas', () => llamarTodo(`${act}/ads`, { fields: CAMPOS_PROBLEMA, effective_status: ESTADOS_PROBLEMA, limit: 100 })),
     // El puntaje 0–100 solo viene en la consulta del negocio: si no hay acceso, se omite sin aviso.

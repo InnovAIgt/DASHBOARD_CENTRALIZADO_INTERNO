@@ -19,6 +19,9 @@ test('recomendación y anuncio con problemas', () => {
   const p = anuncioConProblema({ id: 9, name: 'Anuncio X', effective_status: 'DISAPPROVED', campaign: { name: 'C' },
     issues_info: [{ error_summary: 'Texto con demasiadas promesas' }], ad_review_feedback: { global: { POLICY: 'Incumple la política' } } })
   assert.deepEqual(p.motivos, ['Texto con demasiadas promesas', 'Incumple la política'])
+  assert.equal(p.activo, false)
+  assert.equal(anuncioConProblema({ configured_status: 'ACTIVE', campaign: { effective_status: 'ACTIVE' }, adset: { effective_status: 'ACTIVE' } }).activo, true)
+  assert.equal(anuncioConProblema({ configured_status: 'ACTIVE', campaign: { effective_status: 'PAUSED' } }).activo, false)
 })
 
 test('si Meta niega una parte, las otras siguen', async () => {
@@ -32,4 +35,16 @@ test('si Meta niega una parte, las otras siguen', async () => {
   assert.equal(e.recomendaciones.length, 1)
   assert.equal(e.problemas.length, 1)
   assert.equal(juntarEstados([e]).problemas[0].marca, 'gt')
+})
+
+test('los cambios se piden con el rango del mes; si Meta no lo acepta, sin rango', async () => {
+  const pedidos = []
+  const llamar = async (ruta, p) => {
+    if (ruta.endsWith('/activities')) { pedidos.push(p); if (p.since) throw new Error('parámetro no válido'); return { data: [{ event_type: 'create_ad', event_time: '2026-11-02T15:00:00+0000' }] } }
+    return {}
+  }
+  const e = await leerEstadoCuenta({ cuentaId: '1', marca: 'sv', pais: 'SV', llamar, llamarTodo: async () => [], rango: { since: 1, until: 2 } })
+  assert.equal(pedidos.length, 2)
+  assert.equal(e.cambios.length, 1)
+  assert.equal(e.errores.cambios, undefined)
 })

@@ -38,7 +38,33 @@ function Medidor({ puntaje, etiqueta }) {
   </div>
 }
 
-export function EstadoCuenta({ mes, filtros = {} }) {
+/** Agrupa los anuncios con problemas por motivo (el mismo aviso en muchos anuncios va en un solo renglón). */
+function agruparPorMotivo(lista) {
+  const g = new Map()
+  for (const p of lista) {
+    const k = `${p.estado}|${p.motivos.join(' · ') || ESTADO_TXT[p.estado] || p.estado}`
+    g.set(k, [...(g.get(k) ?? []), p])
+  }
+  return [...g].map(([k, ads]) => ({ k, estado: ads[0].estado, motivo: k.split('|')[1], ads })).sort((a, b) => b.ads.length - a.ads.length)
+}
+
+function GrupoProblema({ g }) {
+  return <details className={`mkv2-ec-grupo is-${String(g.estado).toLowerCase()}`}>
+    <summary>
+      <span className="mkv2-ec-grupo-fotos" aria-hidden="true">{g.ads.slice(0, 3).map((p) => (p.miniatura ? <img key={p.id} src={p.miniatura} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span key={p.id} className="mkv2-ec-sin-img" />))}</span>
+      <span><b>{g.motivo}</b><small>{numero(g.ads.length)} {g.ads.length === 1 ? 'anuncio' : 'anuncios'} · {[...new Set(g.ads.map((p) => MARCAS[p.marca]?.corto ?? p.pais))].join(', ')} · clic para ver la lista</small></span>
+      <em className="mkv2-ec-estado">{ESTADO_TXT[g.estado] ?? humano(g.estado)}</em>
+    </summary>
+    <ul className="mkv2-ec-grupo-lista">{g.ads.map((p) => <li key={p.id}>
+      {p.miniatura ? <img src={p.miniatura} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="mkv2-ec-sin-img" />}
+      <span><b>{p.nombre}</b><small>{p.campana ?? 'Sin campaña'}{p.actualizado ? ` · último cambio ${fechaCorta(p.actualizado).split(' · ')[0]}/${p.actualizado.slice(2, 4)}` : ''}</small></span>
+    </li>)}</ul>
+  </details>
+}
+
+const errorProb = (e) => { const m = (e?.cuentas ?? []).map((c) => c.errores?.problemas).find(Boolean); return m ? `Meta no dejó leer los anuncios con problemas: ${m}` : null }
+
+export function EstadoCuenta({ mes, filtros = {}, anuncios = [] }) {
   const est = useEstadoCuenta(mes)
   const [vista, setVista] = useState('cambios')
   const ver = (x) => !filtros.pais || x.pais === filtros.pais
@@ -46,13 +72,22 @@ export function EstadoCuenta({ mes, filtros = {} }) {
   const cambios = useMemo(() => (e?.cambios ?? []).filter((c) => ver(c) && String(c.fecha ?? '').startsWith(mes)), [e, mes, filtros.pais]) // eslint-disable-line react-hooks/exhaustive-deps
   const recs = useMemo(() => (e?.recomendaciones ?? []).filter(ver), [e, filtros.pais]) // eslint-disable-line react-hooks/exhaustive-deps
   const problemas = useMemo(() => (e?.problemas ?? []).filter(ver), [e, filtros.pais]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Activos = encendidos en Meta o de una campaña que gastó en el mes elegido; el resto son anuncios viejos (17/12/2026:
+  // salían 51 «con problemas», casi todos de campañas de meses pasados con el mismo aviso).
+  const gastaron = useMemo(() => new Set(anuncios.filter((a) => a.mes === mes && a.gastado > 0).map((a) => a.campana)), [anuncios, mes])
+  const activos = problemas.filter((p) => p.activo || gastaron.has(p.campana))
+  const anteriores = problemas.filter((p) => !(p.activo || gastaron.has(p.campana)))
+  const [verAnteriores, setVerAnteriores] = useState(false)
+  // Sin cambios en el mes: se muestran los últimos que Meta dio, para que se vea que la lectura funciona.
+  const ultimos = useMemo(() => (e?.cambios ?? []).filter(ver).slice(0, 10), [e, filtros.pais]) // eslint-disable-line react-hooks/exhaustive-deps
+  const errorCambios = (e?.cuentas ?? []).map((c) => c.errores?.cambios).find(Boolean)
   const puntajes = (e?.cuentas ?? []).filter((c) => ver(c) && c.puntaje != null)
   const porDia = useMemo(() => {
     const g = new Map()
     for (const c of cambios) { const d = String(c.fecha).slice(0, 10); g.set(d, [...(g.get(d) ?? []), c]) }
     return [...g]
   }, [cambios])
-  const rechazados = problemas.filter((p) => p.estado === 'DISAPPROVED').length
+  const rechazados = activos.filter((p) => p.estado === 'DISAPPROVED').length
 
   const titulo = 'Estado de la cuenta en Meta'
   const sub = 'Qué cambió en la cuenta, qué recomienda Meta y qué anuncios tienen problemas · solo lectura'
@@ -62,7 +97,7 @@ export function EstadoCuenta({ mes, filtros = {} }) {
   const fichas = [
     { k: 'cambios', ico: '🛠', n: cambios.length, t: cambios.length === 1 ? 'cambio este mes' : 'cambios este mes', tono: '' },
     { k: 'recs', ico: '💡', n: recs.length, t: recs.length === 1 ? 'recomendación de Meta' : 'recomendaciones de Meta', tono: recs.length ? 'is-aviso' : '' },
-    { k: 'problemas', ico: problemas.length ? '🚫' : '✅', n: problemas.length, t: problemas.length ? `con problemas${rechazados ? ` · ${rechazados} rechazados` : ''}` : 'anuncios con problemas', tono: problemas.length ? 'is-mal' : 'is-bien' },
+    { k: 'problemas', ico: activos.length ? '🚫' : '✅', n: activos.length, t: `${activos.length === 1 ? 'anuncio activo' : 'anuncios activos'} con problemas${rechazados ? ` · ${rechazados} rechazados` : ''}${anteriores.length ? ` · ${anteriores.length} viejos` : ''}`, tono: activos.length ? 'is-mal' : 'is-bien' },
   ]
   return <TarjetaCompacta color="#7fb0f0" icono={<ShieldCheck size={15} />} titulo={titulo} sub={sub}
     nota={est.avisos.map((a) => <p key={a} className="mkv2-nota">{a}</p>)}>
@@ -82,7 +117,11 @@ export function EstadoCuenta({ mes, filtros = {} }) {
           <small>{fechaCorta(c.fecha).split(' · ')[1]}{c.quien ? ` · ${c.quien}` : ''} · {MARCAS[c.marca]?.corto ?? c.pais}</small>
         </div>)}</div>
       </li>)}
-    </ol> : <p className="mkv2-redes-vacio is-gris">Sin cambios registrados este mes{e?.cuentas?.some((c) => c.errores?.cambios) ? ' (Meta no dejó leer el historial)' : ''}. Meta da los últimos 100 cambios de cada cuenta.</p>)}
+    </ol> : errorCambios ? <p className="mkv2-redes-vacio is-gris">Meta no dejó leer el historial de cambios: {errorCambios}</p>
+      : <div><p className="mkv2-redes-vacio is-gris">Nadie cambió nada en la cuenta este mes.</p>
+        {ultimos.length > 0 && <><p className="mkv2-nota">Últimos cambios que da Meta:</p><div className="mkv2-ec-cambios">{ultimos.map((c, i) => <div key={i} className="mkv2-ec-cambio">
+          <b>{c.texto}</b><span>{c.objeto && <em>{c.objeto}</em>}{(c.antes != null || c.despues != null) && <span className="mkv2-ec-de-a">{valor(c.antes, c) ?? '—'} → <b>{valor(c.despues, c) ?? '—'}</b></span>}</span>
+          <small>{fechaCorta(c.fecha)}{c.quien ? ` · ${c.quien}` : ''} · {MARCAS[c.marca]?.corto ?? c.pais}</small></div>)}</div></>}</div>)}
 
     {vista === 'recs' && (recs.length ? <div className="mkv2-ec-recs">
       {recs.map((r, i) => <div key={i} className="mkv2-ec-rec">
@@ -97,13 +136,15 @@ export function EstadoCuenta({ mes, filtros = {} }) {
       <p className="mkv2-nota">Son sugerencias de Meta: el dashboard no aplica nada. Para aplicarlas hay que entrar al Administrador de anuncios.</p>
     </div> : <p className="mkv2-redes-vacio is-gris">{e?.cuentas?.some((c) => c.errores?.recomendaciones) ? 'Meta no dejó leer las recomendaciones (puede faltar un permiso del token).' : 'Meta no tiene recomendaciones para la cuenta ahora.'}</p>)}
 
-    {vista === 'problemas' && (problemas.length ? <div className="mkv2-ec-problemas">
-      {problemas.map((p) => <div key={p.id} className={`mkv2-ec-problema is-${String(p.estado).toLowerCase()}`}>
-        {p.miniatura ? <img src={p.miniatura} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = 'hidden' }} /> : <span className="mkv2-ec-sin-img" />}
-        <span><b>{p.nombre}</b><small>{p.campana ?? 'Sin campaña'} · {MARCAS[p.marca]?.corto ?? p.pais}</small>
-          {p.motivos.length > 0 && <ul>{p.motivos.map((m) => <li key={m}>{m}</li>)}</ul>}</span>
-        <em className="mkv2-ec-estado">{ESTADO_TXT[p.estado] ?? humano(p.estado)}</em>
-      </div>)}
-    </div> : <p className="mkv2-redes-vacio is-gris">{e?.cuentas?.some((c) => c.errores?.problemas) ? 'Meta no dejó leer los anuncios con problemas.' : '✅ Ningún anuncio rechazado, con problemas ni en revisión.'}</p>)}
+    {vista === 'problemas' && <div className="mkv2-ec-problemas">
+      {activos.length ? agruparPorMotivo(activos).map((g) => <GrupoProblema key={g.k} g={g} />)
+        : <p className="mkv2-redes-vacio is-gris">{errorProb(e) ?? '✅ Ningún anuncio activo tiene problemas, está rechazado ni en revisión.'}</p>}
+      {anteriores.length > 0 && <>
+        <button type="button" className="mkv2-ec-ver-ant" onClick={() => setVerAnteriores((v) => !v)} aria-expanded={verAnteriores}>
+          {verAnteriores ? 'Ocultar' : 'Ver'} {numero(anteriores.length)} {anteriores.length === 1 ? 'anuncio viejo' : 'anuncios viejos'} con avisos (campañas apagadas, no urgen) {verAnteriores ? '▲' : '▼'}</button>
+        {verAnteriores && agruparPorMotivo(anteriores).map((g) => <GrupoProblema key={g.k} g={g} />)}
+      </>}
+      <p className="mkv2-nota">Activos = el anuncio y su campaña están encendidos en Meta, o la campaña gastó en el mes elegido.</p>
+    </div>}
   </TarjetaCompacta>
 }

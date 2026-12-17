@@ -5,14 +5,14 @@
 import { Fragment, useMemo, useState } from 'react'
 import { numero, pct } from '../../datos/calculos.js'
 import {
-  alcancePorMarca, alcancePorSemana, COLOR_RED, dinero, filtrarRedes, FORMATOS, MARCAS, mesActualGt, metricasCuentas, nombreCampana, nombreMes, porRedFormato, REDES,
+  alcancePorMarca, COLOR_RED, dinero, filtrarRedes, FORMATOS, MARCAS, mesActualGt, metricasCuentas, nombreMes, porRedFormato, REDES,
   resumenPublicaciones, seguidores, separarReclutamiento, serieSemanal, TEXTO_IG_SIN_PROGRAMADAS, tituloLimpio, totalesAnuncios,
 } from '../../datos/redes.js'
 import { detalleCampana, detalleCostoLead, detalleIndicador, detalleMarca, detallePublicacion } from '../../datos/redesDetalle.js'
 import { detalleAlcance, detalleLeads, detalleNoCalificados, detallePauta, detallePublicaciones } from '../../datos/detalleGraficas.js'
 import { costoPorLead, enProceso, esCerrado, leadsDelMes, leadsPorMarca, resumenLeadsRedes, TEXTO_CERRADOS } from '../../datos/redesLeads.js'
 import { dineroDePais, metasConQuetzales, tipoCambioGtq } from '../../datos/monedaPais.js'
-import { diaDeCorte, loImportante, META_COSTO_MENSAJE, mismoPeriodo, pautaPorCampana, programadoVsPublicado, topPublicaciones, variacion } from '../../datos/redesVista.js'
+import { diaDeCorte, loImportante, META_COSTO_MENSAJE, mismoPeriodo, programadoVsPublicado, topPublicaciones, variacion } from '../../datos/redesVista.js'
 import { COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
 import { useDetallePublicacion } from './DetallePublicacion.jsx'
@@ -27,7 +27,7 @@ import { TarjetasPais } from './Seguimiento.jsx'
 import { Bandera } from '../../../flujo-ventas-v2/pantalla/comunes.jsx'
 import { VentanaMarca } from './VentanaMarca.jsx'
 import { IndicadoresPauta } from './IndicadoresPauta.jsx'
-import { Anillo, BarrasCosto, BarrasProgramado, BarrasSemana, DonaRedes, PildoraImportante, TarjetaRedes } from './piezasRedes.jsx'
+import { Anillo, BarrasProgramado, DonaRedes, PildoraImportante, TarjetaRedes } from './piezasRedes.jsx'
 
 const TEXTO_SEMAFORO = { verde: 'Cumplió', amarillo: 'Casi', rojo: 'Bajo' }
 const COLOR_ESTADO = { publicada: COLOR_MAILING.entregados, no_publicada: COLOR_MAILING.duro, programada: '#5b6b84' }
@@ -249,7 +249,6 @@ function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items
 
 export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsRedes = null }) {
   const abrir = useDetalle()
-  const [lista, setLista] = useState('top')
   // «Mes elegido» o «Año» (enero → mes actual). El año se pide a Meta SOLO cuando se elige esta opción.
   const [vista, setVista] = useState('mes')
   const [ventana, setVentana] = useState(null) // ventana de una marca: { marca, inicio }
@@ -276,7 +275,6 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const { marketing: anuncios, reclutamiento } = separarReclutamiento(filtrarRedes(datos.anuncios, { ...f, red: '' }))
   const anunciosAnt = mesAnt ? separarReclutamiento(filtrarRedes(datos.anuncios, { ...f, red: '', mes: mesAnt })).marketing : []
   const tRec = totalesAnuncios(reclutamiento)
-  const gtSinPauta = marcas.includes('gt') && !filtrarRedes(datos.anuncios, { ...f, red: '', marca: 'gt' }).length
   // Alcance de las cuentas: suma del alcance de cada día, y el mismo período del mes anterior con el MISMO cálculo.
   const mc = metricasCuentas(cuentas, filtros.mes)
   const mcAnt = mesAnt ? metricasCuentas(cuentas, mesAnt, corte) : null
@@ -296,9 +294,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const importante = loImportante(base, anuncios, marcas).filter((x) => conPlan || x.tipo !== 'cumplimiento')
   const nFb = base.filter((p) => p.estado === 'publicada' && p.red === 'fb').length
   const masFb = nFb >= r.publicadas - nFb
-  const noSalieron = base.filter((p) => p.estado === 'no_publicada')
-  const top = topPublicaciones(base)
-  const pauta = pautaPorCampana(anuncios)
+  const top = topPublicaciones(base) // para la píldora «la que más gustó» de Lo importante
   const pvp = programadoVsPublicado(base, marcas)
   const hayProgramadas = conPlan && pvp.some((x) => x.programadas > 0)
 
@@ -412,21 +408,12 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
       </Tarjeta>
     </div>
 
-    <div className="mkv2-duo">
-      {hayProgramadas && <Tarjeta titulo="Programado vs publicado por marca" sub="Gris = programadas a la fecha · color = publicadas (semáforo) · clic para ver el detalle">
-        <BarrasProgramado activa={filtros.marca} onElegir={abrirMarca}
-          filas={pvp.map((x) => ({ ...x, nombre: MARCAS[x.marca].nombre, corto: MARCAS[x.marca].corto, color: colorSem(x.semaforo) }))} />
-      </Tarjeta>}
-      <Tarjeta titulo="Alcance por semana" sub="Facebook e Instagram lado a lado · publicaciones del mes · clic en una semana para ver sus publicaciones">
-        <BarrasSemana semanas={alcancePorSemana(base, filtros.mes)} redes={redes} corte={corte} onElegir={(s) => {
-          const pubs = base.filter((p) => p.estado === 'publicada' && Number(p.fecha.slice(8, 10)) >= s.desde && Number(p.fecha.slice(8, 10)) <= s.hasta && redes.includes(p.red))
-          const d = verPubs(pubs, `Días ${s.desde}–${s.hasta}`)
-          abrir({ ...d, etiqueta: 'Semana', kpis: [...redes.map((rd) => ({ t: `Alcance ${REDES[rd]}`, v: numero(s[rd]), c: COLOR_RED[rd] })), ...d.kpis.filter((k) => k.t !== 'Alcance')] })
-        }} />
-      </Tarjeta>
-    </div>
+    {hayProgramadas && <Tarjeta titulo="Programado vs publicado por marca" sub="Gris = programadas a la fecha · color = publicadas (semáforo) · clic para ver el detalle">
+      <BarrasProgramado activa={filtros.marca} onElegir={abrirMarca}
+        filas={pvp.map((x) => ({ ...x, nombre: MARCAS[x.marca].nombre, corto: MARCAS[x.marca].corto, color: colorSem(x.semaforo) }))} />
+    </Tarjeta>}
 
-    <div className="mkv2-redes-tres mkv2-redes-fila-baja">
+    <div className="mkv2-redes-fila-baja">
       <Tarjeta titulo="¿Qué marca va mejor?" sub={`Alcance (suma diaria de sus cuentas)${alcMarcaAnt ? ` ${textoAnt}` : ''} · el círculo es su parte del alcance · clic para ver el detalle`} className="mkv2-redes-baja">
         <div className="mkv2-redes-marcas">
           {marcas.map((m, i) => {
@@ -453,35 +440,6 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
             </button>
           })}
         </div>
-      </Tarjeta>
-      <Tarjeta titulo={lista === 'top' || !conPlan ? 'Top 5 publicaciones' : 'Lo que no salió'} sub="Por interacciones · clic para ver el detalle" className="mkv2-redes-baja"
-        acciones={conPlan && <div className="mkv2-redes-minitabs">
-          <button type="button" className={lista === 'top' ? 'is-activa' : ''} onClick={() => setLista('top')}>Top 5</button>
-          <button type="button" className={lista === 'no' ? 'is-activa' : ''} onClick={() => setLista('no')}>No salieron{noSalieron.length ? ` (${noSalieron.length})` : ''}</button>
-        </div>}>
-        <div className="mkv2-redes-lista mkv2-redes-lista-llena">
-          {lista === 'top' || !conPlan
-            ? (top.length ? top.map((p, i) => <div key={p.id} className="mkv2-redes-li mkv2-redes-clic" style={{ animationDelay: `${i * 0.05}s` }} data-tip={p.titulo} {...clicDetalle(abrir, () => detalleDe(p))}>
-              <span className={`mkv2-redes-li-n ${i === 0 ? 'is-oro' : ''}`}>{i + 1}</span>
-              <span className="mkv2-redes-li-t"><b className="mkv2-dos-lineas">{tituloLimpio(p.titulo)}</b><small>{MARCAS[p.marca]?.corto} · <span className={`mkv2-redes-red is-${p.red}`}>{p.red === 'fb' ? 'FB' : 'IG'}</span> · {FORMATOS[p.formato] ?? p.formato}</small></span>
-              <span className="mkv2-redes-li-v">{numero(p.interacciones)}<small>{pct(p.alcance ? (p.interacciones / p.alcance) * 100 : null)}</small></span>
-            </div>) : <p className="mkv2-redes-vacio is-gris">Sin publicaciones con estos filtros</p>)
-            : noSalieron.length
-              ? noSalieron.map((p) => <div key={p.id} className="mkv2-redes-li is-no mkv2-redes-clic" data-tip={p.titulo} {...clicDetalle(abrir, () => detallePublicacion(p))}>
-                <span className="mkv2-redes-li-n">{Number(p.fecha.slice(8, 10))}</span>
-                <span className="mkv2-redes-li-t"><b className="mkv2-dos-lineas">{tituloLimpio(p.titulo)}</b><small>{MARCAS[p.marca]?.corto} · <span className={`mkv2-redes-red is-${p.red}`}>{p.red === 'fb' ? 'FB' : 'IG'}</span> · {p.fecha.slice(8, 10)}/{p.fecha.slice(5, 7)}</small></span>
-              </div>)
-              : <p className="mkv2-redes-vacio">Todo lo programado salió</p>}
-        </div>
-      </Tarjeta>
-      <Tarjeta titulo="Pauta: costo por mensaje" sub="Gasto ÷ mensajes por campaña · meta por confirmar · clic para ver el detalle" className="mkv2-redes-baja">
-        {pauta.length
-          ? <BarrasCosto meta={metasR[moneda] ?? null} formato={(v) => dinero(v, moneda)} colorDe={(x) => (x.semaforo ? colorSem(x.semaforo) : COLOR_MAILING.gris)}
-            filas={pauta.map((a) => ({ id: a.id, nombre: nombreCampana(a.campana), tip: a.campana, sub: `${MARCAS[a.marca]?.corto ?? 'Sin página'} · ${numero(a.mensajes)} mensajes · ${dinero(a.gastado, a.moneda)}`,
-              costo: a.costoMensaje, pocos: a.pocos, semaforo: a.semaforo, onClick: () => abrir(detalleCampana(a, { meta: metasR[a.moneda] })) }))} />
-          : <p className="mkv2-redes-vacio is-gris">Sin campañas de marketing en este mes</p>}
-        <p className="mkv2-nota">{tRec.campanas > 0 && <>Reclutamiento (aparte): {dineroPorMoneda(tRec.porMoneda, 'gastado')} en {numero(tRec.campanas)} {tRec.campanas === 1 ? 'campaña' : 'campañas'}. </>}
-          {gtSinPauta && 'RED GT: sin pauta en este mes.'}</p>
       </Tarjeta>
     </div>
     <p className="mkv2-nota">Redes: <span style={{ color: COLOR_RED.fb }}>■</span> {REDES.fb} · <span style={{ color: COLOR_RED.ig }}>■</span> {REDES.ig}. Fechas en hora de Guatemala y El Salvador (UTC−6). El alcance del Resumen es la suma del alcance diario de las cuentas (una persona puede contarse más de una vez). Leads: exactos por origen «PostIAlo Redes Sociales»; la publicación de cada lead es estimada.</p>
