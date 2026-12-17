@@ -389,7 +389,11 @@ svg .ejx-meta-linea{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;poin
 .tb-num b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
 .tb-st{font-style:normal;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:9px;white-space:normal;max-width:100%;line-height:1.25}
 .tb-st.v{background:rgba(63,191,147,.16);color:#6fe0b9}.tb-st.a{background:rgba(224,178,48,.16);color:#f0cb5d}.tb-st.r{background:rgba(224,90,111,.16);color:#f2879a}
-.tb-tubo{display:flex;flex-direction:column-reverse;gap:1px;width:100%;max-width:48px;padding:3px;box-sizing:border-box;border-radius:8px;background:linear-gradient(90deg,#20242f,#2b3041 50%,#20242f);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -2px 6px rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s}
+.tb-tubo{position:relative;display:flex;flex-direction:column-reverse;gap:1px;width:100%;max-width:48px;padding:3px;box-sizing:border-box;border-radius:8px;background:linear-gradient(90deg,#20242f,#2b3041 50%,#20242f);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 -2px 6px rgba(0,0,0,.35);transition:box-shadow .2s,transform .2s}
+.tb-meta-propia,.tb-cerca-propia{position:absolute;left:-3px;right:-3px;pointer-events:none;transform:translateY(50%)}
+.tb-meta-propia{border-top:2px dashed rgba(255,255,255,.85)}
+.tb-cerca-propia{border-top:1px dashed rgba(224,178,48,.7)}
+.tb-meta-propia span{position:absolute;left:50%;top:-14px;transform:translateX(-50%);padding:0 4px;border-radius:4px;font-size:9px;font-weight:800;white-space:nowrap;background:var(--card,#181b25);color:var(--ink)}
 .tb-col:hover .tb-tubo{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 2px rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.35);transform:translateY(-2px)}
 .tb-c{display:block;flex:none;height:var(--tb-alto,2px);border-radius:1px}
 .tb-c.n{background:var(--s1)}.tb-c.a{background:var(--s2)}.tb-c.p{background:var(--ep)}
@@ -1701,6 +1705,27 @@ function metaDelPeriodo() {
   const meses = mesesEnVista().map(m => metaDelMes(m)).filter(x => x.dias > 0);
   return { meses, meta: meses.reduce((s, x) => s + x.meta, 0), llena: meses.length * META_MENSUAL_POR_EJECUTIVO };
 }
+/* Primer mes con alta de un ejecutivo, mirando todos los datos cargados (no solo el período).
+   Mientras no llegue la fecha de ingreso, este mes hace de inicio. Sin ninguna alta, devuelve ''. */
+function primerMesConAlta(vendedor) {
+  let primero = '';
+  for (const r of DATA) if (r.vendedor === vendedor && r.mes && (!primero || r.mes < primero)) primero = r.mes;
+  return primero;
+}
+/* Meta de UN ejecutivo en lo que está en pantalla.
+   Un solo mes: 60 para todos, igual que antes.
+   Varios meses: 60 × los meses de la vista desde su primera alta. Un mes sin ventas, después de esa alta, también cuenta.
+   Sin ninguna alta en los datos: la meta completa del período, para no comparar un 0 contra meta 0. */
+function metaDelEjecutivo(vendedor, P = metaDelPeriodo()) {
+  if (P.meses.length <= 1) return P.meta;
+  const primero = primerMesConAlta(vendedor);
+  const meses = primero ? P.meses.filter(m => m.mes >= primero).length : P.meses.length;
+  return meses * META_MENSUAL_POR_EJECUTIVO;
+}
+/* Meta del equipo o del país: la suma de la meta de cada ejecutivo del grupo. */
+function metaDelGrupo(grupo, P = metaDelPeriodo()) {
+  return grupo.reduce((s, v) => s + metaDelEjecutivo(v, P), 0);
+}
 // «meta: 60». Desde el 10/12/2026 la meta ya no se ajusta, así que meta y llena son iguales (se deja la función por compatibilidad).
 const textoMeta = (meta, llena) => meta === llena ? `meta: ${fmt(meta)}` : `meta ajustada: ${fmt(meta)} de ${fmt(llena)}`;
 // Para el globito: si el mes está completo o va en curso (solo informa; la meta sigue siendo 60).
@@ -1873,7 +1898,7 @@ function subtituloMetaEjec(P) {
     return `${mes} · mes en curso, datos al ${datosAl(hastaDelMes(M.mes))} · meta: ${que}`;
   }
   const a = P.meses[0].mes, z = P.meses[P.meses.length - 1].mes;
-  return `${mesLargo(a)} a ${mesLargo(z).toLowerCase()} · meta del período: ${que} (${fmt(META)} por mes)`;
+  return `${mesLargo(a)} a ${mesLargo(z).toLowerCase()} · meta de cada ejecutivo: <b>${fmt(META)} ${nombreMedidaMeta().toLowerCase()}</b> por cada mes desde su primera alta`;
 }
 /* «Altas por ejecutivo» con la meta, en «barras limpias» (opción A, aprobada por Keily el 08/12/2026):
    franja gris de 0 a la meta («lo que pide la meta»), una sola línea punteada en la meta, barras apiladas
@@ -2034,14 +2059,16 @@ function pintarPaisesMeta(F) {
   const epPais = radOk() ? radContar(R, 'pais') : {};
   const filas = [...new Set(['SV', 'GT', ...Object.keys(tot)])].map(p => {
     const v = tot[p] || 0, ep = epPais[p] || 0, grupo = FILTRO.op && p !== FILTRO.op ? [] : ejecutivosDelGrupo(p), nE = grupo.length;   // con el filtro de un país, el otro no lleva meta
-    return { p, v, ep, e: apilar ? ep : 0, grupo, nE, meta: nE * P.meta, valor: valorMeta(v, ep), hay: DATA.some(r => r.pais === p) };
+    return { p, v, ep, e: apilar ? ep : 0, grupo, nE, meta: metaDelGrupo(grupo, P), valor: valorMeta(v, ep), hay: DATA.some(r => r.pais === p) };
   });
   // MISMA escala para los dos países: la meta (o lo hecho) más grande define el ancho.
   const tope = Math.max(1, ...filas.map(f => Math.max(f.meta, f.v + f.e))), vC = valorCuadritoMP(10, tope, 12, 120);
   const columnas = Math.max(...filas.map(f => Math.max(f.meta > 0 ? Math.round(f.meta / vC) : 0, cuadritosDe(f.v, 0, f.e, vC).total)), 1);
+  const conMetaPais = filas.filter(f => f.nE);
   const info = [filas.some(f => f.nE) ? avisoConteo() : '',
-    filas.filter(f => f.nE).length > 1 && new Set(filas.filter(f => f.nE).map(f => f.nE)).size > 1
-      ? `Las metas no son comparables de frente: ${filas.filter(f => f.nE).map(f => `${f.p} tiene ${f.nE} ${f.nE === 1 ? 'ejecutivo' : 'ejecutivos'}`).join(' y ')}. Compara cada país contra su propia meta.` : ''].filter(Boolean).join(' ');
+    conMetaPais.length > 1 && new Set(conMetaPais.map(f => f.meta)).size > 1
+      ? `Las metas no son comparables de frente: ${conMetaPais.map(f => `${f.p} tiene meta ${fmt(f.meta)}`).join(' y ')}. Compara cada país contra su propia meta.` : '',
+    P.meses.length > 1 ? 'Con varios meses, la meta de cada ejecutivo es 60 por cada mes desde su primera alta. La meta del país es la suma de esas metas.' : ''].filter(Boolean).join(' ');
   const leyenda = `<span><i style="background:${MP_COLOR.SV}"></i>Altas SV</span><span><i style="background:${MP_COLOR.GT}"></i>Altas GT</span>`;
   const html = filas.map(f => {
     const est = estadoMeta(f.valor, f.meta), p = pctMeta(f.valor, f.meta), color = MP_COLOR[f.p] || MP_COLOR.altas;
@@ -2372,23 +2399,26 @@ function pintarEjecutivosTubos(F) {
     o.tot = o.valor ?? (o.n + o.a + o.e);
   });
   L.sort((x, y) => y.tot - x.tot || nomVend(x.v).localeCompare(nomVend(y.v)));
-  const P = metaDelPeriodo(), meta = unidades ? 0 : P.meta, que = unidades ? 'equipo' : nombreMedidaMeta().toLowerCase().replace(/s$/, '');
-  L.forEach(o => { o.est = unidades ? null : estadoMeta(o.valor, meta); });
+  const P = metaDelPeriodo(), proporcional = !unidades && P.meses.length > 1;
+  const meta = unidades ? 0 : P.meta, que = unidades ? 'equipo' : nombreMedidaMeta().toLowerCase().replace(/s$/, '');
+  L.forEach(o => { o.meta = unidades ? 0 : metaDelEjecutivo(o.v, P); o.est = unidades ? null : estadoMeta(o.valor, o.meta); });
+  const metaDibujo = unidades ? 0 : Math.max(meta, ...L.map(o => o.meta), 0);
   $('legEjec').style.display = 'none'; $('resEjec').hidden = true; $('cabEjec').innerHTML = '';
   if (!conDatos) { $('capEjec').textContent = CAPTION_EJEC; c.innerHTML = '<div class="empty">Sin datos con estos filtros</div>'; return; }
   const V = L.filter(o => o.tot > 0), ceros = L.filter(o => !(o.tot > 0));   // V = con tubo · ceros = en la línea de abajo
-  const max = Math.max(...L.map(o => o.tot), 1), v = valorCuadrito(meta, max, unidades);
+  const max = Math.max(...L.map(o => o.tot), 1), v = valorCuadrito(metaDibujo, max, unidades);
   const cuadrito = `cada cuadrito = ${fmt(v)} ${v === 1 ? que : que + 's'}`;
-  $('capEjec').innerHTML = unidades ? `Ordenado de mayor a menor · ${cuadrito}` : `${meta > 0 ? subtituloMetaEjec(P) : CAPTION_EJEC} · ${cuadrito}`;
+  $('capEjec').innerHTML = unidades ? `Ordenado de mayor a menor · ${cuadrito}` : `${metaDibujo > 0 ? subtituloMetaEjec(P) : CAPTION_EJEC} · ${cuadrito}`;
+  const kDe = m => m ? Math.round(m / v) : 0;
   const kMeta = meta ? Math.round(meta / v) : 0, kCerca = meta ? Math.round(meta * META_UMBRAL_CERCA / META_MENSUAL_POR_EJECUTIVO / v) : 0;
-  const cap = Math.max(kMeta, ...V.map(o => cuadritosDe(o.n, o.a, o.e, v).total), 1);
+  const cap = Math.max(kMeta, ...V.map(o => Math.max(kDe(o.meta), cuadritosDe(o.n, o.a, o.e, v).total)), 1);
   const yDe = k => TUBO.borde + k * (TUBO.alto + TUBO.espacio) - (k ? TUBO.espacio : 0);   // alto desde el fondo del tubo
   const altoTubo = yDe(cap) + TUBO.borde, color = est => est ? { v: '#42b998', a: '#e0b52e', r: '#d95f6e' }[est.nivel] : 'var(--ink)';
   // El color dice «cerca» o «lejos»; la palabra va en el globo.
-  const etiqueta = o => !o.est ? '' : `<em class="tb-st ${o.est.nivel}">${o.est.nivel === 'v' ? 'Cumplió' : `faltan\u00a0${fmt(meta - o.valor)}`}</em>`;
+  const etiqueta = o => !o.est ? '' : `<em class="tb-st ${o.est.nivel}">${o.est.nivel === 'v' ? 'Cumplió' : `faltan\u00a0${fmt(o.meta - o.valor)}`}</em>`;
   const cols = `repeat(${V.length}, minmax(${TUBO.anchoMin}px, ${TUBO.anchoMax}px))`;
   // ¿El número y «faltan 26» caben juntos en un renglón? Según el ancho de cada columna (34 + 8 del eje, 66 de los letreros, 6 entre columnas).
-  const anchoCol = ((c.clientWidth || 1218) - 42 - (meta ? 66 : 0) - 6 * (V.length - 1)) / Math.max(V.length, 1);
+  const anchoCol = ((c.clientWidth || 1218) - 42 - (metaDibujo ? 66 : 0) - 6 * (V.length - 1)) / Math.max(V.length, 1);
   const juntos = anchoCol >= 96, altoNum = unidades || !V.some(o => o.est) || juntos ? 18 : 35;
   const tubos = V.map((o, i) => {
     const q = cuadritosDe(o.n, o.a, o.e, v), alto = Math.max(cap, 0);
@@ -2397,7 +2427,8 @@ function pintarEjecutivosTubos(F) {
       const tipo = k < q.n ? 'n' : k < q.n + q.a ? 'a' : k < q.total ? 'p' : 'vacio';
       celdas += tipo === 'vacio' ? '<i class="tb-c vacio"></i>' : `<i class="tb-c ${tipo}" style="--k:${k}"></i>`;
     }
-    return `<div class="tb-col" data-i="${i}"><div class="tb-num"><b style="color:${color(o.est)}">${fmt(o.tot)}</b>${etiqueta(o)}</div><div class="tb-tubo" style="height:${altoTubo}px">${celdas}</div></div>`;
+    const propias = proporcional && o.meta ? `<i class="tb-cerca-propia" style="bottom:${yDe(kDe(o.meta * META_UMBRAL_CERCA / META_MENSUAL_POR_EJECUTIVO))}px"></i><i class="tb-meta-propia" style="bottom:${yDe(kDe(o.meta))}px"><span>${fmt(o.meta)}</span></i>` : '';
+    return `<div class="tb-col" data-i="${i}"><div class="tb-num"><b style="color:${color(o.est)}">${fmt(o.tot)}</b>${etiqueta(o)}</div><div class="tb-tubo" style="height:${altoTubo}px">${celdas}${propias}</div></div>`;
   }).join('');
   // «inactivo»: sale porque tiene algo en el período, aunque ya no esté activo (por eso los tubos pueden pasar de «N × 60»).
   const corto = nombresCortos(L.map(o => o.v));
@@ -2406,20 +2437,25 @@ function pintarEjecutivosTubos(F) {
   const tope = cap * v, paso = escala(tope / 6), marcas = [];
   for (let x = 0; x <= tope + 1e-9; x += paso) marcas.push(x);
   const eje = marcas.map(x => `<span style="bottom:${yDe(x / v)}px">${fmt(x)}</span>`).join('');
-  const lineas = meta ? `<div class="tb-linea meta" style="bottom:${yDe(kMeta)}px"><span>Meta ${fmt(meta)}</span></div>`
+  const lineas = !proporcional && meta ? `<div class="tb-linea meta" style="bottom:${yDe(kMeta)}px"><span>Meta ${fmt(meta)}</span></div>`
     + `<div class="tb-linea cerca" style="bottom:${yDe(kCerca)}px"><span>${fmt(Math.round(meta * META_UMBRAL_CERCA / META_MENSUAL_POR_EJECUTIVO))} · cerca</span></div>` : '';
   const leyenda = `<div class="legend tb-leyenda"><span><b style="background:var(--s1)"></b>Nueva</span><span><b style="background:var(--s2)"></b>Adición</span>`
     + `${apilar ? '<span><b style="background:var(--ep)"></b>Anexos en proceso</span>' : ''}${meta ? `<span><b class="tb-ley-vacio"></b>Lo que falta para la meta</span>` : ''}</div>`;
   // Los textos largos van al botón ⓘ (completos); los avisos de estado siguen visibles debajo.
-  const info = unidades ? NOTA_UNIDADES : !meta ? ''
-    : `La línea blanca es la meta de ${fmt(meta)}${P.meses.length > 1 ? ` (${fmt(META_MENSUAL_POR_EJECUTIVO)} por mes)` : ''} y la amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`
-      + `<br><br>La meta del equipo cuenta a los ${fmt(ejecutivosDelGrupo().length)} ejecutivos × ${fmt(meta)}. Quienes no tienen ${nombreMedidaMeta().toLowerCase()} en el período no llevan tubo: salen en la línea de abajo y también cuentan en el semáforo. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`;
+  const grupoInfo = ejecutivosDelGrupo(), metaEqInfo = metaDelGrupo(grupoInfo, P);
+  const info = unidades ? NOTA_UNIDADES : !metaDibujo ? ''
+    : proporcional
+      ? `Cada tubo tiene su línea blanca: es la meta de esa persona, 60 por cada mes desde su primera alta. La línea amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`
+        + `<br><br>La primera alta sale de todos los datos cargados, no solo del período. Mientras no haya fecha de ingreso, ese mes hace de inicio. Quien no tiene ninguna alta conserva la meta completa del período.`
+        + `<br><br>La meta del equipo es la suma de esas metas: ${fmt(metaEqInfo)}, de ${fmt(grupoInfo.length)} ${grupoInfo.length === 1 ? 'ejecutivo' : 'ejecutivos'}. Quienes no tienen ${nombreMedidaMeta().toLowerCase()} en el período no llevan tubo: salen en la línea de abajo y también cuentan en el semáforo. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`
+      : `La línea blanca es la meta de ${fmt(meta)} y la amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`
+        + `<br><br>La meta del equipo cuenta a los ${fmt(grupoInfo.length)} ejecutivos × ${fmt(meta)}. Quienes no tienen ${nombreMedidaMeta().toLowerCase()} en el período no llevan tubo: salen en la línea de abajo y también cuentan en el semáforo. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`;
   // Sin En proceso confiable no se sabe si tienen algo en proceso: se dice «Sin altas».
   const lineaCeros = !ceros.length ? '' : `<p class="tb-ceros">Sin ${ceros.some(o => o.valor == null) ? 'altas' : nombreMedidaMeta().toLowerCase()} en el período: ${ceros.map(o => nombrePerfil(o.v, corto[o.v])).join(', ')}</p>`;
   $('cabEjec').innerHTML = leyenda + mpInfo(info);
-  c.innerHTML = tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) 
-    + `<div class="tb-grafica" style="--tb-alto:${TUBO.alto}px;--tb-num:${altoNum}px"><div class="tb-eje" style="height:${altoTubo}px">${eje}</div><div class="tb-scroll"><div class="tb-plot${meta ? ' con-meta' : ''}${juntos ? ' juntos' : ''}" style="grid-template-columns:${cols}">${tubos}${lineas}</div>`
-    + `<div class="tb-nombres${meta ? ' con-meta' : ''}${anchoCol < 90 ? ' angosto' : ''}" style="grid-template-columns:${cols}">${nombres}</div></div></div>${lineaCeros}`;
+  c.innerHTML = tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp, proporcional }) 
+    + `<div class="tb-grafica" style="--tb-alto:${TUBO.alto}px;--tb-num:${altoNum}px"><div class="tb-eje" style="height:${altoTubo}px">${eje}</div><div class="tb-scroll"><div class="tb-plot${metaDibujo ? ' con-meta' : ''}${juntos ? ' juntos' : ''}" style="grid-template-columns:${cols}">${tubos}${lineas}</div>`
+    + `<div class="tb-nombres${metaDibujo ? ' con-meta' : ''}${anchoCol < 90 ? ' angosto' : ''}" style="grid-template-columns:${cols}">${nombres}</div></div></div>${lineaCeros}`;
   const tipBase = o => {
     const epTxt = unidades ? (cargandoEp ? 'Consultando radicaciones…' : radOk() ? `${fmt(o.ep)} anexos (no son equipos)` : '—')
       : cargandoEp ? 'Consultando radicaciones…' : radOk() ? fmt(o.ep) : '—';
@@ -2429,11 +2465,11 @@ function pintarEjecutivosTubos(F) {
       <div class="r"><span><i class="k" style="background:var(--ep)"></i>Anexos en proceso</span><b>${epTxt}</b></div>`;
     if (unidades) return h + `<div class="r"><span>Total de equipos</span><b>${fmt(o.n + o.a)}</b></div>`;
     h += `<div class="r"><span>${nombreMedidaMeta()}</span><b>${o.valor == null ? (cargandoEp ? 'Consultando radicaciones…' : '—') : fmt(o.valor)}</b></div>
-      <div class="r"><span>Meta</span><b>${fmt(meta)}</b></div>`;
-    if (o.valor == null || !meta) return h;
-    const pct = Math.round(o.valor * 100 / meta), resto = Math.max(0, meta - o.valor);
+      <div class="r"><span>Meta</span><b>${fmt(o.meta)}</b></div>`;
+    if (o.valor == null || !o.meta) return h;
+    const pct = Math.round(o.valor * 100 / o.meta), resto = Math.max(0, o.meta - o.valor);
     return h + `<div class="tb-tip-barra"><i style="flex:${o.n};background:var(--s1)"></i><i style="flex:${o.a};background:var(--s2)"></i><i style="flex:${o.e};background:var(--ep)"></i><i style="flex:${resto}"></i></div>`
-      + `<div class="r"><span>${fmt(pct)} % de la meta</span><b style="color:${color(o.est)}">${o.valor >= meta ? 'cumplió' : `${o.est.etiqueta} · faltan ${fmt(resto)}`}</b></div>`;
+      + `<div class="r"><span>${fmt(pct)} % de la meta</span><b style="color:${color(o.est)}">${o.valor >= o.meta ? 'cumplió' : `${o.est.etiqueta} · faltan ${fmt(resto)}`}</b></div>`;
   };
   // 14/12/2026 (D19): al final del globo, el valor de las altas (valnet) y el valor en proceso ESTIMADO (sin IVA).
   const valAltas = valorAltasPorEjecutivo(F), valEp = radOk() ? valorEnProcesoPorEjecutivo(R) : null;
@@ -2445,24 +2481,27 @@ function pintarEjecutivosTubos(F) {
   if (!unidades && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
 }
 /* Las 4 tarjetas de arriba de «Altas por ejecutivo». En «Unidades» solo «¿De dónde salen?» y «Va adelante». */
-function tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp }) {
+function tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp, proporcional }) {
   const nu = L.reduce((s, o) => s + o.n, 0), ad = L.reduce((s, o) => s + o.a, 0), ep = L.reduce((s, o) => s + o.e, 0), tot = nu + ad + ep;
   const que = unidades ? 'equipos' : nombreMedidaMeta().toLowerCase();
   // Franja delgada (14/12/2026, D22): arriba el nombre y las cifras; abajo la barra o los puntos. Los mismos datos de antes.
   const barras = base => `<div class="tb-split"><i style="width:${nu * 100 / base}%;background:var(--s1)"></i><i style="width:${ad * 100 / base}%;background:var(--s2)"></i><i style="width:${ep * 100 / base}%;background:var(--ep)"></i></div>`;
   const tarjeta = (nombre, cifras, abajo, corto = nombre) => `<div class="tb-kpi"><div class="tb-l1"><span class="lb" data-corto="${corto}" title="${nombre}">${nombre}</span>${cifras}</div><div class="tb-l2">${abajo}</div></div>`;
   const split = tarjeta('¿De dónde salen?', `<span class="tb-split-l"><span><b>${fmt(nu)}</b> nuevas</span><span><b>${fmt(ad)}</b> adiciones</span>${apilar ? `<span><b>${fmt(ep)}</b> en proceso</span>` : ''}</span>`, barras(tot || 1), 'Origen');
-  const top = L[0];
+  const top = L[0], metaTop = top ? (top.meta ?? meta) : meta;
   const avance = top ? (unidades ? `${fmt(top.tot)} equipos` : top.valor == null ? (cargandoEp ? 'Consultando radicaciones…' : `${fmt(top.tot)} altas`)
-    : `${fmt(top.valor)} de ${fmt(meta)} · ${top.valor >= meta ? 'cumplió' : `le faltan ${fmt(meta - top.valor)}`}`) : '';
-  const barraTop = top && !unidades && top.valor != null && meta ? Math.min(top.valor, meta) * 100 / meta : top ? 100 : 0;
+    : `${fmt(top.valor)} de ${fmt(metaTop)} · ${top.valor >= metaTop ? 'cumplió' : `le faltan ${fmt(metaTop - top.valor)}`}`) : '';
+  const barraTop = top && !unidades && top.valor != null && metaTop ? Math.min(top.valor, metaTop) * 100 / metaTop : top ? 100 : 0;
   const adelante = top ? tarjeta('Va adelante', `<b class="tb-av-nom" title="${esc(nomVend(top.v))}">${esc(nomVend(top.v))}</b>`, `<div class="tb-mini"><i style="width:${barraTop}%"></i></div><span class="ft">${avance}</span>`, '1.º') : '';
   if (unidades) return `<div class="tb-kpis dos">${split}${adelante}</div>`;
-  const grupo = ejecutivosDelGrupo(), metaEq = grupo.length * meta, J = L.filter(o => o.est), cuenta = k => J.filter(o => o.est.nivel === k).length;
+  const grupo = ejecutivosDelGrupo(), metaEq = proporcional ? metaDelGrupo(grupo, P) : grupo.length * meta, J = L.filter(o => o.est), cuenta = k => J.filter(o => o.est.nivel === k).length;
   const rad = L.reduce((s, o) => s + (o.valor ?? 0), 0), sinEp = L.every(o => o.valor == null);
+  const pieEquipo = proporcional
+    ? `${fmt(grupo.length)} ${grupo.length === 1 ? 'ejecutivo' : 'ejecutivos'} · suma de sus metas`
+    : `${fmt(grupo.length)} ${grupo.length === 1 ? 'ejecutivo' : 'ejecutivos'} × ${fmt(meta)}`;
   const equipo = tarjeta(`${nombreMedidaMeta()} del equipo`,
     `<span class="tb-rad"><b>${sinEp ? (cargandoEp ? '…' : '—') : fmt(rad)}</b> de ${fmt(metaEq)}${metaEq && !sinEp ? ` · <b>${Math.round(rad * 100 / metaEq)}%</b>` : ''}</span>`,
-    `${barras(Math.max(metaEq, tot, 1))}<span class="ft">${sinEp && cargandoEp ? 'Consultando radicaciones…' : `${fmt(grupo.length)} ${grupo.length === 1 ? 'ejecutivo' : 'ejecutivos'} × ${fmt(meta)}`}</span>`, nombreMedidaMeta());
+    `${barras(Math.max(metaEq, tot, 1))}<span class="ft">${sinEp && cargandoEp ? 'Consultando radicaciones…' : pieEquipo}</span>`, nombreMedidaMeta());
   const semaforo = tarjeta('Semáforo del equipo', `<span class="tb-sem"><span><b class="v">${fmt(cuenta('v'))}</b>cumplió</span><span><b class="a">${fmt(cuenta('a'))}</b>cerca</span><span><b class="r">${fmt(cuenta('r'))}</b>lejos</span></span>`,
     `<div class="tb-dots">${J.map(o => `<i class="${o.est.nivel}" title="${esc(nomVend(o.v))}"></i>`).join('') || `<small>${cargandoEp ? 'Consultando radicaciones…' : 'Sin en proceso: no se juzga a nadie'}</small>`}</div>`, 'Semáforo');
   return `<div class="tb-kpis">${equipo}${semaforo}${split}${adelante}</div>`;
