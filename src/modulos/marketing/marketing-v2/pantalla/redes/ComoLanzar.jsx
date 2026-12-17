@@ -33,7 +33,8 @@ function detalleOpcion(d, o, r, mes, detalleDe) {
 export function ComoLanzar({ items, mes, detalleDe }) {
   const abrir = useDetalle()
   const r = useMemo(() => comoLanzar(items), [items])
-  return <Tarjeta titulo={`¿Cómo lanzar la próxima publicación? · ${nombreMes(mes)}`}
+  // 17/12/2026: David pidió marcarla como Fase 3 (lo nuevo después de la fase 2 de REDES.md) y «En construcción».
+  return <Tarjeta titulo={<>¿Cómo lanzar la próxima publicación? · {nombreMes(mes)} <span className="mkv2-cl-fase" data-tip="Fase 3 del módulo de Redes: todavía se está ajustando con datos reales">Fase 3 · En construcción 🚧</span></>}
     sub={`Qué les funcionó mejor a las ${numero(r.n)} publicaciones del mes. Índice 100 = promedio (mitad alcance por publicación, mitad tasa de interacción). Clic en una opción para ver sus publicaciones.`}>
     <div className="mkv2-cl">
       <div className="mkv2-cl-receta">

@@ -2570,3 +2570,4 @@
 .mkv2 .mkv2-cl-ley { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
 .mkv2 .mkv2-cl-ley i { display: inline-block; width: 14px; height: 8px; margin-right: 4px; border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .mkv2 .mkv2-cl-op-barra i { animation: none; } }
+.mkv2 .mkv2-cl-fase { display: inline-block; margin-left: 8px; padding: 2px 9px; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #f0c341; vertical-align: 2px; background: rgba(240, 195, 65, .12); border: 1px dashed rgba(240, 195, 65, .55); border-radius: 999px; }

@@ -14,7 +14,8 @@ Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 - **Publicaciones**: nueva tarjeta «¿Cómo lanzar la próxima publicación?» (`pantalla/redes/ComoLanzar.jsx`): qué día,
   a qué hora, qué largo de texto, con o sin llamado a la acción y con o sin hashtags les funcionó mejor (índice = mitad
   alcance por publicación, mitad tasa de interacción; mínimo 2 publicaciones para ganar) y «la receta del mes». Clic en
-  una opción = sus publicaciones en galería. No se pidió nada nuevo a Meta (la imagen ya llegaba).
+  una opción = sus publicaciones en galería. No se pidió nada nuevo a Meta (la imagen ya llegaba). Lleva la etiqueta
+  «Fase 3 · En construcción» (pedido de David).
 
 ## 2026-12-17 · Redes: cada país en su moneda (Guatemala en Q, El Salvador en US$)
 - Anuncios: nueva tarjeta «Estado de la cuenta en Meta» (cambios del mes, recomendaciones de Meta con puntaje si lo da, anuncios rechazados/con problemas/en revisión) y vista previa del anuncio (miniatura en Campañas e imagen en la ventana de cada campaña). Ruta nueva `estado-cuenta` (`server/redes/saludCuenta.js`) + pruebas con datos inventados. Consultas a Meta por confirmar con Keily (REDES.md 7.13).
