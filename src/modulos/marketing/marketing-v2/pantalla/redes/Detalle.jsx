@@ -11,6 +11,7 @@
 // «ir» = otro detalle que se abre al hacer clic (con «Volver»).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { AlertasCalidad, CalidadGrafica } from './CalidadMensajes.jsx'
 
 const Contexto = createContext({ abrir: () => {} })
 
@@ -140,6 +141,9 @@ function GraficaBloque({ b, onIr }) {
     </div>
   }
   if (b.grafica === 'calendario') return <Calendario filas={filas} />
+  // 17/12/2026: calidad de los mensajes (ventana «Mensajes»): gráfica interactiva y alertas en tarjetas.
+  if (b.grafica === 'calidad') return <CalidadGrafica calidad={b.calidad} mesEnCurso={b.mesEnCurso} />
+  if (b.grafica === 'alertas') return <AlertasCalidad filas={filas} />
   if (b.grafica === 'linea') {
     const W = 600, H = 150, n = filas.length
     const x = (i) => (n < 2 ? W / 2 : 8 + (i / (n - 1)) * (W - 16)), y = (v) => H - 18 - ((Number(v) || 0) / max) * (H - 34)

@@ -2,6 +2,7 @@
 // que arman lo que muestra la ventana de siempre (pantalla/redes/Detalle.jsx). Solo reparten los mismos números de la
 // pantalla (por país, marca, red, semana, asesor…): no cambian ningún cálculo. Se prueba con node --test.
 import { numero, pct } from './calculos.js'
+import { textoTasa } from './calidadMensajes.js'
 import { COLOR_RED, dinero, FORMATOS, MARCAS, metricasCuentas, nombreCampana, nombreMes, PAISES, REDES, tituloLimpio } from './redes.js'
 import { detalleCampana, detalleListaLeads } from './redesDetalle.js'
 import { enProceso, esCerrado, etiquetaEtapa } from './redesLeads.js'
@@ -177,7 +178,7 @@ export function detallePublicaciones(pubs = [], { titulo = 'Publicaciones', camp
 // ---------------- Pauta ----------------
 
 /** Mensajes o inversión de la pauta (sin reclutamiento): por país, marca y campaña; cada campaña abre su ficha. */
-export function detallePauta(campo, { anuncios = [], reclutamiento = [], moneda = 'USD', mes, metas = {}, formato = null }) {
+export function detallePauta(campo, { anuncios = [], reclutamiento = [], moneda = 'USD', mes, metas = {}, formato = null, calidad = [], mesEnCurso = '' }) {
   const d = (v) => dinero(v, moneda)
   const enMensajes = campo === 'mensajes'
   const f = formato ?? (enMensajes ? numero : d)
@@ -187,6 +188,21 @@ export function detallePauta(campo, { anuncios = [], reclutamiento = [], moneda 
   const costo = (q) => (suma(q, 'mensajes') ? `${d(suma(q, 'gastado') / suma(q, 'mensajes'))} por mensaje` : 'sin mensajes')
   const otro = (q) => (enMensajes ? d(suma(q, 'gastado')) : `${numero(suma(q, 'mensajes'))} mensajes`)
   const bloque = (t, claveDe, etiqueta, color) => ({ t, grafica: 'dona', centro: f(total), centroSub: enMensajes ? 'mensajes' : 'inversión', vacio: 'Sin campañas', filas: deMayor(agrupar(anuncios, claveDe).map(([k, q]) => ({ l: etiqueta(k), v: `${f(suma(q, campo))} · ${parte(suma(q, campo), total)}`, n: suma(q, campo), c: color(k), sub: `${otro(q)} · ${costo(q)}` }))) })
+  // 17/12/2026 (Keily): en «Mensajes», la calidad: de cada 100 mensajes, cuántos se volvieron lead calificado (datos/calidadMensajes.js).
+  const conCalidad = enMensajes && calidad.some((c) => c.filas.length)
+  const actuales = calidad.map((c) => c.actual).filter(Boolean)
+  const antes = calidad.map((c) => c.anterior).filter(Boolean)
+  const msjC = suma(actuales, 'mensajes'), leadsC = suma(actuales, 'leads')
+  const tasa = msjC > 0 ? (leadsC / msjC) * 100 : null
+  const tasaAnt = suma(antes, 'mensajes') > 0 ? (suma(antes, 'leads') / suma(antes, 'mensajes')) * 100 : null
+  const kpiCalidad = conCalidad ? [{ t: 'Se volvieron lead', v: tasa == null ? '—' : `${textoTasa(tasa)} de 100`, c: '#ff7ab8',
+    sub: `${numero(leadsC)} leads de ${numero(msjC)} mensajes${tasaAnt != null && tasa != null ? ` · antes ${textoTasa(tasaAnt)}` : ''}` }] : []
+  // Gráfica interactiva y alertas en tarjetas (pantalla/redes/CalidadMensajes.jsx, tipos «calidad» y «alertas» de Detalle.jsx).
+  const bloquesCalidad = conCalidad ? [
+    { t: 'Calidad de los mensajes · últimos 6 meses', grafica: 'calidad', ancho: true, calidad, mesEnCurso, filas: calidad },
+    ...(calidad.some((c) => c.alertas.length) ? [{ t: '⚠ Lo que hay que ver', grafica: 'alertas', ancho: true,
+      filas: calidad.flatMap((c) => c.alertas.map((a) => ({ ...a, pais: c.pais, nombre: c.nombre }))) }] : []),
+  ] : []
   return {
     etiqueta: 'Pauta · Meta', titulo: `${enMensajes ? 'Mensajes' : 'Inversión'} · ${f(total)}`, chips: [mes ? nombreMes(mes) : null, 'sin reclutamiento'], ancho: true,
     kpis: [
@@ -195,15 +211,17 @@ export function detallePauta(campo, { anuncios = [], reclutamiento = [], moneda 
       { t: 'Costo por mensaje', v: mensajes ? d(gastado / mensajes) : '—', c: '#d98b1f', sub: metas[moneda] ? `meta ${d(metas[moneda])} (por confirmar)` : '' },
       { t: 'Clics', v: numero(suma(anuncios, 'clics')), c: '#9085e9' },
       { t: 'Campañas', v: numero(new Set(anuncios.map((a) => a.campana)).size), c: '#7fb0f0' },
+      ...kpiCalidad,
     ],
     bloques: [
+      ...bloquesCalidad,
       bloque('Por país', (a) => MARCAS[a.marca]?.pais ?? '', (k) => PAISES[k] ?? 'Sin página', (k) => COLOR_PAIS[k] ?? '#5b6b84'),
       bloque('Por marca', (a) => a.marca ?? '', (k) => MARCAS[k]?.corto ?? 'Sin página', colorMarca),
       { t: 'Por campaña', vacio: 'Sin campañas', filas: deMayor(anuncios.map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: f(a[campo]), n: num(a[campo]), c: colorMarca(a.marca),
         sub: `${MARCAS[a.marca]?.corto ?? 'Sin página'} · ${otro([a])} · ${costo([a])}`, ir: detalleCampana(a, { meta: metas[a.moneda] ?? null }) }))) },
       ...(!enMensajes && reclutamiento.length ? [{ t: 'Reclutamiento (aparte, no se suma)', filas: deMayor(reclutamiento.map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: dinero(a.gastado, a.moneda), n: num(a.gastado), c: '#5b6b84', ir: detalleCampana(a) }))) }] : []),
     ],
-    nota: enMensajes ? 'Mensaje = conversación que abrió un anuncio. Costo por mensaje = gasto ÷ mensajes.' : '',
+    nota: enMensajes ? `Mensaje = conversación que abrió un anuncio. Costo por mensaje = gasto ÷ mensajes.${conCalidad ? ' Calidad = leads calificados de Redes (Prospekt) ÷ mensajes de la pauta × 100, por país y mes, sin reclutamiento; verde = cerca del mejor mes, ámbar = a la mitad, rojo = muy abajo.' : ''}` : '',
   }
 }
 
