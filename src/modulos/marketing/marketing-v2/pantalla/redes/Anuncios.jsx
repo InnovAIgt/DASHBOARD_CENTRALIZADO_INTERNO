@@ -102,32 +102,35 @@ function Segmentaciones({ segmentos: todosSeg, moneda, meta, textoDe, abrir, arm
   const totalMsj = T ? T.ads.m + T.pauta.m : 0
   const gana = T && T.ads.c !== null && T.pauta.c !== null ? (T.ads.c <= T.pauta.c ? 'ads' : 'pauta') : null
   const ganadoras = segmentos.filter((s) => !s.pocos)
+  const msjTipo = segmentos.reduce((n, s) => n + s.mensajes, 0) || 1
   const pocas = segmentos.filter((s) => s.pocos)
   const nombre = (s) => nombreConTexto({ texto: textoDe(s), campana: s.campana, objetivo: s.campanaInfo?.objetivo })
   const fila = (s, n) => {
     const nom = nombre(s)
     const chips = chipsCompactos(s, MARCAS[s.marca]?.corto)
-    return <div key={s.id} className={`mkv2-tc-seg mkv2-redes-clic ${s.pocos ? 'is-tenue' : ''}`} {...clicDetalle(abrir, () => armar(s, n))}
-      style={s.campanaInfo?.tipo ? { borderLeft: `3px solid ${COLOR_TIPO[s.campanaInfo.tipo]}` } : undefined}
+    return <div key={s.id} className={`mkv2-tc-seg mkv2-redes-clic ${s.pocos ? 'is-tenue' : ''} ${!s.pocos && n === 1 ? 'is-primero' : ''}`} {...clicDetalle(abrir, () => armar(s, n))}
+      style={{ '--c': COLOR_TIPO[s.campanaInfo?.tipo] ?? '#3fcf8e' }}
       data-tip={`${nom.tip}\n${nom.sub ?? ''}\n${chips.join(' · ')}\nClic para ver el detalle`}>
       <span className={`mkv2-tc-medalla ${!s.pocos && n === 1 ? 'is-oro' : !s.pocos && n === 2 ? 'is-plata' : ''}`}>{n}</span>
       <span className="mkv2-tc-seg-nom"><b className="mkv2-una-linea">{nom.titulo}</b>
-        <span className="mkv2-tc-chips">{chips.map((c) => <span key={c}>{c}</span>)}</span></span>
+        <span className="mkv2-tc-chips">{chips.map((c) => <span key={c}>{c}</span>)}</span>
+        {!s.pocos && <span className="mkv2-tc-seg-parte" data-tip="Su parte de los mensajes de este tipo"><i style={{ width: `${(s.mensajes / msjTipo) * 100}%` }} /><small>{pct((s.mensajes / msjTipo) * 100)} de los mensajes</small></span>}</span>
       <span className="mkv2-tc-seg-der"><PildoraCosto costo={s.costo} mensajes={s.mensajes} pocos={s.pocos} meta={meta} formato={d} />
         <small>{numero(s.mensajes)} {s.mensajes === 1 ? 'mensaje' : 'mensajes'}</small></span>
     </div>
   }
   return <TarjetaCompacta aviso={aviso} nota={nota} color="#3fcf8e" icono={<Target size={15} />} titulo="Segmentaciones ganadoras" sub={`Públicos con ${MIN_MENSAJES}+ mensajes · clic para ver el detalle`}
     lectura={lecturaSegmentaciones(segmentos, (s) => nombre(s).titulo, d)}>
-    {T && <div className="mkv2-tc-vs" data-tip="Costo por mensaje de cada tipo · la barra es su parte de los mensajes del mes">
-      {['ads', 'pauta'].map((k) => <div key={k} className={`mkv2-tc-vs-lado is-${k}`}>
-        <small>{TIPOS_PAUTA[k]}{gana === k && ' 👑'}</small><b>{T[k].c === null ? '—' : d(T[k].c)}</b><span>por mensaje · {numero(T[k].m)} msj</span></div>)}
-      <span className="mkv2-tc-vs-medio">VS</span>
-      <span className="mkv2-tc-vs-barra">{totalMsj > 0 && <><i style={{ width: `${(T.ads.m / totalMsj) * 100}%`, background: COLOR_TIPO.ads }} /><i style={{ width: `${(T.pauta.m / totalMsj) * 100}%`, background: COLOR_TIPO.pauta }} /></>}</span>
-    </div>}
-    {T && <div className="mkv2-tc-vistas" role="tablist" aria-label="Tipo de pauta">
-      {['ads', 'pauta'].map((k) => <button key={k} type="button" role="tab" aria-selected={tipoSeg === k} className={tipoSeg === k ? 'is-activo' : ''} onClick={() => setTipoSeg(k)}>
-        <i className="mkv2-redes-punto" style={{ background: COLOR_TIPO[k] }} />{TIPOS_PAUTA[k]} · {numero(T[k].ganadoras)} {T[k].ganadoras === 1 ? 'ganadora' : 'ganadoras'}</button>)}
+    {/* El «VS» de costo por tipo ya está en «Pautas normales vs ADS»: aquí solo se elige qué tipo ver (16/12/2026). */}
+    {T && <div className="mkv2-tc-tipos" role="tablist" aria-label="Tipo de pauta">
+      {['ads', 'pauta'].map((k) => {
+        const mejorK = todosSeg.filter((x) => x.campanaInfo?.tipo === k && !x.pocos).sort((x, y) => x.costo - y.costo)[0]
+        return <button key={k} type="button" role="tab" aria-selected={tipoSeg === k} className={tipoSeg === k ? 'is-activo' : ''} style={{ '--c': COLOR_TIPO[k] }} onClick={() => setTipoSeg(k)}>
+          <small><i className="mkv2-redes-punto" style={{ background: COLOR_TIPO[k] }} />{TIPOS_PAUTA[k]}</small>
+          <b>{numero(T[k].ganadoras)} {T[k].ganadoras === 1 ? 'ganadora' : 'ganadoras'}</b>
+          <span>{mejorK ? `mejor: ${d(mejorK.costo)} por mensaje` : 'sin públicos con 5+ mensajes'}</span>
+        </button>
+      })}
     </div>}
     {!segmentos.length ? <p className="mkv2-redes-vacio is-gris">Sin conjuntos con resultados en este mes</p> : <>
       {ganadoras.length ? ganadoras.map((s, i) => fila(s, i + 1)) : <p className="mkv2-redes-vacio is-gris">Aún no hay suficientes datos este mes</p>}

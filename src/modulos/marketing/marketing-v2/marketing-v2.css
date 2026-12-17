@@ -2178,6 +2178,23 @@
 .mkv2 .mkv2-tipo-kpis .mkv2-redes-mini-kpi b { font-size: 16px; }
 .mkv2 .mkv2-tipo-barra { display: flex; gap: 2px; height: 10px; margin-top: 12px; overflow: hidden; border-radius: 99px; }
 .mkv2 .mkv2-tipo-barra i { display: block; height: 100%; border-radius: 99px; animation: mkv2-redes-crece .6s ease both; transform-origin: left; }
+/* Segmentaciones: selector de tipo en dos tarjetitas y filas con su parte de los mensajes (16/12/2026). */
+.mkv2 .mkv2-tc-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.mkv2 .mkv2-tc-tipos button { display: grid; gap: 2px; padding: 9px 11px; text-align: left; color: var(--fv2-texto); font: inherit; cursor: pointer;
+  background: rgba(255, 255, 255, .02); border: 1px solid rgba(255, 255, 255, .07); border-radius: 11px; transition: background .15s, border-color .15s, box-shadow .15s; }
+.mkv2 .mkv2-tc-tipos button:hover { background: rgba(255, 255, 255, .04); }
+.mkv2 .mkv2-tc-tipos button.is-activo { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 18%, transparent), rgba(255, 255, 255, .01)); border-color: color-mix(in srgb, var(--c) 60%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 14%, transparent); }
+.mkv2 .mkv2-tc-tipos small { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--c); }
+.mkv2 .mkv2-tc-tipos b { font-size: 15px; font-weight: 800; }
+.mkv2 .mkv2-tc-tipos span { font-size: 10.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-tc-tipos button:not(.is-activo) b { color: var(--mkv2-suave); }
+.mkv2 .mkv2-tc-seg { position: relative; overflow: hidden; border-left: 3px solid var(--c, #3fcf8e); animation: mkv2-sube .4s ease both; }
+.mkv2 .mkv2-tc-seg.is-primero { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 13%, transparent), rgba(255, 255, 255, .02) 65%); border-color: color-mix(in srgb, var(--c) 45%, transparent); border-left-color: var(--c); }
+.mkv2 .mkv2-tc-seg-parte { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.mkv2 .mkv2-tc-seg-parte::before { content: ''; grid-column: 1; grid-row: 1; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .05); }
+.mkv2 .mkv2-tc-seg-parte i { grid-column: 1; grid-row: 1; height: 5px; border-radius: 99px; background: var(--c); animation: mkv2-redes-crece .7s ease both; transform-origin: left; }
+.mkv2 .mkv2-tc-seg-parte small { font-size: 10px; color: var(--fv2-tenue); white-space: nowrap; }
 .mkv2 .mkv2-tc-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 10px; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--fv2-borde); border-radius: 12px;
   background: linear-gradient(90deg, rgba(182, 156, 255, .1), rgba(255, 255, 255, .02) 50%, rgba(79, 179, 255, .1)); }
 .mkv2 .mkv2-tc-vs-lado { display: grid; gap: 1px; }

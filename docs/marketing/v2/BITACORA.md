@@ -32,6 +32,9 @@ Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 - **«Pautas normales vs ADS» rediseñada (cara a cara):** a cada lado el tipo con su costo por mensaje, un anillo con
   su parte de la inversión y si está en meta; al centro, barras espejo por métrica (mensajes, costo por mensaje,
   leads, costo por lead) con 👑 para el que gana. La inversión no tiene ganador. Sello «más rentable» al más barato.
+- **Segmentaciones ganadoras rediseñada:** se quitó el «VS» de costo por tipo (repetía «Pautas normales vs ADS»). Ahora
+  dos tarjetitas para elegir ADS o pauta normal (cuántas ganadoras y el mejor costo de cada una), el 1.er lugar
+  resaltado y en cada público una barra con su parte de los mensajes de ese tipo.
 - Pruebas: servidor de Redes 38 de 38; `datos/` 150 de 152 (las mismas 2 que ya fallaban en `main`).
 
 ## 2026-12-16 · Redes: embudo en columnas, calidad de leads por país y mejor día y hora
