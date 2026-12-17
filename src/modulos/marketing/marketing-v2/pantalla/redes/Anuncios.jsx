@@ -7,7 +7,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { numero, pct } from '../../datos/calculos.js'
 import {
   filtrarDetalle, formulariosDe, horariosAnuncios, horasDe, indicadoresAnuncios, MIN_MENSAJES, monedaPrincipal, objetivoTexto, piramideEdadSexo,
-  DIAS_LARGOS, horarioPublicaciones, mejoresHorario, MIN_PUBLICACIONES, nombreConTexto, plataformasDe, presupuestosDe, recomendacionHorario, segmentosDe, textoDias,
+  DIAS_LARGOS, mejoresHorario, nombreConTexto, plataformasDe, presupuestosDe, recomendacionHorario, segmentosDe, textoDias,
 } from '../../datos/anunciosFase2.js'
 import { COLOR_TIPO, dinero, filtrarRedes, MARCAS, TIPOS_PAUTA, nombreCampana, nombreMes, separarReclutamiento, totalesAnuncios } from '../../datos/redes.js'
 import { detalleCampana, detalleCostoLead, detalleListaLeads } from '../../datos/redesDetalle.js'
@@ -27,6 +27,7 @@ import { TarjetaPlataformas } from './Plataformas.jsx'
 import { ThOrden, useOrden } from './ordenTabla.jsx'
 import { Target } from 'lucide-react'
 import { chipsCompactos, lecturaSegmentaciones } from '../../datos/anunciosCompacto.js'
+import { PeriodoAnuncios } from './PeriodoAnuncios.jsx'
 
 const PAIS_DE = Object.fromEntries(Object.entries(MARCAS).map(([k, v]) => [k, v.pais]))
 const ROSA = '#d6589b'
@@ -210,93 +211,8 @@ function Estado({ det, recuadro, children }) {
 }
 
 
-/**
- * ¿Cuándo publicar? (16/12/2026, pedido de David): con las publicaciones del mes, el mejor día, la mejor hora y el mapa
- * día × hora por promedio de interacciones por publicación. Mismo estilo que la vista de la pauta.
- */
-function CuandoPublicar({ pubs, abrir }) {
-  const h = horarioPublicaciones(pubs)
-  const hh = (n) => `${String(n).padStart(2, '0')}:00`
-  const r1 = (v) => numero(Math.round(v))
-  if (!h.total) return <p className="mkv2-redes-vacio is-gris">Sin publicaciones con hora en este mes</p>
-  const maxD = Math.max(1, ...h.dias.map((d) => d.prom))
-  const maxC = Math.max(1, ...h.matriz.flat().map((c) => c.prom))
-  const detCelda = (c, titulo) => ({ etiqueta: '¿Cuándo publicar?', titulo, chips: ['publicaciones del mes'],
-    kpis: [{ t: 'Publicaciones', v: numero(c.n), c: '#2fb8c4' }, { t: 'Interacciones', v: numero(c.inter), c: '#9085e9' }, { t: 'Promedio por publicación', v: c.pocos ? 'pocos datos' : r1(c.prom), c: '#18935f' }],
-    bloques: [{ t: 'Publicaciones', filas: pubs.filter((p) => (c.dia === undefined || (new Date(Date.parse(`${p.fecha}T12:00:00Z`)).getUTCDay() + 6) % 7 === c.dia) && (c.franja === undefined || Math.floor(Number(p.hora) / 2) === c.franja))
-      .sort((a, b) => (b.interacciones ?? 0) - (a.interacciones ?? 0)).slice(0, 12).map((p) => ({ l: p.titulo || 'Sin texto', v: numero(p.interacciones ?? 0), n: p.interacciones ?? 0, c: '#9085e9', sub: `${p.fecha} · ${hh(p.hora)}` })) }] })
-  // Promedio del mes y horas que se usaron (solo esas columnas van en el mapa).
-  const promMes = h.total ? h.dias.reduce((x, d) => x + d.inter, 0) / h.total : 0
-  const cols = h.franjas.filter((f) => f.n).map((f) => f.franja)
-  const celdas = h.matriz.flat().filter((c) => c.n && !c.pocos)
-  const peor = [...celdas].sort((a, b) => a.prom - b.prom)[0]
-  const enMalas = h.matriz.flat().filter((c) => c.n && promMes && c.prom < promMes * 0.9).reduce((x, c) => x + c.n, 0)
-  const lecturaMapa = !h.mejorCelda ? '' : [
-    `Lo que mejor funciona es publicar los ${DIAS_LARGOS[h.mejorCelda.dia]} de ${hh(h.mejorCelda.desde)} a ${hh(h.mejorCelda.hasta)}: ${pct((h.mejorCelda.prom / promMes - 1) * 100)} más interacciones que el promedio.`,
-    peor && peor !== h.mejorCelda && peor.prom < promMes ? `Lo que menos rinde: ${DIAS_LARGOS[peor.dia]} de ${hh(peor.desde)} a ${hh(peor.hasta)} (${pct((1 - peor.prom / promMes) * 100)} menos).` : '',
-    enMalas ? `${numero(enMalas)} de ${numero(h.total)} publicaciones (${pct((enMalas / h.total) * 100)}) salieron en horarios que rinden menos que el promedio: moverlas a los horarios en verde.` : '',
-  ].filter(Boolean).join(' ')
-  const mejor = [
-    { t: 'Mejor día', c: '#2fb8c4', x: h.mejorDia, v: (x) => x.nombre.replace(/^./, (l) => l.toUpperCase()), det: (x) => detCelda({ ...x, franja: undefined }, x.nombre) },
-    { t: 'Mejor hora', c: '#9085e9', x: h.mejorFranja, v: (x) => `${hh(x.desde)} a ${hh(x.hasta)}`, det: (x) => detCelda({ ...x, dia: undefined }, `${hh(x.desde)} a ${hh(x.hasta)} · toda la semana`) },
-    { t: 'Mejor combinación', c: '#18935f', x: h.mejorCelda, v: (x) => `${DIAS[x.dia]} ${hh(x.desde)}–${hh(x.hasta)}`, det: (x) => detCelda(x, `${DIAS[x.dia]} · ${hh(x.desde)} a ${hh(x.hasta)}`) },
-  ]
-  return <div className="mkv2-redes-cuando">
-    <div className="mkv2-redes-recomendacion">
-      <small>Recomendación para publicar</small>
-      {/* Se recomienda la mejor combinación real (día y hora en que sí se publicó), no mejor día + mejor hora por separado. */}
-      {h.mejorCelda ? <><b>Publicar los {DIAS_LARGOS[h.mejorCelda.dia]}, de {hh(h.mejorCelda.desde)} a {hh(h.mejorCelda.hasta)}</b>
-        <span>Es el horario en que cada publicación recibió más interacciones en promedio. Calculado con {numero(h.total)} publicaciones del mes.</span></>
-        : <><b>Aún no hay suficientes publicaciones este mes</b><span>Se necesita al menos {MIN_PUBLICACIONES} publicaciones en el mismo día u hora para comparar.</span></>}
-    </div>
-    <div className="mkv2-redes-mejores">
-      {mejor.map((m) => <div key={m.t} className={`mkv2-redes-mini-kpi ${m.x ? 'mkv2-redes-clic' : ''}`} style={{ '--c': m.c }} {...(m.x ? clicDetalle(abrir, () => m.det(m.x)) : {})}>
-        <small>{m.t}</small><b>{m.x ? m.v(m.x) : '—'}</b><span>{m.x ? `${r1(m.x.prom)} interacciones por publicación · ${numero(m.x.n)} pub.` : 'pocos datos'}</span></div>)}
-    </div>
-    <div className="mkv2-duo mkv2-redes-cuando-abajo">
-      <div>
-        <h4 className="mkv2-redes-subtitulo">Por día de la semana <small className="fv2-tenue">(promedio por publicación)</small></h4>
-        {h.dias.map((d) => <div key={d.dia} className={`mkv2-redes-dia-fila ${d.n ? 'mkv2-redes-clic' : ''}`} {...(d.n ? clicDetalle(abrir, () => detCelda({ ...d, franja: undefined }, d.nombre)) : {})}>
-          <span>{DIAS[d.dia]}</span><span className="mkv2-redes-det-barra"><i style={{ width: `${(d.prom / maxD) * 100}%`, background: d.pocos ? 'rgba(144,133,233,.45)' : '#9085e9' }} /></span><b>{d.n ? r1(d.prom) : '—'}</b>
-        </div>)}
-      </div>
-      <div>
-        <h4 className="mkv2-redes-subtitulo">Cuántas se publicaron</h4>
-        {h.dias.map((d) => <div key={d.dia} className="mkv2-redes-dia-fila"><span>{DIAS[d.dia]}</span><span className="mkv2-redes-det-barra"><i style={{ width: `${(d.n / Math.max(1, ...h.dias.map((x) => x.n))) * 100}%`, background: '#5b6b84' }} /></span><b>{numero(d.n)}</b></div>)}
-      </div>
-    </div>
-    {/* Mapa día × hora (16/12/2026, David: «que se entienda y sirva a la empresa»): cada casilla dice cuántas
-        interacciones trae en promedio una publicación a esa hora y cuánto rinde contra el promedio del mes (verde = más,
-        rojo = menos). Solo se muestran las horas en que se publicó algo. */}
-    <div>
-      <h4 className="mkv2-redes-subtitulo">¿A qué hora rinde más publicar? <small className="fv2-tenue">(interacciones promedio por publicación · clic para ver cuáles)</small></h4>
-      <div className="mkv2-redes-pubmapa" style={{ '--cols': cols.length }}>
-        <span />{cols.map((b) => <span key={b} className="mkv2-redes-pubmapa-h">{hh(b * 2)}<br /><small>a {hh(b * 2 + 2)}</small></span>)}
-        {h.matriz.map((fila, di) => <Fragment key={di}><span className="mkv2-redes-pubmapa-d">{DIAS[di]}</span>
-          {cols.map((b) => {
-            const c = fila[b]
-            if (!c.n) return <span key={b} className="mkv2-redes-pubmapa-c is-vacia" data-tip={`${DIAS[di]} ${hh(c.desde)}–${hh(c.hasta)}\nNo se publicó a esta hora`} />
-            const dif = promMes ? (c.prom / promMes - 1) * 100 : 0
-            const tono = c.pocos ? 'is-pocos' : dif >= 10 ? 'is-arriba' : dif <= -10 ? 'is-abajo' : 'is-igual'
-            const fuerza = Math.min(1, Math.abs(dif) / 80)
-            return <span key={b} className={`mkv2-redes-pubmapa-c mkv2-redes-clic ${tono} ${h.mejorCelda === c ? 'is-mejor' : ''}`} style={{ '--f': (0.25 + 0.75 * fuerza).toFixed(2) }}
-              {...clicDetalle(abrir, () => detCelda(c, `${DIAS[di]} · ${hh(c.desde)} a ${hh(c.hasta)}`))}
-              data-tip={`${DIAS[di]} ${hh(c.desde)}–${hh(c.hasta)}\n${numero(c.n)} publicaciones · ${r1(c.prom)} interacciones c/u\n${dif >= 0 ? '+' : ''}${pct(dif)} contra el promedio del mes${c.pocos ? '\nPocos datos (menos de ' + MIN_PUBLICACIONES + ')' : ''}`}>
-              {h.mejorCelda === c && <i>★</i>}<b>{r1(c.prom)}</b><small>{c.pocos ? `${c.n} pub. · pocos` : `${dif >= 0 ? '+' : ''}${Math.round(dif)} % · ${c.n} pub.`}</small></span>
-          })}</Fragment>)}
-      </div>
-      <div className="mkv2-redes-leyenda mkv2-redes-pubmapa-ley">
-        <span><i className="is-arriba" /> Rinde más que el promedio ({r1(promMes)} por publicación)</span>
-        <span><i className="is-igual" /> Parecido al promedio (±10 %)</span>
-        <span><i className="is-abajo" /> Rinde menos</span>
-        <span><i className="is-pocos" /> Pocos datos</span>
-        <span><i className="is-vacia" /> No se publicó</span>
-        <span>★ Mejor horario</span>
-      </div>
-      {lecturaMapa && <p className="mkv2-redes-lectura"><b>Lectura:</b> {lecturaMapa}</p>}
-    </div>
-  </div>
-}
+// 17/12/2026 (Keily): se quitó «¿Cuándo publicar?» de Anuncios; eso ya está en Publicaciones («¿Cómo lanzar la próxima
+// publicación?»). Aquí queda solo «¿Cuándo nos escriben?», que es de la pauta.
 
 /** ¿Cuándo nos escriben?: recomendación, mejor día / mejor hora / más barato, 4 momentos del día, días de la semana, top 3 y el mapa día × hora. */
 function CuandoEscriben({ horasDet, dd, zona, abrir }) {
@@ -413,7 +329,6 @@ export function AnunciosRedes({ datos, filtros, leadsRedes = null }) {
 /** La vista, separada del pedido de datos (se prueba dibujándola con datos inventados). */
 export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
   const abrir = useDetalle()
-  const [vistaCuando, setVistaCuando] = useState('publicar')
   const f = { ...filtros, red: '', formato: '', estado: '' }
   // Reclutamiento aparte: no entra en los indicadores ni en la tabla de marketing (DECISIONES.md, 24/11/2026).
   const { marketing: todos, reclutamiento } = useMemo(() => separarReclutamiento(filtrarRedes(datos.anuncios, f)), [datos.anuncios, f.pais, f.marca, f.mes]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -521,6 +436,10 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
 
     {!filtros.tipo && campanas.some((a) => a.tipo) && <TarjetaPautaAds campanas={campanas} d={d} meta={meta} est={est} leadsEstDe={leadsEstDe} abrir={abrir} mes={filtros.mes} />}
 
+    {/* 17/12/2026 (Keily): con varios meses marcados, el período (total, mes a mes y campañas destacadas) va debajo
+        de las tarjetas y de «Pautas normales vs ADS», para que lo primero siga siendo el mes. */}
+    {(filtros.meses?.length ?? 0) > 1 && <PeriodoAnuncios anuncios={datos.anuncios} meses={filtros.meses} filtros={filtros} tc={tcGtq} mesDetalle={filtros.mes} />}
+
     <div className="mkv2-redes-tres mkv2-redes-fila-ads mkv2-tc-fila">
       <TarjetaPresupuestos pres={pres} moneda={monedaDet} meta={metaDet} textoDe={textoDe} alAbrir={abrirCampana} abrir={abrir}
         aviso={avisoDe(det, 'presupuestos')} nota={notaDe(det, 'presupuestos')} />
@@ -533,14 +452,8 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
     </div>
 
     <div className="mkv2-duo mkv2-redes-duo-ads">
-      <Tarjeta titulo={vistaCuando === 'publicar' ? '¿Cuándo publicar?' : '¿Cuándo nos escriben?'}
-        sub={vistaCuando === 'publicar' ? `Publicaciones del mes por día y hora · interacciones promedio por publicación · hora de ${zona}` : `Mensajes de la pauta por momento del día y día de la semana · hora de ${zona}`}
-        acciones={<div className="mkv2-tc-vistas" role="tablist" aria-label="Publicar o pautar">
-          {[['publicar', 'Publicar'], ['pautar', 'Pauta (mensajes)']].map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={vistaCuando === k} className={vistaCuando === k ? 'is-activo' : ''} onClick={() => setVistaCuando(k)}>{t}</button>)}
-        </div>}>
-        {vistaCuando === 'publicar'
-          ? <CuandoPublicar pubs={filtrarRedes(datos.publicaciones, { ...filtros, formato: '', estado: 'publicada' }).filter((p) => p.hora !== null && p.hora !== undefined)} abrir={abrir} />
-          : <Estado det={det} recuadro="horas"><CuandoEscriben horasDet={dt?.horas ?? []} dd={dd} zona={zona} abrir={abrir} /></Estado>}
+      <Tarjeta titulo="¿Cuándo nos escriben?" sub={`Mensajes de la pauta por momento del día y día de la semana · hora de ${zona}`}>
+        <Estado det={det} recuadro="horas"><CuandoEscriben horasDet={dt?.horas ?? []} dd={dd} zona={zona} abrir={abrir} /></Estado>
       </Tarjeta>
       <Tarjeta titulo="Público: edad y sexo" sub="Mensajes por grupo · costo por mensaje · clic en una fila para ver el detalle">
         <Estado det={det} recuadro="edadSexo"><Piramide edadSexo={dt?.edadSexo ?? []} dd={dd} abrir={abrir} /></Estado>

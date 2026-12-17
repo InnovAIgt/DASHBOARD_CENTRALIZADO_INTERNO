@@ -2,7 +2,7 @@
 // SIEMPRE de Meta, a través de NUESTRO servidor (/api/marketing/redes/…; nunca Meta directo desde el navegador; el
 // navegador nunca recibe tokens). Si el servidor no tiene token, no responde o Meta falla, la pantalla muestra el error
 // con «Reintentar» (decisión de Keily, 24/11/2026). Los datos de ejemplo (redesEjemplo.js) quedan SOLO para pruebas.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { respuestaAnuncios, respuestaCuentas, respuestaProgramadas, respuestaPublicaciones } from './redesEjemplo.js'
 import { mesAnteriorDe } from './redes.js'
 
@@ -81,6 +81,89 @@ export function useRedesDatos(mes) {
       })
     return () => control.abort()
   }, [mes, vuelta])
+
+  return { ...estado, reintentar }
+}
+
+/** Lee un mes (las 4 rutas). Devuelve el estado de ese mes; si fallan todas, `error`. */
+async function leerMes(mes, señal) {
+  const res = await Promise.allSettled(RUTAS_REDES.map((r) => pedir(r, señal, mes)))
+  const errores = {}
+  const valores = res.map((x, i) => {
+    if (x.status === 'fulfilled') return x.value
+    errores[RUTAS_REDES[i]] = x.reason instanceof TypeError ? TEXTO_SIN_SERVIDOR : x.reason?.message || 'No se pudieron leer los datos de Meta.'
+    return null
+  })
+  if (valores.every((v) => v === null)) return { ...estadoVacio(), cargando: false, error: Object.values(errores)[0], errores }
+  const armado = armarEstado(...valores)
+  return { ...armado, meses: armado.meses.length ? armado.meses : [mes, mesAnteriorDe(mes)], errores }
+}
+
+const unirPor = (listas, clave) => { const m = new Map(); for (const l of listas) for (const x of l ?? []) m.set(clave(x), x); return [...m.values()] }
+
+/**
+ * Junta los estados de varios meses (17/12/2026, comparar meses): cada respuesta trae su mes y el anterior. Lo repetido
+ * se cuenta UNA vez (publicaciones y programadas por id, anuncios por id y mes). Cuentas: una por id, con las métricas y
+ * el alcance diario de todos los meses; seguidores y nombre, del mes más reciente. `estados` en orden de mes (viejo → nuevo).
+ */
+export function juntarEstados(estados = []) {
+  const ok = estados.filter((e) => e && !e.error)
+  if (!ok.length) return estados.at(-1) ?? estadoVacio()
+  if (ok.length === 1 && estados.length === 1) return ok[0]
+  const cuentas = new Map()
+  for (const e of ok) for (const c of e.cuentas ?? []) {
+    const antes = cuentas.get(c.id)
+    cuentas.set(c.id, antes ? { ...antes, ...c, metricas: { ...antes.metricas, ...c.metricas }, alcancePorDia: { ...antes.alcancePorDia, ...c.alcancePorDia } } : c)
+  }
+  const ultimo = ok.at(-1)
+  const conAnuncios = ok.map((e) => e.marcasConAnuncios).filter(Boolean)
+  return {
+    ...ultimo,
+    meses: [...new Set(ok.flatMap((e) => e.meses ?? []))].sort().reverse(),
+    avisos: [...new Set(ok.flatMap((e) => e.avisos ?? []))],
+    cuentas: [...cuentas.values()],
+    publicaciones: unirPor(ok.map((e) => e.publicaciones), (x) => x.id),
+    programadas: unirPor(ok.map((e) => e.programadas), (x) => x.id),
+    plan: unirPor(ok.map((e) => e.plan), (x) => x.id),
+    anuncios: unirPor(ok.map((e) => e.anuncios), (x) => `${x.id}|${x.mes}`),
+    marcasConAnuncios: conAnuncios.length ? [...new Set(conAnuncios.flat())] : null,
+    tiposCambio: Object.assign({}, ...ok.map((e) => e.tiposCambio ?? {})),
+    errores: Object.assign({}, ...estados.map((e) => e?.errores ?? {})),
+  }
+}
+
+/**
+ * Datos de VARIOS meses (los marcados en el filtro «Mes»). Cada mes se pide una vez y queda guardado en la pantalla;
+ * al marcar uno nuevo solo se pide ese (la pantalla no se vacía: `cargandoMas`). Con un solo mes es igual que antes.
+ */
+export function useRedesDatosMeses(meses = []) {
+  const clave = [...new Set(meses)].filter(Boolean).sort().join(',')
+  const guardados = useRef(new Map())
+  const [estado, setEstado] = useState(() => ({ ...estadoVacio(), cargando: true, errores: {} }))
+  const [vuelta, setVuelta] = useState(0)
+  const reintentar = useCallback(() => { guardados.current.clear(); setVuelta((v) => v + 1) }, [])
+
+  useEffect(() => {
+    const lista = clave.split(',').filter(Boolean)
+    if (!lista.length) return undefined
+    const control = new AbortController()
+    const faltan = lista.filter((m) => !guardados.current.has(m))
+    const armar = () => {
+      const estados = lista.map((m) => guardados.current.get(m))
+      const todosMal = estados.every((e) => e?.error)
+      return todosMal ? { ...estados.at(-1), cargando: false } : { ...juntarEstados(estados), cargando: false, error: null }
+    }
+    if (!faltan.length) { setEstado({ ...armar(), cargandoMas: false }); return undefined }
+    setEstado((e) => (lista.some((m) => guardados.current.has(m)) ? { ...e, cargandoMas: true } : { ...e, cargando: true, error: null, errores: {} }))
+    Promise.all(faltan.map((m) => leerMes(m, control.signal).then((r) => [m, r])))
+      .then((res) => {
+        if (control.signal.aborted) return
+        for (const [m, r] of res) guardados.current.set(m, r)
+        setEstado({ ...armar(), cargandoMas: false })
+        for (const [m, r] of res) if (r.error) guardados.current.delete(m) // un mes que falló se vuelve a pedir
+      })
+    return () => control.abort()
+  }, [clave, vuelta])
 
   return { ...estado, reintentar }
 }

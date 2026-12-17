@@ -5,12 +5,13 @@
 //   · Anuncios con problemas: rechazados, con problemas o en revisión, y por qué.
 // Datos: /api/marketing/redes/estado-cuenta (server/redes/saludCuenta.js). Filtro de país: por la cuenta de cada país.
 import { useMemo, useState } from 'react'
-import { ShieldCheck } from 'lucide-react'
+import { ChevronDown, ShieldCheck } from 'lucide-react'
 import { numero } from '../../datos/calculos.js'
 import { dinero, MARCAS, PAISES } from '../../datos/redes.js'
 import { useEstadoCuenta } from '../../datos/useRedesDatos.js'
 import { Aviso } from '../mailing/piezas.jsx'
 import { TarjetaCompacta } from './piezasRedes.jsx'
+import './estadoCuenta.css'
 
 const ESTADO_TXT = { DISAPPROVED: 'Rechazado', WITH_ISSUES: 'Con problemas', PENDING_REVIEW: 'En revisión' }
 const MONEDA = { GT: 'GTQ', SV: 'USD' }
@@ -65,6 +66,7 @@ function GrupoProblema({ g }) {
 const errorProb = (e) => { const m = (e?.cuentas ?? []).map((c) => c.errores?.problemas).find(Boolean); return m ? `Meta no dejó leer los anuncios con problemas: ${m}` : null }
 
 export function EstadoCuenta({ mes, filtros = {}, anuncios = [] }) {
+  const [abierta, setAbierta] = useState(() => { try { return localStorage.getItem('mkv2-ec-abierta') === '1' } catch { return false } })
   const est = useEstadoCuenta(mes)
   const [vista, setVista] = useState('cambios')
   const ver = (x) => !filtros.pais || x.pais === filtros.pais
@@ -99,15 +101,20 @@ export function EstadoCuenta({ mes, filtros = {}, anuncios = [] }) {
     { k: 'recs', ico: '💡', n: recs.length, t: recs.length === 1 ? 'recomendación de Meta' : 'recomendaciones de Meta', tono: recs.length ? 'is-aviso' : '' },
     { k: 'problemas', ico: activos.length ? '🚫' : '✅', n: activos.length, t: `${activos.length === 1 ? 'anuncio activo' : 'anuncios activos'} con problemas${rechazados ? ` · ${rechazados} rechazados` : ''}${anteriores.length ? ` · ${anteriores.length} viejos` : ''}`, tono: activos.length ? 'is-mal' : 'is-bien' },
   ]
+  // 17/12/2026 (Keily: «satura la pestaña»): plegada por defecto; se ven solo las fichas y los puntajes. La flecha o
+  // una ficha la despliegan. Se recuerda en este navegador.
+  const plegar = (v) => { setAbierta(v); try { localStorage.setItem('mkv2-ec-abierta', v ? '1' : '0') } catch { /* solo en memoria */ } }
   return <TarjetaCompacta color="#7fb0f0" icono={<ShieldCheck size={15} />} titulo={titulo} sub={sub}
-    nota={est.avisos.map((a) => <p key={a} className="mkv2-nota">{a}</p>)}>
+    derecha={<button type="button" className={`mkv2-ec-plegar ${abierta ? 'is-abierta' : ''}`} onClick={() => plegar(!abierta)} aria-expanded={abierta}>
+      {abierta ? 'Ocultar detalle' : 'Ver detalle'}<ChevronDown size={15} /></button>}
+    nota={abierta ? est.avisos.map((a) => <p key={a} className="mkv2-nota">{a}</p>) : null}>
     <div className="mkv2-ec-fichas">
-      {fichas.map((f) => <button key={f.k} type="button" className={`mkv2-ec-ficha ${f.tono} ${vista === f.k ? 'is-activa' : ''}`} onClick={() => setVista(f.k)} aria-pressed={vista === f.k}>
+      {fichas.map((f) => <button key={f.k} type="button" className={`mkv2-ec-ficha ${f.tono} ${abierta && vista === f.k ? 'is-activa' : ''}`} onClick={() => { setVista(f.k); plegar(true) }} aria-pressed={abierta && vista === f.k}>
         <span aria-hidden="true">{f.ico}</span><b>{numero(f.n)}</b><small>{f.t}</small></button>)}
       {puntajes.map((c) => <Medidor key={c.cuenta} puntaje={c.puntaje} etiqueta={`Puntaje ${PAISES[c.pais] ?? c.pais}`} />)}
     </div>
 
-    {vista === 'cambios' && (porDia.length ? <ol className="mkv2-ec-linea">
+    {abierta && vista === 'cambios' && (porDia.length ? <ol className="mkv2-ec-linea">
       {porDia.map(([dia, lista]) => <li key={dia}>
         <span className="mkv2-ec-dia">{dia.slice(8, 10)}/{dia.slice(5, 7)}</span>
         <div className="mkv2-ec-cambios">{lista.map((c, i) => <div key={i} className="mkv2-ec-cambio">
@@ -123,7 +130,7 @@ export function EstadoCuenta({ mes, filtros = {}, anuncios = [] }) {
           <b>{c.texto}</b><span>{c.objeto && <em>{c.objeto}</em>}{(c.antes != null || c.despues != null) && <span className="mkv2-ec-de-a">{valor(c.antes, c) ?? '—'} → <b>{valor(c.despues, c) ?? '—'}</b></span>}</span>
           <small>{fechaCorta(c.fecha)}{c.quien ? ` · ${c.quien}` : ''} · {MARCAS[c.marca]?.corto ?? c.pais}</small></div>)}</div></>}</div>)}
 
-    {vista === 'recs' && (recs.length ? <div className="mkv2-ec-recs">
+    {abierta && vista === 'recs' && (recs.length ? <div className="mkv2-ec-recs">
       {recs.map((r, i) => <div key={i} className="mkv2-ec-rec">
         <span className="mkv2-ec-rec-ico" aria-hidden="true">💡</span>
         <span><b>{humano(r.tipo) || 'Recomendación'}</b>{r.texto && <small>{r.texto}</small>}
@@ -136,7 +143,7 @@ export function EstadoCuenta({ mes, filtros = {}, anuncios = [] }) {
       <p className="mkv2-nota">Son sugerencias de Meta: el dashboard no aplica nada. Para aplicarlas hay que entrar al Administrador de anuncios.</p>
     </div> : <p className="mkv2-redes-vacio is-gris">{e?.cuentas?.some((c) => c.errores?.recomendaciones) ? 'Meta no dejó leer las recomendaciones (puede faltar un permiso del token).' : 'Meta no tiene recomendaciones para la cuenta ahora.'}</p>)}
 
-    {vista === 'problemas' && <div className="mkv2-ec-problemas">
+    {abierta && vista === 'problemas' && <div className="mkv2-ec-problemas">
       {activos.length ? agruparPorMotivo(activos).map((g) => <GrupoProblema key={g.k} g={g} />)
         : <p className="mkv2-redes-vacio is-gris">{errorProb(e) ?? '✅ Ningún anuncio activo tiene problemas, está rechazado ni en revisión.'}</p>}
       {anteriores.length > 0 && <>

@@ -2,6 +2,31 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-17 · Redes: varios meses en el filtro «Mes» (sin pestaña «Histórico»)
+
+- **Filtro «Mes» con casillas** (`BarraRedes.jsx`): se marcan uno o varios meses, con «Seleccionar todos» y «Desmarcar».
+  `filtros.meses` = los marcados; `filtros.mes` = el más reciente (o el que se toca en una comparación). Cada mes se pide
+  una vez y se juntan sin repetir (`useRedesDatosMeses` y `juntarEstados` en `datos/useRedesDatos.js`, con pruebas).
+- **Resumen**: con varios meses, las tarjetas de arriba suman los meses y muestran cada mes con su ▲▼; cada gráfica es un
+  **carrusel** con un panel por mes (pestañitas y ◀ ▶). «Guatemala contra El Salvador» va siempre, debajo de las tarjetas, sin alertas.
+- **Alertas** solo en «¿Qué marca va mejor?», en un cuadrito por marca y por mes, con antes → después; si el mes anterior
+  casi no tuvo, dice «de 18 a 15,688 (872 veces más)» en vez de un % sin sentido. Clic en una alerta = su detalle.
+- **Publicaciones · Rendimiento de publicaciones**: con varios meses, «¿Qué mes fue mejor?» (publicaciones, leads,
+  vistas, clics, % clic, alcance y la mejor publicación de cada mes; 🏆 al mes con más leads), botones de mes, Top 3 y
+  tabla de todos los meses con la columna del mes. «¿Cómo lanzar…?» y Anuncios siguen con el mes del detalle.
+- La pestaña «Histórico» se quitó; el año completo quedó en «Ver el año completo» al final del Resumen.
+- **Anuncios · Período** (`PeriodoAnuncios.jsx`, `datos/periodoAnuncios.js` con pruebas): con varios meses, por país y en
+  su moneda: campañas, inversión, conversaciones, costo por conversación, impresiones, clics y CTR; conversaciones mes a
+  mes; y las campañas más destacadas del período (una campaña de varios meses se suma en una; 🏆 más conversaciones,
+  ⚡ menor costo con al menos 10). Sin reclutamiento.
+- **Resumen · Hallazgos**: frases por país calculadas con esos números (último mes contra el anterior, mejor mes, mejor
+  campaña, la más eficiente y costo por lead calificado). Idea del informe del bot «RED — Meta Ads Intelligence».
+- Ajustes (pedido de Keily): «Período» de Anuncios va debajo de las tarjetas y de «Pautas normales vs ADS»; los
+  hallazgos suben en el Resumen (debajo de las tarjetas), con número grande, 2 columnas, negritas y clic (un mes →
+  todos los carruseles a ese mes; una campaña → Anuncios); todos los carruseles del Resumen cambian de mes juntos;
+  «personas alcanzadas» en el período y en las campañas destacadas; se quitó «¿Cuándo publicar?» de Anuncios (ya está
+  en Publicaciones · «¿Cómo lanzar la próxima publicación?»).
+
 ## 2026-12-17 · Redes: detalle de marca con imágenes, tabla semanal en Resumen y «¿Cómo lanzar la próxima publicación?»
 
 - **Detalle de marca** (clic en «¿Qué marca va mejor?»): ahora muestra todas las publicaciones del mes en galería, con su

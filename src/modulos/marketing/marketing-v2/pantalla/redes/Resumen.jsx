@@ -2,7 +2,7 @@
 // programadas por país y marca (con Leads) → píldoras → «Leads de Redes» → contenido. Todo se puede tocar: abre la
 // ventana de detalle (Detalle.jsx). Comparaciones contra el MISMO PERÍODO del mes anterior si el mes está en curso.
 // El dinero nunca suma monedas; el reclutamiento va aparte. caso = A (plan) | B (programadas de Facebook) | C (sin).
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { numero, pct } from '../../datos/calculos.js'
 import {
   alcancePorMarca, COLOR_RED, dinero, filtrarRedes, MARCAS, mesActualGt, metricasCuentas, nombreMes, REDES,
@@ -13,11 +13,15 @@ import { detalleAlcance, detalleLeads, detalleNoCalificados, detallePauta, detal
 import { costoPorLead, enProceso, esCerrado, leadsDelMes, resumenLeadsRedes, TEXTO_CERRADOS } from '../../datos/redesLeads.js'
 import { dineroDePais, metasConQuetzales, tipoCambioGtq } from '../../datos/monedaPais.js'
 import { diaDeCorte, loImportante, META_COSTO_MENSAJE, mismoPeriodo, programadoVsPublicado, topPublicaciones, variacion } from '../../datos/redesVista.js'
-import { COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/piezas.jsx'
+import { Aviso, COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
 import { useDetallePublicacion } from './DetallePublicacion.jsx'
 import { AnioRedes } from './Anio.jsx'
-import { HistoricoRedes } from './Historico.jsx'
+import { CarruselMeses, CompararPaises, MesesMini } from './CompararMeses.jsx'
+import { HallazgosPeriodo } from './PeriodoAnuncios.jsx'
+import { hallazgosPeriodo } from '../../datos/periodoAnuncios.js'
+import { alertasMarcaUnMes, filasPorMes, totalesFilas } from '../../datos/compararMeses.js'
+import { rendimientoPorMarca } from '../../datos/contenidoRedes.js'
 import { useAnioRedes } from '../../datos/useRedesDatos.js'
 import { avisoSinLeads, tarjetasPorPais } from '../../datos/tarjetasPais.js'
 import { avisoSinReunion, tieneReunion } from '../../datos/leadsReunion.js'
@@ -171,16 +175,13 @@ function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items
   </>
 }
 
-export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsRedes = null }) {
+/**
+ * Todo lo de UN mes (los cálculos de siempre del Resumen) y sus partes listas para mostrar. Con varios meses marcados,
+ * cada parte se muestra una vez por mes dentro de un carrusel (CompararMeses.jsx).
+ */
+function usarMes({ datos, items, filtros: filtrosBarra, mes, filtrar, irA, caso, leadsRedes = null }) {
   const abrir = useDetalle()
-  // «Mes elegido» o «Año» (enero → mes actual). El año se pide a Meta SOLO cuando se elige esta opción.
-  const [vista, setVista] = useState('mes')
-  const mesActual = mesActualGt()
-  const anio = useAnioRedes(mesActual, vista === 'anio')
-  const selectorVista = <div className="mkv2-tc-vistas mkv2-redes-vista" role="tablist" aria-label="Ver el mes o el año">
-    <button type="button" role="tab" aria-selected={vista === 'mes'} className={vista === 'mes' ? 'is-activo' : ''} onClick={() => setVista('mes')}>{nombreMes(filtros.mes)}</button>
-    <button type="button" role="tab" aria-selected={vista === 'anio'} className={vista === 'anio' ? 'is-activo' : ''} onClick={() => setVista('anio')}>Histórico</button>
-  </div>
+  const filtros = { ...filtrosBarra, mes }
   const f = { ...filtros, formato: '', estado: '' }
   const base = useMemo(() => filtrarRedes(items, f), [items, f.pais, f.marca, f.red, f.mes]) // eslint-disable-line react-hooks/exhaustive-deps
   const corte = diaDeCorte(filtros.mes, datos.hoy)
@@ -245,20 +246,27 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
     return campo === 'clics' ? verPubs(pubs, `Clics · ${nombre}`, { campo: 'clics', nota: 'Instagram no da clics por publicación.' }) : verPubs(pubs, `Publicaciones · ${nombre}`)
   }
 
-  if (vista === 'anio') {
-    // 17/12/2026: «Año» pasa a «Histórico»: arriba GT contra SV en los meses elegidos y alertas; abajo, el año completo.
-    return <>{selectorVista}
-      {anio.anio && <HistoricoRedes anio={anio.anio} leads={leadsRedes?.leads ?? []} leadsListos={listos} noCalificados={leadsRedes?.noCalificados ?? null}
-        filtros={filtros} tcGtq={tcGtq} alElegirMes={(m) => { filtrar({ mes: m }); setVista('mes') }} />}
-      <AnioRedes anio={anio} leads={leadsRedes?.leads ?? []} leadsListos={listos} filtros={{ ...filtros, mesActual }}
-      alElegirMes={(m) => { filtrar({ mes: m }); setVista('mes') }} /></>
+
+  // Alertas de cada marca en este mes: contra el mes anterior (si está en curso, contra el mismo período).
+  const marcaDatos = (lista, alc) => Object.fromEntries(rendimientoPorMarca(lista, marcas).map((x) => [x.marca, { publicaciones: x.n, alcance: alc?.[x.marca] ?? 0 }]))
+  const alertasMarca = alertasMarcaUnMes(marcaDatos(base, alcMarca), baseAnt && alcMarcaAnt ? marcaDatos(baseAnt, alcMarcaAnt) : null, { textoAnt })
+  // Clic en una alerta: su detalle. Alcance = el alcance de las cuentas de esa marca día a día y sus publicaciones;
+  // publicaciones = las de este mes, con cuántas hubo en el mes anterior (mismo período si el mes está en curso).
+  const verAlerta = (m, a) => {
+    const nombre = MARCAS[m]?.nombre ?? m
+    const pubs = publicadas.filter((p) => p.marca === m)
+    if (a.k === 'alcance') return abrir(detalleAlcance({ cuentas: cuentas.filter((c) => c.marca === m), mes: filtros.mes, items: pubs, detalleDe, lugar: nombre,
+      textoAnt, alcanceAnt: alcMarcaAnt?.[m] ?? null }))
+    const antes = (baseAnt ?? []).filter((p) => p.marca === m && p.estado === 'publicada')
+    return abrir(verPubs(pubs, `Publicaciones de ${nombre} · ${nombreMes(filtros.mes)}`, {
+      nota: `${a.texto}. Mes anterior${corte ? ' (mismo período)' : ''}: ${numero(antes.length)} publicaciones${antes.length ? ` — ${antes.slice(0, 6).map((p) => tituloLimpio(p.titulo).slice(0, 40)).join(' · ')}${antes.length > 6 ? ' …' : ''}` : ''}.`,
+    }))
   }
 
-  return <>
-    {selectorVista}
-    <TarjetasPais tarjetas={tarjetasPorPais({ items, cuentas: datos.cuentas, leads: listos ? leadsRedes.leads : null, mes: filtros.mes, filtros: f })}
-      alAbrir={(campo, t) => abrir(verDePais(campo, t.pais, t.nombre))} leadsListos={listos} motivoLeads={leads.motivo} aviso={listos ? avisoSinLeads(leadsRedes.leads, filtros.mes, f) : null} />
-    <div className="mkv2-redes-kpis">
+  return {
+    pais: <TarjetasPais tarjetas={tarjetasPorPais({ items, cuentas: datos.cuentas, leads: listos ? leadsRedes.leads : null, mes: filtros.mes, filtros: f })}
+      alAbrir={(campo, t) => abrir(verDePais(campo, t.pais, t.nombre))} leadsListos={listos} motivoLeads={leads.motivo} aviso={listos ? avisoSinLeads(leadsRedes.leads, filtros.mes, f) : null} />,
+    kpis: <div className="mkv2-redes-kpis">
       <TarjetaRedes titulo="Publicaciones" color={conPlan ? colorSem(r.semaforo) : COLOR_MAILING.apertura} serie={serieSemanal(base, filtros.mes)}
         valor={<><Numero n={conPlan ? r.cumplidas : r.publicadas} />{conPlan && r.aFecha > 0 && <small> de {numero(r.aFecha)}</small>}</>}
         sub={conPlan ? <><PildoraSem semaforo={r.semaforo} cumplimiento={r.cumplimiento} /> · {numero(r.programadas)} por venir</> : 'publicadas · sin programadas'}
@@ -278,26 +286,20 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
       <TarjetaRedes titulo="Mensajes" color={COLOR_MAILING.entregados} valor={<Numero n={t.mensajes} />}
         sub={<><b>{dineroPorMoneda(t.porMoneda, 'costoMensaje')}</b> c/u {unaMoneda && <Variacion v={variacion(unaMoneda.costoMensaje, costoAnt)} inverso />}</>}
         tip="Clic para ver el detalle" onClick={() => abrir(verPauta('mensajes'))} />
-    </div>
-    <IndicadoresPauta filtros={filtros} />
-
-    <TablaSemanalCompacta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} detalleDe={detalleDe}
-      leadsMes={leads.delMes} leadsListos={listos} motivoLeads={leads.motivo} onMas={abrirMarca} />
-
-    <div className="mkv2-redes-importantes" aria-label="Lo importante del mes">
+    </div>,
+    indicadores: <IndicadoresPauta filtros={filtros} />,
+    semanal: <TablaSemanalCompacta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} detalleDe={detalleDe}
+      leadsMes={leads.delMes} leadsListos={listos} motivoLeads={leads.motivo} onMas={abrirMarca} />,
+    importantes: <div className="mkv2-redes-importantes" aria-label="Lo importante del mes">
       {importante.map((x) => <PildoraImportante key={x.tipo}
         color={x.tono === 'marca' ? MARCAS[x.marca]?.color : TONOS[x.tono]} texto={x.tipo === 'top' ? tituloLimpio(x.texto) : x.texto} detalle={x.detalle} tip={x.tip}
         onClick={x.tipo === 'formato' ? () => { filtrar({ formato: x.formato }); irA('publicaciones') } : x.tipo === 'pauta' ? () => irA('anuncios') : x.tipo === 'top' && top[0] ? () => abrirPub(top[0]) : undefined} />)}
       {listos && <PildoraImportante color={ROSA} texto={`${numero(leadsMes.total)} leads calificados de Redes`} detalle={`${numero(leadsMes.cerrados)} cerrados (ganados o perdidos)`}
         tip="Clic para ver la lista" onClick={() => abrir(detalleLeads(leads.delMes, 'Leads calificados de Redes', base))} />}
-    </div>
-
-    <LeadsDeRedes leads={leads} alcance={mc?.alcanceDiario} mensajes={t.mensajes} anuncios={unaMoneda ? anuncios.filter((a) => a.moneda === unaMoneda.moneda) : anuncios} moneda={moneda} abrir={abrir} items={base} filtros={f}
-      verAlcance={verAlcance} verMensajes={() => verPauta('mensajes')} tcGtq={tcGtq} />
-
-    <h2 className="mkv2-redes-seccion">Contenido</h2>
-    {/* 17/12/2026 (David): sin «¿Cumplimos lo programado?» (no se programa) ni «Publicaciones por marca» (repetía lo de «¿Qué marca va mejor?»). */}
-    <div className="mkv2-cr-solo">
+    </div>,
+    leads: <LeadsDeRedes leads={leads} alcance={mc?.alcanceDiario} mensajes={t.mensajes} anuncios={unaMoneda ? anuncios.filter((a) => a.moneda === unaMoneda.moneda) : anuncios} moneda={moneda} abrir={abrir} items={base} filtros={f}
+      verAlcance={verAlcance} verMensajes={() => verPauta('mensajes')} tcGtq={tcGtq} />,
+    contenido: <div className="mkv2-cr-solo">
       <PorRedYFormato items={base} activo={filtros.red && filtros.formato ? `${filtros.red}|${filtros.formato}` : ''}
         onElegir={(k) => {
           const [red, formato] = k.split('|')
@@ -306,16 +308,115 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
           abrir(detalleFormato(k, { items: base, mes: nombreMes(filtros.mes), detalleDe,
             acciones: usado ? [{ texto: puesto ? 'Quitar este filtro' : 'Filtrar en Publicaciones', alHacer: () => { filtrar(puesto ? { formato: '' } : { red, formato }); irA('publicaciones') } }] : [] }))
         }} />
-    </div>
-
-    {hayProgramadas && <Tarjeta titulo="Programado vs publicado por marca" sub="Gris = programadas a la fecha · color = publicadas (semáforo) · clic para ver el detalle">
+    </div>,
+    programado: hayProgramadas && <Tarjeta titulo="Programado vs publicado por marca" sub="Gris = programadas a la fecha · color = publicadas (semáforo) · clic para ver el detalle">
       <BarrasProgramado activa={filtros.marca} onElegir={abrirMarca}
         filas={pvp.map((x) => ({ ...x, nombre: MARCAS[x.marca].nombre, corto: MARCAS[x.marca].corto, color: colorSem(x.semaforo) }))} />
-    </Tarjeta>}
+    </Tarjeta>,
+    marcas: <QueMarcaVaMejor items={base} marcas={marcas} cuentas={cuentas} mes={filtros.mes} alcMarca={alcMarca} alcMarcaAnt={alcMarcaAnt} textoAnt={textoAnt}
+      activa={filtros.marca} onElegir={abrirMarca} alertas={alertasMarca} onAlerta={verAlerta}
+      leadsDe={(m) => <Leads listos={listos} n={leads.delMes.filter((l) => (m === 'gt' ? l.pais === 'GT' : l.marca === m)).length} motivo={leads.motivo} />} />,
+  }
+}
 
-    <QueMarcaVaMejor items={base} marcas={marcas} cuentas={cuentas} mes={filtros.mes} alcMarca={alcMarca} alcMarcaAnt={alcMarcaAnt} textoAnt={textoAnt}
-      activa={filtros.marca} onElegir={abrirMarca}
-      leadsDe={(m) => <Leads listos={listos} n={leads.delMes.filter((l) => (m === 'gt' ? l.pais === 'GT' : l.marca === m)).length} motivo={leads.motivo} />} />
-    <p className="mkv2-nota">Redes: <span style={{ color: COLOR_RED.fb }}>■</span> {REDES.fb} · <span style={{ color: COLOR_RED.ig }}>■</span> {REDES.ig}. Fechas en hora de Guatemala y El Salvador (UTC−6). El alcance del Resumen es la suma del alcance diario de las cuentas (una persona puede contarse más de una vez). Leads: exactos por origen «PostIAlo Redes Sociales»; la publicación de cada lead es estimada.</p>
+/** Una parte del Resumen de un mes. */
+function ParteMes(props) {
+  return usarMes(props)[props.parte] || null
+}
+
+/** Tarjetas de arriba con varios meses: el total de los meses marcados y cada mes con su ▲▼ (mismos cálculos que con un mes). */
+function KpisVariosMeses({ datos, items, filtros, meses }) {
+  const f = { ...filtros, formato: '', estado: '' }
+  const cuentas = filtrarRedes(datos.cuentas, { ...f, mes: '' })
+  const calcular = (m) => {
+    const pubs = filtrarRedes(items, { ...f, mes: m })
+    const mc = metricasCuentas(cuentas, m)
+    const ads = separarReclutamiento(filtrarRedes(datos.anuncios, { ...f, red: '', mes: m })).marketing
+    if (!pubs.length && !mc && !ads.length) return null
+    const r = resumenPublicaciones(pubs)
+    const t = totalesAnuncios(ads)
+    return { publicaciones: r.publicadas, alcance: mc?.alcanceDiario ?? 0, interacciones: r.interacciones, inversion: t.porMoneda.length === 1 ? t.porMoneda[0].gastado : t.porMoneda.length ? null : 0,
+      mensajes: t.mensajes, moneda: t.porMoneda[0]?.moneda ?? null, monedas: t.porMoneda.length }
+  }
+  const claves = ['publicaciones', 'alcance', 'interacciones', 'inversion', 'mensajes']
+  const filas = filasPorMes(meses, calcular, claves)
+  const tot = totalesFilas(filas, claves)
+  const monedas = new Set(filas.map((x) => x.moneda).filter(Boolean))
+  const moneda = monedas.size === 1 ? [...monedas][0] : null
+  const variasMonedas = monedas.size > 1 || filas.some((x) => x.monedas > 1)
+  const dineroK = (x) => (x == null ? '—' : dinero(x, moneda ?? 'USD'))
+  const n = filas.length
+  return <div className="mkv2-redes-kpis mkv2-cm-kpis">
+    <TarjetaRedes titulo="Publicaciones" color={COLOR_MAILING.apertura} serie={filas.map((x) => x.publicaciones ?? 0)} valor={<Numero n={tot.publicaciones} />}
+      sub={`publicadas en ${n} meses`} extra={<MesesMini filas={filas} k="publicaciones" />} tip="Suma de los meses marcados" />
+    <TarjetaRedes titulo="Alcance" color="#2fb8c4" serie={filas.map((x) => x.alcance ?? 0)} valor={<Numero n={tot.alcance} />}
+      sub="suma diaria de los meses marcados" extra={<MesesMini filas={filas} k="alcance" />} tip="Suma del alcance de cada día de las cuentas, en los meses marcados" />
+    <TarjetaRedes titulo="Interacciones" color="#9085e9" serie={filas.map((x) => x.interacciones ?? 0)} valor={<Numero n={tot.interacciones} />}
+      sub="de las publicaciones de los meses marcados" extra={<MesesMini filas={filas} k="interacciones" />} tip="Suma de las interacciones de cada publicación" />
+    <TarjetaRedes titulo="Seguidores" color="#3987e5" valor={<Numero n={seguidores(cuentas)} />}
+      sub={`${numero(cuentas.length)} ${cuentas.length === 1 ? 'cuenta' : 'cuentas'} · hoy`} tip="Seguidores de hoy (Meta no da los de meses pasados)" />
+    <TarjetaRedes titulo="Inversión" color={COLOR_MAILING.duro} serie={filas.map((x) => x.inversion ?? 0)}
+      valor={variasMonedas ? '—' : <Numero n={tot.inversion} formato={dineroK} />} sub={variasMonedas ? 'varias monedas: elegí un país' : `${n} meses · sin reclutamiento`}
+      extra={!variasMonedas && <MesesMini filas={filas} k="inversion" formato={dineroK} neutro />} tip="Sin reclutamiento · suma de los meses marcados" />
+    <TarjetaRedes titulo="Mensajes" color={COLOR_MAILING.entregados} serie={filas.map((x) => x.mensajes ?? 0)} valor={<Numero n={tot.mensajes} />}
+      sub={<><b>{variasMonedas || tot.costo === null ? '—' : dineroK(tot.costo)}</b> c/u en los meses marcados</>} extra={<MesesMini filas={filas} k="mensajes" />} tip="Costo por mensaje = inversión ÷ mensajes de todos los meses" />
+  </div>
+}
+
+/**
+ * RESUMEN. Los meses salen de las casillas del filtro «Mes» (filtros.meses). Con 1 mes, el Resumen de siempre. Con
+ * varios: las tarjetas de arriba suman los meses y cada gráfica es un carrusel con un panel por mes. «Guatemala contra
+ * El Salvador» va siempre (datos de «Año», se piden una vez). Las alertas van solo en «¿Qué marca va mejor?».
+ */
+export function ResumenRedes(props) {
+  const { datos, items, filtros, filtrar, caso, casos = {}, leadsRedes = null } = props
+  const meses = [...new Set(filtros.meses?.length ? filtros.meses : [filtros.mes])].sort()
+  const varios = meses.length > 1
+  const mesActual = mesActualGt()
+  const anio = useAnioRedes(mesActual, true)
+  const [verAnio, setVerAnio] = useState(false)
+  const listos = leadsRedes?.fuente === 'prospekt'
+  const tcGtq = tipoCambioGtq(datos.tiposCambio, datos.anuncios)
+  // 17/12/2026 (Keily): todos los carruseles van juntos: al cambiar de mes en uno, cambian todos.
+  const [mesVista, setMesVista] = useState(filtros.mes)
+  useEffect(() => { setMesVista(filtros.mes) }, [filtros.mes, meses.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const irDe = (ir) => {
+    if (ir?.mes) setMesVista(ir.mes)
+    else if (ir?.pestana && props.irA) { props.irA(ir.pestana); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }
+  }
+  const parte = (k, etiqueta) => (varios
+    ? <CarruselMeses meses={meses} inicial={filtros.mes} mes={mesVista} alCambiar={setMesVista} etiqueta={etiqueta}>{(m) => <ParteMes {...props} caso={casos[m] ?? caso} mes={m} parte={k} />}</CarruselMeses>
+    : <ParteMes {...props} mes={filtros.mes} parte={k} />)
+  return <>
+    {parte('pais', 'Guatemala y El Salvador por mes')}
+    {varios ? <KpisVariosMeses datos={datos} items={items} filtros={filtros} meses={meses} /> : parte('kpis')}
+
+    {parte('indicadores', 'Indicadores de pauta por mes')}
+
+    {/* 17/12/2026 (Keily): los hallazgos van arriba, justo debajo de las tarjetas: es el resumen en palabras de lo que
+        dicen los números. Clic en un mes = todos los carruseles a ese mes; clic en una campaña = a Anuncios. */}
+    <HallazgosPeriodo meses={meses} onIr={irDe} hallazgos={hallazgosPeriodo({ anuncios: datos.anuncios, leads: listos ? leadsRedes.leads : [], meses, tc: tcGtq,
+      paises: filtros.pais ? [filtros.pais] : ['GT', 'SV'], filtros: { pais: filtros.pais, marca: filtros.marca }, nombreMes })} />
+
+    {anio.error ? <Aviso titulo="No se pudo leer Guatemala contra El Salvador" texto={anio.error} onReintentar={anio.reintentar} />
+      : !anio.anio ? <p className="mkv2-redes-vacio is-gris">Cargando Guatemala contra El Salvador desde Meta… la primera vez puede tardar hasta un minuto.</p>
+        : <CompararPaises anio={anio.anio} elegidos={meses} leads={leadsRedes?.leads ?? []} leadsListos={listos} noCalificados={leadsRedes?.noCalificados ?? null}
+          filtros={filtros} tcGtq={tcGtq} alElegirMes={(m) => filtrar({ mes: m })} />}
+
+
+    {parte('semanal', 'Meta por semana, por mes')}
+    {parte('importantes', 'Lo importante, por mes')}
+    {parte('leads', 'Leads de Redes por mes')}
+
+    <h2 className="mkv2-redes-seccion">Contenido</h2>
+    {/* 17/12/2026 (David): sin «¿Cumplimos lo programado?» (no se programa) ni «Publicaciones por marca» (repetía lo de «¿Qué marca va mejor?»). */}
+    {parte('contenido', 'Por red y formato, por mes')}
+    <ParteMes {...props} mes={filtros.mes} parte="programado" />
+    {parte('marcas', '¿Qué marca va mejor?, por mes')}
+  <p className="mkv2-nota">Redes: <span style={{ color: COLOR_RED.fb }}>■</span> {REDES.fb} · <span style={{ color: COLOR_RED.ig }}>■</span> {REDES.ig}. Fechas en hora de Guatemala y El Salvador (UTC−6). El alcance del Resumen es la suma del alcance diario de las cuentas (una persona puede contarse más de una vez). Leads: exactos por origen «PostIAlo Redes Sociales»; la publicación de cada lead es estimada.</p>
+
+    <button type="button" className="mkv2-cm-anio" onClick={() => setVerAnio((v) => !v)} aria-expanded={verAnio}>{verAnio ? 'Ocultar el año completo' : 'Ver el año completo'}</button>
+    {verAnio && <AnioRedes anio={anio} leads={leadsRedes?.leads ?? []} leadsListos={listos} filtros={{ ...filtros, mesActual }}
+      alElegirMes={(m) => { filtrar({ meses: [m] }); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }} />}
   </>
 }

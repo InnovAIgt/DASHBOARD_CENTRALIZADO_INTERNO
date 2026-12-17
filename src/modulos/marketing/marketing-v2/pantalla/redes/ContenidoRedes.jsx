@@ -7,6 +7,8 @@ import { numero, pct } from '../../datos/calculos.js'
 import { COLOR_RED, FORMATOS, MARCAS } from '../../datos/redes.js'
 import { alcanceDiarioMarca, cambioLegible, lecturaFormatos, lecturaMarcas, rendimientoPorFormato, rendimientoPorMarca } from '../../datos/contenidoRedes.js'
 import { Tarjeta } from '../mailing/piezas.jsx'
+import { nombreMes } from '../../datos/redes.js'
+import { AlertasMarca } from './CompararMeses.jsx'
 
 const nombreFormato = (f) => `${f.red === 'fb' ? 'Facebook' : 'Instagram'} · ${FORMATOS[f.formato] ?? f.formato}`
 const corto = (m) => MARCAS[m]?.corto ?? m
@@ -59,14 +61,15 @@ export function PorRedYFormato({ items, activo = '', onElegir }) {
 }
 
 /** «¿Qué marca va mejor?»: parte del alcance, cambio contra el mes anterior, alcance día a día y lo que rinde. */
-export function QueMarcaVaMejor({ items, marcas, cuentas, mes, alcMarca, alcMarcaAnt, textoAnt, leadsDe, activa = '', onElegir }) {
+// 17/12/2026: alertas = cambios fuertes de cada marca en este mes (datos/compararMeses.js), en un cuadrito dentro de su tarjeta.
+export function QueMarcaVaMejor({ items, marcas, cuentas, mes, alcMarca, alcMarcaAnt, textoAnt, leadsDe, activa = '', onElegir, alertas = null, onAlerta = null }) {
   const filas = rendimientoPorMarca(items, marcas)
   const total = marcas.reduce((s, m) => s + (alcMarca[m] ?? 0), 0)
   const lider = [...marcas].sort((a, b) => (alcMarca[b] ?? 0) - (alcMarca[a] ?? 0))[0]
   const maxN = Math.max(...filas.map((f) => f.n), 1)
   const rinde = [...filas].filter((f) => f.n > 0 && f.alcProm).sort((a, b) => b.alcProm - a.alcProm)[0]?.marca
   const lectura = lecturaMarcas(filas, corto)
-  return <Tarjeta titulo="¿Qué marca va mejor?" sub={`Alcance de sus cuentas (suma de cada día)${alcMarcaAnt ? ` ${textoAnt}` : ''} · publicadas en Facebook e Instagram · 🏆 = la que más rinde por publicación · clic para ver el detalle`}>
+  return <Tarjeta titulo="¿Qué marca va mejor?" sub={`Alcance de sus cuentas (suma de cada día)${alcMarcaAnt ? ` ${textoAnt}` : ''} · publicadas en Facebook e Instagram · 🏆 = la que más rinde por publicación · ⚡ = cambios fuertes del mes · clic para ver el detalle`}>
     {total > 0 && <div className="mkv2-cr-reparto" aria-label="Parte del alcance de cada marca">
       {marcas.filter((m) => alcMarca[m] > 0).map((m) => <i key={m} style={{ flex: alcMarca[m], background: MARCAS[m].color }} data-tip={`${MARCAS[m].nombre}: ${numero(alcMarca[m])} (${pct((alcMarca[m] / total) * 100)})`}>
         <span>{corto(m)} · {Math.round((alcMarca[m] / total) * 100)} %</span></i>)}
@@ -92,6 +95,7 @@ export function QueMarcaVaMejor({ items, marcas, cuentas, mes, alcMarca, alcMarc
             <span><b>{f.tasa === null ? '—' : pct(f.tasa)}</b><small>interacción</small></span>
             <span><b className="mkv2-redes-rosa">{leadsDe(m)}</b><small>leads</small></span>
           </span>
+          {alertas && <AlertasMarca alertas={alertas[m] ?? []} titulo={`Alertas de ${nombreMes(mes).split(' ')[0].toLowerCase()}`} onElegir={onAlerta ? (x) => onAlerta(m, x) : undefined} />}
         </button>
       })}
     </div>

@@ -1,0 +1,6 @@
+/* Canales de marketing · Redes · Estado de la cuenta en Meta: flecha para plegar (17/12/2026, Keily) */
+.mkv2 .mkv2-ec-plegar { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 5px 11px; font: inherit; font-size: 11.5px; font-weight: 700;
+  color: var(--c, #7fb0f0); background: rgba(127, 176, 240, .1); border: 1px solid rgba(127, 176, 240, .3); border-radius: 99px; cursor: pointer; transition: background .15s; }
+.mkv2 .mkv2-ec-plegar:hover { background: rgba(127, 176, 240, .2); }
+.mkv2 .mkv2-ec-plegar svg { transition: transform .2s; }
+.mkv2 .mkv2-ec-plegar.is-abierta svg { transform: rotate(180deg); }
