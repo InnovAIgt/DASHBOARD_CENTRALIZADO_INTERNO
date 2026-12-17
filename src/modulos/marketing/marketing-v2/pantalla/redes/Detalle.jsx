@@ -61,18 +61,44 @@ function GraficaBloque({ b, onIr }) {
     return <div className="mkv2-det-dona">
       <svg viewBox="0 0 120 120" role="img" aria-label={b.t}>
         <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.05)" strokeWidth="16" />
-        {arcos.map((a, i) => <path key={i} d={arco(a)} fill="none" stroke={a.f.c} strokeWidth="16" className="mkv2-det-dona-arco" style={{ animationDelay: `${i * 90}ms` }}><title>{`${a.f.l}: ${a.f.v}`}</title></path>)}
+        <defs><filter id="mkv2-det-brillo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+        <circle cx="60" cy="60" r="38" fill="rgba(255,255,255,.025)" />
+        {arcos.map((a, i) => <path key={i} d={arco(a)} fill="none" stroke={a.f.c} strokeWidth="14" strokeLinecap="round" filter="url(#mkv2-det-brillo)" className="mkv2-det-dona-arco" style={{ animationDelay: `${i * 120}ms` }}><title>{`${a.f.l}: ${a.f.v}`}</title></path>)}
         <text x="60" y="58" textAnchor="middle" className="mkv2-det-dona-num">{b.centro ?? ''}</text>
         <text x="60" y="73" textAnchor="middle" className="mkv2-det-dona-sub">{b.centroSub ?? ''}</text>
       </svg>
-      <div className="mkv2-det-dona-ley">{filas.map((f, i) => <div key={i} className={f.ir ? 'mkv2-redes-clic' : ''} {...clic(f)}>
-        <i style={{ background: f.c }} /><span className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}{f.sub && <small>{f.sub}</small>}</span><b>{f.v}</b></div>)}</div>
+      <div className="mkv2-det-dona-ley">{filas.map((f, i) => <div key={i} className={f.ir ? 'mkv2-redes-clic' : ''} {...clic(f)} style={{ '--c': f.c }}>
+        <i /><span className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}{f.sub && <small>{f.sub}</small>}</span><b>{f.v}</b>
+        <em className="mkv2-det-dona-parte"><u style={{ width: `${((Number(f.n) || 0) / tot) * 100}%` }} /></em></div>)}</div>
     </div>
   }
-  if (b.grafica === 'columnas') return <div className="mkv2-det-cols">
-    {filas.map((f, i) => <div key={i} className={`mkv2-det-col ${f.ir ? 'mkv2-redes-clic' : ''}`} {...clic(f)} data-tip={`${f.l}: ${f.v}`}>
-      <b>{f.v}</b><span><i style={{ height: `${((Number(f.n) || 0) / max) * 100}%`, background: f.c, animationDelay: `${i * 70}ms` }} /></span><small>{f.l}</small></div>)}
-  </div>
+  if (b.grafica === 'columnas') {
+    const mayor = filas.reduce((m, f) => ((Number(f.n) || 0) > (Number(m?.n) || 0) ? f : m), null)
+    return <div className="mkv2-det-cols">
+      {filas.map((f, i) => <div key={i} className={`mkv2-det-col ${f.ir ? 'mkv2-redes-clic' : ''} ${f === mayor ? 'is-mayor' : ''}`} {...clic(f)} data-tip={`${f.l}: ${f.v}`} style={{ '--c': f.c }}>
+        <b>{f === mayor && '★ '}{f.v}</b><span><i style={{ height: `${Math.max(3, ((Number(f.n) || 0) / max) * 100)}%`, animationDelay: `${i * 80}ms` }} /></span><small className="mkv2-una-linea">{f.l}</small></div>)}
+    </div>
+  }
+  // Puntos contra la meta (17/12/2026): cada campaña es un punto sobre una regla; a la izquierda de la línea = más barata
+  // que la meta (verde), a la derecha = más cara (ámbar/rojo). Se ve de un vistazo quién cumple.
+  if (b.grafica === 'meta') {
+    const tope = Math.max(...filas.map((f) => Number(f.n) || 0), b.meta ?? 0) * 1.12 || 1
+    const x = (v) => `${((Number(v) || 0) / tope) * 100}%`
+    return <div className="mkv2-det-meta">
+      {filas.map((f, i) => {
+        const bien = b.meta ? (Number(f.n) || 0) <= b.meta : null
+        return <div key={i} className={`mkv2-det-meta-fila ${f.ir ? 'mkv2-redes-clic' : ''}`} {...clic(f)} data-tip={`${f.l}\n${f.v}${f.sub ? `\n${f.sub}` : ''}`}>
+          <span className="mkv2-det-meta-nom"><b className="mkv2-una-linea">{f.l}</b><small>{f.sub}</small></span>
+          <span className="mkv2-det-meta-regla">
+            {b.meta ? <i className="mkv2-det-meta-marca" style={{ left: x(b.meta) }}>{i === 0 && <span>meta {b.metaTxt}</span>}</i> : null}
+            <i className="mkv2-det-meta-tallo" style={{ width: x(f.n), background: `linear-gradient(90deg, transparent, ${f.c})` }} />
+            <i className={`mkv2-det-meta-punto ${bien === true ? 'is-bien' : bien === false ? 'is-mal' : ''}`} style={{ left: x(f.n), '--c': f.c, animationDelay: `${i * 90}ms` }} />
+          </span>
+          <b className={`mkv2-det-meta-v ${bien === true ? 'is-bien' : bien === false ? 'is-mal' : ''}`}>{f.v}</b>
+        </div>
+      })}
+    </div>
+  }
   if (b.grafica === 'linea') {
     const W = 600, H = 150, n = filas.length
     const x = (i) => (n < 2 ? W / 2 : 8 + (i / (n - 1)) * (W - 16)), y = (v) => H - 18 - ((Number(v) || 0) / max) * (H - 34)

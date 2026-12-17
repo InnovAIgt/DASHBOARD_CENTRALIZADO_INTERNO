@@ -74,7 +74,7 @@ function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe, abrir, mes }) {
         { t: 'Campañas', v: numero(x.n), c: '#7fb0f0' },
       ],
       bloques: [
-        { t: 'Costo por mensaje de cada campaña', vacio: 'Sin campañas', filas: l.filter((a) => a.mensajes).sort((a, b) => a.gastado / a.mensajes - b.gastado / b.mensajes)
+        { t: 'Costo por mensaje de cada campaña', grafica: 'meta', meta, metaTxt: meta ? d(meta) : '', ancho: true, vacio: 'Sin campañas', filas: l.filter((a) => a.mensajes).sort((a, b) => a.gastado / a.mensajes - b.gastado / b.mensajes)
           .map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: d(a.gastado / a.mensajes), n: a.gastado / a.mensajes, c: meta && a.gastado / a.mensajes <= meta ? '#18935f' : '#d98b1f', sub: `${MARCAS[a.marca]?.corto ?? 'Sin página'} · ${numero(a.mensajes)} mensajes`, ir: campanaIr(a) })) },
         { t: 'Inversión por marca', grafica: 'dona', centro: d(x.g), centroSub: 'inversión', filas: porMarca.map(([m, g]) => ({ l: MARCAS[m]?.corto ?? 'Sin página', v: `${d(g)} · ${Math.round((g / Math.max(1, x.g)) * 100)} %`, n: g, c: MARCAS[m]?.color ?? COLOR_TIPO[x.k] })) },
         { t: 'Mensajes por campaña', grafica: 'columnas', filas: [...l].sort((a, b) => b.mensajes - a.mensajes).slice(0, 8).map((a) => ({ l: nombreCampana(a.campana), v: numero(a.mensajes), n: a.mensajes, c: COLOR_TIPO[x.k], ir: campanaIr(a) })) },
@@ -94,7 +94,7 @@ function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe, abrir, mes }) {
       bloques: [
         ...(f.neutro || !f.menor ? [{ t: 'Reparto entre los dos tipos', grafica: 'dona', centro: f.fmt((f.vP ?? 0) + (f.vA ?? 0)), centroSub: f.t.toLowerCase(),
           filas: [P, A].map((x) => { const v = (x.k === 'pauta' ? f.vP : f.vA) ?? 0; return { l: TIPOS_PAUTA[x.k], v: `${f.fmt(v)} · ${Math.round((v / Math.max(1e-9, (f.vP ?? 0) + (f.vA ?? 0))) * 100)} %`, n: v, c: COLOR_TIPO[x.k] } }) }] : []),
-        { t: `${f.t} por campaña`, ancho: !(f.neutro || !f.menor), vacio: 'Sin datos', filas: lista.map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: f.fmt(valor(a)), n: valor(a), c: COLOR_TIPO[a.tipo],
+        { t: `${f.t} por campaña`, ...(f.t === 'Costo por mensaje' ? { grafica: 'meta', meta, metaTxt: meta ? d(meta) : '' } : {}), ancho: !(f.neutro || !f.menor), vacio: 'Sin datos', filas: lista.map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: f.fmt(valor(a)), n: valor(a), c: COLOR_TIPO[a.tipo],
           sub: `${TIPOS_PAUTA[a.tipo]} · ${MARCAS[a.marca]?.corto ?? 'Sin página'}`, ir: campanaIr(a) })) },
       ],
       nota: notaTipo,

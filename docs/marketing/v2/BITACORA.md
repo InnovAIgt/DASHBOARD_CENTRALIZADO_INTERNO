@@ -14,6 +14,9 @@ Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 - **«Pautas normales vs ADS» con detalle:** clic en un lado = sus campañas (costo por mensaje de cada una, inversión por
   marca en dona, mensajes por campaña en columnas y la lista completa); clic en una fila del centro = esa medida campaña
   por campaña con los dos tipos juntos. Cada campaña abre su propio detalle.
+- **Gráficas de detalle más vivas:** donas con brillo y barrita de su parte, columnas con degradado y ★ en la mayor, y
+  una gráfica nueva de **puntos contra la meta** para el costo por mensaje de cada campaña (verde = bajo la meta,
+  naranja = sobre la meta, línea punteada = la meta). Los bloques llenan toda la fila (sin huecos).
 
 ## 2026-12-17 · Redes: gráficas en las ventanas de detalle y lista de publicaciones del embudo
 
