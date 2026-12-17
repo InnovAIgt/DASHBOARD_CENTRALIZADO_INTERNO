@@ -2,6 +2,27 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-16 (noche) · Redes: embudo con forma de embudo, calidad de leads, pautas vs ADS y cuándo publicar
+
+- **Resumen → «Del post al cliente»:** ya no va en columnas: ahora tiene forma de embudo (cada paso más angosto), con
+  «↓ x % pasa» entre pasos, una lectura («De cada 1,000 personas…») y tres costos abajo (por mensaje, por cerrado e
+  inversión). Cada paso sigue abriendo su detalle.
+- **Resumen → «Calidad de los leads»** (tarjeta nueva, ancho completo): por país, calificados de redes, no calificados,
+  costo por calificado, % calificado y un mini embudo Mensajes → Calificados → En proceso → Cerrados. Se quitó
+  «Calidad por país» de «Leads del mes» para no repetir.
+- **Servidor → no calificados por país** (`server/redes/leads.js`, `paisNoCalificado()`): usa el país que mande
+  Prospekt y, si no viene, el código del teléfono (502 Guatemala, 503 El Salvador). **Por confirmar con datos reales.**
+- **Pautas normales vs ADS:** cada campaña lleva `tipo` (`tipoDeCampana()` en `server/redes/transformar.js`): «pauta»
+  si Meta manda `boosted_object_id` (se promocionó una publicación), si no «ads». **Por confirmar** con una consulta de
+  prueba a Meta (necesita el «sí» de Keily). En Anuncios: filtro Tipo en la barra, tarjeta «Pautas normales vs ADS»
+  (inversión, mensajes, costo y leads estimados de cada tipo), Segmentaciones separadas por tipo y columna Tipo en
+  la tabla de campañas.
+- **Anuncios → «¿Cuándo publicar?»:** el recuadro de «¿Cuándo nos escriben?» tiene ahora dos vistas: Publicar (nueva,
+  con las publicaciones orgánicas: mejor día, mejor hora, mejor combinación y mapa día × hora por interacciones
+  promedio, mínimo 2 publicaciones) y Pauta (mensajes), que es lo que ya había. `horarioPublicaciones()` en
+  `datos/anunciosFase2.js`, con su prueba.
+- Pruebas: servidor de Redes 38 de 38; `datos/` 150 de 152 (las mismas 2 que ya fallaban en `main`).
+
 ## 2026-12-16 · Redes: embudo en columnas, calidad de leads por país y mejor día y hora
 
 - **Resumen → «Del post al cliente»:** mismo embudo y mismos datos, ahora en columnas (una por paso) con el % que pasa

@@ -3,13 +3,13 @@
 // presupuestos (barras de costo por mensaje con la meta), ¿dónde se vieron y dónde escribieron? (Plataformas.jsx), segmentaciones, ¿cuándo nos escriben? y
 // edad y sexo (/anuncios-detalle, por anuncio). Sin reclutamiento (va aparte). Un grupo con menos de 5 mensajes dice
 // «pocos datos» y nunca sale como ganador. Todo lo que se puede tocar abre la ventana de detalle. Nunca se mezclan monedas.
-import { Fragment, useMemo } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { numero, pct } from '../../datos/calculos.js'
 import {
   filtrarDetalle, formulariosDe, horariosAnuncios, horasDe, indicadoresAnuncios, MIN_MENSAJES, monedaPrincipal, objetivoTexto, piramideEdadSexo,
-  DIAS_LARGOS, mejoresHorario, nombreConTexto, plataformasDe, presupuestosDe, recomendacionHorario, segmentosDe, textoDias,
+  DIAS_LARGOS, horarioPublicaciones, mejoresHorario, MIN_PUBLICACIONES, nombreConTexto, plataformasDe, presupuestosDe, recomendacionHorario, segmentosDe, textoDias,
 } from '../../datos/anunciosFase2.js'
-import { dinero, filtrarRedes, MARCAS, nombreCampana, nombreMes, separarReclutamiento, totalesAnuncios } from '../../datos/redes.js'
+import { COLOR_TIPO, dinero, filtrarRedes, MARCAS, TIPOS_PAUTA, nombreCampana, nombreMes, separarReclutamiento, totalesAnuncios } from '../../datos/redes.js'
 import { detalleCampana, detalleCostoLead, detalleListaLeads } from '../../datos/redesDetalle.js'
 import { detalleHora, detallePauta } from '../../datos/detalleGraficas.js'
 import { costoPorLead, leadsDelMes, leadsDePublicacion } from '../../datos/redesLeads.js'
@@ -30,12 +30,52 @@ const PAIS_DE = Object.fromEntries(Object.entries(MARCAS).map(([k, v]) => [k, v.
 const ROSA = '#d6589b'
 
 /**
+ * Pautas normales vs ADS (16/12/2026, pedido de David): la pauta del mes separada por cómo se creó (botón «Promocionar»
+ * o Administrador de anuncios), con inversión, mensajes, costo por mensaje y leads estimados de cada tipo.
+ */
+function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe }) {
+  const lados = ['pauta', 'ads'].map((k) => {
+    const l = campanas.filter((a) => a.tipo === k)
+    const g = l.reduce((n, a) => n + a.gastado, 0), m = l.reduce((n, a) => n + a.mensajes, 0)
+    const leads = est ? l.reduce((n, a) => n + (leadsEstDe(String(a.id).split('-')[1], a.gastado) ?? 0), 0) : null
+    return { k, n: new Set(l.map((a) => a.campana)).size, g, m, costo: m >= MIN_MENSAJES ? g / m : null, leads }
+  })
+  const G = lados.reduce((n, x) => n + x.g, 0) || 1
+  const [P, A] = lados
+  const lectura = P.costo !== null && A.costo !== null
+    ? `${A.costo <= P.costo ? 'Los ADS' : 'La pauta normal'} traen mensajes ${Math.round(Math.abs(1 - Math.min(A.costo, P.costo) / Math.max(A.costo, P.costo)) * 100)} % más baratos; la pauta normal se lleva ${Math.round((P.g / G) * 100)} % del dinero.`
+    : 'Uno de los dos tipos tiene menos de 5 mensajes: todavía no se puede comparar el costo.'
+  return <TarjetaCompacta color={COLOR_TIPO.ads} icono={<Target size={15} />} titulo="Pautas normales vs ADS" sub="La pauta del mes separada por cómo se creó · usá el filtro Tipo para ver solo una" lectura={lectura}>
+    <div className="mkv2-tipo-duo">
+      {lados.map((x) => <div key={x.k} className="mkv2-tipo-lado" style={{ '--c': COLOR_TIPO[x.k] }}>
+        <div className="mkv2-tipo-cabeza"><b>{TIPOS_PAUTA[x.k]}</b><small>{x.k === 'pauta' ? 'botón «Promocionar»' : 'Administrador de anuncios'} · {numero(x.n)} {x.n === 1 ? 'campaña' : 'campañas'}</small></div>
+        <div className="mkv2-tipo-kpis">
+          <div className="mkv2-redes-mini-kpi" style={{ '--c': COLOR_TIPO[x.k] }}><small>Inversión</small><b>{d(x.g)}</b><span>{Math.round((x.g / G) * 100)} % del mes</span></div>
+          <div className="mkv2-redes-mini-kpi" style={{ '--c': COLOR_TIPO[x.k] }}><small>Mensajes</small><b>{numero(x.m)}</b><span>conversaciones iniciadas</span></div>
+          <div className="mkv2-redes-mini-kpi" style={{ '--c': COLOR_TIPO[x.k] }}><small>Costo c/u</small><b>{x.costo === null ? '—' : d(x.costo)}</b><span>{x.costo === null ? 'pocos datos' : meta ? (x.costo <= meta ? 'en meta' : 'sobre la meta') : 'sin meta'}</span></div>
+          <div className="mkv2-redes-mini-kpi" style={{ '--c': COLOR_TIPO[x.k] }}><small>Leads <em className="mkv2-redes-estimado">estimado</em></small><b>{x.leads === null ? '—' : numero(Math.round(x.leads))}</b><span>{x.leads === null ? 'por conectar' : x.leads ? `${d(x.g / x.leads)} c/u` : 'sin leads'}</span></div>
+        </div>
+      </div>)}
+    </div>
+    <div className="mkv2-tipo-barra" data-tip="Reparto de la inversión del mes">{lados.map((x) => <i key={x.k} style={{ width: `${(x.g / G) * 100}%`, background: COLOR_TIPO[x.k] }} />)}</div>
+  </TarjetaCompacta>
+}
+
+/**
  * Segmentaciones ganadoras compacta: cada público en una cajita (medalla discreta: aro dorado el 1, plateado el 2;
  * nombre; chips en una línea; costo y mensajes a la derecha). Pocos datos plegados. Intereses completos y conjunto:
  * solo en la ventana de detalle (clic).
  */
-function Segmentaciones({ segmentos, moneda, meta, textoDe, abrir, armar, aviso = null, nota = null }) {
+function Segmentaciones({ segmentos: todosSeg, moneda, meta, textoDe, abrir, armar, aviso = null, nota = null }) {
   const d = (v) => dinero(v, moneda)
+  // ADS contra pauta normal (16/12/2026): pestañas por tipo y un «VS» arriba. Si Meta no dijo el tipo, se ve como antes.
+  const conTipo = todosSeg.some((s) => s.campanaInfo?.tipo)
+  const [tipoSeg, setTipoSeg] = useState('ads')
+  const segmentos = conTipo ? todosSeg.filter((s) => s.campanaInfo?.tipo === tipoSeg) : todosSeg
+  const sumaTipo = (k) => { const l = todosSeg.filter((s) => s.campanaInfo?.tipo === k); const g = l.reduce((n, s) => n + s.gastado, 0), m = l.reduce((n, s) => n + s.mensajes, 0); return { n: l.length, ganadoras: l.filter((s) => !s.pocos).length, g, m, c: m >= MIN_MENSAJES ? g / m : null } }
+  const T = conTipo ? { ads: sumaTipo('ads'), pauta: sumaTipo('pauta') } : null
+  const totalMsj = T ? T.ads.m + T.pauta.m : 0
+  const gana = T && T.ads.c !== null && T.pauta.c !== null ? (T.ads.c <= T.pauta.c ? 'ads' : 'pauta') : null
   const ganadoras = segmentos.filter((s) => !s.pocos)
   const pocas = segmentos.filter((s) => s.pocos)
   const nombre = (s) => nombreConTexto({ texto: textoDe(s), campana: s.campana, objetivo: s.campanaInfo?.objetivo })
@@ -43,6 +83,7 @@ function Segmentaciones({ segmentos, moneda, meta, textoDe, abrir, armar, aviso 
     const nom = nombre(s)
     const chips = chipsCompactos(s, MARCAS[s.marca]?.corto)
     return <div key={s.id} className={`mkv2-tc-seg mkv2-redes-clic ${s.pocos ? 'is-tenue' : ''}`} {...clicDetalle(abrir, () => armar(s, n))}
+      style={s.campanaInfo?.tipo ? { borderLeft: `3px solid ${COLOR_TIPO[s.campanaInfo.tipo]}` } : undefined}
       data-tip={`${nom.tip}\n${nom.sub ?? ''}\n${chips.join(' · ')}\nClic para ver el detalle`}>
       <span className={`mkv2-tc-medalla ${!s.pocos && n === 1 ? 'is-oro' : !s.pocos && n === 2 ? 'is-plata' : ''}`}>{n}</span>
       <span className="mkv2-tc-seg-nom"><b className="mkv2-una-linea">{nom.titulo}</b>
@@ -53,6 +94,16 @@ function Segmentaciones({ segmentos, moneda, meta, textoDe, abrir, armar, aviso 
   }
   return <TarjetaCompacta aviso={aviso} nota={nota} color="#3fcf8e" icono={<Target size={15} />} titulo="Segmentaciones ganadoras" sub={`Públicos con ${MIN_MENSAJES}+ mensajes · clic para ver el detalle`}
     lectura={lecturaSegmentaciones(segmentos, (s) => nombre(s).titulo, d)}>
+    {T && <div className="mkv2-tc-vs" data-tip="Costo por mensaje de cada tipo · la barra es su parte de los mensajes del mes">
+      {['ads', 'pauta'].map((k) => <div key={k} className={`mkv2-tc-vs-lado is-${k}`}>
+        <small>{TIPOS_PAUTA[k]}{gana === k && ' 👑'}</small><b>{T[k].c === null ? '—' : d(T[k].c)}</b><span>por mensaje · {numero(T[k].m)} msj</span></div>)}
+      <span className="mkv2-tc-vs-medio">VS</span>
+      <span className="mkv2-tc-vs-barra">{totalMsj > 0 && <><i style={{ width: `${(T.ads.m / totalMsj) * 100}%`, background: COLOR_TIPO.ads }} /><i style={{ width: `${(T.pauta.m / totalMsj) * 100}%`, background: COLOR_TIPO.pauta }} /></>}</span>
+    </div>}
+    {T && <div className="mkv2-tc-vistas" role="tablist" aria-label="Tipo de pauta">
+      {['ads', 'pauta'].map((k) => <button key={k} type="button" role="tab" aria-selected={tipoSeg === k} className={tipoSeg === k ? 'is-activo' : ''} onClick={() => setTipoSeg(k)}>
+        <i className="mkv2-redes-punto" style={{ background: COLOR_TIPO[k] }} />{TIPOS_PAUTA[k]} · {numero(T[k].ganadoras)} {T[k].ganadoras === 1 ? 'ganadora' : 'ganadoras'}</button>)}
+    </div>}
     {!segmentos.length ? <p className="mkv2-redes-vacio is-gris">Sin conjuntos con resultados en este mes</p> : <>
       {ganadoras.length ? ganadoras.map((s, i) => fila(s, i + 1)) : <p className="mkv2-redes-vacio is-gris">Aún no hay suficientes datos este mes</p>}
       {pocas.length > 0 && <details className="mkv2-tc-pocos">
@@ -82,6 +133,63 @@ function Estado({ det, recuadro, children }) {
   return <>{children}{det.detalle?.guardados?.includes(recuadro) && <p className="mkv2-nota">Meta no respondió ahora: se muestran los datos guardados.</p>}</>
 }
 
+
+/**
+ * ¿Cuándo publicar? (16/12/2026, pedido de David): con las publicaciones del mes, el mejor día, la mejor hora y el mapa
+ * día × hora por promedio de interacciones por publicación. Mismo estilo que la vista de la pauta.
+ */
+function CuandoPublicar({ pubs, abrir }) {
+  const h = horarioPublicaciones(pubs)
+  const hh = (n) => `${String(n).padStart(2, '0')}:00`
+  const r1 = (v) => numero(Math.round(v))
+  if (!h.total) return <p className="mkv2-redes-vacio is-gris">Sin publicaciones con hora en este mes</p>
+  const maxD = Math.max(1, ...h.dias.map((d) => d.prom))
+  const maxC = Math.max(1, ...h.matriz.flat().map((c) => c.prom))
+  const detCelda = (c, titulo) => ({ etiqueta: '¿Cuándo publicar?', titulo, chips: ['publicaciones del mes'],
+    kpis: [{ t: 'Publicaciones', v: numero(c.n), c: '#2fb8c4' }, { t: 'Interacciones', v: numero(c.inter), c: '#9085e9' }, { t: 'Promedio por publicación', v: c.pocos ? 'pocos datos' : r1(c.prom), c: '#18935f' }],
+    bloques: [{ t: 'Publicaciones', filas: pubs.filter((p) => (c.dia === undefined || (new Date(Date.parse(`${p.fecha}T12:00:00Z`)).getUTCDay() + 6) % 7 === c.dia) && (c.franja === undefined || Math.floor(Number(p.hora) / 2) === c.franja))
+      .sort((a, b) => (b.interacciones ?? 0) - (a.interacciones ?? 0)).slice(0, 12).map((p) => ({ l: p.titulo || 'Sin texto', v: numero(p.interacciones ?? 0), n: p.interacciones ?? 0, c: '#9085e9', sub: `${p.fecha} · ${hh(p.hora)}` })) }] })
+  const mejor = [
+    { t: 'Mejor día', c: '#2fb8c4', x: h.mejorDia, v: (x) => x.nombre.replace(/^./, (l) => l.toUpperCase()), det: (x) => detCelda({ ...x, franja: undefined }, x.nombre) },
+    { t: 'Mejor hora', c: '#9085e9', x: h.mejorFranja, v: (x) => `${hh(x.desde)} a ${hh(x.hasta)}`, det: (x) => detCelda({ ...x, dia: undefined }, `${hh(x.desde)} a ${hh(x.hasta)} · toda la semana`) },
+    { t: 'Mejor combinación', c: '#18935f', x: h.mejorCelda, v: (x) => `${DIAS[x.dia]} ${hh(x.desde)}–${hh(x.hasta)}`, det: (x) => detCelda(x, `${DIAS[x.dia]} · ${hh(x.desde)} a ${hh(x.hasta)}`) },
+  ]
+  return <div className="mkv2-redes-cuando">
+    <div className="mkv2-redes-recomendacion">
+      <small>Recomendación para publicar</small>
+      {h.mejorDia && h.mejorFranja ? <><b>Publicar los {h.mejorDia.nombre}, de {hh(h.mejorFranja.desde)} a {hh(h.mejorFranja.hasta)}</b>
+        <span>Es cuando cada publicación recibe más interacciones en promedio. Calculado con {numero(h.total)} publicaciones del mes.</span></>
+        : <><b>Aún no hay suficientes publicaciones este mes</b><span>Se necesita al menos {MIN_PUBLICACIONES} publicaciones en el mismo día u hora para comparar.</span></>}
+    </div>
+    <div className="mkv2-redes-mejores">
+      {mejor.map((m) => <div key={m.t} className={`mkv2-redes-mini-kpi ${m.x ? 'mkv2-redes-clic' : ''}`} style={{ '--c': m.c }} {...(m.x ? clicDetalle(abrir, () => m.det(m.x)) : {})}>
+        <small>{m.t}</small><b>{m.x ? m.v(m.x) : '—'}</b><span>{m.x ? `${r1(m.x.prom)} interacciones por publicación · ${numero(m.x.n)} pub.` : 'pocos datos'}</span></div>)}
+    </div>
+    <div className="mkv2-duo mkv2-redes-cuando-abajo">
+      <div>
+        <h4 className="mkv2-redes-subtitulo">Por día de la semana <small className="fv2-tenue">(promedio por publicación)</small></h4>
+        {h.dias.map((d) => <div key={d.dia} className={`mkv2-redes-dia-fila ${d.n ? 'mkv2-redes-clic' : ''}`} {...(d.n ? clicDetalle(abrir, () => detCelda({ ...d, franja: undefined }, d.nombre)) : {})}>
+          <span>{DIAS[d.dia]}</span><span className="mkv2-redes-det-barra"><i style={{ width: `${(d.prom / maxD) * 100}%`, background: d.pocos ? 'rgba(144,133,233,.45)' : '#9085e9' }} /></span><b>{d.n ? r1(d.prom) : '—'}</b>
+        </div>)}
+      </div>
+      <div>
+        <h4 className="mkv2-redes-subtitulo">Cuántas se publicaron</h4>
+        {h.dias.map((d) => <div key={d.dia} className="mkv2-redes-dia-fila"><span>{DIAS[d.dia]}</span><span className="mkv2-redes-det-barra"><i style={{ width: `${(d.n / Math.max(1, ...h.dias.map((x) => x.n))) * 100}%`, background: '#5b6b84' }} /></span><b>{numero(d.n)}</b></div>)}
+      </div>
+    </div>
+    <div>
+      <h4 className="mkv2-redes-subtitulo">Mapa por día y hora <small className="fv2-tenue">(interacciones promedio por publicación · borde dorado = la mejor combinación)</small></h4>
+      <div className="mkv2-redes-heat">
+        <span />{Array.from({ length: 12 }, (_, b) => <span key={b} className="mkv2-redes-heat-h">{b * 2}h</span>)}
+        {h.matriz.map((fila, di) => <Fragment key={di}><span className="mkv2-redes-heat-d">{DIAS[di]}</span>
+          {fila.map((c) => <span key={c.franja} className={`mkv2-redes-heat-c ${c.n ? 'mkv2-redes-clic' : ''} ${h.mejorCelda === c ? 'is-mejor' : ''}`}
+            {...(c.n ? clicDetalle(abrir, () => detCelda(c, `${DIAS[di]} · ${hh(c.desde)} a ${hh(c.hasta)}`)) : {})}
+            style={{ background: `rgba(144,133,233,${(0.08 + 0.92 * (c.prom / maxC)).toFixed(2)})` }}
+            data-tip={`${DIAS[di]} ${hh(c.desde)}–${hh(c.hasta)}\n${numero(c.n)} publicaciones${c.n ? ` · ${r1(c.prom)} interacciones c/u` : ''}${c.n && c.pocos ? '\nPocos datos' : ''}`} />)}</Fragment>)}
+      </div>
+    </div>
+  </div>
+}
 
 /** ¿Cuándo nos escriben?: recomendación, mejor día / mejor hora / más barato, 4 momentos del día, días de la semana, top 3 y el mapa día × hora. */
 function CuandoEscriben({ horasDet, dd, zona, abrir }) {
@@ -198,19 +306,23 @@ export function AnunciosRedes({ datos, filtros, leadsRedes = null }) {
 /** La vista, separada del pedido de datos (se prueba dibujándola con datos inventados). */
 export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
   const abrir = useDetalle()
+  const [vistaCuando, setVistaCuando] = useState('publicar')
   const f = { ...filtros, red: '', formato: '', estado: '' }
   // Reclutamiento aparte: no entra en los indicadores ni en la tabla de marketing (DECISIONES.md, 24/11/2026).
   const { marketing: todos, reclutamiento } = useMemo(() => separarReclutamiento(filtrarRedes(datos.anuncios, f)), [datos.anuncios, f.pais, f.marca, f.mes]) // eslint-disable-line react-hooks/exhaustive-deps
   const tRec = totalesAnuncios(reclutamiento)
   const notaRec = tRec.campanas > 0 && <p className="mkv2-nota" data-tip={reclutamiento.map((a) => `${a.campana}: ${dinero(a.gastado, a.moneda)}`).join('\n')}>
     <b>Reclutamiento (aparte):</b> {tRec.porMoneda.map((m) => dinero(m.gastado, m.moneda)).join(' · ')} en {numero(tRec.campanas)} {tRec.campanas === 1 ? 'campaña' : 'campañas'} · no cuenta en estos indicadores.</p>
-  const { moneda, campanas, otras } = monedaPrincipal(todos)
+  // Tipo de pauta (16/12/2026): pauta normal o ADS, del filtro de la barra.
+  const deTipo = (x) => !filtros.tipo || (x.tipo ?? x.campanaInfo?.tipo) === filtros.tipo
+  const { moneda, campanas, otras } = monedaPrincipal(todos.filter(deTipo))
   const k = indicadoresAnuncios(campanas)
   const d = (v) => dinero(v, moneda)
   const meta = META_COSTO_MENSAJE[moneda] ?? null
 
   // Detalle del mes elegido, con los mismos filtros de marca, país y red.
-  const dt = filtrarDetalle(det.detalle, filtros, PAIS_DE)
+  const dtBase = filtrarDetalle(det.detalle, filtros, PAIS_DE)
+  const dt = dtBase && filtros.tipo ? { ...dtBase, segmentos: dtBase.segmentos.filter(deTipo), presupuestos: dtBase.presupuestos.filter(deTipo) } : dtBase
   const monedaDet = dt?.moneda ?? moneda
   const dd = (v) => dinero(v, monedaDet)
   const plataformas = plataformasDe(dt?.ubicaciones)
@@ -296,6 +408,8 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
       <TarjetaRedes titulo="Inversión" color="#5b6b84" valor={d(k.gastado)} sub={`${numero(new Set(campanas.map((c) => c.campana)).size)} campañas`} tip={`Gasto total en ${moneda} (sin reclutamiento) · clic para ver el detalle`} onClick={() => abrir(porCampana(`Inversión · ${d(k.gastado)}`, 'gastado', d))} />
     </div>
 
+    {!filtros.tipo && campanas.some((a) => a.tipo) && <TarjetaPautaAds campanas={campanas} d={d} meta={meta} est={est} leadsEstDe={leadsEstDe} />}
+
     <div className="mkv2-redes-tres mkv2-redes-fila-ads mkv2-tc-fila">
       <TarjetaPresupuestos pres={pres} moneda={monedaDet} meta={metaDet} textoDe={textoDe} alAbrir={abrirCampana} abrir={abrir}
         aviso={avisoDe(det, 'presupuestos')} nota={notaDe(det, 'presupuestos')} />
@@ -308,8 +422,14 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
     </div>
 
     <div className="mkv2-duo mkv2-redes-duo-ads">
-      <Tarjeta titulo="¿Cuándo nos escriben?" sub={`Mensajes de la pauta por momento del día y día de la semana · hora de ${zona}`}>
-        <Estado det={det} recuadro="horas"><CuandoEscriben horasDet={dt?.horas ?? []} dd={dd} zona={zona} abrir={abrir} /></Estado>
+      <Tarjeta titulo={vistaCuando === 'publicar' ? '¿Cuándo publicar?' : '¿Cuándo nos escriben?'}
+        sub={vistaCuando === 'publicar' ? `Publicaciones del mes por día y hora · interacciones promedio por publicación · hora de ${zona}` : `Mensajes de la pauta por momento del día y día de la semana · hora de ${zona}`}
+        acciones={<div className="mkv2-tc-vistas" role="tablist" aria-label="Publicar o pautar">
+          {[['publicar', 'Publicar'], ['pautar', 'Pauta (mensajes)']].map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={vistaCuando === k} className={vistaCuando === k ? 'is-activo' : ''} onClick={() => setVistaCuando(k)}>{t}</button>)}
+        </div>}>
+        {vistaCuando === 'publicar'
+          ? <CuandoPublicar pubs={filtrarRedes(datos.publicaciones, { ...filtros, formato: '', estado: 'publicada' }).filter((p) => p.hora !== null && p.hora !== undefined)} abrir={abrir} />
+          : <Estado det={det} recuadro="horas"><CuandoEscriben horasDet={dt?.horas ?? []} dd={dd} zona={zona} abrir={abrir} /></Estado>}
       </Tarjeta>
       <Tarjeta titulo="Público: edad y sexo" sub="Mensajes por grupo · costo por mensaje · clic en una fila para ver el detalle">
         <Estado det={det} recuadro="edadSexo"><Piramide edadSexo={dt?.edadSexo ?? []} dd={dd} abrir={abrir} /></Estado>
@@ -332,14 +452,14 @@ function TablaCampanas({ campanas, d, meta, est, leadsEstDe, textoDe, abrirFila 
   const nombre = (a) => nombreConTexto({ texto: textoDe(a), campana: a.campana, objetivo: a.objetivo }).titulo
   const leadsDe = (a) => leadsEstDe(String(a.id).split('-')[1], a.gastado)
   const valores = {
-    campana: nombre, marca: (a) => MARCAS[a.marca]?.corto ?? 'Sin página', gastado: (a) => a.gastado, alcance: (a) => a.alcance, clics: (a) => a.clics,
+    campana: nombre, tipo: (a) => TIPOS_PAUTA[a.tipo] ?? '', marca: (a) => MARCAS[a.marca]?.corto ?? 'Sin página', gastado: (a) => a.gastado, alcance: (a) => a.alcance, clics: (a) => a.clics,
     cpc: (a) => (a.clics ? a.gastado / a.clics : null), mensajes: (a) => a.mensajes, costo: (a) => (a.mensajes > 0 ? a.gastado / a.mensajes : null),
     leads: (a) => (est ? leadsDe(a) : null), costoLead: (a) => { const n = est ? leadsDe(a) : 0; return n > 0 ? a.gastado / n : null },
   }
   const filas = o.ordenar([...campanas].sort((a, b) => b.gastado - a.gastado), valores)
-  const COLS = [['campana', 'Campaña'], ['marca', 'Marca'], ['gastado', 'Gastado'], ['alcance', 'Alcance'], ['clics', 'Clics'], ['cpc', 'CPC'], ['mensajes', 'Mensajes'], ['costo', 'Costo c/u']]
+  const COLS = [['campana', 'Campaña'], ['tipo', 'Tipo'], ['marca', 'Marca'], ['gastado', 'Gastado'], ['alcance', 'Alcance'], ['clics', 'Clics'], ['cpc', 'CPC'], ['mensajes', 'Mensajes'], ['costo', 'Costo c/u']]
   return <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-redes-campanas">
-        <thead><tr>{COLS.map(([id, h], i) => <ThOrden key={id} id={id} o={o} className={i > 1 ? 'num' : ''}>{h}</ThOrden>)}
+        <thead><tr>{COLS.map(([id, h], i) => <ThOrden key={id} id={id} o={o} className={i > 2 ? 'num' : ''}>{h}</ThOrden>)}
           <ThOrden id="leads" o={o} className="num" tip={REGLA_LEADS_CAMPANA}>Leads <em className="mkv2-redes-estimado">estimado</em></ThOrden>
           <ThOrden id="costoLead" o={o} className="num" tip={`Costo por lead = gastado ÷ leads estimados.
 ${REGLA_LEADS_CAMPANA}`}>Costo por lead</ThOrden></tr></thead>
@@ -351,6 +471,7 @@ ${REGLA_LEADS_CAMPANA}`}>Costo por lead</ThOrden></tr></thead>
           return <tr key={a.id} className={`mkv2-redes-clic ${pocos ? 'is-pocos' : ''}`} tabIndex={0} onClick={() => abrirFila(a)} onKeyDown={(e) => { if (e.key === 'Enter') abrirFila(a) }}>
             <td className="mkv2-celda-campana"><b className="mkv2-una-linea" data-tip={nom.tip}>{nom.titulo}</b>
               {nom.sub && <small className="mkv2-una-linea mkv2-redes-campana-sub" data-tip={a.campana}>{nom.sub}</small>}</td>
+            <td>{a.tipo ? <span className={`mkv2-tc-pildora mkv2-tipo-${a.tipo}`}>{a.tipo === 'ads' ? 'ADS' : 'Pauta'}</span> : '—'}</td>
             <td>{MARCAS[a.marca]?.corto ?? 'Sin página'}</td><td className="num">{d(a.gastado)}
               {a.monedaOriginal && <small className="mkv2-redes-original" data-tip="Cuenta de Guatemala en quetzales, pasada a US$ con el tipo de cambio por confirmar">{dinero(a.gastadoOriginal, a.monedaOriginal)}</small>}</td>
             <td className="num">{numero(a.alcance)}</td><td className="num">{numero(a.clics)}</td>

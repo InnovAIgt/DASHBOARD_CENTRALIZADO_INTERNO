@@ -351,3 +351,10 @@ test('Instagram: si la consulta aparte de compartidos y guardados falla, las pub
     assert.equal(media[0].extra, undefined)
   } finally { globalThis.fetch = viejo }
 })
+
+test('tipo de campaña: pauta normal si Meta trae boosted_object_id, si no ADS (datos inventados)', async () => {
+  const { tipoDeCampana } = await import('./transformar.js')
+  assert.equal(tipoDeCampana({ id: '1', boosted_object_id: '123_456' }), 'pauta')
+  assert.equal(tipoDeCampana({ id: '2' }), 'ads')
+  assert.equal(tipoDeCampana(), 'ads')
+})

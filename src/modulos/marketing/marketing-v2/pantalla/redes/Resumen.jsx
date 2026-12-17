@@ -146,34 +146,54 @@ function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items
   // Todos los pasos abren su detalle: los de Meta, su reparto; los de Prospekt, la lista con su resumen.
   const detallePaso = (p) => p.ver ?? (leads.listos ? () => detalleLeads(p.lista, p.k, items) : null)
   const PAISES_NOMBRE = { GT: 'Guatemala', SV: 'El Salvador' }
+  const mesNoCal = leads.noCalificados?.porMesPais?.[filtros.mes] ?? null
   const calidadPais = ['GT', 'SV'].filter((p) => !filtros.pais || filtros.pais === p).map((p) => {
     const lista = (leads.delMes ?? []).filter((l) => l.pais === p)
-    const cerrados = lista.filter(esCerrado).length, proceso = lista.filter(enProceso).length
-    return { pais: p, nombre: PAISES_NOMBRE[p], lista, total: lista.length, cerrados, proceso, nuevos: lista.length - cerrados - proceso, costo: cpl.porPais[p].costo }
+    const noCal = mesNoCal ? mesNoCal[p] ?? 0 : null
+    return { pais: p, nombre: PAISES_NOMBRE[p], lista, total: lista.length, cerrados: lista.filter(esCerrado).length, proceso: lista.filter(enProceso).length,
+      noCal, tasa: noCal !== null && lista.length + noCal > 0 ? (lista.length / (lista.length + noCal)) * 100 : null, costo: cpl.porPais[p].costo,
+      mensajes: anuncios.filter((a) => a.pais === p).reduce((n, a) => n + (Number(a.mensajes) || 0), 0) }
   })
-  const noCalMes = leads.noCalificados?.porMes ? leads.noCalificados.porMes[filtros.mes] ?? 0 : null
-  const tasaCal = r && noCalMes !== null && r.total + noCalMes > 0 ? (r.total / (r.total + noCalMes)) * 100 : null
+  const lecturaCalidad = (() => {
+    const [a, b] = calidadPais
+    if (!a || !b || !leads.listos) return ''
+    const masMsj = a.mensajes >= b.mensajes ? a : b
+    if (a.tasa === null || b.tasa === null) return `${masMsj.nombre} trae más mensajes. Falta el país de los no calificados para comparar qué país califica mejor.`
+    const califica = a.tasa >= b.tasa ? a : b
+    return masMsj === califica ? `${masMsj.nombre} trae más mensajes y además califica mejor (${pct(califica.tasa)}).`
+      : `${masMsj.nombre} trae más mensajes, pero ${califica.nombre} califica mejor (${pct(califica.tasa)} contra ${pct((califica === a ? b : a).tasa)}). Medir por calificados, no solo por mensajes.`
+  })()
+  const gastoTotal = cpl.gasto
+  const costosEmbudo = [
+    { t: 'Costo por mensaje', v: mensajes ? dinero(gastoTotal / mensajes, moneda) : '—', sub: 'inversión ÷ mensajes', c: '#9085e9' },
+    { t: 'Costo por cerrado', v: !r?.cerrados ? '—' : dinero(gastoTotal / r.cerrados, moneda), sub: 'inversión ÷ cerrados', c: '#18935f' },
+    { t: 'Inversión', v: dinero(gastoTotal, moneda), sub: 'sin reclutamiento', c: '#5b6b84' },
+  ]
+  const lecturaEmbudo = alcance > 0 && mensajes ? `De cada 1,000 personas que vieron el contenido, ${numero(Math.round((mensajes / alcance) * 1000))} escribieron${r?.total ? ` y ${numero(Math.round((r.total / alcance) * 1000 * 10) / 10)} terminaron como lead calificado` : ''}.` : ''
   return <>
     <h2 className="mkv2-redes-seccion">Leads de Redes</h2>
     <div className="mkv2-duo mkv2-redes-leads">
       <Tarjeta titulo="Del post al cliente" sub="Cuántos avanzan en cada paso · clic en un paso para ver su detalle">
-        {/* Embudo en columnas (16/12/2026, pedido de David): cada paso es una columna y entre pasos va el % que pasó al siguiente. */}
-        <div className="mkv2-redes-embudo-cols">
+        {/* Embudo con forma de embudo (16/12/2026, pedido de David): cada paso más angosto que el anterior, el número a
+            la derecha y entre pasos el % que pasa al siguiente. El ancho es por orden, no por valor (el alcance es enorme). */}
+        <div className="mkv2-redes-embudo-v2">
           {pasos.map((p, i) => {
             const antes = pasos[i - 1]
             const paso = i > 0 && antes.v > 0 && p.v !== undefined && p.v !== null ? (p.v / antes.v) * 100 : null
             return <Fragment key={p.k}>
-              {i > 0 && <span className="mkv2-redes-embudo-paso" data-tip={`De ${antes.k.toLowerCase()} a ${p.k.toLowerCase()}`}>{paso === null ? '—' : pct(paso)}<i aria-hidden="true">›</i></span>}
-              <div className={`mkv2-redes-embudo-col ${detallePaso(p) ? 'mkv2-redes-clic' : ''}`} style={{ '--c': p.c }}
-                {...(detallePaso(p) ? clicDetalle(abrir, detallePaso(p)) : {})}>
-                <b className="mkv2-redes-embudo-v">{p.v === undefined || p.v === null ? <Leads listos={false} motivo={leads.motivo} /> : numero(p.v)}</b>
-                <span className="mkv2-redes-embudo-barra-v">{p.v !== undefined && p.v !== null && <i style={{ height: `${Math.max(4, escala(p.v) * 100)}%` }} />}</span>
-                <span className="mkv2-redes-embudo-l"><b>{p.k}</b><em className={`is-${p.fuente === 'Meta' ? 'meta' : 'prospekt'}`}>{p.fuente}</em><small>{p.sub}</small></span>
+              {i > 0 && <span className="mkv2-redes-embudo-pasa" data-tip={`De ${antes.k.toLowerCase()} a ${p.k.toLowerCase()}`}>{paso === null ? '—' : `↓ ${pct(paso)} pasa`}</span>}
+              <div className={`mkv2-redes-embudo-tramo ${detallePaso(p) ? 'mkv2-redes-clic' : ''}`} style={{ '--c': p.c, '--ancho': `${100 - i * 13}%` }}
+                {...(detallePaso(p) ? clicDetalle(abrir, detallePaso(p)) : {})} data-tip={`${p.k} · ${p.sub} (${p.fuente})${detallePaso(p) ? '\nClic para ver el detalle' : ''}`}>
+                <span>{p.k} <em className={`is-${p.fuente === 'Meta' ? 'meta' : 'prospekt'}`}>{p.fuente}</em></span>
+                <b>{p.v === undefined || p.v === null ? <Leads listos={false} motivo={leads.motivo} /> : numero(p.v)}</b>
               </div>
             </Fragment>
           })}
         </div>
-        <p className="mkv2-nota">Las barras no van a escala (escala logarítmica): el alcance es mucho mayor que el resto.</p>
+        {lecturaEmbudo && <p className="mkv2-redes-lectura"><b>Lectura:</b> {lecturaEmbudo}</p>}
+        <div className="mkv2-redes-embudo-costos">
+          {costosEmbudo.map((c) => <div key={c.t} className="mkv2-redes-mini-kpi" style={{ '--c': c.c }}><small>{c.t}</small><b>{c.v}</b><span>{c.sub}</span></div>)}
+        </div>
       </Tarjeta>
       <Tarjeta titulo="Leads del mes" sub="Solo origen «PostIAlo Redes Sociales» · sin pruebas (LDTEST)">
         <div className="mkv2-redes-leads-mes">
@@ -195,25 +215,33 @@ function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items
             <b>{leads.noCalificados?.porMes ? numero(leads.noCalificados.porMes[filtros.mes] ?? 0) : '—'}</b>
             <span>{nombreMes(filtros.mes).toLowerCase()}</span></div>
         </div>
-        {/* Calidad de los leads por país (16/12/2026, pedido de David): calificados, en proceso, cerrados y costo por
-            lead de cada país. Los no calificados no van por país: Prospekt no manda el país de esos (solo el total del mes). */}
-        {leads.listos && <div className="mkv2-redes-calidad">
-          <div className="mkv2-redes-calidad-cabeza"><h4 className="mkv2-redes-subtitulo">Calidad por país</h4>
-            {tasaCal !== null && <span data-tip="Calificados de Redes ÷ (calificados de Redes + no calificados de todos los orígenes) del mes">{pct(tasaCal)} salió calificado</span>}</div>
-          {calidadPais.map((c) => <div key={c.pais} className="mkv2-redes-calidad-pais mkv2-redes-clic" {...clicDetalle(abrir, () => detalleLeads(c.lista, `Leads calificados · ${c.nombre}`, items))}>
-            <span className="mkv2-redes-calidad-nom"><Bandera pais={c.pais} /><b>{c.nombre}</b><small>{c.costo === null ? 'sin leads' : `${dinero(c.costo, moneda)} por lead`}</small></span>
-            <span className="mkv2-redes-calidad-barra" data-tip={`${numero(c.cerrados)} ${TEXTO_CERRADOS.toLowerCase()} · ${numero(c.proceso)} en proceso · ${numero(c.nuevos)} nuevos`}>
-              {c.total > 0 ? <><i style={{ width: `${(c.cerrados / c.total) * 100}%`, background: '#18935f' }} /><i style={{ width: `${(c.proceso / c.total) * 100}%`, background: '#d9a520' }} /><i style={{ width: `${(c.nuevos / c.total) * 100}%`, background: ROSA }} /></> : null}
-            </span>
-            <b className="mkv2-redes-calidad-n">{numero(c.total)}</b>
-          </div>)}
-          <div className="mkv2-redes-leyenda"><span><i style={{ background: ROSA }} />Nuevos</span><span><i style={{ background: '#d9a520' }} />En proceso</span><span><i style={{ background: '#18935f' }} />{TEXTO_CERRADOS}</span></div>
-        </div>}
         {leads.listos && avisoSinReunion(leads.delMes) && <p className="mkv2-v7-aviso is-reunion mkv2-redes-clic"
           {...clicDetalle(abrir, () => detalleLeads(leads.delMes.filter((l) => !tieneReunion(l)), 'Calificados sin reunión agendada', items))}
           data-tip="Clic para ver cuáles son. Según el ingeniero, «calificado» = el cliente agendó una reunión con fecha y hora. No cambia el conteo: solo se avisa.">{avisoSinReunion(leads.delMes)}</p>}
       </Tarjeta>
     </div>
+    {/* Calidad de los leads por país (16/12/2026, pedido de David, idea del bot de Meta Ads): calificados, no calificados y
+        costo por calificado de cada país, y el camino de mensajes a cerrados. Clic en un país = su lista de leads. */}
+    {leads.listos && <Tarjeta titulo="Calidad de los leads" sub="No solo cuántos escribieron: cuántos eran clientes posibles de verdad · Prospekt no dice de qué campaña vino cada lead"
+      acciones={<span className="mkv2-redes-calidad-origen">Origen: redes sociales · {nombreMes(filtros.mes)}</span>}>
+      <div className="mkv2-redes-calidad2">
+        {calidadPais.map((c) => <div key={c.pais} className="mkv2-redes-calidad2-pais">
+          <div className="mkv2-redes-calidad2-cabeza"><b><Bandera pais={c.pais} />{c.nombre}</b>
+            <span data-tip="Calificados de Redes ÷ (calificados de Redes + no calificados del país)">{c.tasa === null ? 'sin no calificados por país' : `${pct(c.tasa)} de calificados`}</span></div>
+          <div className="mkv2-redes-calidad2-kpis">
+            <div className="mkv2-redes-mini-kpi mkv2-redes-clic" style={{ '--c': '#3fcf8e' }} {...clicDetalle(abrir, () => detalleLeads(c.lista, `Leads calificados · ${c.nombre}`, items))}>
+              <small>Calificados de Redes</small><b style={{ color: '#3fcf8e' }}>{numero(c.total)}</b><span>{numero(c.cerrados)} cerrados · {numero(c.proceso)} en proceso</span></div>
+            <div className="mkv2-redes-mini-kpi" style={{ '--c': '#e5484d' }}><small>No calificados</small><b style={{ color: '#ff7b7f' }}>{c.noCal === null ? '—' : numero(c.noCal)}</b><span>todos los orígenes</span></div>
+            <div className="mkv2-redes-mini-kpi" style={{ '--c': '#f0c341' }}><small>Costo por calificado</small><b style={{ color: '#f0c341' }}>{c.costo === null ? '—' : dinero(c.costo, moneda)}</b><span>lo que importa para ventas</span></div>
+          </div>
+          <h4 className="mkv2-redes-subtitulo">De la conversación al cliente</h4>
+          {[['Mensajes', c.mensajes, '#2fb8c4', 'Meta'], ['Calificados de Redes', c.total, ROSA, 'Prospekt'], ['En proceso', c.proceso, '#d9a520', 'Prospekt'], [TEXTO_CERRADOS, c.cerrados, '#18935f', 'Prospekt']].map(([t, v, col, f]) =>
+            <div key={t} className="mkv2-redes-calidad2-fila"><span>{t} <em className={`is-${f === 'Meta' ? 'meta' : 'prospekt'}`}>{f}</em></span>
+              <span className="mkv2-redes-calidad2-barra"><i style={{ width: `${Math.max(v > 0 ? 3 : 0, (v / Math.max(1, c.mensajes, c.total)) * 100)}%`, background: col }} /></span><b>{numero(v)}</b></div>)}
+        </div>)}
+      </div>
+      {lecturaCalidad && <p className="mkv2-redes-lectura is-ambar"><b>Lectura:</b> {lecturaCalidad}</p>}
+    </Tarjeta>}
   </>
 }
 

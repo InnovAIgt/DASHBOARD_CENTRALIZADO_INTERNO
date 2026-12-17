@@ -206,7 +206,7 @@ async function leerAnuncios(cuentas, since, until, op) {
   const r = await porCuenta(unicas, async (c) => {
     const [cuenta, campanas, ads, insights] = await Promise.all([
       llamarMeta(`/act_${c.id}`, { fields: 'name,currency' }, op),
-      llamarMetaTodo(`/act_${c.id}/campaigns`, { fields: 'id,name,objective,daily_budget,lifetime_budget,effective_status' }, op),
+      llamarMetaTodo(`/act_${c.id}/campaigns`, { fields: 'id,name,objective,daily_budget,lifetime_budget,effective_status,boosted_object_id' }, op),
       // Incluye anuncios archivados y borrados, para saber la página de todo lo que gastó.
       llamarMetaTodo(`/act_${c.id}/ads`, { fields: 'id,campaign_id,creative{actor_id,body,object_story_spec{page_id,instagram_user_id,link_data{message},video_data{message}},effective_object_story_id,instagram_user_id}',
         effective_status: ESTADOS_ANUNCIO }, op),

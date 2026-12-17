@@ -94,6 +94,17 @@ export function mesNoCalificado(item) {
 }
 
 /**
+ * País de un no calificado (16/12/2026): el campo de país si Prospekt lo manda; si no, el código del teléfono
+ * (502 = Guatemala, 503 = El Salvador). Solo se usa para contar; el teléfono no se guarda ni se devuelve. null = sin país.
+ */
+export function paisNoCalificado(item) {
+  const p = String(item?.pais ?? item?.country ?? '').trim().toUpperCase()
+  if (p === 'GT' || p === 'SV') return p
+  const tel = String(item?.client_phone ?? '').replace(/\D/g, '')
+  return tel.startsWith('502') ? 'GT' : tel.startsWith('503') ? 'SV' : null
+}
+
+/**
  * No calificados POR MES (08/12/2026): se leen todos, de 500 en 500, y solo se cuentan por mes (no se guarda ni se
  * devuelve ningún dato del cliente). Son de todos los canales: Prospekt no manda su origen. null si no se pudo leer.
  */
@@ -101,16 +112,23 @@ async function noCalificadosPorMes({ env, fetchFn }, porPagina = 500, maxPaginas
   const control = new AbortController()
   const reloj = setTimeout(() => control.abort(), 15_000)
   const porMes = {}
+  const porMesPais = {}
   try {
     for (let i = 0; i < maxPaginas; i++) {
       const r = await fetchFn(`${URL_NO_CALIFICADOS}?limit=${porPagina}&offset=${i * porPagina}`, { method: 'GET', headers: { Accept: 'application/json', 'X-API-Key': String(env.PROSPEKT_API_KEY ?? '').trim() }, signal: control.signal })
       if (!r.ok) return null
       const items = (await r.json())?.items
       if (!Array.isArray(items)) return null
-      for (const x of items) { const m = mesNoCalificado(x); if (m) porMes[m] = (porMes[m] ?? 0) + 1 }
-      if (items.length < porPagina) return porMes
+      for (const x of items) {
+        const m = mesNoCalificado(x)
+        if (!m) continue
+        porMes[m] = (porMes[m] ?? 0) + 1
+        const pais = paisNoCalificado(x) ?? 'sinPais'
+        porMesPais[m] = { ...(porMesPais[m] ?? {}), [pais]: (porMesPais[m]?.[pais] ?? 0) + 1 }
+      }
+      if (items.length < porPagina) return { porMes, porMesPais }
     }
-    return porMes
+    return { porMes, porMesPais }
   } catch {
     return null
   } finally {
@@ -125,9 +143,9 @@ export async function responderLeadsRedes({ method, env = process.env, fetchFn =
   const vida = cache?.cuerpo?.avisos?.length ? CACHE_AVISO_MS : CACHE_LEADS_MS
   if (cache && ahora().getTime() - cache.en < vida) return responder(200, cache.cuerpo)
   try {
-    const [json, noCalificados, porMes] = await Promise.all([leerProspektCrudo({ env, fetchFn }), totalNoCalificados({ env, fetchFn }), noCalificadosPorMes({ env, fetchFn })])
+    const [json, noCalificados, conteo] = await Promise.all([leerProspektCrudo({ env, fetchFn }), totalNoCalificados({ env, fetchFn }), noCalificadosPorMes({ env, fetchFn })])
     const avisos = noCalificados === null ? ['No se pudo leer el total de no calificados de Prospekt.'] : []
-    const cuerpo = { fuente: 'prospekt', actualizado: ahora().toISOString(), leads: leadsDeRedes(json), noCalificados: noCalificados === null ? null : { total: noCalificados, porMes }, avisos }
+    const cuerpo = { fuente: 'prospekt', actualizado: ahora().toISOString(), leads: leadsDeRedes(json), noCalificados: noCalificados === null ? null : { total: noCalificados, porMes: conteo?.porMes ?? null, porMesPais: conteo?.porMesPais ?? null }, avisos }
     cache = { en: ahora().getTime(), cuerpo }
     return responder(200, cuerpo)
   } catch (err) {

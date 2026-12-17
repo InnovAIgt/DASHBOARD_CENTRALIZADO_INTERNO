@@ -20,7 +20,10 @@ export const TEXTO_IG_SIN_PROGRAMADAS = 'Instagram no permite ver programadas'
 export const COLOR_RED = { fb: '#3987e5', ig: '#d6589b' }
 export const FORMATOS = { foto: 'Foto', video: 'Video', reel: 'Reel', carrusel: 'Carrusel' }
 export const ESTADOS = { publicada: 'Publicada', no_publicada: 'No se publicó', programada: 'Programada (por venir)' }
-export const FILTROS_REDES = { pais: '', marca: '', red: '', mes: '', formato: '', estado: '' }
+// tipo (16/12/2026): '' | 'pauta' (pauta normal, botón «Promocionar») | 'ads' (Administrador de anuncios). Solo lo usa Anuncios.
+export const FILTROS_REDES = { pais: '', marca: '', red: '', mes: '', formato: '', estado: '', tipo: '' }
+export const TIPOS_PAUTA = { pauta: 'Pauta normal', ads: 'ADS' }
+export const COLOR_TIPO = { pauta: '#4fb3ff', ads: '#b69cff' }
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 /** '2026-11' → 'Noviembre 2026'. */

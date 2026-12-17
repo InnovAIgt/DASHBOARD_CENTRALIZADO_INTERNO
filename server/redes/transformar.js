@@ -245,6 +245,13 @@ export function cuentaDashboard(datos = {}, cuenta, nombre, metricas = {}) {
 }
 
 /** Estados de anuncio que se piden: todos menos DELETED (Meta no lo acepta en este filtro: error 100, 24/11/2026). */
+/**
+ * Tipo de una campaña (16/12/2026, pedido de David): «pauta» = pauta normal, creada con el botón «Promocionar» de una
+ * publicación (Meta le pone boosted_object_id); «ads» = creada en el Administrador de anuncios. POR CONFIRMAR con una
+ * consulta de prueba a Meta (con el «sí» de Keily) que el campo llega en nuestras cuentas.
+ */
+export const tipoDeCampana = (c = {}) => (c.boosted_object_id ? 'pauta' : 'ads')
+
 export const ESTADOS_ANUNCIO = ['ACTIVE', 'PAUSED', 'PENDING_REVIEW', 'DISAPPROVED', 'PREAPPROVED', 'PENDING_BILLING_INFO',
   'CAMPAIGN_PAUSED', 'ARCHIVED', 'ADSET_PAUSED', 'IN_PROCESS', 'WITH_ISSUES']
 
@@ -292,7 +299,7 @@ export function anunciosPorPagina({ insights = [], ads = [], campanas = [], cuen
         presupuesto: c.lifetime_budget ? Number(c.lifetime_budget) / 100 : null,
         presupuestoDiario: c.daily_budget ? Number(c.daily_budget) / 100 : null,
         gastado: 0, alcance: 0, visualizaciones: 0, clics: 0, mensajes: 0, reclutamiento: esReclutamiento(campana),
-        objetivo: c.objective ?? null, texto: null, publicacion: null,
+        objetivo: c.objective ?? null, tipo: tipoDeCampana(c), texto: null, publicacion: null,
       }
       filas.set(clave, fila)
     }

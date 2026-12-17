@@ -166,6 +166,30 @@ export function mejoresHorario(horas = []) {
   return { dia: masMensajes(dias), franja: masMensajes(franjas), barato: masBarato([...celdas.values()].map(conCosto)) }
 }
 
+export const MIN_PUBLICACIONES = 2
+/**
+ * ¿Cuándo publicar? (16/12/2026, pedido de David): con las publicaciones del mes (orgánico), el promedio de
+ * interacciones por publicación por día de la semana, por franja de 2 h y por día × franja. «Mejor» pide 2 o más
+ * publicaciones, para que una sola publicación con suerte no decida. pubs = [{fecha 'AAAA-MM-DD', hora 0–23, interacciones}].
+ */
+export function horarioPublicaciones(pubs = []) {
+  const diaDe = (fecha) => { const t = Date.parse(`${fecha}T12:00:00Z`); return Number.isFinite(t) ? (new Date(t).getUTCDay() + 6) % 7 : null }
+  const celdas = Array.from({ length: 7 }, () => Array.from({ length: 12 }, () => ({ n: 0, inter: 0 })))
+  for (const p of pubs) {
+    const d = diaDe(p.fecha), h = Number(p.hora)
+    if (d === null || !Number.isInteger(h) || h < 0 || h > 23) continue
+    const c = celdas[d][Math.floor(h / 2)]
+    c.n += 1
+    c.inter += Number(p.interacciones) || 0
+  }
+  const prom = (n, inter) => ({ n, inter, prom: n ? inter / n : 0, pocos: n < MIN_PUBLICACIONES })
+  const dias = DIAS_LARGOS.map((nombre, d) => ({ dia: d, nombre, ...prom(celdas[d].reduce((x, c) => x + c.n, 0), celdas[d].reduce((x, c) => x + c.inter, 0)) }))
+  const franjas = Array.from({ length: 12 }, (_, b) => ({ franja: b, desde: b * 2, hasta: b * 2 + 2, ...prom(celdas.reduce((x, f) => x + f[b].n, 0), celdas.reduce((x, f) => x + f[b].inter, 0)) }))
+  const matriz = celdas.map((f, d) => f.map((c, b) => ({ dia: d, franja: b, desde: b * 2, hasta: b * 2 + 2, ...prom(c.n, c.inter) })))
+  const mejor = (l) => l.filter((x) => !x.pocos).sort((a, b) => b.prom - a.prom || b.n - a.n)[0] ?? null
+  return { dias, franjas, matriz, mejorDia: mejor(dias), mejorFranja: mejor(franjas), mejorCelda: mejor(matriz.flat()), total: dias.reduce((x, d) => x + d.n, 0) }
+}
+
 /** «de lunes a miércoles» o «lunes, miércoles y viernes». */
 export function textoDias(ds = []) {
   const o = [...ds].sort((a, b) => a - b)
