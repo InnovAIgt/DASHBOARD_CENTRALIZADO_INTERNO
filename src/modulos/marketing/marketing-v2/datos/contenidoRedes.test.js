@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { alcanceDiarioMarca, alcanceRedMarca, diasAlcanceMarca, mapaMarcas, cambioLegible, lecturaFormatos, lecturaMarcas, rendimientoPorFormato, rendimientoPorMarca } from './contenidoRedes.js'
+import { alcanceDiarioMarca, cambioLegible, lecturaFormatos, lecturaMarcas, rendimientoPorFormato, rendimientoPorMarca } from './contenidoRedes.js'
 
 const pubs = [
   { estado: 'publicada', marca: 'gt', red: 'fb', formato: 'foto', alcance: 100, interacciones: 5 },
@@ -40,12 +40,4 @@ test('cambio legible: × cuando el mes anterior casi no tuvo', () => {
 test('alcance diario de una marca, en orden', () => {
   const cuentas = [{ marca: 'gt', alcancePorDia: { '2026-11-02': 5, '2026-11-01': 3, '2026-10-30': 9 } }, { marca: 'gt', alcancePorDia: { '2026-11-01': 2 } }, { marca: 'sv', alcancePorDia: { '2026-11-01': 50 } }]
   assert.deepEqual(alcanceDiarioMarca(cuentas, '2026-11', 'gt'), [5, 5])
-})
-
-test('días con alcance, alcance por red y mapa de marcas', () => {
-  const cuentas = [{ marca: 'gt', red: 'fb', alcancePorDia: { '2026-11-02': 5, '2026-11-01': 3 }, metricas: { '2026-11': { alcanceDiario: 8 } } }, { marca: 'gt', red: 'ig', metricas: { '2026-11': { alcanceDiario: 2 } } }]
-  assert.deepEqual(diasAlcanceMarca(cuentas, '2026-11', 'gt'), [['2026-11-01', 3], ['2026-11-02', 5]])
-  assert.deepEqual(alcanceRedMarca(cuentas, '2026-11', 'gt'), { fb: 8, ig: 2 })
-  const m = mapaMarcas([{ marca: 'a', n: 10, alcProm: 100 }, { marca: 'b', n: 2, alcProm: 900 }, { marca: 'c', n: 0, alcProm: null }])
-  assert.deepEqual(m.puntos.map((p) => p.cuadrante), ['volumen', 'joya'])
 })

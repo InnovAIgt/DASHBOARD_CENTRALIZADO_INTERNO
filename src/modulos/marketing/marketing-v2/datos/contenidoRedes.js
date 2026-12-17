@@ -81,36 +81,3 @@ export function cambioLegible(actual, anterior) {
   if (v >= 300) return { texto: `×${Math.round(a / b).toLocaleString('en-US')}`, sube: true, tip: `de ${b.toLocaleString('en-US')} a ${a.toLocaleString('en-US')}` }
   return { texto: `${Math.abs(v).toFixed(0)} %`, sube: v > 0 }
 }
-
-/** Días del mes con su alcance ([fecha, alcance]) de las cuentas de una marca, en orden. */
-export function diasAlcanceMarca(cuentas = [], mes, marca) {
-  const dias = new Map()
-  for (const c of cuentas.filter((x) => x.marca === marca)) {
-    for (const [d, v] of Object.entries(c.alcancePorDia ?? {})) if (String(d).startsWith(mes)) dias.set(d, num(dias.get(d)) + num(v))
-  }
-  return [...dias].sort((a, b) => a[0].localeCompare(b[0]))
-}
-
-/** Alcance del mes de una marca separado por red (de las métricas de sus cuentas). */
-export function alcanceRedMarca(cuentas = [], mes, marca) {
-  const r = { fb: 0, ig: 0 }
-  for (const c of cuentas.filter((x) => x.marca === marca)) if (c.red in r) r[c.red] += num(c.metricas?.[mes]?.alcanceDiario)
-  return r
-}
-
-/**
- * Mapa de marcas: dónde cae cada una entre «cuánto publica» y «cuánto rinde cada publicación», contra el promedio de
- * las marcas. cuadrante: 'estrella' (mucho y rinde) | 'joya' (poco y rinde) | 'volumen' (mucho, rinde poco) | 'baja'.
- */
-export function mapaMarcas(filas = []) {
-  const con = filas.filter((f) => f.n > 0 && f.alcProm)
-  if (!con.length) return { puntos: [], promN: 0, promAlc: 0 }
-  const promN = con.reduce((s, f) => s + f.n, 0) / con.length
-  const promAlc = con.reduce((s, f) => s + f.alcProm, 0) / con.length
-  const puntos = con.map((f) => {
-    const mucho = f.n >= promN
-    const rinde = f.alcProm >= promAlc
-    return { ...f, cuadrante: rinde ? (mucho ? 'estrella' : 'joya') : (mucho ? 'volumen' : 'baja') }
-  })
-  return { puntos, promN, promAlc }
-}
