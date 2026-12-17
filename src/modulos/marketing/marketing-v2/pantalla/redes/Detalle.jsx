@@ -43,6 +43,65 @@ export function clicDetalle(abrir, armar) {
   }
 }
 
+/**
+ * Gráficas de las ventanas de detalle (16/12/2026, David pidió menos barras): un bloque con «grafica» se dibuja como
+ * dona (reparto), columnas (pocas categorías en orden), línea (día a día) o lista de publicaciones (las que se analizan).
+ * Usa las mismas filas {l, v, n, c, sub, tip, ir} que las barras.
+ */
+function GraficaBloque({ b, onIr }) {
+  const filas = b.filas
+  const tot = filas.reduce((x, f) => x + (Number(f.n) || 0), 0) || 1
+  const max = Math.max(1, ...filas.map((f) => Number(f.n) || 0))
+  const clic = (f) => (f.ir ? { role: 'button', tabIndex: 0, onClick: () => onIr(f.ir), onKeyDown: (e) => { if (e.key === 'Enter') onIr(f.ir) } } : {})
+  if (b.grafica === 'dona') {
+    let acum = 0
+    const arcos = filas.map((f) => { const ini = acum; acum += (Number(f.n) || 0) / tot; return { f, ini, fin: acum } })
+    const punto = (t, r) => [60 + r * Math.sin(2 * Math.PI * t), 60 - r * Math.cos(2 * Math.PI * t)]
+    const arco = (a) => { const [x1, y1] = punto(a.ini, 50), [x2, y2] = punto(Math.min(a.fin, a.ini + 0.9999), 50); return `M ${x1} ${y1} A 50 50 0 ${a.fin - a.ini > 0.5 ? 1 : 0} 1 ${x2} ${y2}` }
+    return <div className="mkv2-det-dona">
+      <svg viewBox="0 0 120 120" role="img" aria-label={b.t}>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.05)" strokeWidth="16" />
+        {arcos.map((a, i) => <path key={i} d={arco(a)} fill="none" stroke={a.f.c} strokeWidth="16" className="mkv2-det-dona-arco" style={{ animationDelay: `${i * 90}ms` }}><title>{`${a.f.l}: ${a.f.v}`}</title></path>)}
+        <text x="60" y="58" textAnchor="middle" className="mkv2-det-dona-num">{b.centro ?? ''}</text>
+        <text x="60" y="73" textAnchor="middle" className="mkv2-det-dona-sub">{b.centroSub ?? ''}</text>
+      </svg>
+      <div className="mkv2-det-dona-ley">{filas.map((f, i) => <div key={i} className={f.ir ? 'mkv2-redes-clic' : ''} {...clic(f)}>
+        <i style={{ background: f.c }} /><span className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}{f.sub && <small>{f.sub}</small>}</span><b>{f.v}</b></div>)}</div>
+    </div>
+  }
+  if (b.grafica === 'columnas') return <div className="mkv2-det-cols">
+    {filas.map((f, i) => <div key={i} className={`mkv2-det-col ${f.ir ? 'mkv2-redes-clic' : ''}`} {...clic(f)} data-tip={`${f.l}: ${f.v}`}>
+      <b>{f.v}</b><span><i style={{ height: `${((Number(f.n) || 0) / max) * 100}%`, background: f.c, animationDelay: `${i * 70}ms` }} /></span><small>{f.l}</small></div>)}
+  </div>
+  if (b.grafica === 'linea') {
+    const W = 600, H = 150, n = filas.length
+    const x = (i) => (n < 2 ? W / 2 : 8 + (i / (n - 1)) * (W - 16)), y = (v) => H - 18 - ((Number(v) || 0) / max) * (H - 34)
+    const linea = filas.map((f, i) => `${i ? 'L' : 'M'} ${x(i).toFixed(1)} ${y(f.n).toFixed(1)}`).join(' ')
+    const prom = tot / Math.max(1, n)
+    const color = b.color ?? '#2fb8c4'
+    return <div className="mkv2-det-linea">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={b.t}>
+        <defs><linearGradient id={`g-${b.t.length}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".45" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+        <line x1="0" x2={W} y1={y(prom)} y2={y(prom)} className="mkv2-det-linea-prom" />
+        <path d={`${linea} L ${x(n - 1)} ${H - 18} L ${x(0)} ${H - 18} Z`} fill={`url(#g-${b.t.length})`} />
+        <path d={linea} fill="none" stroke={color} strokeWidth="2.5" className="mkv2-det-linea-trazo" vectorEffect="non-scaling-stroke" />
+        {filas.map((f, i) => <circle key={i} cx={x(i)} cy={y(f.n)} r={f.destacado ? 5 : 3} fill={f.destacado ? '#f0c341' : color} vectorEffect="non-scaling-stroke"><title>{`${f.l}: ${f.v}`}</title></circle>)}
+      </svg>
+      <div className="mkv2-det-linea-eje">{filas.map((f, i) => <span key={i}>{i % Math.ceil(n / 10) === 0 ? f.l : ''}</span>)}</div>
+      {b.leyenda && <p className="mkv2-det-linea-ley">{b.leyenda}</p>}
+    </div>
+  }
+  if (b.grafica === 'pubs') return <div className="mkv2-det-pubs">
+    <div className="mkv2-det-pubs-cab"><span>#</span><span>Publicación</span>{(b.columnas ?? []).map((c) => <span key={c} className="num">{c}</span>)}</div>
+    {filas.map((f, i) => <div key={i} className={`mkv2-det-pub ${f.ir ? 'mkv2-redes-clic' : ''}`} {...clic(f)}>
+      <span className="mkv2-det-pub-n">{i + 1}</span>
+      <span className="mkv2-det-pub-t"><i style={{ background: f.c }} /><span><b className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}</b><small>{f.sub}</small></span></span>
+      {(f.cols ?? []).map((c, j) => <span key={j} className="num">{j === 0 ? <><em className="mkv2-det-pub-barra"><i style={{ width: `${((Number(f.n) || 0) / max) * 100}%`, background: f.c }} /></em>{c}</> : c}</span>)}
+    </div>)}
+  </div>
+  return null
+}
+
 export function VentanaDetalle({ d, puedeVolver, onVolver, onIr, onCerrar }) {
   const caja = useRef(null)
   useEffect(() => {
@@ -72,9 +131,9 @@ export function VentanaDetalle({ d, puedeVolver, onVolver, onIr, onCerrar }) {
         </div>)}
       </div>}
       {d.bloques?.length > 0 && <div className="mkv2-redes-det-bloques">
-        {d.bloques.map((b) => <section key={b.t} className="mkv2-redes-det-bloque">
+        {d.bloques.map((b) => <section key={b.t} className={`mkv2-redes-det-bloque ${b.ancho ? 'is-ancho' : ''}`}>
           <h4>{b.t}</h4>
-          {b.filas.length ? b.filas.map((f, i) => <div key={`${f.l}-${i}`} className={`mkv2-redes-det-fila ${f.ir ? 'mkv2-redes-clic' : ''}`}
+          {b.grafica && b.filas.length ? <GraficaBloque b={b} onIr={onIr} /> : b.filas.length ? b.filas.map((f, i) => <div key={`${f.l}-${i}`} className={`mkv2-redes-det-fila ${f.ir ? 'mkv2-redes-clic' : ''}`}
             {...(f.ir ? { role: 'button', tabIndex: 0, onClick: () => onIr(f.ir), onKeyDown: (e) => { if (e.key === 'Enter') onIr(f.ir) } } : {})}>
             <span className="mkv2-redes-det-fila-l"><span className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}</span>{f.sub && <small>{f.sub}</small>}</span>
             <b>{f.v}</b>

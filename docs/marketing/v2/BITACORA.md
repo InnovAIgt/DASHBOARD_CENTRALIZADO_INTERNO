@@ -2,6 +2,15 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-17 · Redes: gráficas en las ventanas de detalle y lista de publicaciones del embudo
+
+- Las ventanas de detalle aceptan gráficas nuevas además de barras (`GraficaBloque` en `pantalla/redes/Detalle.jsx`):
+  dona (reparto), columnas, línea día a día y lista de publicaciones.
+- **Detalle de Alcance** (paso 1 del embudo): línea del alcance día a día con el mejor día y el promedio, dona por marca,
+  columnas por semana, barras por cuenta y la lista completa de las publicaciones del mes que se analizan (alcance,
+  interacciones y tasa; clic = su detalle). Antes eran solo barras y el top 5.
+- **Detalle de Mensajes / Inversión de pauta:** por país y por marca en dona.
+
 ## 2026-12-16 (noche) · Redes: embudo con forma de embudo, calidad de leads, pautas vs ADS y cuándo publicar
 
 - **Resumen → «Del post al cliente»:** ya no va en columnas: ahora tiene forma de embudo (cada paso más angosto), con
