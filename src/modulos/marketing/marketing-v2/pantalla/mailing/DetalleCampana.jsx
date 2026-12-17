@@ -1,12 +1,14 @@
 // Canales de marketing · Mailing · Campañas: DETALLE DE UNA CAMPAÑA (se abre en el acordeón, debajo de su tarjeta).
 // Objetivo con su estado y de dónde salió (datos/objetivo.js), asunto/fecha/cargo, recorrido (Brevo), dónde dieron
 // clic, rebotes y por corregir (detalle por persona), comerciales con clientes en esa campaña y accesos.
+// 17/12/2026: debajo, «¿Quién abrió y quién hizo clic?» (QuienAbrio.jsx).
 // El detalle por persona de la campaña NO se filtra por país: la gráfica «Por campaña» no se separa por país.
 import { fechaCorta, NOMBRE_CARGO, numero, pct, porcentaje } from '../../datos/calculos.js'
 import { limpiarCampo } from '../../datos/campana.js'
 import { objetivoDeCampana } from '../../datos/objetivo.js'
 import { metricasPorEjecutivo } from '../../datos/porEjecutivo.js'
 import { COLOR_MAILING, COLOR_SEMAFORO, FilaBarra } from './piezas.jsx'
+import { QuienAbrio } from './QuienAbrio.jsx'
 
 export const CLASE_ESTADO_OBJETIVO = { sugerido: 'is-sugerido', revisar: 'is-revisar', confirmado: 'is-confirmado' }
 const TEXTO_ESTADO = { sugerido: 'Sugerido', revisar: 'Revisar', confirmado: 'Confirmado' }
@@ -87,6 +89,9 @@ export function DetalleCampana({ c, filas = [], verCampana, verCorreos }) {
           </ul>}
       </section>
     </div>
+    {/* 17/12/2026 (Keily): quién abrió y quién hizo clic, con su identidad de Cumplimiento (pantalla/mailing/QuienAbrio.jsx). */}
+    {conDetalle ? <QuienAbrio c={c} filas={filas} />
+      : <p className="mkv2-nota">¿Quién abrió y quién hizo clic? Esta campaña no tiene detalle por persona (solo totales de Brevo): se ve en las campañas con historial importado o enviadas con el webhook activo.</p>}
     <div className="mkv2-acordeon-acciones">
       <button type="button" className="fv2-pildora" onClick={() => verCorreos(c)}>Ver correos de esta campaña</button>
       <button type="button" className="fv2-pildora" onClick={() => verCampana(c)}>Ver solo esta en Resumen</button>

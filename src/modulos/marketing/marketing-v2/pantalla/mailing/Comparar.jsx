@@ -17,9 +17,12 @@ import { metricasPorEjecutivo, SIN_IDENTIFICAR, textoPaises } from '../../datos/
 import { DetalleCampana } from './DetalleCampana.jsx'
 import { DetalleEjecutivo } from './DetalleEjecutivo.jsx'
 import { LeadsPorTerritorio, PorTerritorio } from './Territorio.jsx'
+import './compararCampanas.css'
 import { Aviso, COLOR_MAILING, COLOR_SEMAFORO, Enfoque, FilaBarra, LeyendaSemaforo, Pct, PildoraEntrega, Tarjeta, TablaOrdenable, TituloCampana } from './piezas.jsx'
 
 const VISIBLES = 10
+// Las dos listas de «Rendimiento» muestran menos filas al inicio (son compactas) y «Ver todas».
+const VISIBLES_RANK = 6
 const nombreCargo = (cargo) => NOMBRE_CARGO[cargo] ?? cargo ?? 'Sin clasificar'
 /** Sin emojis (los asuntos a veces los traen). */
 const sinEmojis = (t) => String(t ?? '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim()
@@ -34,35 +37,39 @@ const METRICAS = {
 }
 const GRIS = COLOR_MAILING.gris
 
-/**
- * Tarjeta del ranking (mismo estilo en las dos gráficas) + su acordeón: si está abierta, el detalle va justo debajo,
- * unido con el mismo borde dorado.
- */
+// 17/12/2026 (Keily: «que se mire más linda y fácil de entender»): cada campaña o comercial es una FILA compacta
+// (medalla, nombre limpio, etiqueta y enviados, barra con la línea de la meta y el % en su color). El detalle se sigue
+// abriendo ahí mismo (acordeón). Estilos en compararCampanas.css.
 function TarjetaRanking({ pos, medalla, color, titulo, sub, chips, valor, maximo, metrica, base, abierta, onClick, tip, children }) {
-  return <div className={`mkv2-rank-item ${abierta ? 'is-abierta' : ''}`}>
-    <button type="button" className="mkv2-rank is-compacta" style={{ '--a': color, animationDelay: `${Math.min(pos, 12) * 0.04}s` }}
+  return <div className={`mkv2-cc-item ${abierta ? 'is-abierta' : ''}`}>
+    <button type="button" className="mkv2-cc-fila" style={{ '--a': color, animationDelay: `${Math.min(Number(pos) || 0, 12) * 0.03}s` }}
       onClick={onClick} aria-expanded={abierta} data-tip={tip}>
-      <span className={`mkv2-rank-pos ${medalla ? `is-m${pos}` : ''}`}>{pos}</span>
-      <span className="mkv2-rank-nombre">
-        <span className="mkv2-tc is-grande"><strong className="mkv2-tc-titulo">{titulo}</strong>{sub && <small className="mkv2-tc-linea">{sub}</small>}</span>
-        <span className="mkv2-rank-chips">{chips}</span>
-        <span className="mkv2-rank-pista">
-          <i style={{ width: `${Math.max(1, Math.min(100, ((valor ?? 0) / maximo) * 100))}%` }} />
-          {metrica === 'entrega' && <b className="mkv2-meta" style={{ left: '90%' }} aria-hidden="true" />}
-        </span>
+      <span className={`mkv2-cc-pos ${medalla ? `is-m${pos}` : ''}`}>{pos}</span>
+      <span className="mkv2-cc-nombre"><b>{titulo}</b><small>{chips}{sub && <span className="mkv2-cc-sub">{sub}</span>}</small></span>
+      <span className="mkv2-cc-pista" aria-hidden="true">
+        <i style={{ width: `${Math.max(1, Math.min(100, ((valor ?? 0) / maximo) * 100))}%` }} />
+        {metrica === 'entrega' && <u style={{ left: '90%' }} />}
       </span>
-      <span className="mkv2-rank-valor"><b><Pct n={valor} /></b><small>{base}</small></span>
+      <span className="mkv2-cc-valor"><b><Pct n={valor} /></b><small>{base}</small></span>
     </button>
-    {abierta && <div className="mkv2-acordeon" role="region">{children}</div>}
+    {abierta && <div className="mkv2-acordeon mkv2-cc-acordeon" role="region">{children}</div>}
   </div>
 }
 
-/** Encabezado de cada gráfica: conclusión (con la ganadora) y fuente. */
-function Cabeza({ titulo, fuente, nota }) {
-  return <div className="mkv2-grafica-cabeza">
-    <h3>{titulo}</h3>
-    <p>{fuente}{nota && <> · <b>{nota}</b></>}</p>
+/** Encabezado de cada lista: ícono, título, de dónde salen los datos y cuántas hay. */
+function Cabeza({ icono, titulo, fuente, cuenta }) {
+  return <div className="mkv2-cc-cabeza">
+    <span className="mkv2-cc-cabeza-ico" aria-hidden="true">{icono}</span>
+    <div><h3>{titulo}</h3><p>{fuente}</p></div>
+    {cuenta && <span className="mkv2-cc-cuenta">{cuenta}</span>}
   </div>
+}
+
+/** Nombre limpio de una campaña: sin «#79 ·», sin «[NOMBRE]» y con « · » en vez de « - ». */
+export function nombreLimpio(c) {
+  const t = (limpiarCampo(c?.nombre) || textosCampana(c).titulo || `Campaña ${c?.id ?? ''}`)
+    .replace(/^#?\d+\s*[·.-]\s*/, '').replace(/\[[A-ZÁÉÍÓÚÑ_ ]+\]/g, '').replace(/\s+-\s+/g, ' · ').replace(/\s+/g, ' ').trim()
+  return t || `Campaña ${c?.id ?? ''}`
 }
 
 function GraficaCampanas({ lista, pequenas, incluir, setIncluir, metrica, resumen, verCampana, verCorreos, filasDe }) {
@@ -73,11 +80,11 @@ function GraficaCampanas({ lista, pequenas, incluir, setIncluir, metrica, resume
   const filas = ordenarPor(lista.filter((c) => valor(c) !== null), valor)
   const ganadora = filas.find((c) => !pocosDatos(c))
   const maximo = metrica === 'entrega' ? 100 : Math.max(...filas.map(valor), 0) * 1.1 || 1
-  const vista = todas ? filas : filas.slice(0, VISIBLES)
-  const titulo = (c) => `#${c.id} · ${limpiarCampo(c.nombre) || textosCampana(c).titulo}`
-  return <section className="mkv2-grafica">
-    <Cabeza titulo={ganadora ? `${m.titulo}: «${titulo(ganadora)}» (${pct(valor(ganadora))})` : `${m.titulo}: sin datos`}
-      fuente="Por campaña · Totales de Brevo" nota="Totales de Brevo: no se separan por país" />
+  const vista = todas ? filas : filas.slice(0, VISIBLES_RANK)
+  const titulo = (c) => nombreLimpio(c)
+  return <section className="mkv2-grafica mkv2-cc-lista">
+    <Cabeza icono="📨" titulo="Por campaña" fuente="Totales de Brevo · no se separan por país"
+      cuenta={`${numero(filas.length)} ${filas.length === 1 ? 'campaña' : 'campañas'}${incluir ? '' : ' · 20+ envíos'}`} />
     <button type="button" role="switch" aria-checked={incluir} className={`mkv2-interruptor-pill ${incluir ? 'is-on' : ''}`} onClick={() => { setIncluir(!incluir); setTodas(false) }}>
       <i aria-hidden="true" />Incluir campañas pequeñas ({numero(pequenas)})
     </button>
@@ -87,22 +94,21 @@ function GraficaCampanas({ lista, pequenas, incluir, setIncluir, metrica, resume
           const pocos = pocosDatos(c)
           const asunto = sinEmojis(textosCampana(c).asunto)
           return <TarjetaRanking key={`${metrica}-${c.id}`} pos={i + 1} medalla={i < 3 && !pocos} color={m.color(c)} metrica={metrica} base={m.base}
-            titulo={titulo(c)} sub={asunto || undefined} valor={valor(c)} maximo={maximo} abierta={abierta === c.id}
+            titulo={titulo(c)} sub={`#${c.id} · ${fechaCorta(c.fecha)}`} valor={valor(c)} maximo={maximo} abierta={abierta === c.id}
             onClick={() => setAbierta(abierta === c.id ? null : c.id)}
-            tip={`${titulo(c)}\n${asunto}\n${m.boton}: ${pct(valor(c))} ${m.base} · ${numero(c.totales.enviados)} enviados${pocos ? ' · pocos datos' : ''}\nClic para ver el detalle`}
+            tip={`#${c.id} · ${limpiarCampo(c.nombre) || textosCampana(c).titulo}\n${asunto}\n${m.boton}: ${pct(valor(c))} ${m.base} · ${numero(c.totales.enviados)} enviados${pocos ? ' · pocos datos' : ''}\nClic para ver el detalle`}
             chips={<>
-              <span className="mkv2-chip is-cargo">{nombreCargo(c.cargo)}</span>
-              <span className="mkv2-chip">{numero(c.totales.enviados)} enviados</span>
-              <span className="mkv2-chip">{fechaCorta(c.fecha)}</span>
-              {pocos && <span className="mkv2-chip is-pocos">pocos datos</span>}
+              <span className="mkv2-cc-tag">{nombreCargo(c.cargo)}</span>
+              <span>{numero(c.totales.enviados)} enviados</span>
+              {pocos && <span className="mkv2-cc-tag is-pocos">pocos datos</span>}
             </>}>
             <DetalleCampana c={c} filas={filasDe(c.id)} verCampana={verCampana} verCorreos={verCorreos} />
           </TarjetaRanking>
         })}
       </div>
       : <Aviso icono="info" titulo="Sin datos para esta métrica" texto={metrica === 'corregir' ? 'Disponible para campañas con historial importado o enviadas después de activar el webhook.' : 'No hay campañas enviadas con los filtros actuales.'} />}
-    {filas.length > VISIBLES && <div className="mkv2-ver-mas">
-      <button type="button" className="fv2-pildora" onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : `Ver todas (${numero(filas.length)})`}</button>
+    {filas.length > VISIBLES_RANK && <div className="mkv2-ver-mas">
+      <button type="button" className="mkv2-cc-mas" onClick={() => setTodas(!todas)}>{todas ? 'Ver menos ▴' : `Ver las ${numero(filas.length)} ▾`}</button>
     </div>}
   </section>
 }
@@ -118,12 +124,11 @@ function GraficaComerciales({ ejecutivos, campanasConDetalle, metrica, cruce, ha
   const filas = [...ordenarPor(conValor.filter((e) => !e.sinIdentificar), valor), ...conValor.filter((e) => e.sinIdentificar)]
   const ganadora = filas.find((e) => !e.sinIdentificar && !pocos(e))
   const maximo = metrica === 'entrega' ? 100 : Math.max(...filas.map(valor), 0) * 1.1 || 1
-  const vista = todas ? filas : filas.slice(0, VISIBLES)
+  const vista = todas ? filas : filas.slice(0, VISIBLES_RANK)
   const cartera = (e) => (e.sinIdentificar ? 'Correos sin cliente identificado' : e.cartera != null ? `Cartera de ${numero(e.cartera)} clientes` : `${numero(e.clientesAlcanzados)} clientes alcanzados`)
-  return <section className="mkv2-grafica">
-    <Cabeza titulo={ganadora ? `${m.titulo}: ${ganadora.ejecutivo} (${pct(valor(ganadora))})` : `${m.titulo}: sin datos`}
-      fuente={`Por comercial · Detalle por persona · ${numero(campanasConDetalle)} ${campanasConDetalle === 1 ? 'campaña' : 'campañas'}`}
-      nota={hayCartera ? undefined : 'Cartera no disponible: se muestran los clientes alcanzados'} />
+  return <section className="mkv2-grafica mkv2-cc-lista">
+    <Cabeza icono="👤" titulo="Por comercial" fuente={hayCartera ? 'Su cartera de clientes · detalle por persona' : 'Cartera no disponible: se muestran los clientes alcanzados'}
+      cuenta={`${numero(campanasConDetalle)} ${campanasConDetalle === 1 ? 'campaña' : 'campañas'} con detalle`} />
     <p className="mkv2-nota mkv2-grafica-nota">Solo coincidencia exacta con Cumplimiento de Clientes; los posibles por dominio y los que no están en la base quedan en «Sin identificar».</p>
     {cruce && cruce !== 'ok'
       ? <Aviso titulo="Pendiente del cruce" texto="No se pudo leer Cumplimiento de Clientes: no se puede separar por comercial hasta que responda." />
@@ -132,54 +137,72 @@ function GraficaComerciales({ ejecutivos, campanasConDetalle, metrica, cruce, ha
           {vista.map((e, i) => {
             const gris = e.sinIdentificar
             return <TarjetaRanking key={`${metrica}-${e.ejecutivo}`} pos={gris ? '—' : i + 1} medalla={!gris && i < 3 && !pocos(e)} color={gris ? GRIS : m.color(e)} metrica={metrica} base={m.base}
-              titulo={e.ejecutivo} sub={cartera(e)} valor={valor(e)} maximo={maximo} abierta={abierta === e.ejecutivo}
+              titulo={e.ejecutivo} sub={cartera(e).replace(/^Cartera de /, '')} valor={valor(e)} maximo={maximo} abierta={abierta === e.ejecutivo}
               onClick={() => setAbierta(abierta === e.ejecutivo ? null : e.ejecutivo)}
               tip={`${e.ejecutivo}\n${cartera(e)}\n${m.boton}: ${pct(valor(e))} ${m.base} · ${numero(e.totales.enviados)} enviados a su cartera en ${numero(e.campanas.length)} campañas${pocos(e) ? ' · pocos datos' : ''}\nClic para ver el detalle`}
               chips={<>
-                {textoPaises(e.paises) && <span className="mkv2-chip is-cargo">{textoPaises(e.paises)}</span>}
-                <span className="mkv2-chip">{numero(e.totales.enviados)} enviados</span>
-                {pocos(e) && <span className="mkv2-chip is-pocos">pocos datos</span>}
+                {textoPaises(e.paises) && <span className="mkv2-cc-tag is-pais">{textoPaises(e.paises)}</span>}
+                <span>{numero(e.totales.enviados)} enviados</span>
+                {pocos(e) && <span className="mkv2-cc-tag is-pocos">pocos datos</span>}
               </>}>
               <DetalleEjecutivo e={e} campanaDe={campanaDe} verCartera={verCartera} />
             </TarjetaRanking>
           })}
         </div>
         : <Aviso icono="info" titulo="Sin detalle por persona" texto="No hay campañas con historial importado o webhook en los filtros actuales." />}
-    {filas.length > VISIBLES && <div className="mkv2-ver-mas">
-      <button type="button" className="fv2-pildora" onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : `Ver todas (${numero(filas.length)})`}</button>
+    {filas.length > VISIBLES_RANK && <div className="mkv2-ver-mas">
+      <button type="button" className="mkv2-cc-mas" onClick={() => setTodas(!todas)}>{todas ? 'Ver menos ▴' : `Ver los ${numero(filas.length)} ▾`}</button>
     </div>}
   </section>
 }
 
-/** Las dos gráficas con un solo selector de métrica, la nota y los 3 cuadritos (de las campañas). */
+// 17/12/2026: qué significa cada medida en palabras sencillas, si más alto es mejor y su ícono.
+const EXPLICA = {
+  entrega: { ico: '✉️', texto: 'de cada 100 correos enviados, cuántos llegaron al buzón. La meta es 90.', alto: true },
+  apertura: { ico: '👁', texto: 'de cada 100 correos entregados, cuántos se abrieron (incluye las aperturas automáticas de Apple).', alto: true },
+  clic: { ico: '🖱', texto: 'de cada 100 correos entregados, cuántos tuvieron clic en algún enlace.', alto: true },
+  rebote: { ico: '↩︎', texto: 'de cada 100 correos enviados, cuántos rebotaron (temporal o duro).', alto: false },
+  corregir: { ico: '✏️', texto: 'de cada 100 correos enviados, cuántas direcciones hay que corregir.', alto: false },
+}
+
+/** Las dos listas con un solo selector de medida, su explicación y 4 cuadritos de resumen (de las campañas). */
 function Rendimiento({ lista, pequenas, incluir, setIncluir, resumen, metricaInicial, verCampana, verCorreos, filasDe, campanaDe, verCartera, ejecutivos, campanasConDetalle, cruce, hayCartera }) {
   const [metrica, setMetrica] = useState(METRICAS[metricaInicial] ? metricaInicial : 'entrega')
-  const solidas = lista.filter((c) => !pocosDatos(c))
-  const porEntrega = ordenarPor(solidas.filter((c) => c.tasas.entrega !== null), (c) => c.tasas.entrega)
-  const porApertura = ordenarPor(solidas.filter((c) => c.tasas.apertura !== null), (c) => c.tasas.apertura)
+  const m = METRICAS[metrica]
+  const ex = EXPLICA[metrica]
+  const valor = metrica === 'corregir' ? (c) => porCorregirCampana(c, resumen) : m.campana
+  const solidas = lista.filter((c) => !pocosDatos(c) && valor(c) !== null && valor(c) !== undefined)
+  const orden = ordenarPor(solidas, valor)
+  const mejor = ex.alto ? orden[0] : orden.at(-1)
+  const peor = ex.alto ? orden.at(-1) : orden[0]
+  const promedio = solidas.length ? solidas.reduce((n, c) => n + valor(c), 0) / solidas.length : null
+  const sobre = metrica === 'entrega' ? solidas.filter((c) => valor(c) >= 90).length : solidas.filter((c) => (ex.alto ? valor(c) >= promedio : valor(c) <= promedio)).length
   const cuadritos = [
-    { titulo: 'Mejor entrega', c: porEntrega[0], v: (c) => c.tasas.entrega, color: COLOR_MAILING.entregados, claro: '#6fd3a6' },
-    { titulo: 'Mejor apertura', c: porApertura[0], v: (c) => c.tasas.apertura, color: COLOR_MAILING.apertura, claro: '#8fc4f0' },
-    { titulo: 'Entrega más baja', c: porEntrega.at(-1), v: (c) => c.tasas.entrega, color: COLOR_MAILING.duro, claro: '#ff8a99' },
+    { t: 'Promedio', v: promedio == null ? '—' : <Pct n={promedio} />, sub: `${numero(solidas.length)} campañas`, c: COLOR_MAILING.entregados },
+    { t: metrica === 'entrega' ? 'Cumplen la meta (90 %)' : ex.alto ? 'Arriba del promedio' : 'Abajo del promedio', v: `${numero(sobre)} de ${numero(solidas.length)}`,
+      sub: solidas.length ? `${pct(porcentaje(sobre, solidas.length))} de las campañas` : '', c: COLOR_MAILING.amarillo },
+    { t: '🏆 La mejor', campana: mejor, c: '#ffd36b' },
+    { t: '⚠ La más baja', campana: peor, c: COLOR_MAILING.duro },
   ]
-  return <Tarjeta titulo="Rendimiento de campañas y comerciales" sub="Clic en una tarjeta para ver su detalle ahí mismo · otro clic lo cierra"
-    acciones={<div className="mkv2-segmento" role="tablist" aria-label="Comparar por">
+  return <Tarjeta titulo="Rendimiento de campañas y comerciales" sub="Elegí qué querés comparar · clic en una fila para ver su detalle ahí mismo · otro clic lo cierra">
+    <div className="mkv2-cc-medidas" role="tablist" aria-label="Comparar por">
       {Object.entries(METRICAS).map(([k, v]) => <button key={k} type="button" role="tab" aria-selected={metrica === k}
-        className={metrica === k ? 'is-activo' : ''} onClick={() => setMetrica(k)}>{v.boton}</button>)}
-    </div>}>
-    {metrica === 'entrega' && <div className="mkv2-rank-herramientas"><LeyendaSemaforo /></div>}
-    <div className="mkv2-dos-graficas">
+        className={metrica === k ? 'is-activo' : ''} onClick={() => setMetrica(k)}><span aria-hidden="true">{EXPLICA[k].ico}</span>{v.boton}</button>)}
+    </div>
+    <p className="mkv2-cc-explica">📖 <b>{m.boton}</b> = {ex.texto} <b>{ex.alto ? 'Más alto es mejor.' : 'Más bajo es mejor.'}</b></p>
+    <div className="mkv2-cc-resumen">
+      {cuadritos.map((q) => q.campana !== undefined
+        ? <button key={q.t} type="button" className="mkv2-cc-kpi is-clic" style={{ '--c': q.c }} disabled={!q.campana} onClick={q.campana ? () => verCampana(q.campana) : undefined}
+          data-tip={q.campana ? `${textosCampana(q.campana).unaLinea}\nClic para ver solo esta en Resultados` : undefined}>
+          <small>{q.t}</small><b>{q.campana ? <Pct n={valor(q.campana)} /> : '—'}</b><em>{q.campana ? `#${q.campana.id} · ${nombreLimpio(q.campana)}` : 'Sin datos'}</em></button>
+        : <div key={q.t} className="mkv2-cc-kpi" style={{ '--c': q.c }}><small>{q.t}</small><b>{q.v}</b><em>{q.sub}</em></div>)}
+    </div>
+    <div className="mkv2-dos-graficas mkv2-cc-dos">
       <GraficaCampanas lista={lista} pequenas={pequenas} incluir={incluir} setIncluir={setIncluir} metrica={metrica} resumen={resumen} verCampana={verCampana} verCorreos={verCorreos} filasDe={filasDe} />
       <GraficaComerciales ejecutivos={ejecutivos} campanasConDetalle={campanasConDetalle} metrica={metrica} cruce={cruce} hayCartera={hayCartera} campanaDe={campanaDe} verCartera={verCartera} />
     </div>
+    {metrica === 'entrega' && <div className="mkv2-cc-ley"><LeyendaSemaforo /><span>┃ línea blanca = meta 90 %</span></div>}
     <p className="mkv2-nota mkv2-pie">Una diferencia entre asuntos no demuestra por sí sola que un asunto causó mejores resultados: las audiencias y los tamaños de campaña pueden ser diferentes.</p>
-    <div className="mkv2-cuadritos">
-      {cuadritos.map((q) => <button type="button" key={q.titulo} className="mkv2-cuadrito" style={{ '--c': q.color, '--c2': q.claro }} disabled={!q.c}
-        onClick={q.c ? () => verCampana(q.c) : undefined} data-tip={q.c ? `${q.titulo}: ${textosCampana(q.c).unaLinea} · ${pct(q.v(q.c))}` : undefined}>
-        <small>{q.titulo}</small>
-        {q.c ? <><TituloCampana campana={q.c} fecha={false} /><span className="mkv2-cuadrito-num"><Pct n={q.v(q.c)} /></span></> : <span className="fv2-tenue">Sin datos</span>}
-      </button>)}
-    </div>
   </Tarjeta>
 }
 

@@ -1,0 +1,59 @@
+/* Canales de marketing · Mailing · Comparar campañas → «Rendimiento de campañas y comerciales» (17/12/2026, Keily:
+   «que se mire más linda y fácil de entender»): medidas grandes con explicación, 4 cuadritos de resumen y filas
+   compactas. Archivo propio: no cambia el CSS compartido. */
+.mkv2 .mkv2-cc-medidas { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.mkv2 .mkv2-cc-medidas button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; font: inherit; font-size: 13px; font-weight: 800; color: #cdd3de; cursor: pointer;
+  border-radius: 99px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .1); transition: background .15s, border-color .15s, transform .15s; }
+.mkv2 .mkv2-cc-medidas button:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, .25); color: #fff; }
+.mkv2 .mkv2-cc-medidas button.is-activo { color: #fff; background: linear-gradient(135deg, #18935f, #0f6e46); border-color: #18935f; box-shadow: 0 6px 18px -8px #18935f; }
+.mkv2 .mkv2-cc-explica { margin: 0 0 12px; padding: 8px 12px; font-size: 12.5px; color: #cdd3de; border-radius: 10px; background: rgba(24, 147, 95, .08); border: 1px dashed rgba(24, 147, 95, .45); }
+.mkv2 .mkv2-cc-explica b { color: #8ff0c2; }
+
+.mkv2 .mkv2-cc-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+@media (max-width: 1100px) { .mkv2 .mkv2-cc-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mkv2 .mkv2-cc-kpi { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 10px 12px; overflow: hidden; text-align: left; font: inherit; color: inherit;
+  border-radius: 12px; background: #1b202a; border: 1px solid rgba(255, 255, 255, .08); }
+.mkv2 .mkv2-cc-kpi::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--c); }
+.mkv2 .mkv2-cc-kpi.is-clic { cursor: pointer; transition: transform .15s, border-color .15s; }
+.mkv2 .mkv2-cc-kpi.is-clic:hover:not(:disabled) { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+.mkv2 .mkv2-cc-kpi small { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fv2-tenue); }
+.mkv2 .mkv2-cc-kpi b { font-size: 22px; font-weight: 900; line-height: 1.2; }
+.mkv2 .mkv2-cc-kpi em { font-style: normal; font-size: 11.5px; color: var(--fv2-tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.mkv2 .mkv2-cc-dos { gap: 14px; }
+.mkv2 .mkv2-cc-lista { padding: 12px; border-radius: 14px; background: rgba(0, 0, 0, .18); border: 1px solid rgba(255, 255, 255, .07); }
+.mkv2 .mkv2-cc-cabeza { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mkv2 .mkv2-cc-cabeza-ico { display: grid; place-items: center; width: 32px; height: 32px; flex: none; font-size: 16px; border-radius: 10px; background: rgba(255, 255, 255, .06); }
+.mkv2 .mkv2-cc-cabeza h3 { margin: 0; font-size: 14.5px; }
+.mkv2 .mkv2-cc-cabeza p { margin: 0; font-size: 11.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-cc-cuenta { margin-left: auto; font-size: 11px; color: var(--fv2-tenue); white-space: nowrap; }
+
+.mkv2 .mkv2-cc-item { margin-bottom: 4px; border-radius: 11px; border: 1px solid transparent; transition: border-color .15s; }
+.mkv2 .mkv2-cc-item.is-abierta { border-color: #c59600; background: rgba(197, 150, 0, .05); }
+.mkv2 .mkv2-cc-fila { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(90px, 160px) 68px; gap: 10px; align-items: center; padding: 8px 10px; font: inherit; color: inherit;
+  text-align: left; cursor: pointer; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .025); transition: background .15s; animation: mkv2-cc-entra .3s ease both; }
+.mkv2 .mkv2-cc-fila:hover { background: color-mix(in srgb, var(--a) 10%, rgba(255, 255, 255, .03)); }
+.mkv2 .mkv2-cc-item.is-abierta .mkv2-cc-fila { background: rgba(197, 150, 0, .1); }
+.mkv2 .mkv2-cc-pos { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; font-weight: 900; color: var(--fv2-tenue); background: #252b37; }
+.mkv2 .mkv2-cc-pos.is-m1 { color: #1a1300; background: linear-gradient(135deg, #ffd36b, #d9a520); }
+.mkv2 .mkv2-cc-pos.is-m2 { color: #1a1300; background: linear-gradient(135deg, #e6e9ef, #a9b0bd); }
+.mkv2 .mkv2-cc-pos.is-m3 { color: #1a1300; background: linear-gradient(135deg, #f0b48a, #c27a48); }
+.mkv2 .mkv2-cc-nombre { min-width: 0; display: flex; flex-direction: column; }
+.mkv2 .mkv2-cc-nombre b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkv2 .mkv2-cc-nombre small { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fv2-tenue); white-space: nowrap; overflow: hidden; }
+.mkv2 .mkv2-cc-sub { overflow: hidden; text-overflow: ellipsis; opacity: .8; }
+.mkv2 .mkv2-cc-tag { flex: none; font-size: 10px; font-weight: 800; padding: 0 7px; border-radius: 99px; background: rgba(79, 143, 216, .18); color: #8bb8ff; }
+.mkv2 .mkv2-cc-tag.is-pais { background: rgba(63, 207, 142, .15); color: #6fe0bd; }
+.mkv2 .mkv2-cc-tag.is-pocos { background: rgba(255, 255, 255, .08); color: var(--fv2-tenue); }
+.mkv2 .mkv2-cc-pista { position: relative; height: 9px; border-radius: 99px; background: #252b37; }
+.mkv2 .mkv2-cc-pista i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--a) 45%, #000), var(--a));
+  transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+.mkv2 .mkv2-cc-pista u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; opacity: .75; border-radius: 2px; }
+.mkv2 .mkv2-cc-valor { text-align: right; }
+.mkv2 .mkv2-cc-valor b { display: block; font-size: 15px; font-weight: 900; color: color-mix(in srgb, var(--a) 70%, #fff); }
+.mkv2 .mkv2-cc-valor small { font-size: 10px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-cc-acordeon { margin: 0 6px 8px; }
+.mkv2 .mkv2-cc-mas { padding: 5px 14px; font: inherit; font-size: 12px; font-weight: 800; color: #8bb8ff; cursor: pointer; border-radius: 99px; background: rgba(79, 143, 216, .1); border: 1px solid rgba(79, 143, 216, .35); }
+.mkv2 .mkv2-cc-ley { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--fv2-tenue); }
+@keyframes mkv2-cc-entra { from { opacity: 0; transform: translateY(3px); } }
+@media (max-width: 700px) { .mkv2 .mkv2-cc-fila { grid-template-columns: 26px minmax(0, 1fr) 60px; } .mkv2 .mkv2-cc-pista { display: none; } }

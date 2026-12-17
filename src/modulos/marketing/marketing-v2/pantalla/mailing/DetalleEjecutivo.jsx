@@ -12,6 +12,7 @@ import { detalleCartera } from '../../datos/porEjecutivo.js'
 import { ejecutivosConPersonas, resumenRebotes } from '../../datos/rebotes.js'
 import { guardarLibreta, leerLibreta } from './Ejecutivos.jsx'
 import { VentanaEjecutivo } from './PorCorregir.jsx'
+import { QuienAbrio } from './QuienAbrio.jsx'
 
 const MAXIMO = 6
 const CLASE_SEMAFORO = { verde: 'is-verde', amarillo: 'is-ambar', rojo: 'is-rojo' }
@@ -97,6 +98,8 @@ export function DetalleEjecutivo({ e, campanaDe, verCartera }) {
         })}
       </div>
     </section>
+
+    <QuienAbrio filas={e.filas} ejecutivo={e.ejecutivo} campanaDe={campanaDe} />
 
     {!e.sinIdentificar && <div className="mkv2-ej-aviso">
       <b>{numero(t.corregir)} por corregir</b>
