@@ -6,6 +6,7 @@ import { numero, pct } from './calculos.js'
 import { COLOR_RED, dinero, FORMATOS, MARCAS, nombreCampana, nombreMes, PAISES, REDES, resumenPublicaciones, tituloLimpio } from './redes.js'
 import { costoPorLead, esCerrado, etiquetaEtapa, SIN_DATO_PROSPEKT } from './redesLeads.js'
 import { avisoSinReunion, textoReunion } from './leadsReunion.js'
+import { fichasPublicaciones, filasGaleria } from './fichasPublicaciones.js'
 
 const ROSA = '#d6589b'
 const fechaCorta = (f) => (f ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}` : '—')
@@ -36,12 +37,16 @@ export function detallePublicacion(p, leadsEstimados = []) {
 }
 
 /** Una marca (¿Qué marca va mejor?, fila de la tabla por país y marca). */
-export function detalleMarca(marca, { items = [], cuentas = [], mes, alcance = 0, alcanceAnt = null, textoAnt = '', leads = [] }) {
+export function detalleMarca(marca, { items = [], cuentas = [], mes, alcance = 0, alcanceAnt = null, textoAnt = '', leads = [], detalleDe = null }) {
   const m = MARCAS[marca]
   const pubs = items.filter((p) => p.marca === marca)
   const s = resumenPublicaciones(pubs)
   const ctas = cuentas.filter((c) => c.marca === marca)
-  const top = pubs.filter((p) => p.estado === 'publicada').sort((a, b) => b.interacciones - a.interacciones).slice(0, 5)
+  // 17/12/2026: todas las publicaciones del mes con su imagen y cada métrica contra el promedio de la marca.
+  const publicadas = pubs.filter((p) => p.estado === 'publicada')
+  const { fichas, promedios } = fichasPublicaciones(publicadas)
+  const arriba = fichas.filter((f) => (f.puntaje ?? 0) >= 100).length
+  const mejor = fichas[0]
   return {
     etiqueta: 'Marca', titulo: m.nombre, chips: [PAISES[m.pais], nombreMes(mes)],
     kpis: [
@@ -53,8 +58,16 @@ export function detalleMarca(marca, { items = [], cuentas = [], mes, alcance = 0
     ],
     bloques: [
       { t: 'Alcance por cuenta', filas: ctas.map((c) => ({ l: red(c.red), v: numero(c.metricas?.[mes]?.alcanceDiario ?? 0), n: c.metricas?.[mes]?.alcanceDiario ?? 0, c: COLOR_RED[c.red], sub: `${numero(c.seguidores)} seguidores` })) },
-      { t: 'Mejores publicaciones', vacio: 'Sin publicaciones este mes', filas: top.map((p) => ({ l: tituloLimpio(p.titulo), tip: p.titulo, v: numero(p.interacciones), n: p.interacciones, c: COLOR_RED[p.red], sub: `${red(p.red)} · ${fechaCorta(p.fecha)}`, ir: detallePublicacion(p) })) },
+      { t: '¿Cuántas le ganaron al promedio?', grafica: 'dona', centro: `${numero(arriba)}/${numero(fichas.length)}`, centroSub: 'arriba', filas: [
+        { l: 'Arriba del promedio', v: numero(arriba), n: arriba, c: '#3fcf8e' },
+        { l: 'Abajo del promedio', v: numero(fichas.length - arriba), n: fichas.length - arriba, c: '#f0866b' },
+      ] },
+      { t: `Todas las publicaciones del mes · ${numero(fichas.length)} · de la mejor a la peor`, grafica: 'galeria', ancho: true, vacio: 'Sin publicaciones este mes',
+        filas: filasGaleria(publicadas, detalleDe ?? ((p) => detallePublicacion(p))) },
     ],
+    texto: mejor ? `La mejor del mes fue «${tituloLimpio(mejor.p.titulo)}» (${red(mejor.p.red)}, ${fechaCorta(mejor.p.fecha)}) con ${numero(mejor.p.alcance)} de alcance y ${numero(mejor.p.interacciones)} interacciones. ${numero(arriba)} de ${numero(fichas.length)} publicaciones quedaron arriba del promedio de la marca (por publicación: ${numero(Math.round(promedios.alcance ?? 0))} de alcance y ${pct(promedios.tasa)} de tasa de interacción).` : '',
+    nota: 'Cada métrica se compara con el promedio de las publicaciones de esta marca en el mes. Clic en una publicación para ver su detalle.',
+    ancho: true,
   }
 }
 

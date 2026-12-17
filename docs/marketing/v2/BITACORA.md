@@ -2,6 +2,20 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-17 · Redes: detalle de marca con imágenes, tabla semanal en Resumen y «¿Cómo lanzar la próxima publicación?»
+
+- **Detalle de marca** (clic en «¿Qué marca va mejor?»): ahora muestra todas las publicaciones del mes en galería, con su
+  imagen, puesto, puntaje (100 = promedio de la marca) y cada métrica (alcance, interacciones, tasa, clics, comentarios,
+  compartidos, guardados) en verde o rojo contra el promedio. Dona «¿Cuántas le ganaron al promedio?». Nuevo bloque
+  `galeria` en `pantalla/redes/Detalle.jsx`; cálculo en `datos/fichasPublicaciones.js` (con pruebas).
+- **Resumen**: «Publicaciones hechas por semana · meta 3 por marca» pasó de Publicaciones al Resumen y reemplaza a
+  «Publicaciones hechas por país y marca» (eran la misma información). Ganó la columna **Leads calificados** (Guatemala
+  con los «sin marca» de GT; los de El Salvador sin marca van en el total) y clic en la marca abre su mes.
+- **Publicaciones**: nueva tarjeta «¿Cómo lanzar la próxima publicación?» (`pantalla/redes/ComoLanzar.jsx`): qué día,
+  a qué hora, qué largo de texto, con o sin llamado a la acción y con o sin hashtags les funcionó mejor (índice = mitad
+  alcance por publicación, mitad tasa de interacción; mínimo 2 publicaciones para ganar) y «la receta del mes». Clic en
+  una opción = sus publicaciones en galería. No se pidió nada nuevo a Meta (la imagen ya llegaba).
+
 ## 2026-12-17 · Redes: cada país en su moneda (Guatemala en Q, El Salvador en US$)
 - Anuncios: nueva tarjeta «Estado de la cuenta en Meta» (cambios del mes, recomendaciones de Meta con puntaje si lo da, anuncios rechazados/con problemas/en revisión) y vista previa del anuncio (miniatura en Campañas e imagen en la ventana de cada campaña). Ruta nueva `estado-cuenta` (`server/redes/saludCuenta.js`) + pruebas con datos inventados. Consultas a Meta por confirmar con Keily (REDES.md 7.13).
 - Resumen → «Año» pasa a «Histórico»: casillas de meses (salteados), Guatemala contra El Salvador mes a mes cada uno en su moneda (inversión, mensajes, costo por mensaje, leads calificados, alcance, publicaciones), cambio contra el mes anterior, alertas de cambios fuertes y tabla por país con no calificados. El año completo (gráfica y tabla) sigue abajo. Nuevo `datos/historico.js` + pruebas con datos inventados.
