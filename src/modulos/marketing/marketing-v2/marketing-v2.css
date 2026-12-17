@@ -1729,6 +1729,43 @@
 .mkv2 .mkv2-redes-mes { width: auto; min-width: 150px; height: 32px; }
 .mkv2 .mkv2-redes-vista { --c: #7fb0f0; margin-bottom: 12px; }
 .mkv2 .mkv2-redes-sin-datos { font-size: 10.5px; font-weight: 500; color: var(--fv2-tenue); }
+.mkv2 .mkv2-hist-meses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.mkv2 .mkv2-hist-mes { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 12px; font-weight: 600; color: var(--fv2-tenue); background: #0e1117; border: 1px solid rgba(255, 255, 255, .08); border-radius: 999px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.mkv2 .mkv2-hist-mes input { width: 13px; height: 13px; margin: 0; accent-color: #9085e9; }
+.mkv2 .mkv2-hist-mes.is-activo { color: #fff; background: rgba(144, 133, 233, .2); border-color: rgba(144, 133, 233, .55); }
+.mkv2 .mkv2-hist-mes:focus-within { outline: 2px solid #9085e9; outline-offset: 2px; }
+.mkv2 .mkv2-hist-atajos { display: inline-flex; gap: 6px; margin-left: auto; }
+.mkv2 .mkv2-hist-atajos button { padding: 4px 10px; font: inherit; font-size: 11.5px; color: #b9b2f5; background: none; border: 1px dashed rgba(144, 133, 233, .4); border-radius: 999px; cursor: pointer; }
+.mkv2 .mkv2-hist-paneles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 6px; }
+.mkv2 .mkv2-hist-paneles.is-uno { grid-template-columns: 1fr; }
+.mkv2 .mkv2-hist-panel { padding: 12px 14px; border-radius: 12px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 14%, transparent), rgba(255, 255, 255, .02) 55%); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); }
+.mkv2 .mkv2-hist-panel header { display: flex; align-items: baseline; gap: 8px; }
+.mkv2 .mkv2-hist-panel header > b { font-size: 15px; }
+.mkv2 .mkv2-hist-panel header small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-hist-total { margin-left: auto; font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-hist-total b { font-size: 16px; color: var(--c); }
+.mkv2 .mkv2-hist-graf { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; height: 200px; margin-top: 10px; }
+.mkv2 .mkv2-hist-col { display: grid; grid-template-rows: 18px 1fr 18px 16px; gap: 3px; height: 100%; padding: 0; font: inherit; color: inherit; text-align: center; background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.mkv2 .mkv2-hist-col:hover { background: rgba(255, 255, 255, .04); }
+.mkv2 .mkv2-hist-valor { font-size: 11px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mkv2 .mkv2-hist-barra { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.mkv2 .mkv2-hist-barra i { display: block; width: min(64%, 46px); min-height: 2px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 35%, transparent)); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); transform-origin: bottom; animation: mkv2-hist-crece .7s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes mkv2-hist-crece { from { transform: scaleY(0); } }
+.mkv2 .mkv2-hist-col small { font-size: 11px; color: var(--fv2-tenue); text-transform: capitalize; }
+.mkv2 .mkv2-hist-cambio { display: inline-block; margin-left: 4px; font-size: 10.5px; font-style: normal; font-weight: 700; color: var(--fv2-tenue); white-space: nowrap; }
+.mkv2 .mkv2-hist-cambio.is-bien { color: #5fd39a; }
+.mkv2 .mkv2-hist-cambio.is-mal { color: #f08a96; }
+.mkv2 .mkv2-hist-cambio.is-sin { opacity: .5; }
+.mkv2 .mkv2-hist-col .mkv2-hist-cambio { margin-left: 0; }
+.mkv2 .mkv2-hist-alertas { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.mkv2 .mkv2-hist-alerta { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font: inherit; font-size: 12.5px; text-align: left; color: inherit; border-radius: 10px; border: 1px solid transparent; cursor: pointer; }
+.mkv2 .mkv2-hist-alerta.is-mal { background: rgba(217, 95, 110, .1); border-color: rgba(217, 95, 110, .3); }
+.mkv2 .mkv2-hist-alerta.is-bien { background: rgba(24, 147, 95, .1); border-color: rgba(95, 211, 154, .25); }
+.mkv2 .mkv2-hist-alerta.is-info { background: rgba(127, 176, 240, .08); border-color: rgba(127, 176, 240, .25); }
+.mkv2 .mkv2-hist-th-pais { text-align: center; color: var(--c); border-bottom: 2px solid var(--c); }
+.mkv2 .mkv2-hist-tabla td.num { white-space: nowrap; }
+@media (max-width: 900px) { .mkv2 .mkv2-hist-paneles { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .mkv2 .mkv2-hist-barra i { animation: none; } }
 .mkv2 .mkv2-anio-graf { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; height: 190px; margin: 14px 0 12px; }
 .mkv2 .mkv2-anio-col { display: grid; grid-template-rows: 16px 1fr 16px; gap: 4px; height: 100%; padding: 0; font: inherit; color: inherit; text-align: center; background: none; border: 0; border-radius: 6px; cursor: pointer; }
 .mkv2 .mkv2-anio-col:hover { background: rgba(255, 255, 255, .03); }
