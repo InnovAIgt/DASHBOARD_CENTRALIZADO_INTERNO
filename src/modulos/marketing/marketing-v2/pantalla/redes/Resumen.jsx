@@ -5,12 +5,12 @@
 import { Fragment, useMemo, useState } from 'react'
 import { numero, pct } from '../../datos/calculos.js'
 import {
-  alcancePorMarca, COLOR_RED, dinero, filtrarRedes, FORMATOS, MARCAS, mesActualGt, metricasCuentas, nombreMes, REDES,
+  alcancePorMarca, COLOR_RED, dinero, filtrarRedes, MARCAS, mesActualGt, metricasCuentas, nombreMes, REDES,
   resumenPublicaciones, seguidores, separarReclutamiento, serieSemanal, tituloLimpio, totalesAnuncios,
 } from '../../datos/redes.js'
 import { detalleCampana, detalleCostoLead, detalleIndicador, detalleMarca, detallePublicacion } from '../../datos/redesDetalle.js'
 import { detalleAlcance, detalleLeads, detalleNoCalificados, detallePauta, detallePublicaciones } from '../../datos/detalleGraficas.js'
-import { costoPorLead, enProceso, esCerrado, leadsDelMes, leadsPorMarca, resumenLeadsRedes, TEXTO_CERRADOS } from '../../datos/redesLeads.js'
+import { costoPorLead, enProceso, esCerrado, leadsDelMes, resumenLeadsRedes, TEXTO_CERRADOS } from '../../datos/redesLeads.js'
 import { dineroDePais, metasConQuetzales, tipoCambioGtq } from '../../datos/monedaPais.js'
 import { diaDeCorte, loImportante, META_COSTO_MENSAJE, mismoPeriodo, programadoVsPublicado, topPublicaciones, variacion } from '../../datos/redesVista.js'
 import { COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/piezas.jsx'
@@ -20,12 +20,10 @@ import { AnioRedes } from './Anio.jsx'
 import { HistoricoRedes } from './Historico.jsx'
 import { useAnioRedes } from '../../datos/useRedesDatos.js'
 import { avisoSinLeads, tarjetasPorPais } from '../../datos/tarjetasPais.js'
-import { columnasDelMes, hechasConMeta, publicacionesDeColumna } from '../../datos/publicacionesSemana.js'
 import { avisoSinReunion, tieneReunion } from '../../datos/leadsReunion.js'
-import { leadsDeMarca } from '../../datos/ventanaMarca.js'
 import { TarjetasPais } from './Seguimiento.jsx'
 import { Bandera } from '../../../flujo-ventas-v2/pantalla/comunes.jsx'
-import { VentanaMarca } from './VentanaMarca.jsx'
+import { TablaSemanalCompacta } from './SemanasPublicaciones.jsx'
 import { IndicadoresPauta } from './IndicadoresPauta.jsx'
 import { PorRedYFormato, QueMarcaVaMejor } from './ContenidoRedes.jsx'
 import { detalleFormato } from '../../datos/contenidoRedes.js'
@@ -54,79 +52,6 @@ const dineroPorMoneda = (porMoneda, campo) => porMoneda.map((m) => dinero(m[camp
 
 /** Número de leads, o «por conectar» mientras Prospekt no responde (con el motivo en el globo). */
 const Leads = ({ listos, n, motivo }) => (listos ? <>{numero(n)}</> : <span className="mkv2-redes-por-conectar" data-tip={motivo || 'Leads de Prospekt por conectar'}>{POR_CONECTAR}</span>)
-
-/**
- * Lo principal que pidió el ingeniero: publicaciones HECHAS por país y marca (RED GT = Guatemala; RED SV y DATA RED =
- * El Salvador) con la META de 14 al mes y los LEADS calificados de Redes. 08/12/2026: reemplaza a «hechas y programadas»
- * (Marketing no programa). «Al día / Atrasada» sale del mismo cálculo que la tabla de semanas (datos/publicacionesSemana.js).
- * Clic en una marca o en una de sus semanas = ventana de la marca (VentanaMarca.jsx).
- */
-export function TablaHechasMeta({ items, mes, hoy, marcas, filtros, leads, alAbrirMarca, alAbrirSemana, detalleDe = detallePublicacion }) {
-  const abrir = useDetalle()
-  const paises = hechasConMeta(items, mes, hoy, marcas)
-  const cols = columnasDelMes(mes, hoy)
-  const encabezados = [...cols.semanas.map((s) => ({ ...s, corto: `S${s.n}` })), cols.flotantes ? { ...cols.flotantes, n: 'flot', corto: 'Flot.' } : null]
-  const mesCorto = nombreMes(mes).split(' ')[0].slice(0, 3).toLowerCase()
-  const pm = leads.listos ? leadsPorMarca(leads.delMes) : null
-  const celdaLeads = (n, extra = '') => <td className="num mkv2-redes-leads-celda"><Leads listos={leads.listos} n={n} motivo={leads.motivo} />{extra && <small> {extra}</small>}</td>
-  const barra = (x, rojo) => <span className="mkv2-v7-meta-celda"><b>{numero(x.hechas)}<small> de {numero(x.meta)}</small></b>
-    <span className="mkv2-v7-barra"><i className={rojo ? 'is-rojo' : ''} style={{ width: `${Math.min(100, x.meta ? (x.hechas / x.meta) * 100 : 0)}%` }} /></span></span>
-  const tipMeta = `Meta: 3 por semana (acumulado 3 · 6 · 9 · 12) + 2 flotantes = 14 al mes por marca. Facebook e Instagram cuentan por separado, sin historias.${filtros.red ? ' Con el filtro de red se cuenta solo esa red; la meta no cambia.' : ''}`
-  const TEXTO = { cumplio: 'cumplió', falto: 'faltó', en_curso: 'semana en curso', futura: 'todavía no llega', opcional: 'opcionales', total: '' }
-  // Una cajita por semana: número de hechas, color del resultado; clic = sus publicaciones (no abre el detalle de la marca).
-  const celdaSemana = (s, marcasFila, nombre) => {
-    if (!s) return <td className="mkv2-v7-sem-td"><span className="mkv2-v7-sem is-futura" data-tip="Este mes no tiene días flotantes">—</span></td>
-    const titulo = s.n === 'flot' ? 'Flotantes' : `Semana ${s.n}`
-    const tip = `${nombre} · ${titulo} · ${s.desde}–${s.hasta} ${mesCorto} · ${s.resultado === 'futura' ? 'todavía no llega' : `${numero(s.hechas)} de ${numero(s.meta)}${TEXTO[s.resultado] ? ` · ${TEXTO[s.resultado]}` : ''}`}${s.resultado === 'futura' ? '' : ' · clic para ver sus publicaciones'}`
-    const clase = `mkv2-v7-sem is-${s.resultado === 'cumplio' && s.n === 'flot' ? 'cumplio' : s.resultado}`
-    if (s.resultado === 'futura') return <td className="mkv2-v7-sem-td"><span className={clase} data-tip={tip}>·</span></td>
-    const abrirSemana = (e) => {
-      e.stopPropagation()
-      if (!nombre.startsWith('Total')) { alAbrirSemana(marcasFila[0], s.n); return } // la fila «Total» sigue con su lista
-      const pubs = publicacionesDeColumna(items, mes, '', s.desde, s.hasta).filter((p) => marcasFila.includes(p.marca)).sort((a, b) => a.fecha.localeCompare(b.fecha))
-      abrir({ etiqueta: 'Publicaciones hechas', titulo: `${nombre} · ${titulo} · ${numero(pubs.length)}`, chips: [`Días ${s.desde}–${s.hasta}`, nombreMes(mes)],
-        bloques: [{ t: 'Publicaciones', vacio: 'No hubo publicaciones en esos días', filas: pubs.map((p) => ({ l: tituloLimpio(p.titulo), tip: p.titulo, v: `${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}`,
-          c: MARCAS[p.marca]?.color, sub: `${MARCAS[p.marca]?.corto} · ${REDES[p.red]} · ${FORMATOS[p.formato] ?? p.formato}`, ir: detalleDe(p) })) }],
-        nota: 'Facebook e Instagram cuentan por separado: una pieza publicada en las dos redes son 2 publicaciones. Las historias no cuentan.' })
-    }
-    return <td className="mkv2-v7-sem-td"><button type="button" className={clase} data-tip={tip} aria-label={tip} onClick={abrirSemana}
-      onKeyDown={(e) => { if (e.key === 'Enter') e.stopPropagation() }}>{numero(s.hechas)}</button></td>
-  }
-  return <div className="fv2-tabla-caja"><table className="fv2-tabla mkv2-tabla mkv2-redes-hechas mkv2-v7-hechas-meta">
-    <thead>
-      <tr><th scope="col">País</th><th scope="col">Marca</th>
-        {encabezados.map((s, i) => <th key={i} scope="col" className={`mkv2-v7-sem-th ${s?.estado === 'en_curso' ? 'is-hoy' : ''}`}
-          data-tip={s ? `${s.n === 'flot' ? 'Flotantes (opcionales, nunca en rojo)' : `Semana ${s.n}`} · ${s.desde}–${s.hasta} ${mesCorto} · meta ${s.meta}` : 'Este mes no tiene días flotantes'}>
-          {s ? <><span>{s.corto}</span><small>{s.desde}–{s.hasta}</small></> : <><span>Flot.</span><small>—</small></>}</th>)}
-        <th scope="col" className="num">Total hechas</th>
-        <th scope="col" className="num" data-tip={tipMeta}>Meta del mes</th>
-        <th scope="col" data-tip="Atrasada = el acumulado de las semanas terminadas está por debajo de 3 · 6 · 9 · 12 (las 2 flotantes son opcionales). Igual que en Publicaciones.">Estado</th>
-        <th scope="col" className="num mkv2-redes-leads-th" data-tip="Leads calificados con origen «PostIAlo Redes Sociales» (Prospekt), por país y mes. En El Salvador, la marca sale de la publicación estimada; si no se sabe, «sin marca».">Leads calificados</th></tr>
-    </thead>
-    <tbody>
-      {paises.map((p) => <Fragment key={p.pais}>
-        {p.marcas.map((x, i) => <tr key={x.marca} className={`mkv2-redes-clic ${filtros.marca === x.marca ? 'is-marcada' : ''}`} tabIndex={0}
-          onClick={() => alAbrirMarca(x.marca)} onKeyDown={(e) => { if (e.key === 'Enter') alAbrirMarca(x.marca) }} data-tip={`${MARCAS[x.marca].nombre} · clic para ver el detalle`}>
-          {i === 0 && <th scope="rowgroup" rowSpan={p.marcas.length + (p.marcas.length > 1 ? 1 : 0)} data-tip={p.nombre} onClick={(e) => e.stopPropagation()}><span className="mkv2-redes-pais">{p.pais}</span>{p.nombre}</th>}
-          <td><span className="mkv2-redes-punto" style={{ background: MARCAS[x.marca].color }} /><b>{MARCAS[x.marca].corto}</b>
-            {!x.hechas && <small className="mkv2-redes-sin-datos"> Sin publicaciones este mes</small>}</td>
-          {x.semanas.map((s, j) => <Fragment key={j}>{celdaSemana(s, [x.marca], MARCAS[x.marca].corto)}</Fragment>)}
-          <td className="num" data-tip={`Facebook ${numero(x.fbHechas)} · Instagram ${numero(x.igHechas)}`}><b>{numero(x.hechas)}</b></td>
-          <td className="num" data-tip={x.faltan ? `Faltan ${numero(x.faltan)} en el mes` : 'Meta del mes cumplida'}>{barra(x, x.atrasada)}</td>
-          <td><em className={`mkv2-v7-estado ${x.atrasada ? 'is-rojo' : 'is-verde'}`}>{x.atrasada ? 'Atrasada' : 'Al día'}</em></td>
-          {celdaLeads(p.pais === 'GT' && pm ? pm.gt + (pm.sinMarca.GT ?? 0) : pm?.[x.marca] ?? 0)}
-        </tr>)}
-        {p.marcas.length > 1 && <tr className="mkv2-redes-subtotal"><td>Total {p.nombre}</td>
-          {p.total.semanas.map((s, j) => <Fragment key={j}>{celdaSemana(s, p.marcas.map((y) => y.marca), `Total ${p.nombre}`)}</Fragment>)}
-          <td className="num" data-tip={`Facebook ${numero(p.total.fbHechas)} · Instagram ${numero(p.total.igHechas)}`}><b>{numero(p.total.hechas)}</b></td>
-          <td className="num">{barra(p.total, false)}</td>
-          <td />
-          {celdaLeads(pm ? p.marcas.reduce((n, x) => n + (pm[x.marca] ?? 0), 0) + (pm.sinMarca[p.pais] ?? 0) : 0, pm?.sinMarca[p.pais] ? `(${numero(pm.sinMarca[p.pais])} sin marca)` : '')}</tr>}
-      </Fragment>)}
-      {!paises.length && <tr><td colSpan={12} className="fv2-tabla-vacia">Sin marcas con estos filtros</td></tr>}
-    </tbody>
-  </table></div>
-}
 
 /** Bloque «Leads de Redes»: del post al cliente (embudo) y leads del mes. */
 function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items, filtros, verAlcance, verMensajes, tcGtq = null }) {
@@ -250,7 +175,6 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const abrir = useDetalle()
   // «Mes elegido» o «Año» (enero → mes actual). El año se pide a Meta SOLO cuando se elige esta opción.
   const [vista, setVista] = useState('mes')
-  const [ventana, setVentana] = useState(null) // ventana de una marca: { marca, inicio }
   const mesActual = mesActualGt()
   const anio = useAnioRedes(mesActual, vista === 'anio')
   const selectorVista = <div className="mkv2-tc-vistas mkv2-redes-vista" role="tablist" aria-label="Ver el mes o el año">
@@ -305,7 +229,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const leadsMes = resumenLeadsRedes(leads.delMes)
   const ctx = { items: base, cuentas, mes: filtros.mes, marcas, anuncios, reclutamiento, alcanceMarca: alcMarca, textoAnt, alcanceAnt: mcAnt?.alcanceDiario ?? null }
   const abrirMarca = (m) => abrir({ ...detalleMarca(m, { items: base, cuentas, mes: filtros.mes, alcance: alcMarca[m] ?? 0, alcanceAnt: alcMarcaAnt?.[m] ?? null, textoAnt,
-    leads: leads.delMes.filter((l) => (m === 'gt' ? l.pais === 'GT' : l.marca === m)) }), acciones: [{ texto: filtros.marca === m ? 'Ver todas las marcas' : 'Filtrar por esta marca', alHacer: () => filtrar({ marca: filtros.marca === m ? '' : m }) }] })
+    leads: leads.delMes.filter((l) => (m === 'gt' ? l.pais === 'GT' : l.marca === m)), detalleDe }), acciones: [{ texto: filtros.marca === m ? 'Ver todas las marcas' : 'Filtrar por esta marca', alHacer: () => filtrar({ marca: filtros.marca === m ? '' : m }) }] })
   // Publicadas: la ventana nueva (15/12/2026, la misma de Publicaciones). Las que «no salieron» siguen con la de antes.
   const detalleDe = useDetallePublicacion({ items: base, leadsMes: leads.delMes, leadsListos: listos, actualizado: datos.actualizado })
   const abrirPub = (p) => abrir(detalleDe(p))
@@ -357,12 +281,8 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
     </div>
     <IndicadoresPauta filtros={filtros} />
 
-    <Tarjeta titulo="Publicaciones hechas por país y marca · meta 14 al mes" sub={`${nombreMes(filtros.mes)} · 3 por semana + 2 flotantes = 14 por marca · Facebook e Instagram cuentan por separado · clic en una marca para ver el detalle`}>
-      <TablaHechasMeta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} leads={leads} detalleDe={detalleDe}
-        alAbrirMarca={(m) => setVentana({ marca: m, inicio: { tipo: 'mes' } })} alAbrirSemana={(m, col) => setVentana({ marca: m, inicio: { tipo: 'semana', col } })} />
-      {ventana && <VentanaMarca marca={ventana.marca} inicio={ventana.inicio} items={base} mes={filtros.mes} hoy={datos.hoy} red={filtros.red} leadsMes={leads.delMes} leadsListos={listos}
-        leadsMarca={leadsDeMarca(leads.delMes, ventana.marca)} detalleDe={detalleDe} onMas={() => { setVentana(null); abrirMarca(ventana.marca) }} onCerrar={() => setVentana(null)} />}
-    </Tarjeta>
+    <TablaSemanalCompacta items={base} mes={filtros.mes} hoy={datos.hoy} marcas={marcas} filtros={filtros} detalleDe={detalleDe}
+      leadsMes={leads.delMes} leadsListos={listos} motivoLeads={leads.motivo} onMas={abrirMarca} />
 
     <div className="mkv2-redes-importantes" aria-label="Lo importante del mes">
       {importante.map((x) => <PildoraImportante key={x.tipo}

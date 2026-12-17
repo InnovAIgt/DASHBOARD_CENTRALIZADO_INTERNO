@@ -158,6 +158,27 @@ function GraficaBloque({ b, onIr }) {
       {b.leyenda && <p className="mkv2-det-linea-ley">{b.leyenda}</p>}
     </div>
   }
+  // 17/12/2026: galería de publicaciones (imagen + cada métrica en verde/rojo contra el promedio del grupo).
+  if (b.grafica === 'galeria') return <>
+    <div className="mkv2-det-gal">
+      {filas.map((f, i) => <article key={i} className={`mkv2-det-gal-pub ${f.ir ? 'mkv2-redes-clic' : ''}`} style={{ '--c': f.c, animationDelay: `${Math.min(i, 12) * 40}ms` }} {...clic(f)}>
+        <span className="mkv2-det-gal-img">
+          {f.img ? <img src={f.img} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : null}
+          <small>Sin imagen</small>
+          <em className={`mkv2-det-gal-puesto ${f.puesto <= 3 ? `is-${f.puesto}` : ''}`}>{f.puesto}</em>
+          <span className={`mkv2-rp-red-chip is-${f.red}`}>{f.red === 'fb' ? 'f' : 'IG'}</span>
+          {f.puntaje != null && <b className={`mkv2-det-gal-nota ${f.puntaje >= 100 ? 'is-arriba' : 'is-abajo'}`} data-tip="100 = igual al promedio (alcance, interacciones y tasa)">{f.puntaje}</b>}
+        </span>
+        <span className="mkv2-det-gal-cuerpo">
+          <b className="mkv2-det-gal-t" data-tip={f.tip ?? f.l}>{f.l}</b>
+          <small>{f.sub}</small>
+          <span className="mkv2-det-gal-mets">{(f.metricas ?? []).map((m) => <span key={m.t} className={`is-${m.nivel}`} data-tip={m.tip}><small>{m.t}</small><b>{m.v}</b></span>)}</span>
+        </span>
+      </article>)}
+      {!filas.length && <p className="mkv2-nota">{b.vacio ?? 'Sin publicaciones'}</p>}
+    </div>
+    {filas.length > 0 && <p className="mkv2-det-gal-ley"><span><i className="is-alto" />muy arriba del promedio</span><span><i className="is-arriba" />arriba</span><span><i className="is-abajo" />abajo</span><span><i className="is-bajo" />muy abajo</span><span>El número grande = puntaje (100 = promedio)</span></p>}
+  </>
   if (b.grafica === 'pubs') return <div className="mkv2-det-pubs">
     <div className="mkv2-det-pubs-cab"><span>#</span><span>{b.cabecera ?? 'Publicación'}</span>{(b.columnas ?? []).map((c) => <span key={c} className="num">{c}</span>)}</div>
     {filas.map((f, i) => <div key={i} className={`mkv2-det-pub ${f.ir ? 'mkv2-redes-clic' : ''}`} {...clic(f)}>
