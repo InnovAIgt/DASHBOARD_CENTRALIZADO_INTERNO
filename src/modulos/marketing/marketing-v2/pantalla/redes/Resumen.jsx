@@ -378,7 +378,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
     {/* 17/12/2026 (David): sin «¿Cumplimos lo programado?» (no se programa); marca y formato muestran lo que rinde. */}
     <div className="mkv2-duo mkv2-cr-duo">
       <PublicacionesPorMarca items={base} marcas={marcas} activa={filtros.marca} onElegir={(m) => setVentana({ marca: m, inicio: { tipo: 'mes' } })} />
-      <PorRedYFormato items={base} activo={filtros.red && filtros.formato ? `${filtros.red}|${filtros.formato}` : ''}
+      <PorRedYFormato items={base} onPub={abrirPub} activo={filtros.red && filtros.formato ? `${filtros.red}|${filtros.formato}` : ''}
         onElegir={(k) => {
           const [red, formato] = k.split('|')
           const puesto = filtros.red === red && filtros.formato === formato
