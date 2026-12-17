@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../assets/css/activaciones.css?v=20261129a">
+  <link rel="stylesheet" href="../../assets/css/activaciones.css?v=20261217a">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261021tokens">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script>document.documentElement.classList.add('act-loading');</script>
@@ -306,6 +306,38 @@
             <div class="anexos-kpi-val" style="color: #e2b422;" id="kpiSimsUsadoCount">—</div>
           </div>
         </div>
+      </section>
+
+      <!-- VOLUMEN DE OPERACIONES PROCESADAS POR TIPO (MENSUAL APILADA / SEMANAL) -->
+      <section class="ops-stack-section" aria-label="Volumen de operaciones procesadas por tipo">
+        <article class="chart-panel" id="panelChartOperacionesTipo">
+          <div class="panel-header ops-panel-header">
+            <div>
+              <div class="panel-title">Volumen de Operaciones por Tipo</div>
+              <div class="chart-sub" id="opsStackSubtitle">Operaciones procesadas divididas en Adiciones, Nuevas y Renovaciones</div>
+            </div>
+            <div class="ops-panel-controls">
+              <div class="ops-totals-strip" id="opsStackSummaryStrip" aria-live="polite"></div>
+              <div class="ops-view-toggle" id="opsStackGranularityToggle" role="group" aria-label="Agrupación de la gráfica">
+                <button type="button" class="ops-view-btn" data-opsview="month" id="btnOpsViewMonth">Por mes</button>
+                <button type="button" class="ops-view-btn" data-opsview="week" id="btnOpsViewWeek">Por semana</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-legend-row" id="opsStackLegendRow"></div>
+
+          <div class="chart-svg-stage ops-svg-stage" id="opsStackWrapper">
+            <div class="ops-scroll-x" id="opsStackScrollWrap">
+              <svg id="opsStackSvg" width="100%" viewBox="0 0 920 340" preserveAspectRatio="xMidYMid meet" style="display:block; width:100%; height:auto;"></svg>
+            </div>
+            <div class="chart-empty-state" id="opsStackEmptyState" style="display:none;">
+              <div class="chart-empty-state-title">Sin datos para este filtro</div>
+              <div class="chart-empty-state-sub" id="opsStackEmptySub">No hay operaciones registradas para el país y período seleccionados.</div>
+            </div>
+            <div class="chart-tooltip-hover" id="opsStackHoverTooltip"></div>
+          </div>
+        </article>
       </section>
 
       <!-- CHARTS: 3 GRÁFICAS COMPARATIVAS EN UNA SOLA FILA -->
@@ -2911,6 +2943,7 @@
     currentFilter.stageQuickFilter = "todos";
     currentFilter.catQuickFilter = "ALL";
     currentFilter.invCondFilter = "ALL";
+    opsStackViewPreference = "auto";
 
     const dFrom = document.getElementById("dateFrom");
     const dTo = document.getElementById("dateTo");
@@ -3679,10 +3712,406 @@
       };
     }
 
+    let opsStackViewPreference = "auto"; // "auto" | "month" | "week"
+
     function renderComparativeCharts() {
+      renderOperacionesTipoChart();
       renderComparativaMensualChart();
       renderCuellosBotellaChart();
       renderEvolucionRadiosChart();
+    }
+
+    function parseIsoYmdUtc(isoStr) {
+      const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return NaN;
+      return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    }
+
+    function formatUtcYmd(ms) {
+      const d = new Date(ms);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(d.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function shiftIsoDays(isoStr, deltaDays) {
+      const ms = parseIsoYmdUtc(isoStr);
+      if (!Number.isFinite(ms)) return isoStr;
+      return formatUtcYmd(ms + deltaDays * 86400000);
+    }
+
+    function getIsoWeekdayMon1(isoStr) {
+      const ms = parseIsoYmdUtc(isoStr);
+      if (!Number.isFinite(ms)) return 1;
+      const dow = new Date(ms).getUTCDay();
+      return dow === 0 ? 7 : dow;
+    }
+
+    function formatCompactDayRangeEs(startIso, endIso) {
+      const [, sm, sd] = startIso.split("-");
+      const [, em, ed] = endIso.split("-");
+      const sDay = parseInt(sd, 10);
+      const eDay = parseInt(ed, 10);
+      const sMon = (MONTH_SHORT_ES[parseInt(sm, 10) - 1] || sm).toLowerCase();
+      const eMon = (MONTH_SHORT_ES[parseInt(em, 10) - 1] || em).toLowerCase();
+      if (sm === em) return sDay === eDay ? `${sDay} ${sMon}` : `${sDay}–${eDay} ${sMon}`;
+      return `${sDay} ${sMon}–${eDay} ${eMon}`;
+    }
+
+    function classifyOpsNegocio(item) {
+      const neg = String((item && item.negocio) || "").trim().toUpperCase();
+      if (neg === "ADICION") return "adicion";
+      if (neg === "VENTA NUEVA") return "nueva";
+      if (neg === "RENOVACION") return "renovacion";
+      return "backup";
+    }
+
+    function buildOpsChartBuckets(items, rangeInfo, mode) {
+      const createEmptyBucket = (key, label, subLabel, fullTitle, isPartial, rangeStart, rangeEnd) => ({
+        key,
+        label,
+        subLabel,
+        fullTitle,
+        isPartial,
+        rangeStart,
+        rangeEnd,
+        adicion: 0,
+        nueva: 0,
+        renovacion: 0,
+        backup: 0,
+        total: 0,
+        altas: 0,
+        equipos: 0
+      });
+
+      const addItemToBucket = (bucket, item) => {
+        const cat = classifyOpsNegocio(item);
+        bucket[cat] += 1;
+        bucket.total += 1;
+        const inv = getItemInventoryData(item);
+        bucket.altas += inv.annexCount || 0;
+        bucket.equipos += getTotalRadiosCount(item) || 0;
+      };
+
+      if (mode === "month") {
+        const bucketMap = new Map();
+        const buckets = rangeInfo.months.map((ym, idx) => {
+          const shortLbl = formatMonthShort(ym);
+          const [monTxt, yrTxt] = shortLbl.split(" ");
+          const prevYr = idx > 0 ? formatMonthShort(rangeInfo.months[idx - 1]).split(" ")[1] : "";
+          const showYr = idx === 0 || yrTxt !== prevYr || rangeInfo.months.length <= 4;
+          const isPartial = rangeInfo.isMonthPartial(ym);
+          const subLabel = isPartial ? "parcial" : (showYr ? `'${yrTxt}` : "");
+          const b = createEmptyBucket(ym, monTxt, subLabel, shortLbl, isPartial, `${ym}-01`, `${ym}-${String(getDaysInMonth(ym)).padStart(2, "0")}`);
+          bucketMap.set(ym, b);
+          return b;
+        });
+
+        items.forEach(item => {
+          const d = getItemFilterDate(item);
+          if (!d) return;
+          const b = bucketMap.get(d.slice(0, 7));
+          if (b) addItemToBucket(b, item);
+        });
+        return buckets;
+      }
+
+      // Modo semanal (semanas Lunes–Domingo recortadas al rango seleccionado)
+      const todayPeriod = getCurrentMonthPeriod();
+      const todayStr = todayPeriod.to;
+      const weekBuckets = [];
+      let cursor = rangeInfo.fromStr;
+      let weekIdx = 0;
+
+      while (cursor && cursor <= rangeInfo.toStr && weekBuckets.length < 110) {
+        weekIdx += 1;
+        const dow = getIsoWeekdayMon1(cursor);
+        const sundayIso = shiftIsoDays(cursor, 7 - dow);
+        const wEnd = sundayIso < rangeInfo.toStr ? sundayIso : rangeInfo.toStr;
+        const isPartial = (cursor <= todayStr && todayStr < sundayIso) || (wEnd === todayStr && getIsoWeekdayMon1(wEnd) < 7);
+        const rangeTxt = formatCompactDayRangeEs(cursor, wEnd);
+        const shortLabel = `Sem ${weekIdx}`;
+        weekBuckets.push(
+          createEmptyBucket(
+            `${cursor}_${wEnd}`,
+            shortLabel,
+            rangeTxt,
+            `${shortLabel} · ${rangeTxt}`,
+            isPartial,
+            cursor,
+            wEnd
+          )
+        );
+        cursor = shiftIsoDays(wEnd, 1);
+      }
+
+      items.forEach(item => {
+        const d = getItemFilterDate(item);
+        if (!d) return;
+        for (let i = 0; i < weekBuckets.length; i += 1) {
+          const b = weekBuckets[i];
+          if (d >= b.rangeStart && d <= b.rangeEnd) {
+            addItemToBucket(b, item);
+            break;
+          }
+        }
+      });
+      return weekBuckets;
+    }
+
+    function renderOperacionesTipoChart() {
+      const svg = document.getElementById("opsStackSvg");
+      const scrollWrap = document.getElementById("opsStackScrollWrap");
+      const emptyEl = document.getElementById("opsStackEmptyState");
+      const emptySubEl = document.getElementById("opsStackEmptySub");
+      const wrapper = document.getElementById("opsStackWrapper");
+      const tooltip = document.getElementById("opsStackHoverTooltip");
+      const subtitle = document.getElementById("opsStackSubtitle");
+      const legendRow = document.getElementById("opsStackLegendRow");
+      const summaryStrip = document.getElementById("opsStackSummaryStrip");
+      const btnMonth = document.getElementById("btnOpsViewMonth");
+      const btnWeek = document.getElementById("btnOpsViewWeek");
+      if (!svg || !wrapper) return;
+
+      const countryScope = currentFilter.pais || "todos";
+      const countryTag = countryScope === "todos" ? "GT + SV" : countryScope;
+      const rangeInfo = getSelectedDateRangeInfo();
+      const isMultiMonth = rangeInfo.months.length > 1;
+      const resolvedMode = opsStackViewPreference === "auto"
+        ? (isMultiMonth ? "month" : "week")
+        : opsStackViewPreference;
+
+      if (btnMonth) btnMonth.classList.toggle("is-active", resolvedMode === "month");
+      if (btnWeek) btnWeek.classList.toggle("is-active", resolvedMode === "week");
+
+      if (subtitle) {
+        const modeText = resolvedMode === "month"
+          ? `Vista mensual (${rangeInfo.months.length} ${rangeInfo.months.length === 1 ? "mes" : "meses"})`
+          : `Vista semanal (${rangeInfo.rangeLabel})`;
+        subtitle.textContent = `${modeText} · ${countryTag} · Total y desglose por Adiciones, Nuevas y Renovaciones`;
+      }
+
+      const opsItems = filteredData;
+      const series = buildOpsChartBuckets(opsItems, rangeInfo, resolvedMode);
+
+      let totOps = 0;
+      let totAdic = 0;
+      let totNueva = 0;
+      let totRenov = 0;
+      let totBackup = 0;
+      series.forEach(b => {
+        totOps += b.total;
+        totAdic += b.adicion;
+        totNueva += b.nueva;
+        totRenov += b.renovacion;
+        totBackup += b.backup;
+      });
+
+      const showBackup = totBackup > 0;
+      const categories = [
+        { key: "adicion", label: "Adic.", fullLabel: "Adiciones", color: "#4f8fd8", textColor: "#7fb0f0" },
+        { key: "nueva", label: "Nuevas", fullLabel: "Nuevas", color: "#2f8f76", textColor: "#3fb898" },
+        { key: "renovacion", label: "Renov.", fullLabel: "Renovaciones", color: "#c59600", textColor: "#e2b422" },
+        ...(showBackup ? [{ key: "backup", label: "Backup", fullLabel: "Backup", color: "#64748b", textColor: "#94a3b8" }] : [])
+      ];
+
+      if (summaryStrip) {
+        summaryStrip.innerHTML = [
+          `<span class="ops-total-item">Total: <strong>${totOps.toLocaleString("es-GT")}</strong></span>`,
+          `<span class="ops-total-sep">|</span>`,
+          `<span class="ops-total-item">Adiciones: <strong style="color:#7fb0f0;">${totAdic.toLocaleString("es-GT")}</strong></span>`,
+          `<span class="ops-total-item">Nuevas: <strong style="color:#3fb898;">${totNueva.toLocaleString("es-GT")}</strong></span>`,
+          `<span class="ops-total-item">Renovaciones: <strong style="color:#e2b422;">${totRenov.toLocaleString("es-GT")}</strong></span>`,
+          ...(showBackup ? [`<span class="ops-total-item">Backup: <strong style="color:#94a3b8;">${totBackup.toLocaleString("es-GT")}</strong></span>`] : [])
+        ].join("");
+      }
+
+      if (legendRow) {
+        const autoNote = opsStackViewPreference === "auto"
+          ? (isMultiMonth ? "Cambio automático a mensual al elegir varios meses" : "Cambio automático a semanal en mes único")
+          : (resolvedMode === "month" ? "Vista mensual manual" : "Vista semanal manual");
+        legendRow.innerHTML = `
+          ${categories.map(c => `<span class="chart-legend-item"><i class="chart-legend-swatch" style="background:${c.color};"></i>${c.fullLabel}</span>`).join("")}
+          <span class="chart-legend-item" style="margin-left:auto; font-size:10px; color:#8b909e;">${escapeHtml(autoNote)}</span>
+        `;
+      }
+
+      if (totOps === 0 || series.length === 0) {
+        if (scrollWrap) scrollWrap.style.display = "none";
+        if (emptyEl) emptyEl.style.display = "flex";
+        if (emptySubEl) emptySubEl.textContent = `No hay operaciones procesadas en ${countryTag} para ${rangeInfo.rangeLabel}.`;
+        if (tooltip) tooltip.style.display = "none";
+        return;
+      }
+
+      if (scrollWrap) scrollWrap.style.display = "block";
+      if (emptyEl) emptyEl.style.display = "none";
+
+      const padL = 78;
+      const padR = 24;
+      const padT = 26;
+      const plotH = 196;
+      const rowH = 17;
+      const xAxisH = 34;
+      const padB = xAxisH + categories.length * rowH + 10;
+      const baseY = padT + plotH;
+      const h = baseY + padB;
+
+      const minSlotW = resolvedMode === "week" ? 72 : 66;
+      const needsWideCanvas = series.length > 13;
+      const w = Math.max(920, padL + series.length * minSlotW + padR);
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.style.width = needsWideCanvas ? `${w}px` : "100%";
+
+      const maxBarTotal = Math.max(1, ...series.map(b => b.total));
+      const rawStep = Math.max(1, (maxBarTotal * 1.16) / 4);
+      const pow10 = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const norm = rawStep / pow10;
+      const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+      const yStep = Math.max(1, Math.ceil(niceNorm * pow10));
+      const yAxisMax = yStep * 4;
+
+      let gridHtml = "";
+      for (let i = 0; i <= 4; i += 1) {
+        const ratio = i / 4;
+        const y = padT + plotH * (1 - ratio);
+        const tickVal = Math.round(yAxisMax * ratio);
+        gridHtml += `
+          <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="${i === 0 ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.06)"}" stroke-width="1" />
+          <text x="${padL - 8}" y="${y + 3}" fill="#8b909e" font-size="9" text-anchor="end" font-family="var(--font-mono)">${tickVal}</text>
+        `;
+      }
+
+      const plotW = w - padL - padR;
+      const slotW = plotW / series.length;
+      const barW = Math.min(44, Math.max(20, slotW * 0.56));
+
+      let rowHeadersHtml = `<line x1="${padL}" y1="${baseY + 33}" x2="${w - padR}" y2="${baseY + 33}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />`;
+      categories.forEach((cat, rIdx) => {
+        const ry = baseY + 46 + rIdx * rowH;
+        rowHeadersHtml += `
+          <rect x="10" y="${ry - 7}" width="7" height="7" rx="2" fill="${cat.color}" />
+          <text x="22" y="${ry}" fill="${cat.textColor}" font-size="9.5" font-weight="700" text-anchor="start">${cat.label}</text>
+        `;
+      });
+
+      let barsHtml = "";
+      let xLabelsHtml = "";
+      let tableRowsHtml = "";
+      let hitRectsHtml = "";
+
+      series.forEach((b, idx) => {
+        const cx = padL + slotW * (idx + 0.5);
+        const bx = cx - barW / 2;
+        let curY = baseY;
+        let segs = "";
+        const segOpacity = b.isPartial ? 0.84 : 1;
+
+        categories.forEach(cat => {
+          const val = b[cat.key] || 0;
+          if (val <= 0) return;
+          const segH = (val / yAxisMax) * plotH;
+          curY -= segH;
+          segs += `<rect x="${bx}" y="${curY}" width="${barW}" height="${segH}" fill="${cat.color}" opacity="${segOpacity}" stroke="#151821" stroke-width="0.9" />`;
+          if (segH >= 15) {
+            const txtY = curY + segH / 2 + 3.5;
+            segs += `<text x="${cx}" y="${txtY}" fill="#ffffff" font-size="10" font-weight="800" text-anchor="middle" font-family="var(--font-mono)" style="paint-order:stroke; stroke:rgba(15,17,23,0.45); stroke-width:2px;">${val}</text>`;
+          }
+        });
+
+        const totalStackH = (b.total / yAxisMax) * plotH;
+        if (b.isPartial && totalStackH > 0) {
+          segs += `<rect x="${bx}" y="${baseY - totalStackH}" width="${barW}" height="${totalStackH}" fill="url(#opsPartialHatch)" stroke="rgba(255,255,255,0.42)" stroke-width="0.8" />`;
+        }
+
+        const totalY = Math.max(13, baseY - totalStackH - 6);
+        segs += `<text x="${cx}" y="${totalY}" fill="${b.total > 0 ? "#ffffff" : "#64748b"}" font-size="11" font-weight="800" text-anchor="middle" font-family="var(--font-mono)">${b.total}</text>`;
+        barsHtml += segs;
+
+        const lblColor = b.isPartial ? "#ffffff" : "#cbd5e1";
+        const subColor = (resolvedMode === "month" && b.isPartial) ? "#fbbf24" : "#8b909e";
+        xLabelsHtml += `
+          <text x="${cx}" y="${baseY + 14}" fill="${lblColor}" font-size="10" font-weight="700" text-anchor="middle">${escapeHtml(b.label)}</text>
+          ${b.subLabel ? `<text x="${cx}" y="${baseY + 26}" fill="${subColor}" font-size="8.5" font-weight="600" text-anchor="middle" font-family="var(--font-mono)">${escapeHtml(b.subLabel)}</text>` : ""}
+        `;
+
+        categories.forEach((cat, rIdx) => {
+          const val = b[cat.key] || 0;
+          const ry = baseY + 46 + rIdx * rowH;
+          tableRowsHtml += `<text x="${cx}" y="${ry}" fill="${val > 0 ? cat.textColor : "#475569"}" font-size="9.5" font-weight="${val > 0 ? "800" : "600"}" text-anchor="middle" font-family="var(--font-mono)">${val}</text>`;
+        });
+
+        hitRectsHtml += `<rect x="${padL + slotW * idx}" y="${padT - 10}" width="${slotW}" height="${plotH + xAxisH + categories.length * rowH + 14}" fill="transparent" style="cursor:pointer;" data-opsidx="${idx}" />`;
+      });
+
+      svg.innerHTML = `
+        <defs>
+          <pattern id="opsPartialHatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(15, 17, 23, 0.55)" stroke-width="2" />
+          </pattern>
+        </defs>
+        ${gridHtml}
+        ${barsHtml}
+        ${xLabelsHtml}
+        ${rowHeadersHtml}
+        ${tableRowsHtml}
+        <line id="opsGuideLine" x1="0" y1="${padT}" x2="0" y2="${baseY}" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3" style="display:none; pointer-events:none;" />
+        ${hitRectsHtml}
+      `;
+
+      const guideLine = svg.querySelector("#opsGuideLine");
+      svg.querySelectorAll("rect[data-opsidx]").forEach(rect => {
+        rect.addEventListener("mousemove", (e) => {
+          const idx = parseInt(rect.getAttribute("data-opsidx"), 10);
+          const b = series[idx];
+          if (!b) return;
+          const cx = padL + slotW * (idx + 0.5);
+          if (guideLine) {
+            guideLine.setAttribute("x1", cx);
+            guideLine.setAttribute("x2", cx);
+            guideLine.style.display = "block";
+          }
+          if (tooltip) {
+            const pctTxt = (v) => b.total > 0 ? `${Math.round((v / b.total) * 100)}%` : "0%";
+            tooltip.innerHTML = `
+              <div class="chart-tooltip-title">${escapeHtml(b.fullTitle)}${b.isPartial ? " (en curso / parcial)" : ""}</div>
+              <div class="tooltip-item">
+                <span style="color:#e8eaf0; font-weight:700;">Total operaciones</span>
+                <strong style="color:#ffffff; font-family:var(--font-mono);">${b.total}</strong>
+              </div>
+              <div class="tooltip-item">
+                <span style="color:#7fb0f0;">● Adiciones</span>
+                <strong style="color:#fff; font-family:var(--font-mono);">${b.adicion} (${pctTxt(b.adicion)})</strong>
+              </div>
+              <div class="tooltip-item">
+                <span style="color:#3fb898;">● Nuevas</span>
+                <strong style="color:#fff; font-family:var(--font-mono);">${b.nueva} (${pctTxt(b.nueva)})</strong>
+              </div>
+              <div class="tooltip-item">
+                <span style="color:#e2b422;">● Renovaciones</span>
+                <strong style="color:#fff; font-family:var(--font-mono);">${b.renovacion} (${pctTxt(b.renovacion)})</strong>
+              </div>
+              ${showBackup ? `<div class="tooltip-item"><span style="color:#94a3b8;">● Backup</span><strong style="color:#fff; font-family:var(--font-mono);">${b.backup} (${pctTxt(b.backup)})</strong></div>` : ""}
+              <div class="tooltip-item" style="border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:4px;">
+                <span style="color:#8b909e;">Altas / Equipos</span>
+                <strong style="color:#cbd5e1; font-family:var(--font-mono);">${b.altas} alt. · ${b.equipos} eq.</strong>
+              </div>
+            `;
+            const wRect = wrapper.getBoundingClientRect();
+            const left = Math.min(Math.max(8, e.clientX - wRect.left + 14), Math.max(8, wRect.width - 250));
+            const top = Math.min(Math.max(8, e.clientY - wRect.top - 16), Math.max(8, wRect.height - 160));
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+            tooltip.style.display = "block";
+          }
+        });
+      });
+
+      wrapper.onmouseleave = () => {
+        if (guideLine) guideLine.style.display = "none";
+        if (tooltip) tooltip.style.display = "none";
+      };
     }
 
     // -------------------------------------------------------------
@@ -6916,15 +7345,16 @@
       });
     });
 
-    // 3. Rango de Período (dateFrom, dateTo, btnResetPeriod)
+    // 3. Rango de Período (dateFrom, dateTo, btnResetPeriod) y vista Mensual/Semanal de Operaciones
     const dFrom = document.getElementById("dateFrom");
     const dTo = document.getElementById("dateTo");
     const btnResetP = document.getElementById("btnResetPeriod");
-    if (dFrom) dFrom.addEventListener("change", (e) => { currentFilter.openSlaFocus = null; currentFilter.dateFrom = e.target.value; renderApp(); });
-    if (dTo) dTo.addEventListener("change", (e) => { currentFilter.openSlaFocus = null; currentFilter.dateTo = e.target.value; renderApp(); });
+    if (dFrom) dFrom.addEventListener("change", (e) => { currentFilter.openSlaFocus = null; opsStackViewPreference = "auto"; currentFilter.dateFrom = e.target.value; renderApp(); });
+    if (dTo) dTo.addEventListener("change", (e) => { currentFilter.openSlaFocus = null; opsStackViewPreference = "auto"; currentFilter.dateTo = e.target.value; renderApp(); });
     if (btnResetP) {
       btnResetP.addEventListener("click", () => {
         currentFilter.openSlaFocus = null;
+        opsStackViewPreference = "auto";
         const period = getCurrentMonthPeriod();
         currentFilter.dateFrom = period.from;
         currentFilter.dateTo = period.to;
@@ -6933,6 +7363,16 @@
         renderApp();
       });
     }
+
+    document.querySelectorAll("#opsStackGranularityToggle [data-opsview]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const view = btn.getAttribute("data-opsview");
+        if (view === "month" || view === "week") {
+          opsStackViewPreference = view;
+          renderOperacionesTipoChart();
+        }
+      });
+    });
 
     // 4. Panel Desplegable (.xf-panel)
     const btnToggle = document.getElementById("btnToggleFilters");

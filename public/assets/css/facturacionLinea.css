@@ -3703,7 +3703,7 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   border-radius: 12px;
   background: rgba(15, 17, 23, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 28px 14px 12px;
+  padding: 36px 14px 12px;
 }
 
 .bill-line-monthly-grid {
@@ -3805,11 +3805,28 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
   bottom: calc(100% + 4px);
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
   font-family: var(--font-mono);
   font-size: 9px;
+  line-height: 1.05;
   color: #cbd5e1;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.bill-lm-bar-val .amt-net-c {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.bill-lm-bar-val .amt-gross-c {
+  font-size: 8px;
+  font-weight: 600;
+  color: #9fb4d4;
 }
 
 .bill-lm-tags {
@@ -4168,7 +4185,7 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
     grid-template-columns: 1fr;
   }
   .bill-bar {
-    grid-template-columns: 76px 1fr 112px !important;
+    grid-template-columns: 76px 1fr 142px !important;
     gap: 8px !important;
   }
 }
@@ -4227,7 +4244,7 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
 
 .bill-mix-row {
   display: grid;
-  grid-template-columns: 74px 1fr 118px;
+  grid-template-columns: 74px 1fr 178px;
   align-items: center;
   gap: 10px;
 }
@@ -4538,6 +4555,187 @@ html body #kpiIssuedInvoices.is-sv-clickable .kpi-sub {
 .nc-table th,
 .nc-table td.num {
   font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   MONTOS DOBLES: SIN IVA (PRINCIPAL, UN POCO MÁS GRANDE) + CON IVA (DEBAJO)
+   ========================================================================== */
+.amt-dual {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.amt-dual.is-right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.amt-dual.is-center {
+  align-items: center;
+  text-align: center;
+}
+
+.amt-dual.is-left {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.amt-dual .amt-net {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.amt-dual .amt-gross {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-weight: 600;
+  color: #b6c2d9;
+  white-space: nowrap;
+}
+
+.amt-dual .amt-tag {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 9.5px;
+  color: #8b909e;
+  letter-spacing: 0.01em;
+}
+
+/* KPI superior Monto facturado */
+.amt-dual--kpi {
+  display: flex;
+  gap: 3px;
+}
+
+.amt-dual--kpi .amt-net {
+  font-size: clamp(16.5px, 1.35vw, 21.5px);
+  color: #7fb0f0;
+}
+
+.amt-dual--kpi .amt-gross {
+  font-size: clamp(13.5px, 1.05vw, 16.5px);
+  color: #cbd5e1;
+}
+
+.amt-dual--kpi .amt-tag {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+/* Tarjetas resumen por línea / tipo */
+.amt-dual--card .amt-net {
+  font-size: 18px;
+}
+
+.amt-dual--card .amt-gross {
+  font-size: 14.5px;
+  color: #cbd5e1;
+}
+
+.amt-dual--card-sub .amt-net {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.amt-dual--card-sub .amt-gross {
+  font-size: 12px;
+  color: #b6c2d9;
+}
+
+/* Barras mensuales y mix */
+.amt-dual--bar .amt-net {
+  font-size: 13.5px;
+  color: #ffffff;
+}
+
+.amt-dual--bar .amt-gross {
+  font-size: 11.5px;
+  color: #b6c2d9;
+}
+
+.amt-dual--mix .amt-net {
+  font-size: 12.5px;
+  color: #ffffff;
+}
+
+.amt-dual--mix .amt-gross {
+  font-size: 10.5px;
+  color: #b6c2d9;
+}
+
+.amt-dual--chart .amt-net {
+  font-size: 11.5px;
+  color: #ffffff;
+}
+
+.amt-dual--chart .amt-gross {
+  font-size: 10px;
+  color: #9fb4d4;
+}
+
+/* Tablas (Documentos emitidos, Informe Detallado, Modal DTE) */
+.amt-dual--table .amt-net {
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.amt-dual--table .amt-gross {
+  font-size: 11px;
+  color: #b6c2d9;
+}
+
+.amt-dual--subtable .amt-net {
+  font-size: 12.5px;
+  color: #ffffff;
+}
+
+.amt-dual--subtable .amt-gross {
+  font-size: 10.5px;
+  color: #b6c2d9;
+}
+
+/* Tooltips flotantes y barra de totales */
+.amt-dual--tip .amt-net {
+  font-size: 15.5px;
+  color: #ffffff;
+}
+
+.amt-dual--tip .amt-gross {
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+.amt-dual--pill .amt-net {
+  font-size: 14px;
+  color: #7fb0f0;
+}
+
+.amt-dual--pill .amt-gross {
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.amt-dual--dte-card .amt-net {
+  font-size: 21px;
+  color: inherit;
+}
+
+.amt-dual--dte-card .amt-gross {
+  font-size: 16px;
+  color: #cbd5e1;
+}
+
+html body table td.num {
+  white-space: normal;
 }
 
 

@@ -7,9 +7,10 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261216v1">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261217v1">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
+<script src="../../assets/js/facturacion-iva.js?v=20261217iva"></script>
 <script src="../../assets/js/facturacion-nc.js?v=20261215nc"></script>
 <script src="../../assets/js/estandar.js?v=20261210perf"></script>
 <script src="../../assets/js/dashboard-pdf-logo.js?v=20261021tokens"></script>
@@ -203,7 +204,7 @@
       <div class="kpi">
         <div class="kpi-label">Monto facturado</div>
         <div class="kpi-value is-info" id="totalAmount">$0.00</div>
-        <div class="kpi-sub">Total de documentos</div>
+        <div class="kpi-sub" id="totalIvaSub">Sin IVA / Con IVA · Total de documentos</div>
       </div>
 
       <div class="kpi">
@@ -350,12 +351,12 @@
               <th style="width: 9%;">SAP</th>
               <th style="width: 9%;">Fecha</th>
               <th style="width: 9%;">Vencimiento</th>
-              <th style="width: 24%;">Cliente</th>
+              <th style="width: 21%;">Cliente</th>
               <th style="width: 10%;">Código</th>
-              <th style="width: 10%; text-align: right;" class="num">Total</th>
+              <th style="width: 14%; text-align: right;" class="num">Facturado</th>
               <th style="width: 10%; text-align: right;" class="num">Saldo</th>
               <th style="width: 9%; text-align: center;">Estado</th>
-              <th style="width: 10%;">Comentario</th>
+              <th style="width: 9%;">Comentario</th>
             </tr>
           </thead>
           <tbody id="rows">
@@ -509,10 +510,10 @@
             <table id="tableInformeClientes" style="width: 100%; table-layout: fixed;">
               <thead>
                 <tr>
-                  <th style="width: 30%;">Cliente / Razón Social</th>
-                  <th style="width: 11%;">Código</th>
+                  <th style="width: 28%;">Cliente / Razón Social</th>
+                  <th style="width: 10%;">Código</th>
                   <th style="width: 9%; text-align: center;">Facturas</th>
-                  <th style="width: 12%; text-align: right;" class="num">Facturado</th>
+                  <th style="width: 15%; text-align: right;" class="num">Facturado</th>
                   <th style="width: 12%; text-align: right;" class="num">Pagó</th>
                   <th style="width: 12%; text-align: right;" class="num">Debe por pagar</th>
                   <th style="width: 14%; text-align: center;">% Cobrado / Estado</th>
@@ -533,11 +534,11 @@
               <thead>
                 <tr>
                   <th style="width: 8%;">SAP</th>
-                  <th style="width: 8.5%;">Emisión</th>
-                  <th style="width: 8.5%;">Vence</th>
-                  <th style="width: 22%;">Cliente / Línea</th>
+                  <th style="width: 8%;">Emisión</th>
+                  <th style="width: 8%;">Vence</th>
+                  <th style="width: 19%;">Cliente / Línea</th>
                   <th style="width: 8.5%;">Código</th>
-                  <th style="width: 9%; text-align: right;" class="num">Facturado</th>
+                  <th style="width: 13%; text-align: right;" class="num">Facturado</th>
                   <th style="width: 9%; text-align: right;" class="num">Pagado</th>
                   <th style="width: 9%; text-align: right;" class="num">Saldo</th>
                   <th style="width: 8%; text-align: center;">Estado</th>
@@ -925,10 +926,12 @@
   // Moneda de origen en SAP:
   // Guatemala (GT / RED) viene en Quetzales (GTQ); El Salvador (SV) viene en Dólares (USD).
   function rowBaseCurrency(row) {
+    if (window.FacturacionIVA) return window.FacturacionIVA.rowBaseCurrency(row);
     return String(row?.pais || '').trim().toUpperCase() === 'GT' ? 'GTQ' : 'USD';
   }
 
   function convertCurrency(amount, fromCurrency, toCurrency = currentCurrency) {
+    if (window.FacturacionIVA) return window.FacturacionIVA.convertCurrency(amount, fromCurrency, toCurrency, CURRENCY_RATE);
     const num = Number(amount) || 0;
     if (fromCurrency === toCurrency) return num;
     if (fromCurrency === 'GTQ' && toCurrency === 'USD') return num / CURRENCY_RATE;
@@ -937,11 +940,23 @@
   }
 
   function rowTotal(row, currency = currentCurrency) {
-    return convertCurrency(row?.total, rowBaseCurrency(row), currency);
+    const raw = window.FacturacionIVA ? window.FacturacionIVA.rawRowTotal(row) : (Number(row?.total) || 0);
+    return convertCurrency(raw, rowBaseCurrency(row), currency);
+  }
+
+  function rowSubtotal(row, currency = currentCurrency) {
+    const raw = window.FacturacionIVA ? window.FacturacionIVA.rawRowSubtotal(row) : (Number(row?.subtotal ?? row?.total) || 0);
+    return convertCurrency(raw, rowBaseCurrency(row), currency);
+  }
+
+  function rowIva(row, currency = currentCurrency) {
+    const raw = window.FacturacionIVA ? window.FacturacionIVA.rawRowIva(row) : (Number(row?.iva) || 0);
+    return convertCurrency(raw, rowBaseCurrency(row), currency);
   }
 
   function rowSaldo(row, currency = currentCurrency) {
-    return convertCurrency(row?.saldo, rowBaseCurrency(row), currency);
+    const raw = window.FacturacionIVA ? window.FacturacionIVA.rawRowSaldo(row) : (Number(row?.saldo) || 0);
+    return convertCurrency(raw, rowBaseCurrency(row), currency);
   }
 
   function formatMoney(value, currency = currentCurrency) {
@@ -954,6 +969,15 @@
   function money(value, currency = currentCurrency, row = null) {
     const amount = row ? convertCurrency(value, rowBaseCurrency(row), currency) : (Number(value) || 0);
     return formatMoney(amount, currency);
+  }
+
+  function dualAmountHtml(subtotal, total, variant = 'table', align = 'right', currency = currentCurrency) {
+    const netTxt = escapeHTML(formatMoney(subtotal, currency));
+    const grossTxt = escapeHTML(formatMoney(total, currency));
+    return `<span class="amt-dual amt-dual--${variant} is-${align}">`
+      + `<span class="amt-net">${netTxt} <span class="amt-tag">sin IVA</span></span>`
+      + `<span class="amt-gross">${grossTxt} <span class="amt-tag">con IVA</span></span>`
+      + `</span>`;
   }
 
   async function fetchOfficialExchangeRate() {
@@ -1985,16 +2009,18 @@
         monthlyMap.set(sortKey, {
           sortKey, year: y, monthNum: m, label: shortName,
           fullLabel: `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`,
-          total: 0, saldo: 0, pagado: 0, pendiente: 0, vencido: 0,
+          subtotal: 0, total: 0, saldo: 0, pagado: 0, pendiente: 0, vencido: 0,
           count: 0, paidDocs: 0, pendingDocs: 0, overdueDocs: 0,
           ovActAmt: 0, ovActDocs: 0, ovActClients: new Set(),
           ovInactAmt: 0, ovInactDocs: 0, ovInactClients: new Set()
         });
       }
       const mEntry = monthlyMap.get(sortKey);
+      const rowSub = rowSubtotal(row);
       const rowTot = rowTotal(row);
       const rowSal = Math.max(rowSaldo(row), 0);
       const rowPag = Math.max(rowTot - rowSal, 0);
+      mEntry.subtotal += rowSub;
       mEntry.total += rowTot;
       mEntry.saldo += rowSal;
       mEntry.pagado += rowPag;
@@ -2079,21 +2105,21 @@
             : `<span style="color:${subColor};">${mo.saldo > 0.0001 && showPending ? `Pendiente: ${formatMoney(mo.pendiente)}` : '100% Pagado'}</span>`;
 
           return `
-            <div class="bill-bar" style="display:grid;grid-template-columns:110px 1fr 145px;align-items:center;gap:12px;">
+            <div class="bill-bar" style="display:grid;grid-template-columns:110px 1fr 180px;align-items:center;gap:12px;">
               <button type="button" class="bill-bar-month-btn" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" title="Clic para ver todas las facturas de ${escapeHTML(mo.fullLabel)}">
                 <label style="font-weight:700;font-size:13px;letter-spacing:0.05em;cursor:pointer;">${moText}</label>
                 <span style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">${mo.count} ${mo.count === 1 ? 'factura' : 'facturas'}</span>
               </button>
               <div class="bill-track">
                 <div class="bill-bar-fill-wrap" style="width:${Math.max(totalWidthPct, 2)}%;">
-                  ${paidSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pagada" data-bar-amt="${mo.pagado}" data-bar-pct="${paidPctOfMonth}" data-bar-docs="${mo.paidDocs}" style="width:${paidSharePct}%;background:#2f8f76;"></div>` : ''}
-                  ${pendSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pendiente" data-bar-amt="${mo.pendiente}" data-bar-pct="${pendPctOfMonth}" data-bar-docs="${mo.pendingDocs}" style="width:${pendSharePct}%;background:#c59600;"></div>` : ''}
-                  ${overSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="vencida" data-bar-amt="${mo.vencido}" data-bar-pct="${overPctOfMonth}" data-bar-docs="${mo.overdueDocs}" data-ov-act-amt="${mo.ovActAmt || 0}" data-ov-act-cli="${ovActCliCount}" data-ov-act-docs="${mo.ovActDocs || 0}" data-ov-inact-amt="${mo.ovInactAmt || 0}" data-ov-inact-cli="${ovInactCliCount}" data-ov-inact-docs="${mo.ovInactDocs || 0}" style="width:${overSharePct}%;background:#c43c50;"></div>` : ''}
+                  ${paidSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pagada" data-bar-amt="${mo.pagado}" data-bar-msub="${mo.subtotal}" data-bar-mtot="${mo.total}" data-bar-pct="${paidPctOfMonth}" data-bar-docs="${mo.paidDocs}" style="width:${paidSharePct}%;background:#2f8f76;"></div>` : ''}
+                  ${pendSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="pendiente" data-bar-amt="${mo.pendiente}" data-bar-msub="${mo.subtotal}" data-bar-mtot="${mo.total}" data-bar-pct="${pendPctOfMonth}" data-bar-docs="${mo.pendingDocs}" style="width:${pendSharePct}%;background:#c59600;"></div>` : ''}
+                  ${overSharePct > 0 ? `<div class="bill-bar-seg" data-bar-month="${escapeHTML(mo.sortKey)}" data-bar-label="${escapeHTML(mo.fullLabel)}" data-bar-status="vencida" data-bar-amt="${mo.vencido}" data-bar-msub="${mo.subtotal}" data-bar-mtot="${mo.total}" data-bar-pct="${overPctOfMonth}" data-bar-docs="${mo.overdueDocs}" data-ov-act-amt="${mo.ovActAmt || 0}" data-ov-act-cli="${ovActCliCount}" data-ov-act-docs="${mo.ovActDocs || 0}" data-ov-inact-amt="${mo.ovInactAmt || 0}" data-ov-inact-cli="${ovInactCliCount}" data-ov-inact-docs="${mo.ovInactDocs || 0}" style="width:${overSharePct}%;background:#c43c50;"></div>` : ''}
                 </div>
               </div>
               <div style="text-align:right;line-height:1.25;">
-                <b style="font-family:var(--font-mono);font-size:13px;color:#ffffff;display:block;">${formatMoney(mo.total)}</b>
-                <span style="font-size:10px;font-family:var(--font-mono);">${subHtml}</span>
+                ${dualAmountHtml(mo.subtotal, mo.total, 'bar', 'right')}
+                <span style="display:block;margin-top:2px;font-size:10px;font-family:var(--font-mono);">${subHtml}</span>
               </div>
             </div>
           `;
@@ -2144,6 +2170,8 @@
           const meta = BILL_STATUS_META[st] || BILL_STATUS_META.ALL;
           const ml = seg.getAttribute('data-bar-label');
           const amt = Number(seg.getAttribute('data-bar-amt')) || 0;
+          const mSub = Number(seg.getAttribute('data-bar-msub')) || 0;
+          const mTot = Number(seg.getAttribute('data-bar-mtot')) || 0;
           const pct = seg.getAttribute('data-bar-pct') || '0.0';
           const docs = seg.getAttribute('data-bar-docs') || '0';
           tip.innerHTML = `
@@ -2153,6 +2181,10 @@
             </div>
             <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
             <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para detalle</div>
+            <div class="bill-bar-tip-breakdown">
+              <div class="bill-bar-tip-row"><span class="lbl">Facturado sin IVA</span><span class="val" style="color:#ffffff;">${formatMoney(mSub)}</span></div>
+              <div class="bill-bar-tip-row"><span class="lbl">Facturado con IVA</span><span class="val" style="color:#b6c2d9;">${formatMoney(mTot)}</span></div>
+            </div>
           `;
         }
         positionBarTip(tip, e.clientX, e.clientY);
@@ -2260,7 +2292,7 @@
 
     const todayStart = getGuatemalaTodayInfo().todayStart;
     const makeLineBucket = () => ({
-      total: 0, pagado: 0, pendiente: 0, vencido: 0, saldo: 0,
+      subtotal: 0, total: 0, pagado: 0, pendiente: 0, vencido: 0, saldo: 0,
       docs: 0, paidDocs: 0, pendingDocs: 0, overdueDocs: 0
     });
 
@@ -2282,6 +2314,7 @@
           year: y,
           label: shortName,
           fullLabel: `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`,
+          subtotal: 0,
           total: 0,
           lines: linesObj
         });
@@ -2290,12 +2323,14 @@
       const lineKey = normalizeBusinessLine(row.linea_negocio);
       if (!entry.lines[lineKey]) entry.lines[lineKey] = makeLineBucket();
 
+      const rSub = rowSubtotal(row);
       const rTot = rowTotal(row);
       const rSal = Math.max(rowSaldo(row), 0);
       const rPag = Math.max(rTot - rSal, 0);
       const isOv = rSal > 0.0001 && isOverdue(row, todayStart);
 
       const b = entry.lines[lineKey];
+      b.subtotal += rSub;
       b.total += rTot;
       b.saldo += rSal;
       b.pagado += rPag;
@@ -2305,6 +2340,7 @@
         if (isOv) { b.vencido += rSal; b.overdueDocs += 1; }
         else { b.pendiente += rSal; b.pendingDocs += 1; }
       }
+      entry.subtotal += rSub;
       entry.total += rTot;
     });
 
@@ -2316,13 +2352,16 @@
 
     const multiYear = new Set(months.map(m => m.year)).size > 1;
     let maxBarVal = 1;
+    const lineSubTotalsMap = {};
     const lineTotalsMap = {};
-    activeLines.forEach(l => { lineTotalsMap[l] = 0; });
+    activeLines.forEach(l => { lineSubTotalsMap[l] = 0; lineTotalsMap[l] = 0; });
     months.forEach(mo => {
       activeLines.forEach(l => {
-        const v = mo.lines[l]?.total || 0;
-        if (v > maxBarVal) maxBarVal = v;
-        lineTotalsMap[l] += v;
+        const subVal = mo.lines[l]?.subtotal || 0;
+        const totVal = mo.lines[l]?.total || 0;
+        if (subVal > maxBarVal) maxBarVal = subVal;
+        lineSubTotalsMap[l] += subVal;
+        lineTotalsMap[l] += totVal;
       });
     });
 
@@ -2331,7 +2370,8 @@
         lineName: l,
         shortName: BILL_LINE_SHORT[l] || l,
         color: BILL_LINE_COLORS[l] || '#7fb0f0',
-        avg: months.length > 0 ? lineTotalsMap[l] / months.length : 0
+        avg: months.length > 0 ? lineSubTotalsMap[l] / months.length : 0,
+        avgTotal: months.length > 0 ? lineTotalsMap[l] / months.length : 0
       }))
       .filter(entry => entry.avg > 0);
 
@@ -2346,12 +2386,12 @@
     container.innerHTML = months.map(mo => {
       const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
       return `
-        <div class="bill-lm-col" style="min-width:${Math.max(105, activeLines.length * 44)}px;">
+        <div class="bill-lm-col" style="min-width:${Math.max(115, activeLines.length * 46)}px;">
           <div class="bill-lm-bars">
             ${activeLines.map(lineName => {
               const info = mo.lines[lineName] || makeLineBucket();
-              const pctH = info.total > 0 ? Math.max((info.total / maxBarVal) * 100, 4) : 2;
-              const sharePct = mo.total > 0 ? ((info.total / mo.total) * 100).toFixed(1) : '0.0';
+              const pctH = info.subtotal > 0 ? Math.max((info.subtotal / maxBarVal) * 100, 4) : 2;
+              const sharePct = mo.subtotal > 0 ? ((info.subtotal / mo.subtotal) * 100).toFixed(1) : '0.0';
               const sPag = showPaid ? info.pagado : 0;
               const sPen = showPending ? info.pendiente : 0;
               const sVen = showOverdue ? info.vencido : 0;
@@ -2366,6 +2406,7 @@
                   data-lm-month="${escapeHTML(mo.sortKey)}"
                   data-lm-label="${escapeHTML(mo.fullLabel)}"
                   data-lm-line="${escapeHTML(lineName)}"
+                  data-lm-subtotal="${info.subtotal}"
                   data-lm-total="${info.total}"
                   data-lm-pagado="${info.pagado}"
                   data-lm-pendiente="${info.pendiente}"
@@ -2378,7 +2419,7 @@
                   ${pPct > 0 ? `<span class="bill-lm-seg is-paid" style="height:${pPct.toFixed(2)}%;"></span>` : ''}
                   ${dPct > 0 ? `<span class="bill-lm-seg is-pending" style="height:${dPct.toFixed(2)}%;"></span>` : ''}
                   ${vPct > 0 ? `<span class="bill-lm-seg is-overdue" style="height:${vPct.toFixed(2)}%;"></span>` : ''}
-                  ${info.total > 0 ? `<span class="bill-lm-bar-val">${escapeHTML(fmtCompact(info.total))}</span>` : ''}
+                  ${info.total > 0 ? `<span class="bill-lm-bar-val"><span class="amt-net-c">${escapeHTML(fmtCompact(info.subtotal))}</span><span class="amt-gross-c">${escapeHTML(fmtCompact(info.total))}</span></span>` : ''}
                 </div>
               `;
             }).join('')}
@@ -2389,7 +2430,7 @@
             `).join('')}
           </div>
           <div class="bill-lm-month">${escapeHTML(moTag)}</div>
-          <div class="bill-lm-total">${formatMoney(mo.total)}</div>
+          <div class="bill-lm-total">${dualAmountHtml(mo.subtotal, mo.total, 'chart', 'center')}</div>
         </div>
       `;
     }).join('');
@@ -2410,7 +2451,7 @@
         avgEl.className = 'bill-lm-avg-line';
         avgEl.style.top = `${entry.avgY.toFixed(1)}px`;
         avgEl.style.borderTopColor = entry.color;
-        avgEl.title = `Promedio mensual de ${entry.lineName}: ${formatMoney(entry.avg)}`;
+        avgEl.title = `Promedio mensual de ${entry.lineName}: ${formatMoney(entry.avg)} sin IVA · ${formatMoney(entry.avgTotal)} con IVA`;
 
         // Evita traslape de etiquetas cuando dos líneas tienen promedios muy cercanos (ej. DATA e INF)
         let lane = 0;
@@ -2423,11 +2464,11 @@
         const pillTextColor = entry.lineName === 'INFRA' ? '#fde68a' : '#dbeafe';
         let posStyle = '';
         if (lane === 1) {
-          posStyle = months.length <= 2 ? 'left:8px;right:auto;' : 'right:180px;';
+          posStyle = months.length <= 2 ? 'left:8px;right:auto;' : 'right:265px;';
         } else if (lane >= 2) {
-          posStyle = months.length <= 2 ? 'left:8px;right:auto;top:5px;' : `right:${180 * lane}px;`;
+          posStyle = months.length <= 2 ? 'left:8px;right:auto;top:5px;' : `right:${265 * lane}px;`;
         }
-        avgEl.innerHTML = `<span class="${pillCls}" style="border-color:${entry.color};color:${pillTextColor};${posStyle}"><span style="width:7px;height:7px;border-radius:50%;background:${entry.color};display:inline-block;"></span>Prom. ${escapeHTML(entry.shortName)}: ${escapeHTML(formatMoney(entry.avg))}</span>`;
+        avgEl.innerHTML = `<span class="${pillCls}" style="border-color:${entry.color};color:${pillTextColor};${posStyle}"><span style="width:7px;height:7px;border-radius:50%;background:${entry.color};display:inline-block;"></span>Prom. ${escapeHTML(entry.shortName)}: ${escapeHTML(formatMoney(entry.avg))} s/IVA · ${escapeHTML(formatMoney(entry.avgTotal))} c/IVA</span>`;
         stage.appendChild(avgEl);
       });
     }
@@ -2437,6 +2478,7 @@
       barEl.addEventListener('mouseenter', (e) => {
         const lineName = barEl.getAttribute('data-lm-line');
         const ml = barEl.getAttribute('data-lm-label');
+        const subAmt = Number(barEl.getAttribute('data-lm-subtotal')) || 0;
         const amt = Number(barEl.getAttribute('data-lm-total')) || 0;
         const pag = Number(barEl.getAttribute('data-lm-pagado')) || 0;
         const pen = Number(barEl.getAttribute('data-lm-pendiente')) || 0;
@@ -2461,7 +2503,7 @@
             <span>${escapeHTML(ml)}</span>
             <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.1);color:${color};font-weight:800;">${escapeHTML(lineName)}</span>
           </div>
-          <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+          <div class="bill-donut-tip-amt">${dualAmountHtml(subAmt, amt, 'tip', 'left')}</div>
           <div class="bill-donut-tip-sub">${share}% del mes · ${docs} fact. · clic para detalle</div>
           ${statusRows.length ? `<div class="bill-bar-tip-breakdown">${statusRows.join('')}</div>` : ''}
         `;
@@ -2737,27 +2779,33 @@
           year: y,
           label: shortName,
           fullLabel: `${fullName.charAt(0).toUpperCase() + fullName.slice(1)} ${y}`,
+          subtotal: 0,
           total: 0,
           docs: 0,
-          ciclica: { total: 0, docs: 0 },
-          manual: { total: 0, docs: 0 },
-          refact: { total: 0, docs: 0 }
+          ciclica: { subtotal: 0, total: 0, docs: 0 },
+          manual: { subtotal: 0, total: 0, docs: 0 },
+          refact: { subtotal: 0, total: 0, docs: 0 }
         });
       }
       const entry = monthMap.get(sortKey);
+      const subAmt = rowSubtotal(row);
       const amt = rowTotal(row);
       const cat = getInvoiceCategory(row);
 
+      entry.subtotal += subAmt;
       entry.total += amt;
       entry.docs += 1;
 
       if (cat === 'REFACTURACION') {
+        entry.refact.subtotal += subAmt;
         entry.refact.total += amt;
         entry.refact.docs += 1;
       } else if (cat === 'CICLICA MANUAL') {
+        entry.manual.subtotal += subAmt;
         entry.manual.total += amt;
         entry.manual.docs += 1;
       } else {
+        entry.ciclica.subtotal += subAmt;
         entry.ciclica.total += amt;
         entry.ciclica.docs += 1;
       }
@@ -2774,20 +2822,24 @@
 
     const typeRowsHtml = months.map((mo) => {
       const moTag = multiYear ? `${mo.label} ${String(mo.year).slice(2)}` : mo.label;
-      const denom = mo.total > 0 ? mo.total : 1;
-      const wCic = mo.ciclica.total > 0 ? (mo.ciclica.total / denom) * 100 : 0;
-      const wMan = mo.manual.total > 0 ? (mo.manual.total / denom) * 100 : 0;
-      const wRef = mo.refact.total > 0 ? (mo.refact.total / denom) * 100 : 0;
+      const denom = mo.subtotal > 0 ? mo.subtotal : (mo.total > 0 ? mo.total : 1);
+      const baseCic = mo.subtotal > 0 ? mo.ciclica.subtotal : mo.ciclica.total;
+      const baseMan = mo.subtotal > 0 ? mo.manual.subtotal : mo.manual.total;
+      const baseRef = mo.subtotal > 0 ? mo.refact.subtotal : mo.refact.total;
+      const baseTot = mo.subtotal > 0 ? mo.subtotal : mo.total;
+      const wCic = baseCic > 0 ? (baseCic / denom) * 100 : 0;
+      const wMan = baseMan > 0 ? (baseMan / denom) * 100 : 0;
+      const wRef = baseRef > 0 ? (baseRef / denom) * 100 : 0;
       return `
         <div class="bill-mix-row">
           <div class="bill-mix-month">${escapeHTML(moTag)}<small>${mo.docs} fact.</small></div>
           <div class="bill-mix-bar-wrap">
-            ${wCic > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Cíclica" data-mix-amt="${mo.ciclica.total}" data-mix-docs="${mo.ciclica.docs}" data-mix-pct="${pctStr(mo.ciclica.total, mo.total)}" style="width:${wCic.toFixed(2)}%;background:rgba(148,163,184,0.72);"></div>` : ''}
-            ${wMan > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA MANUAL" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Manuales" data-mix-amt="${mo.manual.total}" data-mix-docs="${mo.manual.docs}" data-mix-pct="${pctStr(mo.manual.total, mo.total)}" style="width:${wMan.toFixed(2)}%;background:#4f8fd8;"></div>` : ''}
-            ${wRef > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="REFACTURACION" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Refacturación" data-mix-amt="${mo.refact.total}" data-mix-docs="${mo.refact.docs}" data-mix-pct="${pctStr(mo.refact.total, mo.total)}" style="width:${wRef.toFixed(2)}%;background:#c43c50;"></div>` : ''}
+            ${wCic > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Cíclica" data-mix-sub="${mo.ciclica.subtotal}" data-mix-amt="${mo.ciclica.total}" data-mix-docs="${mo.ciclica.docs}" data-mix-pct="${pctStr(baseCic, baseTot)}" style="width:${wCic.toFixed(2)}%;background:rgba(148,163,184,0.72);"></div>` : ''}
+            ${wMan > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA MANUAL" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Manuales" data-mix-sub="${mo.manual.subtotal}" data-mix-amt="${mo.manual.total}" data-mix-docs="${mo.manual.docs}" data-mix-pct="${pctStr(baseMan, baseTot)}" style="width:${wMan.toFixed(2)}%;background:#4f8fd8;"></div>` : ''}
+            ${wRef > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="REFACTURACION" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Refacturación" data-mix-sub="${mo.refact.subtotal}" data-mix-amt="${mo.refact.total}" data-mix-docs="${mo.refact.docs}" data-mix-pct="${pctStr(baseRef, baseTot)}" style="width:${wRef.toFixed(2)}%;background:#c43c50;"></div>` : ''}
           </div>
           <div class="bill-mix-right">
-            <span>${formatMoney(mo.total)}</span>
+            ${dualAmountHtml(mo.subtotal, mo.total, 'mix', 'right')}
             <small>Man: ${mo.manual.docs} · Ref: ${mo.refact.docs}</small>
           </div>
         </div>
@@ -2813,6 +2865,7 @@
       seg.addEventListener('mouseenter', (e) => {
         const label = seg.getAttribute('data-mix-label') || '';
         const title = seg.getAttribute('data-mix-title') || '';
+        const subAmt = Number(seg.getAttribute('data-mix-sub')) || 0;
         const amt = Number(seg.getAttribute('data-mix-amt')) || 0;
         const docs = Number(seg.getAttribute('data-mix-docs')) || 0;
         const pct = seg.getAttribute('data-mix-pct') || '0.0';
@@ -2821,7 +2874,7 @@
             <span>${escapeHTML(label)}</span>
             <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.1);color:#ffffff;">${escapeHTML(title)}</span>
           </div>
-          <div class="bill-donut-tip-amt">${formatMoney(amt)}</div>
+          <div class="bill-donut-tip-amt">${dualAmountHtml(subAmt, amt, 'tip', 'left')}</div>
           <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para ver detalle</div>
         `;
         positionBarTip(tip, e.clientX, e.clientY);
@@ -3182,6 +3235,8 @@
       renderColClienteEstado();
     }
     const list = filtered();
+    let subtotal = 0;
+    let ivaTotal = 0;
     let total = 0;
     let balance = 0;
     let paidCount = 0;
@@ -3193,14 +3248,18 @@
     const allUniqueClients = new Set();
     const lineMap = {};
     const typeSummary = {
-      CICLICA: { count: 0, total: 0, saldo: 0 },
-      'CICLICA MANUAL': { count: 0, total: 0, saldo: 0 },
-      REFACTURACION: { count: 0, total: 0, saldo: 0 }
+      CICLICA: { count: 0, subtotal: 0, total: 0, saldo: 0 },
+      'CICLICA MANUAL': { count: 0, subtotal: 0, total: 0, saldo: 0 },
+      REFACTURACION: { count: 0, subtotal: 0, total: 0, saldo: 0 }
     };
 
     list.forEach(row => {
+      const rSub = rowSubtotal(row);
+      const rIva = rowIva(row);
       const rTotal = rowTotal(row);
       const rBalance = Math.max(rowSaldo(row), 0);
+      subtotal += rSub;
+      ivaTotal += rIva;
       total += rTotal;
       balance += rBalance;
       if (rBalance <= 0.0001) paidCount++;
@@ -3214,6 +3273,7 @@
 
       const cat = getInvoiceCategory(row);
       typeSummary[cat].count++;
+      typeSummary[cat].subtotal += rSub;
       typeSummary[cat].total += rTotal;
       typeSummary[cat].saldo += rBalance;
 
@@ -3223,11 +3283,13 @@
           line,
           clients: new Set(),
           invoices: 0,
+          subtotal: 0,
           total: 0
         };
       }
       if (cli) lineMap[line].clients.add(cli);
       lineMap[line].invoices++;
+      lineMap[line].subtotal += rSub;
       lineMap[line].total += rTotal;
     });
     const paid = Math.max(total - balance, 0);
@@ -3238,7 +3300,9 @@
     updateSvIssuedCardState();
     safeText('totalClientsCount', allUniqueClients.size.toLocaleString('es-SV'));
     safeText('clientsSub', `${allUniqueClients.size} clientes únicos${selectedClientStatus !== 'ALL' ? ` (${selectedClientStatus.toLowerCase()}s)` : ''}`);
-    safeText('totalAmount', formatMoney(total));
+    const totalAmountEl = $('totalAmount');
+    if (totalAmountEl) totalAmountEl.innerHTML = dualAmountHtml(subtotal, total, 'kpi', 'left');
+    safeText('totalIvaSub', `IVA incluido: ${formatMoney(ivaTotal)} · ${list.length.toLocaleString('es-SV')} doc.`);
     safeText('paidAmount', formatMoney(paid));
     safeText('balanceAmount', formatMoney(balance));
     safeText('paidCount', `${paidCount} facturas saldadas`);
@@ -3284,9 +3348,10 @@
           linesSummaryEl.innerHTML = '';
         }
       } else {
-        const cicPct = total > 0 ? ((typeSummary.CICLICA.total / total) * 100).toFixed(1) : '0.0';
-        const manPct = total > 0 ? ((typeSummary['CICLICA MANUAL'].total / total) * 100).toFixed(1) : '0.0';
-        const refPct = total > 0 ? ((typeSummary.REFACTURACION.total / total) * 100).toFixed(1) : '0.0';
+        const pctDenom = subtotal > 0 ? subtotal : total;
+        const cicPct = pctDenom > 0 ? (((subtotal > 0 ? typeSummary.CICLICA.subtotal : typeSummary.CICLICA.total) / pctDenom) * 100).toFixed(1) : '0.0';
+        const manPct = pctDenom > 0 ? (((subtotal > 0 ? typeSummary['CICLICA MANUAL'].subtotal : typeSummary['CICLICA MANUAL'].total) / pctDenom) * 100).toFixed(1) : '0.0';
+        const refPct = pctDenom > 0 ? (((subtotal > 0 ? typeSummary.REFACTURACION.subtotal : typeSummary.REFACTURACION.total) / pctDenom) * 100).toFixed(1) : '0.0';
         const fxNote = `<div class="fl-summary-fx">${escapeHTML(dynDesc.countryFull)} · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`;
 
         linesSummaryEl.innerHTML = `
@@ -3301,13 +3366,15 @@
                   <div class="fl-sum-card is-line">
                     <div class="fl-sum-card-top">${escapeHTML(k)}</div>
                     <div class="fl-sum-main">${lineMap[k].clients.size}<span class="fl-unit">clientes</span></div>
-                    <div class="fl-sum-sub"><span class="fl-fact-qty">${lineMap[k].invoices.toLocaleString('es-SV')} fact.</span> · ${formatMoney(lineMap[k].total)}</div>
+                    <div class="fl-sum-sub"><span class="fl-fact-qty">${lineMap[k].invoices.toLocaleString('es-SV')} fact.</span></div>
+                    <div style="margin-top:4px;">${dualAmountHtml(lineMap[k].subtotal, lineMap[k].total, 'card-sub', 'center')}</div>
                   </div>
                 `).join('')}
                 <div class="fl-sum-card is-total">
                   <div class="fl-sum-card-top">Total consolidado</div>
                   <div class="fl-sum-main">${allUniqueClients.size}<span class="fl-unit">clientes</span></div>
-                  <div class="fl-sum-sub"><span class="fl-fact-qty">${list.length.toLocaleString('es-SV')} fact.</span> · ${formatMoney(total)}</div>
+                  <div class="fl-sum-sub"><span class="fl-fact-qty">${list.length.toLocaleString('es-SV')} fact.</span></div>
+                  <div style="margin-top:4px;">${dualAmountHtml(subtotal, total, 'card-sub', 'center')}</div>
                 </div>
               </div>
             </div>
@@ -3322,7 +3389,7 @@
                     <span>Cíclica</span>
                     <span class="fl-sum-pct">${cicPct}%</span>
                   </div>
-                  <div class="fl-sum-main">${formatMoney(typeSummary.CICLICA.total)}</div>
+                  <div class="fl-sum-main">${dualAmountHtml(typeSummary.CICLICA.subtotal, typeSummary.CICLICA.total, 'card', 'center')}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.CICLICA.count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
                 <div class="fl-sum-card is-manual">
@@ -3330,7 +3397,7 @@
                     <span>Manuales</span>
                     <span class="fl-sum-pct">${manPct}%</span>
                   </div>
-                  <div class="fl-sum-main">${formatMoney(typeSummary['CICLICA MANUAL'].total)}</div>
+                  <div class="fl-sum-main">${dualAmountHtml(typeSummary['CICLICA MANUAL'].subtotal, typeSummary['CICLICA MANUAL'].total, 'card', 'center')}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary['CICLICA MANUAL'].count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
                 <div class="fl-sum-card is-refact">
@@ -3338,7 +3405,7 @@
                     <span>Refacturación</span>
                     <span class="fl-sum-pct">${refPct}%</span>
                   </div>
-                  <div class="fl-sum-main">${formatMoney(typeSummary.REFACTURACION.total)}</div>
+                  <div class="fl-sum-main">${dualAmountHtml(typeSummary.REFACTURACION.subtotal, typeSummary.REFACTURACION.total, 'card', 'center')}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.REFACTURACION.count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
               </div>
@@ -3379,6 +3446,7 @@
         issuedPage = safePage;
         const pageRows = list.slice(sliceStart, sliceEnd);
         rowsEl.innerHTML = pageRows.map(item => {
+          const dispSub = rowSubtotal(item);
           const dispTotal = rowTotal(item);
           const dispSaldo = Math.max(rowSaldo(item), 0);
           const overdueBool = isOverdue(item, todayStart);
@@ -3397,7 +3465,7 @@
               <td>${escapeHTML(dateText(item.fechavence))}</td>
               <td><strong style="color:#ffffff;">${escapeHTML(item.cliente)}</strong></td>
               <td class="code-text">${escapeHTML(item.codigo)}</td>
-              <td class="num"><b style="color:#ffffff;">${formatMoney(dispTotal)}</b></td>
+              <td class="num">${dualAmountHtml(dispSub, dispTotal, 'table', 'right')}</td>
               <td class="num"><b style="${saldoColor}">${formatMoney(dispSaldo)}</b></td>
               <td>${statusBadge}</td>
               <td style="color:var(--text-muted);font-size:12px;">${escapeHTML(item.comentario)}</td>
@@ -3512,16 +3580,44 @@
     }
 
     const svIssued = filtered().filter(r => String(r?.pais || '').trim().toUpperCase() === 'SV');
+    const svIssuedSubtotal = svIssued.reduce((acc, row) => acc + rowSubtotal(row), 0);
     const svIssuedTotal = svIssued.reduce((acc, row) => acc + rowTotal(row), 0);
 
     const issuedCountEl = $('svDteIssuedCount');
     const issuedAmountEl = $('svDteIssuedAmount');
     const issuedSubEl = $('svDteIssuedSub');
     if (issuedCountEl) issuedCountEl.textContent = svIssued.length.toLocaleString('es-SV');
-    if (issuedAmountEl) issuedAmountEl.textContent = formatMoney(svIssuedTotal);
+    if (issuedAmountEl) issuedAmountEl.innerHTML = dualAmountHtml(svIssuedSubtotal, svIssuedTotal, 'dte-card', 'right');
     if (issuedSubEl) {
       issuedSubEl.textContent = `Líneas: ${selectedLines.join(', ') || 'Ninguna'} · Moneda ${currentCurrency}`;
     }
+
+    const svRawBySap = new Map();
+    const svRawByUuid = new Map();
+    rawRecords.forEach(r => {
+      if (String(r?.pais || '').trim().toUpperCase() !== 'SV') return;
+      const sap = String(r.numerosap || '').trim();
+      const uuid = String(r.codigogeneracion || '').trim().toUpperCase();
+      if (sap && !svRawBySap.has(sap)) svRawBySap.set(sap, r);
+      if (uuid && !svRawByUuid.has(uuid)) svRawByUuid.set(uuid, r);
+    });
+
+    const getDteAmounts = (rec) => {
+      const match = (rec.numeroSap && svRawBySap.get(rec.numeroSap))
+        || (rec.codigoGeneracion && svRawByUuid.get(rec.codigoGeneracion.toUpperCase()))
+        || null;
+      if (match) {
+        return {
+          subtotal: rowSubtotal(match, currentCurrency),
+          total: rowTotal(match, currentCurrency)
+        };
+      }
+      const gross = convertCurrency(rec.doctotalUsd, 'USD', currentCurrency);
+      return {
+        subtotal: Math.abs(gross) < 0.0001 ? 0 : gross / 1.13,
+        total: gross
+      };
+    };
 
     const dateFilteredDte = svDteState.records.filter(rec => {
       if ((from || to) && !rec.fechaIso) return false;
@@ -3530,15 +3626,19 @@
       return true;
     });
 
-    const dtePeriodAmount = dateFilteredDte.reduce((acc, rec) => {
-      return acc + convertCurrency(rec.doctotalUsd, 'USD', currentCurrency);
-    }, 0);
+    let dtePeriodSubtotal = 0;
+    let dtePeriodAmount = 0;
+    dateFilteredDte.forEach(rec => {
+      const a = getDteAmounts(rec);
+      dtePeriodSubtotal += a.subtotal;
+      dtePeriodAmount += a.total;
+    });
 
     const dteCountEl = $('svDteCount');
     const dteAmountEl = $('svDteAmount');
     const dteShareEl = $('svDteShare');
     if (dteCountEl) dteCountEl.textContent = dateFilteredDte.length.toLocaleString('es-SV');
-    if (dteAmountEl) dteAmountEl.textContent = formatMoney(dtePeriodAmount);
+    if (dteAmountEl) dteAmountEl.innerHTML = dualAmountHtml(dtePeriodSubtotal, dtePeriodAmount, 'dte-card', 'right');
     if (dteShareEl) {
       const amountPct = svIssuedTotal > 0 ? ((dtePeriodAmount / svIssuedTotal) * 100).toFixed(1) : '0.0';
       const docsPct = svIssued.length > 0 ? ((dateFilteredDte.length / svIssued.length) * 100).toFixed(1) : '0.0';
@@ -3578,7 +3678,7 @@
           : '';
         bannerEl.innerHTML = `<strong>Resumen Ejecutivo:</strong> No se identificaron documentos DTE sin entrega o sin coincidencia dentro del rango de fechas seleccionado.${escapeHTML(extraHint)}`;
       } else {
-        bannerEl.innerHTML = `<strong>Resumen Ejecutivo:</strong> Se identificaron <strong>${dateFilteredDte.length.toLocaleString('es-SV')}</strong> documentos que no recibieron el DTE por correo o no tienen coincidencia en la consulta de validación, representando un monto total de <strong>${escapeHTML(formatMoney(dtePeriodAmount))}</strong>.`;
+        bannerEl.innerHTML = `<strong>Resumen Ejecutivo:</strong> Se identificaron <strong>${dateFilteredDte.length.toLocaleString('es-SV')}</strong> documentos que no recibieron el DTE por correo o no tienen coincidencia en la consulta de validación, representando <strong>${escapeHTML(formatMoney(dtePeriodSubtotal))} sin IVA</strong> (<strong>${escapeHTML(formatMoney(dtePeriodAmount))} con IVA</strong>).`;
       }
     }
 
@@ -3616,14 +3716,14 @@
     }
 
     tbody.innerHTML = visibleDte.map(rec => {
-      const monto = convertCurrency(rec.doctotalUsd, 'USD', currentCurrency);
+      const dteAmts = getDteAmounts(rec);
       return `
         <tr>
           <td><strong style="color:#ffffff;">${escapeHTML(rec.numeroSap || '—')}</strong></td>
           <td>${escapeHTML(rec.fechaTexto)}</td>
           <td class="code-text">${escapeHTML(rec.cliente || '—')}</td>
           <td><strong style="color:#ffffff;">${escapeHTML(rec.nombre || 'Sin nombre')}</strong></td>
-          <td class="num"><b style="color:#f07b8a;">${escapeHTML(formatMoney(monto))}</b></td>
+          <td class="num">${dualAmountHtml(dteAmts.subtotal, dteAmts.total, 'table', 'right')}</td>
           <td class="sv-dte-uuid">${escapeHTML(rec.codigoGeneracion || '—')}</td>
         </tr>
       `;
@@ -4100,6 +4200,7 @@
           pais: item.pais || '',
           lines: new Set(),
           items: [],
+          subtotal: 0,
           total: 0,
           pagado: 0,
           saldo: 0,
@@ -4109,11 +4210,13 @@
         });
       }
       const entry = map.get(key);
+      const sub = rowSubtotal(item, currency);
       const t = rowTotal(item, currency);
       const s = Math.max(rowSaldo(item, currency), 0);
       const p = Math.max(t - s, 0);
       entry.items.push(item);
       if (item.linea_negocio) entry.lines.add(normalizeBusinessLine(item.linea_negocio));
+      entry.subtotal += sub;
       entry.total += t;
       entry.saldo += s;
       entry.pagado += p;
@@ -4149,7 +4252,7 @@
 
     clients.sort((a, b) => {
       if (informeClientSort === 'pagado_desc') return b.pagado - a.pagado || b.total - a.total;
-      if (informeClientSort === 'total_desc') return b.total - a.total || b.saldo - a.saldo;
+      if (informeClientSort === 'total_desc') return b.subtotal - a.subtotal || b.total - a.total || b.saldo - a.saldo;
       if (informeClientSort === 'nombre_asc') return a.cliente.localeCompare(b.cliente, 'es');
       return b.saldo - a.saldo || b.vencido - a.vencido || b.total - a.total;
     });
@@ -4163,6 +4266,7 @@
     const clients = getFilteredSortedClients(list);
     const todayStart = getGuatemalaTodayInfo().todayStart;
 
+    const totalFactSub = clients.reduce((sum, c) => sum + c.subtotal, 0);
     const totalFact = clients.reduce((sum, c) => sum + c.total, 0);
     const totalPagado = clients.reduce((sum, c) => sum + c.pagado, 0);
     const totalSaldo = clients.reduce((sum, c) => sum + c.saldo, 0);
@@ -4171,7 +4275,8 @@
     if (badge) {
       badge.textContent = `${clients.length} ${clients.length === 1 ? 'cliente' : 'clientes'} · ${totalFacturas} fact.`;
     }
-    safeText('informeTotalFacturado', formatMoney(totalFact, currentCurrency));
+    const infTotalEl = $('informeTotalFacturado');
+    if (infTotalEl) infTotalEl.innerHTML = dualAmountHtml(totalFactSub, totalFact, 'pill', 'right', currentCurrency);
     safeText('informeTotalPagado', formatMoney(totalPagado, currentCurrency));
     safeText('informeTotalSaldo', formatMoney(totalSaldo, currentCurrency));
 
@@ -4211,7 +4316,7 @@
             <div class="cli-detail-box">
               <div class="cli-detail-head">
                 <span><strong style="color:#ffffff;">${escapeHTML(c.cliente)}</strong> (${escapeHTML(c.codigo)}) · ${c.items.length} ${c.items.length === 1 ? 'factura' : 'facturas'} en el período</span>
-                <span>Facturado: <b style="color:#ffffff;">${formatMoney(c.total, currentCurrency)}</b> · Pagó: <b style="color:#3f9c85;">${formatMoney(c.pagado, currentCurrency)}</b> · Debe: <b style="color:${debeColor};">${formatMoney(c.saldo, currentCurrency)}</b></span>
+                <span>Facturado: <b style="color:#ffffff;">${formatMoney(c.subtotal, currentCurrency)} sin IVA</b> <span style="color:#9fb4d4;">(${formatMoney(c.total, currentCurrency)} con IVA)</span> · Pagó: <b style="color:#3f9c85;">${formatMoney(c.pagado, currentCurrency)}</b> · Debe: <b style="color:${debeColor};">${formatMoney(c.saldo, currentCurrency)}</b></span>
               </div>
               <table class="cli-subtable">
                 <thead>
@@ -4229,6 +4334,7 @@
                 </thead>
                 <tbody>
                   ${c.items.map(inv => {
+                    const itSub = rowSubtotal(inv, currentCurrency);
                     const itTot = rowTotal(inv, currentCurrency);
                     const itSal = Math.max(rowSaldo(inv, currentCurrency), 0);
                     const itPag = Math.max(itTot - itSal, 0);
@@ -4243,7 +4349,7 @@
                         <td>${escapeHTML(dateText(inv.fecha))}</td>
                         <td>${escapeHTML(dateText(inv.fechavence))}</td>
                         <td>${escapeHTML(inv.linea_negocio || '—')}</td>
-                        <td class="num">${formatMoney(itTot, currentCurrency)}</td>
+                        <td class="num">${dualAmountHtml(itSub, itTot, 'subtable', 'right', currentCurrency)}</td>
                         <td class="num" style="color:#3f9c85;">${formatMoney(itPag, currentCurrency)}</td>
                         <td class="num" style="font-weight:700;${itSalCol}">${formatMoney(itSal, currentCurrency)}</td>
                         <td style="text-align:center;">${itBadge}</td>
@@ -4274,7 +4380,7 @@
             <strong style="color:#ffffff;">${c.items.length}</strong>
             <div style="font-size:10.5px;color:var(--text-muted);">${c.nSaldadas} pag.${c.nVencidas > 0 ? ` · <span style="color:#f07b8a;">${c.nVencidas} venc.</span>` : ''}</div>
           </td>
-          <td class="num"><b style="color:#ffffff;">${formatMoney(c.total, currentCurrency)}</b></td>
+          <td class="num">${dualAmountHtml(c.subtotal, c.total, 'table', 'right', currentCurrency)}</td>
           <td class="num"><b style="color:#3f9c85;">${formatMoney(c.pagado, currentCurrency)}</b></td>
           <td class="num">
             <b style="color:${debeColor};">${formatMoney(c.saldo, currentCurrency)}</b>
@@ -4321,12 +4427,14 @@
       badge.textContent = `Mostrando ${list.length} facturas filtradas`;
     }
 
+    const totalFactSub = list.reduce((sum, r) => sum + rowSubtotal(r), 0);
     const totalFact = list.reduce((sum, r) => sum + rowTotal(r), 0);
     const totalSaldo = list.reduce((sum, r) => sum + Math.max(rowSaldo(r), 0), 0);
     const totalPagado = Math.max(totalFact - totalSaldo, 0);
 
     const safeText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
-    safeText('informeTotalFacturado', formatMoney(totalFact, currentCurrency));
+    const infTotalEl = $('informeTotalFacturado');
+    if (infTotalEl) infTotalEl.innerHTML = dualAmountHtml(totalFactSub, totalFact, 'pill', 'right', currentCurrency);
     safeText('informeTotalPagado', formatMoney(totalPagado, currentCurrency));
     safeText('informeTotalSaldo', formatMoney(totalSaldo, currentCurrency));
 
@@ -4350,6 +4458,7 @@
     const pagedInformeRows = list.slice(factPager.sliceStart, factPager.sliceEnd);
 
     rowsInforme.innerHTML = pagedInformeRows.map(item => {
+      const dispSub = rowSubtotal(item, currentCurrency);
       const dispTotal = rowTotal(item, currentCurrency);
       const dispSaldo = Math.max(rowSaldo(item, currentCurrency), 0);
       const dispPagado = Math.max(dispTotal - dispSaldo, 0);
@@ -4372,7 +4481,7 @@
             <span style="font-size:10.5px;color:var(--text-muted);">${escapeHTML(lineSub)}</span>
           </td>
           <td class="code-text">${escapeHTML(item.codigo)}</td>
-          <td class="num"><b style="color:#ffffff;">${formatMoney(dispTotal, currentCurrency)}</b></td>
+          <td class="num">${dualAmountHtml(dispSub, dispTotal, 'table', 'right', currentCurrency)}</td>
           <td class="num"><b style="color:#3f9c85;">${formatMoney(dispPagado, currentCurrency)}</b></td>
           <td class="num"><b style="${saldoColor}">${formatMoney(dispSaldo, currentCurrency)}</b></td>
           <td style="text-align:center;">${statusBadge}</td>
@@ -4407,17 +4516,24 @@
   function billStats(items, currency = currentCurrency) {
     const todayStart = getGuatemalaTodayInfo().todayStart;
     const clientesSet = new Set();
+    let subtotal = 0;
+    let iva = 0;
     let total = 0;
     let saldo = 0;
     let vencido = 0;
     let nVencidas = 0;
     let nSaldadas = 0;
     let refactCount = 0;
+    let refactSubtotal = 0;
     let refactTotal = 0;
 
     items.forEach(r => {
+      const sub = rowSubtotal(r, currency);
+      const iv = rowIva(r, currency);
       const t = rowTotal(r, currency);
       const s = Math.max(rowSaldo(r, currency), 0);
+      subtotal += sub;
+      iva += iv;
       total += t;
       saldo += s;
       const ck = clientKey(r);
@@ -4430,6 +4546,7 @@
       }
       if (isRefacturacion(r)) {
         refactCount++;
+        refactSubtotal += sub;
         refactTotal += t;
       }
     });
@@ -4438,6 +4555,8 @@
     return {
       n: items.length,
       clientes: clientesSet.size,
+      subtotal,
+      iva,
       total,
       saldo,
       pagado,
@@ -4446,6 +4565,7 @@
       nVencidas,
       nSaldadas,
       refactCount,
+      refactSubtotal,
       refactTotal,
       pct: total > 0 ? Math.max(Math.min(pagado / total, 1), 0) : 0
     };
@@ -4637,7 +4757,9 @@
       { header: 'Línea de Negocio', width: 17 },
       { header: 'Tipo de factura', width: 18 },
       { header: 'Refacturación', width: 14, align: 'center' },
-      { header: `Total (${cur})`, width: 16, align: 'right' },
+      { header: `Subtotal sin IVA (${cur})`, width: 18, align: 'right' },
+      { header: `IVA (${cur})`, width: 14, align: 'right' },
+      { header: `Total con IVA (${cur})`, width: 18, align: 'right' },
       { header: `Saldo (${cur})`, width: 16, align: 'right' },
       { header: 'Estado', width: 14, align: 'center' },
       { header: 'Comentario', width: 40 }
@@ -4660,6 +4782,8 @@
         normalizeBusinessLine(item.linea_negocio) || '',
         tipoTxt(item.tipo_emision),
         refTxt(item.es_refacturacion),
+        round2(rowSubtotal(item, cur)),
+        round2(rowIva(item, cur)),
         round2(rowTotal(item, cur)),
         round2(Math.max(rowSaldo(item, cur), 0)),
         estadoTxt[est],
@@ -4682,9 +4806,13 @@
       row.getCell(11).numFmt = MONEY_FMT;
       row.getCell(11).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1E293B' } };
       row.getCell(12).numFmt = MONEY_FMT;
-      row.getCell(12).font = { name: 'Calibri', size: 11, bold: true, color: { argb: estadoColor[est] } };
-      row.getCell(13).font = { name: 'Calibri', size: 11, bold: true, color: { argb: estadoColor[est] } };
-      row.getCell(14).font = { name: 'Calibri', size: 11, color: { argb: 'FF64748B' } };
+      row.getCell(12).font = { name: 'Calibri', size: 11, color: { argb: 'FF475569' } };
+      row.getCell(13).numFmt = MONEY_FMT;
+      row.getCell(13).font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF1E293B' } };
+      row.getCell(14).numFmt = MONEY_FMT;
+      row.getCell(14).font = { name: 'Calibri', size: 11, bold: true, color: { argb: estadoColor[est] } };
+      row.getCell(15).font = { name: 'Calibri', size: 11, bold: true, color: { argb: estadoColor[est] } };
+      row.getCell(16).font = { name: 'Calibri', size: 11, color: { argb: 'FF64748B' } };
     });
 
     // Fila TOTAL con SUBTOTAL (respeta el autofiltro de Excel)
@@ -4694,15 +4822,17 @@
     const totRow = ws.getRow(totIdx);
     ws.mergeCells(totIdx, 1, totIdx, 10);
     totRow.getCell(1).value = 'TOTAL (según filtro de Excel)';
-    totRow.getCell(11).value = { formula: `SUBTOTAL(109,K${firstData}:K${lastData})`, result: round2(st.total) };
-    totRow.getCell(12).value = { formula: `SUBTOTAL(109,L${firstData}:L${lastData})`, result: round2(st.saldo) };
+    totRow.getCell(11).value = { formula: `SUBTOTAL(109,K${firstData}:K${lastData})`, result: round2(st.subtotal) };
+    totRow.getCell(12).value = { formula: `SUBTOTAL(109,L${firstData}:L${lastData})`, result: round2(st.iva) };
+    totRow.getCell(13).value = { formula: `SUBTOTAL(109,M${firstData}:M${lastData})`, result: round2(st.total) };
+    totRow.getCell(14).value = { formula: `SUBTOTAL(109,N${firstData}:N${lastData})`, result: round2(st.saldo) };
     totRow.height = 22;
     for (let c = 1; c <= lastCol; c++) {
       const cell = totRow.getCell(c);
       cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: WHITE } };
       cell.fill = fill(NAVY);
-      cell.alignment = { vertical: 'middle', horizontal: c === 1 || c >= 11 ? 'right' : 'left', indent: 0 };
-      if (c === 11 || c === 12) cell.numFmt = MONEY_FMT;
+      cell.alignment = { vertical: 'middle', horizontal: c === 1 || (c >= 11 && c <= 14) ? 'right' : 'left', indent: 0 };
+      if (c >= 11 && c <= 14) cell.numFmt = MONEY_FMT;
     }
 
     // ==================== HOJA 2: RESUMEN POR LÍNEA ====================
@@ -4713,8 +4843,11 @@
       { header: 'Clientes únicos', width: 15, align: 'center' },
       { header: 'Facturas', width: 12, align: 'center' },
       { header: 'Refacturaciones', width: 16, align: 'center' },
-      { header: `Monto Refact. (${cur})`, width: 20, align: 'right', fmt: 'money' },
-      { header: `Total facturado (${cur})`, width: 22, align: 'right', fmt: 'money' },
+      { header: `Refact. sin IVA (${cur})`, width: 20, align: 'right', fmt: 'money' },
+      { header: `Refact. con IVA (${cur})`, width: 20, align: 'right', fmt: 'money' },
+      { header: `Facturado sin IVA (${cur})`, width: 22, align: 'right', fmt: 'money' },
+      { header: `IVA (${cur})`, width: 16, align: 'right', fmt: 'money' },
+      { header: `Total con IVA (${cur})`, width: 22, align: 'right', fmt: 'money' },
       { header: `Pagado al corte (${cur})`, width: 22, align: 'right', fmt: 'money' },
       { header: `Saldo pendiente (${cur})`, width: 22, align: 'right', fmt: 'money' },
       { header: `Vencido (${cur})`, width: 18, align: 'right', fmt: 'money' },
@@ -4722,7 +4855,7 @@
       { header: '% Cobrado', width: 12, align: 'center', fmt: 'pct' }
     ];
     buildHeader(ws2, cols2, 'RESUMEN POR LÍNEA DE NEGOCIO');
-    const rowLine = (label, pais, s) => [label, pais, s.clientes, s.n, s.refactCount, round2(s.refactTotal), round2(s.total), round2(s.pagado), round2(s.saldo), round2(s.vencido), s.nVencidas, s.pct];
+    const rowLine = (label, pais, s) => [label, pais, s.clientes, s.n, s.refactCount, round2(s.refactSubtotal), round2(s.refactTotal), round2(s.subtotal), round2(s.iva), round2(s.total), round2(s.pagado), round2(s.saldo), round2(s.vencido), s.nVencidas, s.pct];
     writeSummary(
       ws2, cols2,
       billGroupByLine(list).map(l => rowLine(l.key, paisTxt(l.pais), l.stats)),
@@ -4736,14 +4869,16 @@
       { header: 'Clientes únicos', width: 15, align: 'center' },
       { header: 'Facturas', width: 12, align: 'center' },
       { header: 'Refacturaciones', width: 16, align: 'center' },
-      { header: `Total facturado (${cur})`, width: 22, align: 'right', fmt: 'money' },
+      { header: `Facturado sin IVA (${cur})`, width: 22, align: 'right', fmt: 'money' },
+      { header: `IVA (${cur})`, width: 16, align: 'right', fmt: 'money' },
+      { header: `Total con IVA (${cur})`, width: 22, align: 'right', fmt: 'money' },
       { header: `Pagado al corte (${cur})`, width: 22, align: 'right', fmt: 'money' },
       { header: `Saldo pendiente (${cur})`, width: 22, align: 'right', fmt: 'money' },
       { header: `Vencido (${cur})`, width: 18, align: 'right', fmt: 'money' },
       { header: '% Cobrado', width: 12, align: 'center', fmt: 'pct' }
     ];
     buildHeader(ws3, cols3, 'RESUMEN DE FACTURACIÓN POR MES');
-    const rowMonth = (label, s) => [label, s.clientes, s.n, s.refactCount, round2(s.total), round2(s.pagado), round2(s.saldo), round2(s.vencido), s.pct];
+    const rowMonth = (label, s) => [label, s.clientes, s.n, s.refactCount, round2(s.subtotal), round2(s.iva), round2(s.total), round2(s.pagado), round2(s.saldo), round2(s.vencido), s.pct];
     writeSummary(
       ws3, cols3,
       billGroupByMonth(list).map(mo => rowMonth(mo.label, mo.stats)),
@@ -4761,7 +4896,9 @@
       { header: 'Facturas', width: 11, align: 'center' },
       { header: 'Saldadas', width: 11, align: 'center' },
       { header: 'Vencidas', width: 11, align: 'center' },
-      { header: `Facturado (${cur})`, width: 18, align: 'right', fmt: 'money' },
+      { header: `Facturado sin IVA (${cur})`, width: 20, align: 'right', fmt: 'money' },
+      { header: `IVA (${cur})`, width: 15, align: 'right', fmt: 'money' },
+      { header: `Facturado con IVA (${cur})`, width: 20, align: 'right', fmt: 'money' },
       { header: `Pagó (${cur})`, width: 18, align: 'right', fmt: 'money' },
       { header: `Debe por pagar (${cur})`, width: 20, align: 'right', fmt: 'money' },
       { header: `Vencido (${cur})`, width: 18, align: 'right', fmt: 'money' },
@@ -4771,7 +4908,9 @@
     buildHeader(ws4, cols4, 'RESUMEN POR CLIENTE (PAGÓ / DEBE POR PAGAR)');
     const cliList = getFilteredSortedClients(list);
     const cliStatusLabel = { aldia: 'Al día', mora: 'Con mora', debe: 'Por vencer' };
+    const cliTotSub = cliList.reduce((s, c) => s + c.subtotal, 0);
     const cliTotFact = cliList.reduce((s, c) => s + c.total, 0);
+    const cliTotIva = Math.max(cliTotFact - cliTotSub, 0);
     const cliTotPag = cliList.reduce((s, c) => s + c.pagado, 0);
     const cliTotSal = cliList.reduce((s, c) => s + c.saldo, 0);
     const cliTotVenc = cliList.reduce((s, c) => s + c.vencido, 0);
@@ -4790,6 +4929,8 @@
         c.items.length,
         c.nSaldadas,
         c.nVencidas,
+        round2(c.subtotal),
+        round2(Math.max(c.total - c.subtotal, 0)),
         round2(c.total),
         round2(c.pagado),
         round2(c.saldo),
@@ -4797,7 +4938,7 @@
         c.pct,
         cliStatusLabel[c.status] || 'Al día'
       ]),
-      ['TOTAL', '', `${cliList.length} clientes`, '', '', cliTotDocs, cliTotSald, cliTotNVenc, round2(cliTotFact), round2(cliTotPag), round2(cliTotSal), round2(cliTotVenc), cliTotPct, '']
+      ['TOTAL', '', `${cliList.length} clientes`, '', '', cliTotDocs, cliTotSald, cliTotNVenc, round2(cliTotSub), round2(cliTotIva), round2(cliTotFact), round2(cliTotPag), round2(cliTotSal), round2(cliTotVenc), cliTotPct, '']
     );
 
     // ==================== HOJA 5: NOTAS DE CRÉDITO Y CONCILIACIÓN ====================
@@ -4882,13 +5023,15 @@
     }
     
     let csv = '\uFEFF';
-    csv += 'No. SAP;Fecha Emisión;Fecha Vencimiento;Cliente / Razón Social;Código;Tipo;Refacturación;Total (' + currentCurrency + ');Saldo (' + currentCurrency + ');Estado;País;Línea Negocio;Comentario\r\n';
+    csv += 'No. SAP;Fecha Emisión;Fecha Vencimiento;Cliente / Razón Social;Código;Tipo;Refacturación;Subtotal sin IVA (' + currentCurrency + ');IVA (' + currentCurrency + ');Total con IVA (' + currentCurrency + ');Saldo (' + currentCurrency + ');Estado;País;Línea Negocio;Comentario\r\n';
     const todayStart = getGuatemalaTodayInfo().todayStart;
 
     list.forEach(item => {
       const saldoDisp = Math.max(rowSaldo(item, currentCurrency), 0);
       const overdueBool = isOverdue(item, todayStart);
       const estado = saldoDisp <= 0.0001 ? 'Pagada' : (overdueBool ? 'Vencida' : 'Pendiente');
+      const itemSubConverted = rowSubtotal(item, currentCurrency).toFixed(2);
+      const itemIvaConverted = rowIva(item, currentCurrency).toFixed(2);
       const itemTotalConverted = rowTotal(item, currentCurrency).toFixed(2);
       const itemSaldoConverted = saldoDisp.toFixed(2);
       const tipoLabel = getInvoiceCategory(item) === 'REFACTURACION' ? 'Refacturación' : (getInvoiceCategory(item) === 'CICLICA MANUAL' ? 'Manual' : 'Cíclica');
@@ -4902,6 +5045,8 @@
         `"${item.codigo || ''}"`,
         `"${tipoLabel}"`,
         `"${refLabel}"`,
+        `"${itemSubConverted}"`,
+        `"${itemIvaConverted}"`,
         `"${itemTotalConverted}"`,
         `"${itemSaldoConverted}"`,
         `"${estado}"`,
@@ -4932,6 +5077,7 @@
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const ctx = billExportContext();
       const m = (v) => formatMoney(v, currentCurrency);
+      const mDual = (sub, tot) => `<div class="pdf-dual"><div class="pdf-net">${m(sub)} <span class="pdf-tag">sin IVA</span></div><div class="pdf-gross">${m(tot)} <span class="pdf-tag">con IVA</span></div></div>`;
       const paisTxt = (p) => p === 'SV' ? 'SV' : p === 'GT' ? 'GT' : (p || '');
 
       // Rutas absolutas del logo (la ventana nueva es about:blank, una ruta relativa no resolvería)
@@ -4971,7 +5117,7 @@
               ${pendShare > 0 ? `<div style="width:${pendShare}%;height:100%;background:#c59600;"></div>` : ''}
               ${overShare > 0 ? `<div style="width:${overShare}%;height:100%;background:#c43c50;"></div>` : ''}
             </div></div>
-            <b>${m(mo.stats.total)}</b>
+            <div class="r">${mDual(mo.stats.subtotal, mo.stats.total)}</div>
           </div>
           <div class="bar-sub">${pendLbl} · ${mo.stats.n} facturas (${mo.stats.clientes} clientes)</div>`;
         }).join('')
@@ -4987,7 +5133,7 @@
             <td class="c">${s.clientes}</td>
             <td class="c">${s.n}</td>
             <td class="c">${s.refactCount}</td>
-            <td class="r">${m(s.total)}</td>
+            <td class="r">${mDual(s.subtotal, s.total)}</td>
             <td class="r" style="color:${isTotal ? 'inherit' : '#2f8f76'};">${m(s.pagado)}</td>
             <td class="r" style="color:${isTotal ? 'inherit' : '#c59600'};">${m(s.saldo)}</td>
             <td class="r" style="color:${isTotal ? 'inherit' : '#c43c50'};">${m(s.vencido)}</td>
@@ -5010,7 +5156,7 @@
             <td><b>${esc(c.cliente)}</b><div style="font-size:9px;color:#8b909e;">${esc([paisTxt(c.pais), c.linesList.join(', ')].filter(Boolean).join(' · '))}</div></td>
             <td>${esc(c.codigo)}</td>
             <td class="c">${c.items.length}</td>
-            <td class="r">${m(c.total)}</td>
+            <td class="r">${mDual(c.subtotal, c.total)}</td>
             <td class="r" style="color:#2f8f76;"><b>${m(c.pagado)}</b></td>
             <td class="r" style="color:${debeCol};"><b>${m(c.saldo)}</b></td>
             <td class="c">${pct}%</td>
@@ -5034,7 +5180,7 @@
             <td><b>${esc(item.cliente || 'Cliente Sin Registro')}</b></td>
             <td>${esc(item.codigo)}</td>
             <td class="c">${esc(normalizeBusinessLine(item.linea_negocio) || '-')}</td>
-            <td class="r">${m(rowTotal(item, currentCurrency))}</td>
+            <td class="r">${mDual(rowSubtotal(item, currentCurrency), rowTotal(item, currentCurrency))}</td>
             <td class="r" style="color:${sColor};"><b>${m(Math.max(rowSaldo(item, currentCurrency), 0))}</b></td>
             <td class="c"><span class="badge ${bClass}">${bText}</span></td>
             <td class="com">${esc(item.comentario)}</td>
@@ -5089,13 +5235,21 @@
       .period-kpi .lbl { font-size: 9px; font-weight: 800; letter-spacing: .1em; color: #8b909e; text-transform: uppercase; }
       .period-kpi .num { font-size: 18px; font-weight: 900; margin-top: 8px; white-space: nowrap; }
       .period-kpi .sub { font-size: 9px; color: #8b909e; margin-top: 6px; line-height: 1.35; }
+      .pdf-dual { display: inline-flex; flex-direction: column; gap: 1px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+      .pdf-net { font-size: 11px; font-weight: 800; color: #151821; white-space: nowrap; }
+      .pdf-gross { font-size: 9.5px; font-weight: 600; color: #475569; white-space: nowrap; }
+      .pdf-tag { font-size: 8px; font-weight: 700; color: #64748b; }
+      .period-kpi .pdf-net { font-size: 14px; color: #4f8fd8; }
+      .period-kpi .pdf-gross { font-size: 11.5px; color: #334155; }
+      tr.tot .pdf-net { color: #ffffff; }
+      tr.tot .pdf-gross, tr.tot .pdf-tag { color: #cbd5e1; }
       .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
       .box { border: 1px solid #e8eaf0; border-radius: 8px; padding: 12px 14px; background: #fff; page-break-inside: avoid; }
       .box h3 { font-size: 13px; margin: 0 0 8px; }
       .sit { display: flex; flex-direction: column; gap: 8px; }
       .sit ul { list-style: none; margin: 0; padding: 0; line-height: 1.8; font-size: 12px; }
       .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-      .bar { display: grid; grid-template-columns: 52px 1fr 100px; align-items: center; gap: 10px; margin-top: 8px; font-size: 11px; }
+      .bar { display: grid; grid-template-columns: 52px 1fr 132px; align-items: center; gap: 10px; margin-top: 8px; font-size: 11px; }
       .bar label { font-weight: 800; }
       .bar b { text-align: right; }
       .track { height: 9px; border-radius: 99px; background: transparent; overflow: hidden; }
@@ -5142,7 +5296,7 @@
     <h2>1. Indicadores del período</h2>
     <div class="period-kpis">
       <div class="period-kpi" style="border-top-color:#151821;"><div class="lbl">Facturas emitidas</div><div class="num">${st.n}</div><div class="sub">${st.clientes} clientes únicos · ${st.refactCount} refact.</div></div>
-      <div class="period-kpi" style="border-top-color:#151821;"><div class="lbl">Monto facturado</div><div class="num" style="color:#4f8fd8;">${m(st.total)}</div><div class="sub">Refacturación: ${m(st.refactTotal)}</div></div>
+      <div class="period-kpi" style="border-top-color:#151821;"><div class="lbl">Monto facturado</div><div class="num" style="color:#4f8fd8;">${mDual(st.subtotal, st.total)}</div><div class="sub">IVA: ${m(st.iva)} · Refact.: ${m(st.refactSubtotal)} s/IVA</div></div>
       <div class="period-kpi" style="border-top-color:#2f8f76;"><div class="lbl">Pagado al corte</div><div class="num" style="color:#2f8f76;">${m(st.pagado)}</div><div class="sub">${st.nSaldadas} facturas saldadas</div></div>
       <div class="period-kpi" style="border-top-color:#c43c50;"><div class="lbl">Saldo pendiente</div><div class="num" style="color:#c43c50;">${m(st.saldo)}</div><div class="sub">Saldo por cobrar al corte</div></div>
       <div class="period-kpi" style="border-top-color:#b45309;"><div class="lbl">Facturas vencidas</div><div class="num" style="color:#b45309;">${st.nVencidas}</div><div class="sub">Monto vencido: ${m(st.vencido)}</div></div>
