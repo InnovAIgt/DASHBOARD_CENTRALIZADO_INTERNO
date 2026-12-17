@@ -976,6 +976,8 @@
 .mkv2 .mkv2-redes-pauta-fila:last-child { border-bottom: 0; }
 /* Resumen · fila de abajo (¿Qué marca va mejor?, Top 5, Pauta): misma altura, sin huecos grandes, nada se sale */
 .mkv2 .mkv2-redes-fila-baja { align-items: stretch; }
+.mkv2 .mkv2-redes-tres.is-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { .mkv2 .mkv2-redes-tres.is-dos { grid-template-columns: 1fr; } }
 .mkv2 .mkv2-redes-baja { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .mkv2 .mkv2-redes-baja > .mkv2-redes-marcas, .mkv2 .mkv2-redes-baja > .mkv2-redes-lista-llena { flex: 1; grid-auto-rows: 1fr; align-content: stretch; }
 .mkv2 .mkv2-redes-baja .mkv2-redes-marca { align-items: center; }

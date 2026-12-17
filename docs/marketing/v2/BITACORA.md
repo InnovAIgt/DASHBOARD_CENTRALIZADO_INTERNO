@@ -1252,3 +1252,4 @@ Se **quedan**: `BREVO_API_KEY` (la usará Mailing) y `RED_API_KEY` (Flujo de ven
 - Anuncios con problemas: ahora se agrupan por motivo (por ejemplo, «Se requiere un número de WhatsApp») y solo se muestran los activos o los de campañas que gastaron en el mes. Los viejos quedan escondidos en «Ver anuncios viejos con avisos».
 - Servidor: los anuncios con problema traen `configured_status`, el estado de su campaña y conjunto, y `updated_time`, para saber si siguen activos.
 - «Cambios este mes»: ahora se piden a Meta con el rango del mes (since/until). Si Meta no acepta el rango, se pide como antes. Si da error, la tarjeta muestra el motivo; si no hubo cambios, muestra los últimos que Meta tenga.
+- Resumen: se quitó la tarjeta «Top 5 publicaciones» (y su pestaña «No salieron») porque ya está en Publicaciones (pedido de David). La fila de abajo queda en dos columnas: «¿Qué marca va mejor?» y «Pauta: costo por mensaje».

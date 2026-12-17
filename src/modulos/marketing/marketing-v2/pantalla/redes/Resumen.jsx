@@ -12,7 +12,7 @@ import { detalleCampana, detalleCostoLead, detalleIndicador, detalleMarca, detal
 import { detalleAlcance, detalleLeads, detalleNoCalificados, detallePauta, detallePublicaciones } from '../../datos/detalleGraficas.js'
 import { costoPorLead, enProceso, esCerrado, leadsDelMes, leadsPorMarca, resumenLeadsRedes, TEXTO_CERRADOS } from '../../datos/redesLeads.js'
 import { dineroDePais, metasConQuetzales, tipoCambioGtq } from '../../datos/monedaPais.js'
-import { diaDeCorte, loImportante, META_COSTO_MENSAJE, mismoPeriodo, pautaPorCampana, programadoVsPublicado, topPublicaciones, variacion } from '../../datos/redesVista.js'
+import { diaDeCorte, loImportante, META_COSTO_MENSAJE, mismoPeriodo, pautaPorCampana, programadoVsPublicado, variacion } from '../../datos/redesVista.js'
 import { COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
 import { useDetallePublicacion } from './DetallePublicacion.jsx'
@@ -249,7 +249,6 @@ function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items
 
 export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsRedes = null }) {
   const abrir = useDetalle()
-  const [lista, setLista] = useState('top')
   // «Mes elegido» o «Año» (enero → mes actual). El año se pide a Meta SOLO cuando se elige esta opción.
   const [vista, setVista] = useState('mes')
   const [ventana, setVentana] = useState(null) // ventana de una marca: { marca, inicio }
@@ -296,8 +295,6 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const importante = loImportante(base, anuncios, marcas).filter((x) => conPlan || x.tipo !== 'cumplimiento')
   const nFb = base.filter((p) => p.estado === 'publicada' && p.red === 'fb').length
   const masFb = nFb >= r.publicadas - nFb
-  const noSalieron = base.filter((p) => p.estado === 'no_publicada')
-  const top = topPublicaciones(base)
   const pauta = pautaPorCampana(anuncios)
   const pvp = programadoVsPublicado(base, marcas)
   const hayProgramadas = conPlan && pvp.some((x) => x.programadas > 0)
@@ -426,7 +423,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
       </Tarjeta>
     </div>
 
-    <div className="mkv2-redes-tres mkv2-redes-fila-baja">
+    <div className="mkv2-redes-tres is-dos mkv2-redes-fila-baja">
       <Tarjeta titulo="¿Qué marca va mejor?" sub={`Alcance (suma diaria de sus cuentas)${alcMarcaAnt ? ` ${textoAnt}` : ''} · el círculo es su parte del alcance · clic para ver el detalle`} className="mkv2-redes-baja">
         <div className="mkv2-redes-marcas">
           {marcas.map((m, i) => {
@@ -452,26 +449,6 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
               </span>
             </button>
           })}
-        </div>
-      </Tarjeta>
-      <Tarjeta titulo={lista === 'top' || !conPlan ? 'Top 5 publicaciones' : 'Lo que no salió'} sub="Por interacciones · clic para ver el detalle" className="mkv2-redes-baja"
-        acciones={conPlan && <div className="mkv2-redes-minitabs">
-          <button type="button" className={lista === 'top' ? 'is-activa' : ''} onClick={() => setLista('top')}>Top 5</button>
-          <button type="button" className={lista === 'no' ? 'is-activa' : ''} onClick={() => setLista('no')}>No salieron{noSalieron.length ? ` (${noSalieron.length})` : ''}</button>
-        </div>}>
-        <div className="mkv2-redes-lista mkv2-redes-lista-llena">
-          {lista === 'top' || !conPlan
-            ? (top.length ? top.map((p, i) => <div key={p.id} className="mkv2-redes-li mkv2-redes-clic" style={{ animationDelay: `${i * 0.05}s` }} data-tip={p.titulo} {...clicDetalle(abrir, () => detalleDe(p))}>
-              <span className={`mkv2-redes-li-n ${i === 0 ? 'is-oro' : ''}`}>{i + 1}</span>
-              <span className="mkv2-redes-li-t"><b className="mkv2-dos-lineas">{tituloLimpio(p.titulo)}</b><small>{MARCAS[p.marca]?.corto} · <span className={`mkv2-redes-red is-${p.red}`}>{p.red === 'fb' ? 'FB' : 'IG'}</span> · {FORMATOS[p.formato] ?? p.formato}</small></span>
-              <span className="mkv2-redes-li-v">{numero(p.interacciones)}<small>{pct(p.alcance ? (p.interacciones / p.alcance) * 100 : null)}</small></span>
-            </div>) : <p className="mkv2-redes-vacio is-gris">Sin publicaciones con estos filtros</p>)
-            : noSalieron.length
-              ? noSalieron.map((p) => <div key={p.id} className="mkv2-redes-li is-no mkv2-redes-clic" data-tip={p.titulo} {...clicDetalle(abrir, () => detallePublicacion(p))}>
-                <span className="mkv2-redes-li-n">{Number(p.fecha.slice(8, 10))}</span>
-                <span className="mkv2-redes-li-t"><b className="mkv2-dos-lineas">{tituloLimpio(p.titulo)}</b><small>{MARCAS[p.marca]?.corto} · <span className={`mkv2-redes-red is-${p.red}`}>{p.red === 'fb' ? 'FB' : 'IG'}</span> · {p.fecha.slice(8, 10)}/{p.fecha.slice(5, 7)}</small></span>
-              </div>)
-              : <p className="mkv2-redes-vacio">Todo lo programado salió</p>}
         </div>
       </Tarjeta>
       <Tarjeta titulo="Pauta: costo por mensaje" sub="Gasto ÷ mensajes por campaña · meta por confirmar · clic para ver el detalle" className="mkv2-redes-baja">
