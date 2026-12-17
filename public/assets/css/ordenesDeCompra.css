@@ -68,7 +68,13 @@
 .oc-timeline-summary { display: grid; gap: 4px; text-align: right; }
 .oc-timeline-summary strong { font-size: 15px; }
 .oc-timeline-summary span { color: var(--std-text-2); font-size: 11px; }
-.oc-timeline-summary .oc-iva-incluido { font-weight: 600; }
+.oc-timeline-summary .oc-iva-incluido {
+  color: var(--std-text-2);
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
 .oc-timeline-meta { color: var(--std-text-2); display: flex; flex-wrap: wrap; font-size: 11px; gap: 8px; padding: 12px 0; }
 .oc-timeline-meta span { background: var(--std-elevated); border-radius: 99px; padding: 5px 8px; }
 .oc-timeline-state { color: #e2bd5e; }

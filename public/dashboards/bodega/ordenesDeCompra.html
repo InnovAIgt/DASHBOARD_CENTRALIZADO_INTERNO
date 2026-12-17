@@ -4,12 +4,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
   <title>Órdenes de compra · RED Intelfon</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <link rel="stylesheet" href="../../assets/css/dashboard.css?v=20261021tokens">
-  <link rel="stylesheet" href="../../assets/css/ordenesDeCompra.css?v=provider-full-width">
+  <link rel="stylesheet" href="../../assets/css/ordenesDeCompra.css?v=20261217iva">
   <link rel="stylesheet" href="../../assets/css/filtros-guia.css?v=20261021tokens">
   <link rel="stylesheet" href="../../assets/css/bodega-pdf.css?v=20261021tokens">
   <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261021tokens">
@@ -277,7 +278,7 @@
       const orderTotalFieldLabel = item => hasOrderTotal(item) ? 'Monto a pagar · total de la orden · IVA incluido' : 'Monto a pagar · total de la orden';
       function orderHeaderTotalHtml(item) {
         if (!hasOrderTotal(item)) return '<strong>Monto no disponible</strong>';
-        return `<strong>${text(primaryMoney(totalForView(item)))}</strong><span class="oc-iva-incluido">IVA incluido</span>`;
+        return `<strong>${text(primaryMoney(totalForView(item)))}</strong><small class="oc-iva-incluido">IVA incluido</small>`;
       }
       const getTotal = item => { const entry = getMoneyEntries(item)[0]; return entry ? Number(String(entry[1]).replace(/[^0-9,.-]/g, '').replace(/,(?=\d{3}(?:\D|$))/g, '').replace(',', '.')) || 0 : 0; };
       const unwrap = payload => Array.isArray(payload) ? payload : (payload?.data || payload?.items || payload?.records || payload?.result || payload?.results || []);
