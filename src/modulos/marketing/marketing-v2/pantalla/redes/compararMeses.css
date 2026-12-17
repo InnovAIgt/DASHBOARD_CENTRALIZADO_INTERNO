@@ -1,0 +1,123 @@
+/* Canales de marketing · Redes · Varios meses en el Resumen (17/12/2026). Usa también las clases mkv2-hist-*. */
+
+/* Filtro «Mes» con casillas (BarraRedes.jsx) */
+.mkv2 .mkv2-mesesf { position: relative; }
+.mkv2 .mkv2-mesesf-boton { display: inline-flex; align-items: center; gap: 8px; min-width: 170px; justify-content: space-between; cursor: pointer; font-weight: 600; }
+.mkv2 .mkv2-mesesf-boton.is-varios { border-color: rgba(144, 133, 233, .6); background: rgba(144, 133, 233, .14); }
+.mkv2 .mkv2-mesesf-boton em { font-style: normal; font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: #9085e9; color: #fff; }
+.mkv2 .mkv2-mesesf-cargando { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); border-top-color: #b3a8ff; animation: mkv2-cm-gira .8s linear infinite; }
+@keyframes mkv2-cm-gira { to { transform: rotate(360deg); } }
+.mkv2 .mkv2-mesesf-lista { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 240px; max-height: 380px; overflow: auto; padding: 8px; border-radius: 12px;
+  background: #12151d; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 18px 40px -10px rgba(0, 0, 0, .8); }
+.mkv2 .mkv2-mesesf-acciones { display: flex; gap: 6px; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.mkv2 .mkv2-mesesf-acciones button { flex: 1; padding: 6px 8px; font: inherit; font-size: 12px; font-weight: 700; color: #cfc9ff; background: rgba(144, 133, 233, .12); border: 1px solid rgba(144, 133, 233, .35); border-radius: 8px; cursor: pointer; }
+.mkv2 .mkv2-mesesf-acciones button:hover { background: rgba(144, 133, 233, .25); }
+.mkv2 .mkv2-mesesf-op { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--fv2-texto); }
+.mkv2 .mkv2-mesesf-op:hover { background: rgba(255, 255, 255, .05); }
+.mkv2 .mkv2-mesesf-op.is-activo { background: rgba(144, 133, 233, .14); font-weight: 700; }
+.mkv2 .mkv2-mesesf-op input { width: 15px; height: 15px; margin: 0; accent-color: #9085e9; }
+.mkv2 .mkv2-mesesf-nota { margin: 8px 4px 2px; font-size: 11px; color: var(--fv2-tenue); }
+
+/* Carrusel de meses */
+.mkv2 .mkv2-cm-carrusel { margin-bottom: 14px; }
+.mkv2 .mkv2-cm-carrusel-barra { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.mkv2 .mkv2-cm-pestana { padding: 4px 12px; font: inherit; font-size: 12px; font-weight: 700; color: var(--fv2-tenue); background: #10131a; border: 1px solid rgba(255, 255, 255, .08); border-radius: 99px; cursor: pointer; text-transform: capitalize; }
+.mkv2 .mkv2-cm-pestana.is-activa { color: #fff; background: rgba(144, 133, 233, .25); border-color: rgba(144, 133, 233, .6); }
+.mkv2 .mkv2-cm-flecha { display: grid; place-items: center; width: 28px; height: 28px; color: var(--fv2-texto); background: #10131a; border: 1px solid rgba(255, 255, 255, .1); border-radius: 50%; cursor: pointer; }
+.mkv2 .mkv2-cm-flecha:disabled { opacity: .3; cursor: default; }
+.mkv2 .mkv2-cm-pista { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.mkv2 .mkv2-cm-panel { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.mkv2 .mkv2-cm-panel > * { margin-bottom: 0; }
+
+/* Fila «Oct · Nov · Dic» de las tarjetas de arriba */
+.mkv2 .mkv2-cm-mini { display: flex; gap: 4px; margin-top: 6px; }
+.mkv2 .mkv2-cm-mini > span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; border-radius: 7px; background: rgba(255, 255, 255, .04); }
+.mkv2 .mkv2-cm-mini small { font-size: 9.5px; color: var(--fv2-tenue); text-transform: capitalize; }
+.mkv2 .mkv2-cm-mini b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--fv2-texto); }
+.mkv2 .mkv2-cm-mini .mkv2-hist-cambio { font-size: 9.5px; }
+
+/* Cuadrito de alertas dentro de cada marca */
+.mkv2 .mkv2-cm-alertas { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; padding: 10px 11px; border-radius: 11px; text-align: left;
+  background: linear-gradient(150deg, rgba(255, 196, 77, .09), rgba(255, 255, 255, .02) 60%); border: 1px solid rgba(255, 196, 77, .28); }
+.mkv2 .mkv2-cm-alertas.is-vacio { background: rgba(95, 211, 154, .06); border-color: rgba(95, 211, 154, .22); }
+.mkv2 .mkv2-cm-alertas-cabeza { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ffd36b; }
+.mkv2 .mkv2-cm-alertas.is-vacio .mkv2-cm-alertas-cabeza { color: #6fe0bd; }
+.mkv2 .mkv2-cm-alertas-cabeza i { font-style: normal; }
+.mkv2 .mkv2-cm-alertas-cabeza em { margin-left: auto; font-style: normal; font-size: 10px; padding: 0 7px; border-radius: 99px; background: rgba(255, 196, 77, .25); color: #ffd36b; }
+.mkv2 .mkv2-cm-alerta { display: flex; align-items: flex-start; gap: 7px; padding: 5px 8px; font-size: 11.5px; line-height: 1.35; border-radius: 7px; background: rgba(0, 0, 0, .2); }
+.mkv2 .mkv2-cm-alerta i { font-style: normal; font-size: 10px; font-weight: 900; margin-top: 2px; }
+.mkv2 .mkv2-cm-alerta.is-mal i { color: #f06b7e; }
+.mkv2 .mkv2-cm-alerta.is-bien i { color: #3fcf8e; }
+.mkv2 .mkv2-cm-alerta.is-calma { color: var(--fv2-tenue); background: transparent; padding: 0 2px; }
+.mkv2 .mkv2-cm-alerta.is-calma i { color: #6fe0bd; }
+
+.mkv2 .mkv2-cm-tabla { margin-top: 10px; }
+.mkv2 .mkv2-cm-tabla summary { cursor: pointer; font-size: 12px; font-weight: 700; color: #b3a8ff; }
+.mkv2 .mkv2-cm-anio { display: block; margin: 18px auto 6px; padding: 8px 16px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--fv2-texto); background: #10131a; border: 1px solid rgba(255, 255, 255, .1); border-radius: 999px; cursor: pointer; }
+.mkv2 .mkv2-cm-anio:hover { border-color: rgba(144, 133, 233, .55); }
+
+/* Tarjetas de arriba con varios meses: la tarjeta crece para que la fila de meses quede ADENTRO, alineada abajo. */
+.mkv2 .mkv2-cm-kpis { align-items: stretch; margin-bottom: 14px; }
+.mkv2 .mkv2-cm-kpis .mkv2-redes-kpi { height: auto; min-height: 96px; justify-content: flex-start; gap: 6px; }
+.mkv2 .mkv2-cm-kpis .mkv2-cm-mini { margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, .06); }
+.mkv2 .mkv2-cm-kpis .mkv2-cm-mini > span { padding: 5px 2px; }
+
+.mkv2 .mkv2-cm-alerta.is-clic { cursor: pointer; transition: background .15s; }
+.mkv2 .mkv2-cm-alerta.is-clic:hover { background: rgba(255, 255, 255, .08); }
+.mkv2 .mkv2-cm-alerta > span { flex: 1; }
+.mkv2 .mkv2-cm-alerta-ver { flex: none; font-size: 10.5px; color: #ffd36b; opacity: .8; }
+
+/* «¿Qué mes fue mejor?» en Rendimiento de publicaciones */
+.mkv2 .mkv2-rp-meses { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 4px 0 14px; }
+.mkv2 .mkv2-rp-mes { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  border-radius: 12px; background: #141821; border: 1px solid rgba(255, 255, 255, .08); transition: border-color .15s, transform .15s; }
+.mkv2 .mkv2-rp-mes:hover { transform: translateY(-1px); border-color: rgba(144, 133, 233, .5); }
+.mkv2 .mkv2-rp-mes.is-activo { border-color: rgba(144, 133, 233, .8); box-shadow: 0 0 0 1px rgba(144, 133, 233, .4) inset; }
+.mkv2 .mkv2-rp-mes.is-ganador { background: linear-gradient(150deg, rgba(255, 196, 77, .12), #141821 60%); border-color: rgba(255, 196, 77, .55); }
+.mkv2 .mkv2-rp-mes-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 800; text-transform: capitalize; }
+.mkv2 .mkv2-rp-mes-cabeza em { font-style: normal; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: rgba(255, 196, 77, .22); color: #ffd36b; text-transform: none; }
+.mkv2 .mkv2-rp-mes-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mkv2 .mkv2-rp-mes-nums span { display: flex; flex-direction: column; font-size: 10px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-rp-mes-nums b { font-size: 15px; color: var(--fv2-texto); }
+.mkv2 .mkv2-rp-mes-nums .is-leads b { color: #ff7ab8; }
+.mkv2 .mkv2-rp-mes-mejor { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 11.5px; min-width: 0; }
+.mkv2 .mkv2-rp-mes-mejor small { display: block; font-size: 10px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-rp-mes-mejor b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mkv2 .mkv2-rp-mes-mejor > span:last-child { min-width: 0; }
+.mkv2 .mkv2-rp-mes-chip { display: inline-block; margin-left: 6px; padding: 1px 7px; font-size: 10px; font-weight: 800; border-radius: 99px; background: rgba(144, 133, 233, .2); color: #cfc9ff; text-transform: capitalize; }
+
+/* «¿Qué mes fue mejor?» más compacto (17/12/2026, Keily: «que no ocupe tanto espacio»): los 6 números en una sola fila. */
+.mkv2 .mkv2-rp-meses { gap: 8px; margin: 2px 0 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.mkv2 .mkv2-rp-mes { gap: 5px; padding: 8px 12px; border-radius: 12px; }
+.mkv2 .mkv2-rp-mes-cabeza { font-size: 12.5px; }
+.mkv2 .mkv2-rp-mes-cabeza em { font-size: 9.5px; padding: 1px 7px; }
+.mkv2 .mkv2-rp-mes-nums { grid-template-columns: repeat(6, minmax(0, auto)); justify-content: space-between; gap: 4px 8px; }
+.mkv2 .mkv2-rp-mes-nums span { font-size: 9px; line-height: 1.2; white-space: nowrap; }
+.mkv2 .mkv2-rp-mes-nums b { font-size: 12.5px; }
+.mkv2 .mkv2-rp-mes-mejor { gap: 6px; padding-top: 5px; font-size: 10.5px; }
+.mkv2 .mkv2-rp-mes-mejor small { font-size: 9px; }
+.mkv2 .mkv2-rp-mes-mejor .mkv2-rp-mini { width: 26px; height: 26px; flex: none; }
+.mkv2 .mkv2-rp-mes-mejor .mkv2-rp-mini .mkv2-rp-img.is-mini { width: 26px; height: 26px; border-radius: 6px; }
+@media (max-width: 1300px) { .mkv2 .mkv2-rp-mes-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* «¿Qué mes fue mejor?» con más formato (17/12/2026, Keily: «se mira muy cruda»): cajitas con ícono, barra de leads. */
+.mkv2 .mkv2-rp-mes { gap: 7px; padding: 10px 12px 9px; background: linear-gradient(165deg, rgba(144, 133, 233, .1), #141821 55%); border-color: rgba(144, 133, 233, .22); overflow: hidden; }
+.mkv2 .mkv2-rp-mes::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, #9085e9, transparent 75%); opacity: .8; }
+.mkv2 .mkv2-rp-mes.is-ganador::before { background: linear-gradient(90deg, #ffd36b, #f0a04b 45%, transparent); opacity: 1; }
+.mkv2 .mkv2-rp-mes.is-ganador { box-shadow: 0 8px 24px -16px rgba(255, 196, 77, .6); }
+.mkv2 .mkv2-rp-mes-cabeza { font-size: 13px; letter-spacing: -.01em; }
+.mkv2 .mkv2-rp-mes-barra { display: block; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.mkv2 .mkv2-rp-mes-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff7ab8, #ffb0d6); animation: mkv2-rp-barra .7s cubic-bezier(.2, .8, .2, 1) both; transform-origin: left; }
+.mkv2 .mkv2-rp-mes.is-ganador .mkv2-rp-mes-barra i { background: linear-gradient(90deg, #f0a04b, #ffd36b); }
+@keyframes mkv2-rp-barra { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.mkv2 .mkv2-rp-mes-nums { grid-template-columns: repeat(6, minmax(0, 1fr)); justify-content: stretch; gap: 5px; }
+.mkv2 .mkv2-rp-mes-nums > span { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 4px; align-items: center; padding: 5px 6px;
+  border-radius: 8px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .05); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mkv2 .mkv2-rp-mes-nums > span > i { grid-row: span 2; font-style: normal; font-size: 12px; opacity: .85; }
+.mkv2 .mkv2-rp-mes-nums > span > b { font-size: 12.5px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
+.mkv2 .mkv2-rp-mes-nums > span.is-leads { background: rgba(255, 122, 184, .12); border-color: rgba(255, 122, 184, .3); color: #ffb0d6; }
+.mkv2 .mkv2-rp-mes-nums > span.is-leads b { color: #ff7ab8; font-size: 13.5px; }
+.mkv2 .mkv2-rp-mes-mejor { margin-top: 1px; padding: 5px 7px; border-top: 0; border-radius: 8px; background: rgba(0, 0, 0, .22); transition: background .15s; }
+.mkv2 .mkv2-rp-mes-mejor.mkv2-redes-clic:hover { background: rgba(144, 133, 233, .16); }
+.mkv2 .mkv2-rp-mes-mejor small { text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+@media (max-width: 1500px) { .mkv2 .mkv2-rp-mes-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

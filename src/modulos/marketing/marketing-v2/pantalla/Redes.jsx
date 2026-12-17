@@ -12,7 +12,8 @@ import { ESTADOS, FILTROS_REDES, filtrarRedes, FORMATOS, MARCAS, mesActualGt, me
 import { armarProgramado } from '../datos/redesProgramadas.js'
 import { estimarLeads } from '../datos/redesLeads.js'
 import { anunciosDelPais, tipoCambioGtq } from '../datos/monedaPais.js'
-import { NOMBRE_RUTA, useLeadsRedes, useRedesDatos } from '../datos/useRedesDatos.js'
+import { NOMBRE_RUTA, useLeadsRedes, useRedesDatosMeses } from '../datos/useRedesDatos.js'
+import { ajustarMeses } from '../datos/compararMeses.js'
 import { Aviso, useGlobo } from './mailing/piezas.jsx'
 import { AnunciosRedes } from './redes/Anuncios.jsx'
 import { BarraRedes, ID_BOTON_PDF_REDES } from './redes/BarraRedes.jsx'
@@ -30,10 +31,13 @@ export function Redes() {
   const [sub, setSub] = useState(() => { try { return sessionStorage.getItem('mkv2-redes-sub') || 'resumen' } catch { return 'resumen' } })
   const irA = (k) => { setSub(k); try { sessionStorage.setItem('mkv2-redes-sub', k) } catch { /* solo en memoria */ } }
   // Mes: de enero 2026 al actual; por defecto, el actual. Cada mes se pide solo cuando se elige.
-  const [filtros, setFiltros] = useState(() => ({ ...FILTROS_REDES, mes: mesActualGt() }))
-  const filtrar = (cambio) => setFiltros((f) => ({ ...f, ...cambio }))
+  // 17/12/2026 (Keily): el filtro «Mes» tiene casillas: `meses` = los marcados (al menos 1); `mes` = el más reciente
+  // de ellos (o el que se tocó en una comparación). Publicaciones y Anuncios usan `mes`; el Resumen, todos los `meses`.
+  const [filtros, setFiltros] = useState(() => ({ ...FILTROS_REDES, mes: mesActualGt(), meses: [mesActualGt()] }))
+  const filtrar = (cambio) => setFiltros((f) => ajustarMeses(f, cambio))
+  const cambiarFiltros = (nuevo) => setFiltros((f) => ajustarMeses(f, nuevo))
   const meses = useMemo(() => mesesDisponibles(), [])
-  const datosMeta = useRedesDatos(filtros.mes)
+  const datosMeta = useRedesDatosMeses(filtros.meses)
   // Cada país en su moneda (17/12/2026): con el filtro GT la pauta se ve en quetzales (datos/monedaPais.js).
   const tcGtq = tipoCambioGtq(datosMeta.tiposCambio, datosMeta.anuncios)
   const datos = useMemo(() => (filtros.pais === 'GT' && tcGtq ? { ...datosMeta, anuncios: anunciosDelPais(datosMeta.anuncios, 'GT', tcGtq) } : datosMeta), [datosMeta, filtros.pais, tcGtq])
@@ -96,7 +100,7 @@ export function Redes() {
     {datos.fuente === 'ejemplo' && <div className="mkv2-redes-ejemplo" role="note">
       <strong>Datos de ejemplo</strong> · todavía no está conectado a Meta. Las cifras son inventadas y solo muestran cómo se verá la pantalla.
     </div>}
-    <BarraRedes sub={sub} filtros={filtros} cambiar={setFiltros} meses={meses} pdfListo={pdfListo} />
+    <BarraRedes sub={sub} filtros={filtros} cambiar={cambiarFiltros} meses={meses} pdfListo={pdfListo} cargandoMas={datosMeta.cargandoMas} />
     <nav className="mkv2-subpestanas" role="tablist" aria-label="Secciones de Redes sociales">
       {SUBPESTANAS_REDES.map((p) => <button type="button" key={p.key} role="tab" aria-selected={sub === p.key}
         className={`mkv2-subpestana ${sub === p.key ? 'is-activa' : ''}`} onClick={() => irA(p.key)}>{p.label}
@@ -114,7 +118,7 @@ export function Redes() {
     {!datos.cargando && !datos.error && <>
       {Object.entries(datos.errores ?? {}).map(([r, e]) => <Aviso key={r} titulo={`No se pudo leer: ${NOMBRE_RUTA[r] ?? r}`} texto={`${e} El resto de la pantalla sigue con lo que sí cargó.`} onReintentar={datos.reintentar} />)}
       {datos.avisos?.map((a) => <Aviso key={a} titulo="Aviso de Meta" texto={a} />)}
-      {sub === 'resumen' && <ResumenRedes datos={datos} items={items} caso={caso} filtros={filtros} filtrar={filtrar} irA={irA} leadsRedes={leadsRedes} />}
+      {sub === 'resumen' && <ResumenRedes datos={datos} items={items} caso={caso} casos={programado.casos} filtros={filtros} filtrar={filtrar} irA={irA} leadsRedes={leadsRedes} />}
       {sub === 'publicaciones' && <PublicacionesRedes datos={datos} items={items} filtros={filtros} leadsRedes={leadsRedes} />}
       {sub === 'anuncios' && <AnunciosRedes datos={datos} filtros={filtros} leadsRedes={leadsRedes} />}
     </>}

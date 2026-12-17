@@ -17,6 +17,8 @@ import { resumenPauta } from '../../datos/pautaPublicacion.js'
 import { leadsDePublicacion } from '../../datos/redesLeads.js'
 import { mejorDelMes, pctClic, porImpacto, recienPublicada, totalesDetalle } from '../../datos/mejorPublicacion.js'
 import { destacadas, filtrarRed, leadsDeRed, notaEmpate, ORDENES, ordenarPor, REDES_FILTRO, top3 } from '../../datos/rendimientoPublicaciones.js'
+import { resumenPorMes } from '../../datos/compararMeses.js'
+import { textoMeses } from './BarraRedes.jsx'
 import { Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
 import { ImagenPub, NOTA_ESTIMADO } from './DetallePublicacion.jsx'
@@ -95,7 +97,7 @@ const COLS = [
   { id: 'alcance', label: 'Alcance', tenue: true }, { id: 'interacciones', label: 'Interacc.', tenue: true },
 ]
 
-function TodasPublicaciones({ m, ordenInicial, hoy, leadsListos, motivoLeads, totalLeads, abrir, detalleDe }) {
+function TodasPublicaciones({ m, ordenInicial, hoy, leadsListos, motivoLeads, totalLeads, abrir, detalleDe, varios = false }) {
   const [orden, setOrden] = useState(ordenInicial === 'leads' ? 'impacto' : ordenInicial)
   const [todas, setTodas] = useState(false)
   const lista = useMemo(() => (orden === 'impacto' ? m.lista
@@ -137,6 +139,7 @@ function TodasPublicaciones({ m, ordenInicial, hoy, leadsListos, motivoLeads, to
                 <span><b data-tip={p.titulo}>{tituloLimpio(p.titulo)}</b>
                   <span className="mkv2-v7-pub-meta"><span><Punto marca={p.marca} />{MARCAS[p.marca]?.corto} · {REDES[p.red] ?? p.red} ·</span>
                     <span data-tip={p.hora != null ? `Hora de Guatemala/El Salvador: ${p.horaMinuto ?? `${String(p.hora).padStart(2, '0')}:00`}` : undefined}>{fechaCorta(p.fecha)}</span>
+                    {varios && <em className="mkv2-rp-mes-chip">{nombreMes(String(p.fecha).slice(0, 7)).slice(0, 3)}</em>}
                     {p.mejorDeMarca && <em className="mkv2-v7-mejor-de">Mejor de {MARCAS[p.marca]?.corto}</em>}
                     {recienPublicada(p, hoy) && <em className="mkv2-v7-recien" data-tip={TEXTO_RECIEN}>Recién publicada</em>}
                     {p.pauta && <em className="mkv2-v7-promo" data-tip={TIP_PROMO(p.pauta)}>💰 Promocionada · {dinero(p.pauta.gastado, p.pauta.moneda)}</em>}</span></span>
@@ -154,7 +157,7 @@ function TodasPublicaciones({ m, ordenInicial, hoy, leadsListos, motivoLeads, to
           {!lista.length && <tr><td colSpan={8} className="fv2-tabla-vacia">Sin publicaciones con estos filtros</td></tr>}
         </tbody>
         {lista.length > 0 && <tfoot><tr className="mkv2-v7-total-fila">
-          <td /><td><b>Total del mes</b> <small className="fv2-tenue">{numero(lista.length)} publicaciones</small></td>
+          <td /><td><b>{varios ? 'Total' : 'Total del mes'}</b> <small className="fv2-tenue">{numero(lista.length)} publicaciones</small></td>
           <td className="num" data-tip="Leads calificados de Redes del mes según Prospekt (exactos; con una red elegida, los estimados a esa red). No es la suma de la columna: las publicaciones del mismo día comparten sus leads."><b className="mkv2-v7-total-leads">{leadsListos ? numero(total.leads) : '—'}</b></td>
           <td className="num"><b>{numero(total.vistas)}</b></td><td className="num"><b>{numero(total.clics)}</b></td>
           <td className="num"><b>{total.pctClic === null ? '—' : pct(total.pctClic)}</b></td>
@@ -172,31 +175,71 @@ function TodasPublicaciones({ m, ordenInicial, hoy, leadsListos, motivoLeads, to
  * items = publicaciones del mes con los filtros de la pantalla (país, marca, red, formato). leadsMes = leads de Redes
  * del mes (Prospekt). redGlobal = la red elegida arriba en la barra (si hay, el filtro propio no se muestra).
  */
-export function RendimientoPublicaciones({ items, mes, hoy, leadsMes, leadsListos, motivoLeads, redGlobal = '', detalleDe }) {
+export function RendimientoPublicaciones({ items, mes, meses = [], hoy, leadsMes, leadsListos, motivoLeads, redGlobal = '', detalleDe }) {
   const abrir = useDetalle()
   const [red, setRed] = useState('todas')
   const [orden, setOrden] = useState('leads')
+  // 17/12/2026: con varios meses marcados, «Todos» compara los meses y cada botón deja ver uno solo.
+  const lista = useMemo(() => [...new Set(meses.length ? meses : [mes])].sort(), [meses, mes])
+  const varios = lista.length > 1
+  const [mesVista, setMesVista] = useState('todos')
+  const vista = varios && lista.includes(mesVista) ? mesVista : 'todos'
+  const delMes = (x) => vista === 'todos' || String(x.fecha ?? '').startsWith(vista)
+  const itemsVista = useMemo(() => items.filter(delMes), [items, vista]) // eslint-disable-line react-hooks/exhaustive-deps
+  const leadsDeVista = useMemo(() => (leadsMes ?? []).filter(delMes), [leadsMes, vista]) // eslint-disable-line react-hooks/exhaustive-deps
   const redVista = redGlobal || red
-  const conRed = useMemo(() => filtrarRed(items, redVista), [items, redVista])
+  const conRed = useMemo(() => filtrarRed(itemsVista, redVista), [itemsVista, redVista])
   // Total de leads: con la red de la barra de arriba (o sin red) = los del mes exactos, igual que siempre; solo el filtro
   // propio de la sección usa los estimados a esa red.
-  const leadsVista = useMemo(() => (leadsListos ? leadsDeRed(leadsMes, items, redGlobal ? 'todas' : red) : []), [leadsListos, leadsMes, items, redGlobal, red])
+  const leadsVista = useMemo(() => (leadsListos ? leadsDeRed(leadsDeVista, itemsVista, redGlobal ? 'todas' : red) : []), [leadsListos, leadsDeVista, itemsVista, redGlobal, red])
   const m = useMemo(() => ({ ...mejorDelMes(conRed, (id) => leadsDePublicacion(leadsMes, id).length, { hoy, totalLeads: leadsVista.length }), hoy }), [conRed, leadsMes, hoy, leadsVista])
   const ordenada = useMemo(() => ordenarPor(m.lista, orden), [m.lista, orden])
   const empate = useMemo(() => notaEmpate(ordenada, orden), [ordenada, orden])
   const tres = useMemo(() => top3(m.lista, orden), [m.lista, orden])
   const ganadoraId = m.ganadora && m.ganadora.leads > 0 ? m.ganadora.id : null
+  // «¿Qué mes fue mejor?»: con todas las publicaciones de los meses marcados (con la red elegida).
+  const porMes = useMemo(() => {
+    if (!varios) return null
+    const todas = mejorDelMes(filtrarRed(items, redVista), (id) => leadsDePublicacion(leadsMes, id).length, { hoy }).lista
+    return resumenPorMes(todas, lista)
+  }, [varios, items, redVista, leadsMes, hoy, lista])
+  const maxLeadsMes = porMes ? Math.max(0, ...porMes.filas.map((f) => f.leads ?? 0)) : 0
+  const nombreVista = vista === 'todos' ? textoMeses(lista) : nombreMes(vista)
+  const deQue = !varios ? 'del mes' : vista === 'todos' ? `de los ${lista.length} meses` : `de ${nombreMes(vista).split(' ')[0].toLowerCase()}`
 
-  return <Tarjeta titulo={`Rendimiento de publicaciones · ${nombreMes(mes)}`}
-    sub="Gana la que trajo más leads calificados (estimado); en empate, la de más clics. Clic en cualquier publicación para ver su detalle."
+  return <Tarjeta titulo={`Rendimiento de publicaciones · ${varios ? nombreVista : nombreMes(mes)}`}
+    sub={`Gana la que trajo más leads calificados (estimado); en empate, la de más clics.${varios ? ' Con varios meses: arriba, cuál mes fue mejor; tocá un mes para ver solo ese.' : ''} Clic en cualquier publicación para ver su detalle.`}
     acciones={<div className="mkv2-rp-filtros">
+      {varios && <Segmentado etiqueta="Mes" opciones={[{ id: 'todos', etiqueta: 'Todos' }, ...lista.map((x) => ({ id: x, etiqueta: nombreMes(x).slice(0, 3) }))]} valor={vista} onElegir={setMesVista} />}
       {!redGlobal && <Segmentado etiqueta="Red" opciones={REDES_FILTRO} valor={red} onElegir={setRed} />}
       <Segmentado etiqueta="Ordenar por" opciones={ORDENES} valor={orden} onElegir={setOrden} />
     </div>}>
+    {porMes && <div className="mkv2-rp-meses" aria-label="¿Qué mes fue mejor?" style={{ '--n': porMes.filas.length }}>
+      {porMes.filas.map((f) => <div key={f.mes} role="button" tabIndex={0} className={`mkv2-rp-mes ${f.mes === porMes.ganador ? 'is-ganador' : ''} ${vista === f.mes ? 'is-activo' : ''}`}
+        onClick={() => setMesVista(vista === f.mes ? 'todos' : f.mes)} onKeyDown={(e) => { if (e.key === 'Enter') setMesVista(vista === f.mes ? 'todos' : f.mes) }}
+        data-tip={vista === f.mes ? 'Clic para volver a ver todos los meses' : 'Clic para ver solo este mes'}>
+        <span className="mkv2-rp-mes-cabeza">{nombreMes(f.mes)}{f.mes === porMes.ganador && <em data-tip="El que trajo más leads (estimado); en empate, más clics">🏆 Mejor mes</em>}</span>
+        {/* 17/12/2026 (Keily: «se mira muy cruda»): barra de leads contra el mejor mes y cada número en su cajita con ícono. */}
+        {leadsListos && <span className="mkv2-rp-mes-barra" data-tip={`${numero(f.leads)} leads de ${numero(maxLeadsMes)} del mejor mes`}>
+          <i style={{ width: `${maxLeadsMes ? (f.leads / maxLeadsMes) * 100 : 0}%` }} /></span>}
+        <span className="mkv2-rp-mes-nums">
+          <span className="is-leads" data-tip={NOTA_ESTIMADO}><i aria-hidden="true">🎯</i><b>{leadsListos ? numero(f.leads) : '—'}</b>leads</span>
+          <span><i aria-hidden="true">📝</i><b>{numero(f.publicaciones)}</b>publicaciones</span>
+          <span><i aria-hidden="true">👁</i><b>{numero(f.vistas)}</b>vistas</span>
+          <span><i aria-hidden="true">🖱</i><b>{numero(f.clics)}</b>clics</span>
+          <span data-tip="Clics ÷ vistas de Facebook × 100"><i aria-hidden="true">📈</i><b>{f.pctClic === null ? '—' : pct(f.pctClic)}</b>% clic</span>
+          <span><i aria-hidden="true">👥</i><b>{numero(f.alcance)}</b>alcance</span>
+        </span>
+        {f.mejor ? <span className="mkv2-rp-mes-mejor mkv2-redes-clic" role="button" tabIndex={0}
+          onClick={(e) => { e.stopPropagation(); abrir(detalleDe(f.mejor)) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); abrir(detalleDe(f.mejor)) } }}>
+          <Mini p={f.mejor} /><span><small>La mejor del mes</small><b data-tip={f.mejor.titulo}>{tituloLimpio(f.mejor.titulo)}</b></span>
+        </span> : <span className="mkv2-rp-mes-mejor"><span><small>Sin publicaciones este mes</small></span></span>}
+      </div>)}
+    </div>}
     {!m.lista.length ? <p className="mkv2-redes-vacio is-gris">Sin publicaciones con estos filtros</p> : <>
       <div className="mkv2-rp-top3">
         <div className="mkv2-rp-top3-cabeza">
-          <h3><Trophy size={15} aria-hidden="true" /> Top 3 del mes</h3>
+          <h3><Trophy size={15} aria-hidden="true" /> Top 3 {deQue}</h3>
           <span>{empate && <span className="mkv2-rp-empate">● {empate}</span>}{empate ? ' · ' : ''}clic para ver el detalle</span>
         </div>
         <div className="mkv2-rp-tops">
@@ -207,8 +250,8 @@ export function RendimientoPublicaciones({ items, mes, hoy, leadsMes, leadsListo
           {destacadas(m).map((d) => <Destacada key={d.id} d={d} leadsListos={leadsListos} abrir={abrir} detalleDe={detalleDe} soloIg={m.lista.every((p) => p.red === 'ig')} />)}
         </div>
       </div>
-      <TodasPublicaciones key={`${orden}-${redVista}`} m={m} ordenInicial={orden} hoy={hoy} leadsListos={leadsListos} motivoLeads={motivoLeads}
-        totalLeads={leadsVista.length} abrir={abrir} detalleDe={detalleDe} />
+      <TodasPublicaciones key={`${orden}-${redVista}-${vista}`} m={m} ordenInicial={orden} hoy={hoy} leadsListos={leadsListos} motivoLeads={motivoLeads}
+        totalLeads={leadsVista.length} abrir={abrir} detalleDe={detalleDe} varios={varios && vista === 'todos'} />
     </>}
   </Tarjeta>
 }

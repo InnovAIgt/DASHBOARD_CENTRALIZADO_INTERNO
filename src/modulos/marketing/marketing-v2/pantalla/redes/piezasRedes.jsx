@@ -24,7 +24,7 @@ export function MiniGrafica({ serie = [], color }) {
  * Tarjeta compacta: título + «?», número grande con la mini gráfica a la derecha y una línea de subtítulo. Sin íconos
  * (versión profesional del mockup); el color va solo en el borde de arriba. Clic = ventana de detalle (onClick).
  */
-export function TarjetaRedes({ titulo, color, valor, sub, serie, tip, onClick }) {
+export function TarjetaRedes({ titulo, color, valor, sub, serie, tip, onClick, extra = null }) {
   const Caja = onClick ? 'button' : 'div'
   return <Caja {...(onClick ? { type: 'button', onClick } : {})} className={`mkv2-redes-kpi ${onClick ? 'is-clic' : ''}`} style={{ '--mkv2-acento': color }} data-tip={tip}>
     <span className="mkv2-redes-kpi-cabeza">
@@ -36,6 +36,7 @@ export function TarjetaRedes({ titulo, color, valor, sub, serie, tip, onClick })
       <MiniGrafica serie={serie} color={color} />
     </span>
     <span className="mkv2-redes-kpi-sub">{sub}</span>
+    {extra}
   </Caja>
 }
 
@@ -177,12 +178,13 @@ export function PildoraImportante({ color, texto, detalle, tip, onClick }) {
  * tarjetas de la fila tengan la misma altura sin huecos). color = el de la tarjeta. aviso = «Cargando…» o el error de
  * Meta: se muestra en lugar del contenido (sin enlace ni lectura). nota = aviso chico abajo (por ejemplo, datos guardados).
  */
-export function TarjetaCompacta({ color, icono, titulo, sub, enlace = null, lectura = '', aviso = null, nota = null, children }) {
+export function TarjetaCompacta({ color, icono, titulo, sub, enlace = null, lectura = '', aviso = null, nota = null, derecha = null, children }) {
   return <section className="mkv2-tarjeta mkv2-tc" style={{ '--c': color }}>
     <header className="mkv2-tc-cabeza">
       <span className="mkv2-tc-ico" aria-hidden="true">{icono}</span>
       <div className="mkv2-tc-tit"><h2>{titulo}</h2>{sub && <p>{sub}</p>}</div>
       {enlace && !aviso && <button type="button" className="mkv2-tc-enlace" onClick={enlace.alHacer}>{enlace.texto} ›</button>}
+      {derecha /* 17/12/2026: algo a la derecha del título (p. ej. la flecha para plegar) */}
     </header>
     <div className="mkv2-tc-cuerpo">{aviso ?? children}{!aviso && nota}</div>
     {lectura && !aviso && <LecturaCorta texto={lectura} />}
