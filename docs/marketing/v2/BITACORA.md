@@ -2,6 +2,21 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-16 · Redes: embudo en columnas, calidad de leads por país y mejor día y hora
+
+- **Resumen → «Del post al cliente»:** mismo embudo y mismos datos, ahora en columnas (una por paso) con el % que pasa
+  de un paso al siguiente entre columnas. Sigue en escala logarítmica y cada columna abre su detalle.
+- **Resumen → «Leads del mes»:** debajo de los 4 indicadores, «Calidad por país»: calificados de Guatemala y El
+  Salvador repartidos en nuevos, en proceso y cerrados, con el costo por lead de cada país y el % del mes que salió
+  calificado. Los no calificados no van por país porque Prospekt no manda el país de esos (solo el total del mes).
+- **Anuncios → «¿Cuándo nos escriben?»:** mismo recuadro con tres datos nuevos arriba: mejor día, mejor hora (franja de
+  2 h en toda la semana) y la combinación día × hora más barata. Todos piden 5 o más mensajes. El mapa día × hora ya no
+  está plegado y marca con borde la casilla con más mensajes (dorado) y la más barata (verde).
+- `mejoresHorario()` nuevo en `datos/anunciosFase2.js`, con su prueba (datos inventados). `detalleHora()` acepta
+  `dia: null` para ver una hora en toda la semana.
+- Pruebas de `datos/`: 149 de 151 pasan. Las 2 que fallan (`pdfRedes.test.js` y `redes.test.js`) ya fallaban igual en
+  `main`, sin estos cambios.
+
 ## 2026-12-16 · Mailing: resultados por campaña (país y mes), cargo real y correos internos fuera
 
 - **Correos internos** (red.com.gt, red.com.sv): no cuentan en Mailing; un envío solo a internos queda como prueba. «Prueba2» también.

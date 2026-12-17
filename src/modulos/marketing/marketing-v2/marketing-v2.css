@@ -852,6 +852,7 @@
 
 /* ---------- Redes · alcance por semana (Facebook e Instagram lado a lado) ---------- */
 @keyframes mkv2-redes-alza { from { height: 0; } }
+@keyframes mkv2-redes-crece { from { transform: scaleX(0); } }
 .mkv2 .mkv2-redes-semanas { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .mkv2 .mkv2-redes-semanas-graf {
   display: flex; align-items: stretch; gap: 10px; height: 190px; padding: 0 4px;
@@ -1052,6 +1053,11 @@
 .mkv2 .mkv2-redes-heat-d { display: flex; align-items: center; }
 .mkv2 .mkv2-redes-heat-c { height: 22px; border-radius: 5px; animation: mkv2-sube .4s ease both; transition: transform .12s; }
 .mkv2 .mkv2-redes-heat-c:hover { transform: scale(1.15); outline: 1px solid rgba(255, 255, 255, .5); }
+.mkv2 .mkv2-redes-heat-c.is-mejor { outline: 2px solid #f0c341; outline-offset: 1px; }
+.mkv2 .mkv2-redes-heat-c.is-barato { outline: 2px solid #3fcf8e; outline-offset: 1px; }
+/* Mejor día · mejor hora · más barato (¿Cuándo nos escriben?) */
+.mkv2 .mkv2-redes-mejores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mkv2 .mkv2-redes-mejores .mkv2-redes-mini-kpi b { font-size: 15px; }
 .mkv2 .mkv2-redes-esc { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 10.5px; color: var(--fv2-tenue); }
 .mkv2 .mkv2-redes-esc i { width: 120px; height: 8px; background: linear-gradient(90deg, rgba(47, 184, 196, .08), #2fb8c4); border-radius: 99px; }
 .mkv2 .mkv2-redes-esc b { color: var(--fv2-texto); }
@@ -1279,6 +1285,34 @@
 .mkv2 .mkv2-redes-embudo-barra i { display: block; height: 100%; border-radius: 99px; }
 .mkv2 .mkv2-redes-embudo-v { font-weight: 800; text-align: right; }
 .mkv2 .mkv2-redes-leads-mes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Embudo en columnas (16/12/2026): una columna por paso y el % que pasa al siguiente entre columnas */
+.mkv2 .mkv2-redes-embudo-cols { display: flex; align-items: stretch; gap: 4px; min-height: 230px; padding-top: 4px; }
+.mkv2 .mkv2-redes-embudo-col { flex: 1; display: grid; grid-template-rows: auto 1fr 78px; justify-items: center; gap: 6px; min-width: 0; padding: 6px 4px; border-radius: 10px; text-align: center; transition: background .15s; }
+.mkv2 .mkv2-redes-embudo-col:hover { background: rgba(255, 255, 255, .035); }
+.mkv2 .mkv2-redes-embudo-col .mkv2-redes-embudo-v { font-size: 17px; text-align: center; }
+.mkv2 .mkv2-redes-embudo-barra-v { display: flex; align-items: flex-end; justify-content: center; width: 100%; min-height: 110px; background: repeating-linear-gradient(to top, rgba(255, 255, 255, .045) 0 1px, transparent 1px 25%); border-radius: 8px; }
+.mkv2 .mkv2-redes-embudo-barra-v i { display: block; width: min(46px, 70%); border-radius: 8px 8px 3px 3px; background: linear-gradient(to top, color-mix(in srgb, var(--c) 55%, transparent), var(--c)); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 35%, transparent); animation: mkv2-redes-alza .6s ease both; }
+.mkv2 .mkv2-redes-embudo-col .mkv2-redes-embudo-l { align-content: start; justify-items: center; gap: 1px; }
+.mkv2 .mkv2-redes-embudo-col .mkv2-redes-embudo-l b { font-size: 12px; line-height: 1.2; }
+.mkv2 .mkv2-redes-embudo-col .mkv2-redes-embudo-l em { padding: 0 5px; font-size: 9px; font-style: normal; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border-radius: 4px; }
+.mkv2 .mkv2-redes-embudo-col .mkv2-redes-embudo-l em.is-meta { color: #7fb0f0; background: rgba(57, 135, 229, .18); }
+.mkv2 .mkv2-redes-embudo-col .mkv2-redes-embudo-l em.is-prospekt { color: #e27bb5; background: rgba(214, 88, 155, .18); }
+.mkv2 .mkv2-redes-embudo-col .mkv2-redes-embudo-l small { font-size: 10px; line-height: 1.25; }
+.mkv2 .mkv2-redes-embudo-paso { align-self: center; display: grid; justify-items: center; flex: none; width: 46px; padding: 4px 2px; font-size: 10.5px; font-weight: 800; color: var(--mkv2-suave); border: 1px solid var(--fv2-borde); border-radius: 99px; background: rgba(255, 255, 255, .03); }
+.mkv2 .mkv2-redes-embudo-paso i { font-style: normal; font-size: 14px; line-height: .8; color: var(--fv2-tenue); }
+/* Calidad de los leads por país (dentro de «Leads del mes») */
+.mkv2 .mkv2-redes-calidad { display: grid; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--fv2-borde); }
+.mkv2 .mkv2-redes-calidad-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mkv2 .mkv2-redes-calidad-cabeza .mkv2-redes-subtitulo { margin: 0; }
+.mkv2 .mkv2-redes-calidad-cabeza span { padding: 2px 9px; font-size: 11px; font-weight: 700; color: #e27bb5; background: rgba(214, 88, 155, .14); border-radius: 99px; }
+.mkv2 .mkv2-redes-calidad-pais { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 44px; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--fv2-borde); border-radius: 9px; background: rgba(255, 255, 255, .02); }
+.mkv2 .mkv2-redes-calidad-nom { display: grid; grid-template-columns: auto 1fr; column-gap: 7px; align-items: center; min-width: 0; }
+.mkv2 .mkv2-redes-calidad-nom b { font-size: 12.5px; }
+.mkv2 .mkv2-redes-calidad-nom small { grid-column: 2; font-size: 10.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-redes-calidad-barra { display: flex; gap: 2px; height: 12px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, .04); }
+.mkv2 .mkv2-redes-calidad-barra i { display: block; height: 100%; border-radius: 99px; animation: mkv2-redes-crece .6s ease both; transform-origin: left; }
+.mkv2 .mkv2-redes-calidad-n { font-size: 16px; text-align: right; }
+
 .mkv2 .mkv2-redes-mini-kpi { display: grid; gap: 2px; min-width: 0; padding: 9px 11px; background: rgba(255, 255, 255, .03); border: 1px solid var(--fv2-borde); border-top: 2px solid var(--c); border-radius: 9px; }
 .mkv2 .mkv2-redes-mini-kpi small { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fv2-tenue); }
 .mkv2 .mkv2-redes-mini-kpi b { font-size: 19px; }
@@ -1351,6 +1385,7 @@
 /* ---------- Anchos medianos ---------- */
 @media (max-width: 1240px) {
   .mkv2 .mkv2-redes-momentos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mkv2 .mkv2-redes-mejores { grid-template-columns: 1fr; }
   .mkv2 .mkv2-redes-embudo-fila { grid-template-columns: 120px minmax(0, 1fr) 60px; }
 }
 @media (max-width: 760px) {

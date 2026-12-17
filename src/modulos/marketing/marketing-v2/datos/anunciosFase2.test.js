@@ -1,7 +1,7 @@
 // Pruebas de Anuncios fase 2 (datos inventados).
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { edadesDe, filtrarDetalle, formulariosDe, horasDe, masBarato, presupuestosDe, segmentosDe, textoPublico, ubicacionesDe } from './anunciosFase2.js'
+import { edadesDe, filtrarDetalle, formulariosDe, horasDe, masBarato, mejoresHorario, presupuestosDe, segmentosDe, textoPublico, ubicacionesDe } from './anunciosFase2.js'
 
 test('«pocos datos»: menos de 5 mensajes nunca sale como el más barato', () => {
   const edades = edadesDe([
@@ -36,4 +36,16 @@ test('segmentos, presupuestos, formularios y filtros por marca, país y red', ()
   assert.equal(filtrarDetalle(det, { pais: 'SV' }, { sv: 'SV', gt: 'GT' }).edadSexo.length, 1, 'sin página no entra con filtro de país')
   assert.equal(filtrarDetalle(det, { red: 'ig' }).ubicaciones.length, 1)
   assert.equal(filtrarDetalle(null, {}), null)
+})
+
+test('mejoresHorario: mejor día, mejor hora y la combinación más barata, solo con 5+ mensajes (datos inventados)', () => {
+  const horas = [
+    { dia: 0, franja: 6, mensajes: 20, gastado: 10 }, { dia: 0, franja: 9, mensajes: 6, gastado: 1.2 },
+    { dia: 2, franja: 6, mensajes: 12, gastado: 12 }, { dia: 4, franja: 1, mensajes: 3, gastado: 0.1 },
+  ]
+  const m = mejoresHorario(horas)
+  assert.equal(m.dia.dia, 0, 'el lunes trae más mensajes')
+  assert.deepEqual([m.franja.franja, m.franja.desde, m.franja.hasta, m.franja.mensajes], [6, 12, 14, 32])
+  assert.deepEqual([m.barato.dia, m.barato.franja], [0, 9], 'la más barata con 5+ mensajes; la de 3 mensajes no cuenta')
+  assert.deepEqual(mejoresHorario([{ dia: 1, franja: 2, mensajes: 2, gastado: 1 }]), { dia: null, franja: null, barato: null })
 })

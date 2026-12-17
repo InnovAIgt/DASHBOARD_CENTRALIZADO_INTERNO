@@ -103,6 +103,18 @@ la fecha.
 | Valores reales en .env.example del historial del repo (SAP, Workflow, contraseñas maestras, webhooks de Make, llaves públicas de Supabase/Firebase), también en origin/main; llave tipo Google escrita directo en `src/config/env.ts`; contraseña escrita en `src/context/AuthContext.tsx` (usuario semilla) y contraseñas `VITE_MASTER_*`, que llegan al navegador. El login del portal acepta cualquier usuario y contraseña (no se verifica en el servidor): TI debe cambiarlos | Eduardo / TI | 2026-11-20 | Pendiente |
 | Vaciar .env.example en main con un PR aparte y pequeño | Keily, con OK de Eduardo | — | Pendiente |
 
+## Redes · pedidos de David (16/12/2026)
+
+Mockups en las imágenes `real_*.png` del proyecto. Falta su visto bueno para programarlos.
+
+| Pendiente | A quién se le pidió | Fecha | Estado |
+|---|---|---|---|
+| Filtro **Meses** con casillas (varios meses a la vez) en la barra de Redes | David | 2026-12-16 | Mockup listo, por aprobar |
+| Filtro **Tipo** (pauta normal o ADS) y tarjeta «Pautas normales vs ADS» en Anuncios, con leads y costo por lead de cada tipo | David | 2026-12-16 | Mockup listo, por aprobar |
+| Segmentaciones ganadoras separadas por tipo (ADS vs pauta normal) y columna Tipo en la tabla Campañas | David | 2026-12-16 | Mockup listo, por aprobar |
+| Pestaña **Histórico** (varios meses, Guatemala vs El Salvador en su moneda, alertas mes a mes), con la lógica del bot de Meta Ads | David | 2026-12-16 | Mockup listo, por aprobar. Para cuadrar con el bot hace falta una consulta de prueba a Meta con el «sí» de Keily |
+| Mejorar «Mejor campaña» de Presupuestos (dos por país: más conversaciones y más barata, con la pieza) | David | 2026-12-16 | Para después |
+
 ## Al publicar en producción
 
 | Pendiente | Quién | Cuándo | Estado |

@@ -7,7 +7,7 @@ import { Fragment, useMemo } from 'react'
 import { numero, pct } from '../../datos/calculos.js'
 import {
   filtrarDetalle, formulariosDe, horariosAnuncios, horasDe, indicadoresAnuncios, MIN_MENSAJES, monedaPrincipal, objetivoTexto, piramideEdadSexo,
-  nombreConTexto, plataformasDe, presupuestosDe, recomendacionHorario, segmentosDe, textoDias,
+  DIAS_LARGOS, mejoresHorario, nombreConTexto, plataformasDe, presupuestosDe, recomendacionHorario, segmentosDe, textoDias,
 } from '../../datos/anunciosFase2.js'
 import { dinero, filtrarRedes, MARCAS, nombreCampana, nombreMes, separarReclutamiento, totalesAnuncios } from '../../datos/redes.js'
 import { detalleCampana, detalleCostoLead, detalleListaLeads } from '../../datos/redesDetalle.js'
@@ -83,11 +83,13 @@ function Estado({ det, recuadro, children }) {
 }
 
 
-/** ¿Cuándo nos escriben?: recomendación, 4 momentos del día, días de la semana, top 3 y el mapa por hora plegado. */
+/** ¿Cuándo nos escriben?: recomendación, mejor día / mejor hora / más barato, 4 momentos del día, días de la semana, top 3 y el mapa día × hora. */
 function CuandoEscriben({ horasDet, dd, zona, abrir }) {
   const h = horariosAnuncios(horasDet)
   const rec = recomendacionHorario(horasDet)
   const mapa = horasDe(horasDet)
+  const mejor = mejoresHorario(horasDet)
+  const hh = (n) => `${String(n).padStart(2, '0')}:00`
   const maxMom = Math.max(1, ...h.momentos.map((m) => m.mensajes))
   const maxDia = Math.max(1, ...h.dias.map((d) => d.mensajes))
   const maxHora = Math.max(1, ...mapa.matriz.flat())
@@ -106,6 +108,18 @@ function CuandoEscriben({ horasDet, dd, zona, abrir }) {
       {rec ? <><b>Pautar {textoDias(rec.dias)}, de {String(rec.momento.desde).padStart(2, '0')}:00 a {String(rec.momento.hasta).padStart(2, '0')}:00</b>
         <span>Es cuando llegan más mensajes ({numero(rec.mensajes)}){rec.costo !== null ? ` a ${dd(rec.costo)} c/u` : ''}. Calculado con los mensajes del mes.</span></>
         : <><b>Aún no hay suficientes datos este mes</b><span>Ningún momento del día tiene {MIN_MENSAJES} mensajes o más.</span></>}
+    </div>
+    {/* Mejor día, mejor hora y la combinación más barata (16/12/2026, pedido de David). Clic = su detalle. */}
+    <div className="mkv2-redes-mejores">
+      <div className={`mkv2-redes-mini-kpi ${mejor.dia ? 'mkv2-redes-clic' : ''}`} style={{ '--c': '#2fb8c4' }} {...(mejor.dia ? clicDetalle(abrir, () => detDia(mejor.dia)) : {})}>
+        <small>Mejor día</small><b>{mejor.dia ? DIAS_LARGOS[mejor.dia.dia].replace(/^./, (l) => l.toUpperCase()) : '—'}</b>
+        <span>{mejor.dia ? `${numero(mejor.dia.mensajes)} mensajes · ${dd(mejor.dia.costo)} c/u` : 'pocos datos'}</span></div>
+      <div className={`mkv2-redes-mini-kpi ${mejor.franja ? 'mkv2-redes-clic' : ''}`} style={{ '--c': '#9085e9' }} {...(mejor.franja ? clicDetalle(abrir, () => detHora(null, [mejor.franja.franja], `${hh(mejor.franja.desde)} a ${hh(mejor.franja.hasta)} · toda la semana`)) : {})}>
+        <small>Mejor hora</small><b>{mejor.franja ? `${hh(mejor.franja.desde)} a ${hh(mejor.franja.hasta)}` : '—'}</b>
+        <span>{mejor.franja ? `${numero(mejor.franja.mensajes)} mensajes · ${dd(mejor.franja.costo)} c/u` : 'pocos datos'}</span></div>
+      <div className={`mkv2-redes-mini-kpi ${mejor.barato ? 'mkv2-redes-clic' : ''}`} style={{ '--c': '#18935f' }} {...(mejor.barato ? clicDetalle(abrir, () => detHora(mejor.barato.dia, [mejor.barato.franja], `${DIAS[mejor.barato.dia]} · ${hh(mejor.barato.desde)} a ${hh(mejor.barato.hasta)}`)) : {})}>
+        <small>Más barato</small><b>{mejor.barato ? `${DIAS[mejor.barato.dia]} ${hh(mejor.barato.desde)}–${hh(mejor.barato.hasta)}` : '—'}</b>
+        <span>{mejor.barato ? `${dd(mejor.barato.costo)} por mensaje · ${numero(mejor.barato.mensajes)} msj` : `ninguna hora con ${MIN_MENSAJES}+ mensajes`}</span></div>
     </div>
     <div className="mkv2-redes-momentos">
       {h.momentos.map((m) => <div key={m.k} className={`mkv2-redes-momento mkv2-redes-clic ${m.k === mejorMom ? 'is-mejor' : ''} ${m.pocos ? 'is-pocos' : ''}`} {...clicDetalle(abrir, () => detMomento(m))}>
@@ -131,15 +145,15 @@ function CuandoEscriben({ horasDet, dd, zona, abrir }) {
         </div>)}
       </div>
     </div>
-    <details className="mkv2-seg-pocos">
-      <summary>Ver mapa por hora <small>(mensajes por día y franja de 2 h)</small></summary>
+    <div>
+      <h4 className="mkv2-redes-subtitulo">Mapa por día y hora <small className="fv2-tenue">(mensajes por franja de 2 h · borde dorado = la casilla con más mensajes · borde verde = la más barata)</small></h4>
       <div className="mkv2-redes-heat">
         <span />{Array.from({ length: 12 }, (_, b) => <span key={b} className="mkv2-redes-heat-h">{b * 2}h</span>)}
         {mapa.matriz.map((fila, di) => <Fragment key={di}><span className="mkv2-redes-heat-d">{DIAS[di]}</span>
-          {fila.map((v, b) => <span key={b} className={`mkv2-redes-heat-c ${v > 0 ? 'mkv2-redes-clic' : ''}`} {...(v > 0 ? clicDetalle(abrir, () => detHora(di, [b], `${DIAS[di]} · ${b * 2}:00 a ${b * 2 + 2}:00`)) : {})} style={{ background: `rgba(47,184,196,${(0.08 + 0.92 * (v / maxHora)).toFixed(2)})` }}
+          {fila.map((v, b) => <span key={b} className={`mkv2-redes-heat-c ${v > 0 ? 'mkv2-redes-clic' : ''} ${mapa.mejor?.dia === di && mapa.mejor?.franja === b ? 'is-mejor' : ''} ${mejor.barato?.dia === di && mejor.barato?.franja === b ? 'is-barato' : ''}`} {...(v > 0 ? clicDetalle(abrir, () => detHora(di, [b], `${DIAS[di]} · ${b * 2}:00 a ${b * 2 + 2}:00`)) : {})} style={{ background: `rgba(47,184,196,${(0.08 + 0.92 * (v / maxHora)).toFixed(2)})` }}
             data-tip={`${DIAS[di]} ${b * 2}:00–${b * 2 + 2}:00\n${numero(v)} mensajes${v > 0 && v < MIN_MENSAJES ? '\nPocos datos' : ''}${v > 0 ? '\nClic para ver el detalle' : ''}`} />)}</Fragment>)}
       </div>
-    </details>
+    </div>
   </div>
 }
 

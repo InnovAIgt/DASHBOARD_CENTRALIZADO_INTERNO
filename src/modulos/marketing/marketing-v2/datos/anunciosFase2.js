@@ -146,6 +146,26 @@ export function horariosAnuncios(horas = []) {
   return { momentos, dias, top, total: horas.reduce((n, h) => n + h.mensajes, 0) }
 }
 
+/**
+ * Mejor día, mejor hora (franja de 2 h) y la combinación día × hora más barata, solo con 5+ mensajes (16/12/2026).
+ * Devuelve { dia, franja, barato }; cada uno es null si no hay datos suficientes.
+ */
+export function mejoresHorario(horas = []) {
+  const suma = (q) => ({ mensajes: q.reduce((n, h) => n + h.mensajes, 0), gastado: q.reduce((n, h) => n + (h.gastado ?? 0), 0) })
+  const { dias } = horariosAnuncios(horas)
+  const franjas = Array.from({ length: 12 }, (_, b) => conCosto({ franja: b, desde: b * 2, hasta: b * 2 + 2, ...suma(horas.filter((h) => h.franja === b)) }))
+  const celdas = new Map()
+  for (const h of horas) {
+    const k = `${h.dia}|${h.franja}`
+    const c = celdas.get(k) ?? { dia: h.dia, franja: h.franja, desde: h.franja * 2, hasta: h.franja * 2 + 2, mensajes: 0, gastado: 0 }
+    c.mensajes += h.mensajes
+    c.gastado += h.gastado ?? 0
+    celdas.set(k, c)
+  }
+  const masMensajes = (l) => l.filter((x) => !x.pocos).sort((a, b) => b.mensajes - a.mensajes || (a.costo ?? Infinity) - (b.costo ?? Infinity))[0] ?? null
+  return { dia: masMensajes(dias), franja: masMensajes(franjas), barato: masBarato([...celdas.values()].map(conCosto)) }
+}
+
 /** «de lunes a miércoles» o «lunes, miércoles y viernes». */
 export function textoDias(ds = []) {
   const o = [...ds].sort((a, b) => a - b)
