@@ -7,7 +7,7 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261217v1">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261217v2">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script src="../../assets/js/facturacion-iva.js?v=20261217iva"></script>
@@ -204,7 +204,7 @@
       <div class="kpi">
         <div class="kpi-label">Monto facturado</div>
         <div class="kpi-value is-info" id="totalAmount">$0.00</div>
-        <div class="kpi-sub" id="totalIvaSub">Sin IVA / Con IVA · Total de documentos</div>
+        <div class="kpi-sub" id="totalIvaSub">0 facturas</div>
       </div>
 
       <div class="kpi">
@@ -971,12 +971,20 @@
     return formatMoney(amount, currency);
   }
 
+  const DUAL_CARD_VARIANTS = new Set(['kpi', 'card', 'card-sub', 'dte-card']);
+
   function dualAmountHtml(subtotal, total, variant = 'table', align = 'right', currency = currentCurrency) {
     const netTxt = escapeHTML(formatMoney(subtotal, currency));
     const grossTxt = escapeHTML(formatMoney(total, currency));
+    if (DUAL_CARD_VARIANTS.has(variant)) {
+      return `<span class="amt-boxes amt-boxes--${variant}">`
+        + `<span class="amt-box amt-box--net"><span class="amt-box-lbl">Sin IVA</span><span class="amt-box-val">${netTxt}</span></span>`
+        + `<span class="amt-box amt-box--gross"><span class="amt-box-lbl">Con IVA</span><span class="amt-box-val">${grossTxt}</span></span>`
+        + `</span>`;
+    }
     return `<span class="amt-dual amt-dual--${variant} is-${align}">`
-      + `<span class="amt-net">${netTxt} <span class="amt-tag">sin IVA</span></span>`
-      + `<span class="amt-gross">${grossTxt} <span class="amt-tag">con IVA</span></span>`
+      + `<span class="amt-net">${netTxt} <span class="amt-tag">Sin IVA</span></span>`
+      + `<span class="amt-gross">${grossTxt} <span class="amt-tag">Con IVA</span></span>`
       + `</span>`;
   }
 
@@ -3302,7 +3310,7 @@
     safeText('clientsSub', `${allUniqueClients.size} clientes únicos${selectedClientStatus !== 'ALL' ? ` (${selectedClientStatus.toLowerCase()}s)` : ''}`);
     const totalAmountEl = $('totalAmount');
     if (totalAmountEl) totalAmountEl.innerHTML = dualAmountHtml(subtotal, total, 'kpi', 'left');
-    safeText('totalIvaSub', `IVA incluido: ${formatMoney(ivaTotal)} · ${list.length.toLocaleString('es-SV')} doc.`);
+    safeText('totalIvaSub', `${list.length.toLocaleString('es-SV')} facturas`);
     safeText('paidAmount', formatMoney(paid));
     safeText('balanceAmount', formatMoney(balance));
     safeText('paidCount', `${paidCount} facturas saldadas`);
@@ -3367,14 +3375,14 @@
                     <div class="fl-sum-card-top">${escapeHTML(k)}</div>
                     <div class="fl-sum-main">${lineMap[k].clients.size}<span class="fl-unit">clientes</span></div>
                     <div class="fl-sum-sub"><span class="fl-fact-qty">${lineMap[k].invoices.toLocaleString('es-SV')} fact.</span></div>
-                    <div style="margin-top:4px;">${dualAmountHtml(lineMap[k].subtotal, lineMap[k].total, 'card-sub', 'center')}</div>
+                    <div class="fl-sum-amounts">${dualAmountHtml(lineMap[k].subtotal, lineMap[k].total, 'card-sub', 'center')}</div>
                   </div>
                 `).join('')}
                 <div class="fl-sum-card is-total">
                   <div class="fl-sum-card-top">Total consolidado</div>
                   <div class="fl-sum-main">${allUniqueClients.size}<span class="fl-unit">clientes</span></div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${list.length.toLocaleString('es-SV')} fact.</span></div>
-                  <div style="margin-top:4px;">${dualAmountHtml(subtotal, total, 'card-sub', 'center')}</div>
+                  <div class="fl-sum-amounts">${dualAmountHtml(subtotal, total, 'card-sub', 'center')}</div>
                 </div>
               </div>
             </div>
