@@ -1301,6 +1301,11 @@
 .mkv2 .mkv2-redes-embudo-costos .mkv2-redes-mini-kpi b { font-size: 15px; }
 /* Calidad de los leads por país (tarjeta ancha del Resumen) */
 .mkv2 .mkv2-redes-calidad-origen { padding: 4px 10px; font-size: 11px; color: var(--mkv2-suave); border: 1px solid var(--fv2-borde); border-radius: 99px; }
+.mkv2 .mkv2-redes-leads { display: grid; gap: 14px; }
+.mkv2 .mkv2-redes-embudo-caja { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; align-items: center; }
+.mkv2 .mkv2-redes-embudo-lado { display: grid; gap: 10px; }
+.mkv2 .mkv2-redes-embudo-lado .mkv2-redes-embudo-costos { grid-template-columns: 1fr; }
+.mkv2 .mkv2-redes-calidad2-total { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .mkv2 .mkv2-redes-calidad2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
 .mkv2 .mkv2-redes-calidad2-pais { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--fv2-borde); border-radius: 12px; background: rgba(255, 255, 255, .015); }
 .mkv2 .mkv2-redes-calidad2-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -1389,7 +1394,8 @@
 /* ---------- Anchos medianos ---------- */
 @media (max-width: 1240px) {
   .mkv2 .mkv2-redes-momentos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mkv2 .mkv2-redes-mejores, .mkv2 .mkv2-redes-embudo-costos, .mkv2 .mkv2-redes-calidad2-kpis { grid-template-columns: 1fr 1fr; }
+  .mkv2 .mkv2-redes-mejores, .mkv2 .mkv2-redes-embudo-costos, .mkv2 .mkv2-redes-calidad2-kpis, .mkv2 .mkv2-redes-calidad2-total { grid-template-columns: 1fr 1fr; }
+  .mkv2 .mkv2-redes-embudo-caja { grid-template-columns: 1fr; }
   .mkv2 .mkv2-redes-embudo-fila { grid-template-columns: 120px minmax(0, 1fr) 60px; }
 }
 @media (max-width: 760px) {

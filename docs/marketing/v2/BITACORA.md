@@ -21,6 +21,10 @@ Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
   con las publicaciones orgánicas: mejor día, mejor hora, mejor combinación y mapa día × hora por interacciones
   promedio, mínimo 2 publicaciones) y Pauta (mensajes), que es lo que ya había. `horarioPublicaciones()` en
   `datos/anunciosFase2.js`, con su prueba.
+- **Resumen → una sola tarjeta de leads** (pedido de David): se quitó «Leads del mes» porque repetía lo de «Calidad de
+  los leads». Sus totales pasaron arriba de Calidad (calificados con % de todos los leads, no calificados con %,
+  cerrados «de los calificados» y «costo por calificado», que antes se llamaba costo por lead). El embudo ocupa todo el
+  ancho, con la lectura y los costos a la derecha, y Calidad va debajo, sin espacios vacíos.
 - Pruebas: servidor de Redes 38 de 38; `datos/` 150 de 152 (las mismas 2 que ya fallaban en `main`).
 
 ## 2026-12-16 · Redes: embudo en columnas, calidad de leads por país y mejor día y hora
