@@ -551,7 +551,7 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
       <TablaCampanas campanas={campanas} d={d} meta={meta} est={est} leadsEstDe={leadsEstDe} textoDe={textoDe} abrirFila={abrirFila} />
       <NotaLeadsCampana est={est} listos={listos} filtros={filtros} cargando={leadsRedes?.cargando} />
     </Tarjeta>
-    <EstadoCuenta mes={filtros.mes} filtros={filtros} />
+    <EstadoCuenta mes={filtros.mes} filtros={filtros} anuncios={datos.anuncios} />
   </>
 }
 

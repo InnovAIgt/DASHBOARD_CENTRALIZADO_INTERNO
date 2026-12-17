@@ -671,11 +671,13 @@ Consultas nuevas a Meta (**por confirmar con una consulta de prueba y el «sí»
 | Para qué | Consulta | Dónde se ve |
 |---|---|---|
 | Vista previa del anuncio | `/act_<id>/ads` ahora también pide `preview_shareable_link` y `creative{thumbnail_url,image_url}` | Miniatura en la tabla de Campañas y la imagen en la ventana de cada campaña |
-| Cambios en la cuenta | `GET /act_<id>/activities?fields=event_type,translated_event_type,event_time,actor_name,object_name,object_type,extra_data&limit=100` | Anuncios → «Estado de la cuenta en Meta» → Cambios del mes |
+| Cambios en la cuenta | `GET /act_<id>/activities?fields=event_type,translated_event_type,event_time,actor_name,object_name,object_type,extra_data&limit=200&since=<inicio del mes>&until=<fin del mes o ahora>` (si Meta rechaza el rango, se pide sin él) | Anuncios → «Estado de la cuenta en Meta» → Cambios del mes |
 | Recomendaciones de Meta | `GET /act_<id>/recommendations`; puntaje 0–100 con `GET /act_<id>?fields=business` + `GET /<business>/recommendations` | → Recomendaciones (y medidor de puntaje si Meta lo da) |
-| Anuncios con problemas | `GET /act_<id>/ads?effective_status=[DISAPPROVED,WITH_ISSUES,PENDING_REVIEW]&fields=id,name,effective_status,campaign{name},issues_info,ad_review_feedback,creative{thumbnail_url,image_url}` | → Anuncios con problemas |
+| Anuncios con problemas | `GET /act_<id>/ads?effective_status=[DISAPPROVED,WITH_ISSUES,PENDING_REVIEW]&fields=id,name,effective_status,configured_status,updated_time,campaign{name,effective_status},adset{effective_status},issues_info,ad_review_feedback,creative{thumbnail_url,image_url}` | → Anuncios con problemas |
 
 Ruta: `GET /api/marketing/redes/estado-cuenta` (`server/redes/saludCuenta.js`). Si Meta niega una parte (permiso), las otras siguen y sale un aviso.
+
+Ajuste 17/12/2026 (David): los anuncios con problemas se agrupan por motivo y solo se muestran los activos (anuncio, conjunto y campaña activos) o los de campañas que gastaron en el mes; los demás quedan en «Ver anuncios viejos con avisos».
 
 No se pueden hacer con el acceso del dashboard:
 - **Comparación con la industria** (benchmarks del bot): la documentación pública de la Marketing API no la ofrece; es del conector de Meta para ChatGPT.

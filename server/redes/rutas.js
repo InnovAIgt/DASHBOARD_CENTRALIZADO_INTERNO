@@ -139,10 +139,12 @@ const LECTORES = {
       avisos: [...new Set([...parteCerrada.avisos, ...actual.avisos])] }
   },
   // «Estado de la cuenta» (17/12/2026): cambios, recomendaciones de Meta y anuncios con problemas, por cuenta publicitaria.
-  // Es lo actual de la cuenta (no depende del mes); la pantalla filtra los cambios por mes.
-  async 'estado-cuenta'(cuentas, _mes, op) {
+  // Recomendaciones y problemas son lo actual de la cuenta; los cambios se piden del mes elegido.
+  async 'estado-cuenta'(cuentas, mes, op) {
+    const r0 = rangoMes(mes)
+    const rango = { since: r0.since, until: Math.min(r0.until, Math.floor(op.ahoraMs / 1000)) }
     const unicas = [...new Map(cuentas.filter((c) => c.red === 'ads').map((c) => [c.id, c])).values()]
-    const r = await porCuenta(unicas, async (c) => [await leerEstadoCuenta({ cuentaId: c.id, marca: c.marca, pais: c.pais,
+    const r = await porCuenta(unicas, async (c) => [await leerEstadoCuenta({ cuentaId: c.id, marca: c.marca, pais: c.pais, rango,
       llamar: (ruta, p) => llamarMeta(ruta, p, op), llamarTodo: (ruta, p) => llamarMetaTodo(ruta, p, op) })])
     const junto = juntarEstados(r.datos)
     const fallidos = [...new Set(r.datos.flatMap((d) => Object.keys(d.errores ?? {})))]

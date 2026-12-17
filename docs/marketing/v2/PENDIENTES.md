@@ -130,3 +130,4 @@ Mockups en las imágenes `real_*.png` del proyecto. Falta su visto bueno para pr
 | Conflicto vite/esbuild en instalación limpia: Vercel instala con **bun** (hay `bun.lock`), que lo tolera; con `npm` limpio falla (vite 8.3.8 pide esbuild 0.27/0.28 y el portal fija 0.25). `bun.lock` ya incluye `pg` | Keily / Eduardo | Antes de publicar | Pendiente |
 | Renovar la llave de Brevo antes del 2027-11-20 | Keily | 2027-11-01 | Pendiente |
 | **Aviso · token de Meta:** el acceso a datos vence cerca del **22/02/2027**. Renovarlo antes del **15/02/2027** (.env.local y Vercel Preview y Production) o cambiarlo por el token de usuario del sistema del ticket | Keily | 2027-02-15 | Pendiente |
+- [ ] Confirmar en producción por qué «Cambios este mes» salía en 0 (rango del mes ya agregado, 17/12/2026). Confirmar con Keily las consultas nuevas de 7.13 en REDES.md.
