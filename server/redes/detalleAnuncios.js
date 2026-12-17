@@ -14,7 +14,7 @@
  */
 import { esReclutamiento } from './reclutamiento.js'
 import { conOriginal, filasEnUsd, tipoCambio } from './moneda.js'
-import { METRICAS, paginaDelAnuncio, textoDelAnuncio, tituloDe } from './transformar.js'
+import { METRICAS, paginaDelAnuncio, textoDelAnuncio, tipoDeCampana, tituloDe } from './transformar.js'
 
 const ACCIONES_FORMULARIO = ['onsite_conversion.lead_grouped', 'lead']
 
@@ -87,7 +87,7 @@ export function armarDetalle({ ads = [], porAnuncio = [], edadSexo = [], ubicaci
     return {
       conjunto: { id: adsetId, estado: s.effective_status ?? null, inicio: s.start_time ?? null, fin: s.end_time ?? null,
         presupuestoDiario: centavos(s.daily_budget) ?? centavos(c.daily_budget), presupuestoTotal: centavos(s.lifetime_budget) ?? centavos(c.lifetime_budget) },
-      campanaInfo: { objetivo: c.objective ?? null, estado: c.effective_status ?? null, inicio: c.start_time ?? null, fin: c.stop_time ?? null },
+      campanaInfo: { objetivo: c.objective ?? null, tipo: tipoDeCampana(c), estado: c.effective_status ?? null, inicio: c.start_time ?? null, fin: c.stop_time ?? null },
       resultados: r ? { alcance: Number(r.reach) || 0, frecuencia: Number(r.frequency) || null, impresiones: Number(r.impressions) || 0, clics: Number(r.clicks) || 0 } : null,
       porEdadSexo: agrupar(delConjunto(edadSexo), (f) => `${f.age}|${f.gender}`, (f) => ({ edad: f.age, sexo: SEXO[f.gender] ?? f.gender })).map(({ impresiones, ...x }) => x),
       porPlataforma: agrupar(delConjunto(ubicaciones), (f) => f.publisher_platform, (f) => ({ plataforma: f.publisher_platform })),
@@ -123,7 +123,7 @@ export function armarDetalle({ ads = [], porAnuncio = [], edadSexo = [], ubicaci
     const propia = (f) => String(f.campaign_id) === x.campanaId && (marca(f) || 'sin') === (x.marca || 'sin')
     const lista = anunciosDe(propia)
     return {
-      campanaInfo: { objetivo: c.objective ?? null, estado: c.effective_status ?? null, inicio: c.start_time ?? null, fin: c.stop_time ?? null },
+      campanaInfo: { objetivo: c.objective ?? null, tipo: tipoDeCampana(c), estado: c.effective_status ?? null, inicio: c.start_time ?? null, fin: c.stop_time ?? null },
       conjuntos: new Set(porAnuncio.filter((f) => propia(f) && !esReclutamiento(f.campaign_name)).map((f) => String(f.adset_id))).size,
       ...lista,
       porSemana: porSemana.filter((w) => String(w.campaign_id) === x.campanaId).map((w) => ({ desde: w.date_start, hasta: w.date_stop,
@@ -239,7 +239,7 @@ export async function leerDetalle({ cuentaId, mes, hoy, llamar, llamarUno, op, m
     cuenta: () => llamarUno(act, { fields: 'currency,timezone_name' }, opT),
     ads: () => llamar(`${act}/ads`, { fields: 'id,name,campaign_id,creative{actor_id,title,body,object_type,object_story_spec{page_id,instagram_user_id,link_data{message},video_data{message}},effective_object_story_id,instagram_user_id}' }, opT),
     porAnuncio: () => insights({}),
-    campanas: () => llamar(`${act}/campaigns`, { fields: 'id,name,objective,effective_status,start_time,stop_time,daily_budget,lifetime_budget' }, opT),
+    campanas: () => llamar(`${act}/campaigns`, { fields: 'id,name,objective,effective_status,start_time,stop_time,daily_budget,lifetime_budget,boosted_object_id' }, opT),
     conjuntos: () => llamar(`${act}/adsets`, { fields: 'id,name,campaign_id,effective_status,start_time,end_time,daily_budget,lifetime_budget,targeting{age_min,age_max,genders,publisher_platforms,facebook_positions,instagram_positions,flexible_spec,interests,locales,custom_audiences,geo_locations{countries,regions,cities}}' }, opT),
     // Por conjunto: alcance y frecuencia reales del público (no se pueden sumar por anuncio) y mensajes por hora del mes.
     porConjunto: () => llamar(`${act}/insights`, { level: 'adset', time_range, limit: 500, fields: 'adset_id,campaign_name,spend,reach,frequency,impressions,clicks,actions' }, opT),

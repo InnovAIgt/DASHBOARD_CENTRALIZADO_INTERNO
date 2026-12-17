@@ -238,7 +238,8 @@ const hora2 = (franja) => `${String(franja * 2).padStart(2, '0')}:00–${String(
  */
 export function detalleHora(horas = [], { dia, franjas, titulo, dias = [], zona = '', dinero: dd, minimo = 5 }) {
   const es = (h) => franjas.includes(h.franja)
-  const suyas = horas.filter((h) => h.dia === dia && es(h))
+  // dia null = esa hora en toda la semana (tarjeta «Mejor hora»).
+  const suyas = horas.filter((h) => (dia === null || h.dia === dia) && es(h))
   const total = suma(horas, 'mensajes')
   const msj = suma(suyas, 'mensajes')
   const gasto = suma(suyas, 'gastado')
@@ -251,7 +252,7 @@ export function detalleHora(horas = [], { dia, franjas, titulo, dias = [], zona 
     ],
     bloques: [
       franjas.length > 1 ? { t: 'Por hora', filas: franjas.map((f) => { const n = suma(suyas.filter((h) => h.franja === f), 'mensajes'); return { l: hora2(f), v: numero(n), n, c: '#2fb8c4' } }) } : null,
-      { t: 'A esa hora, los otros días', filas: dias.map((l, i) => { const n = suma(horas.filter((h) => h.dia === i && es(h)), 'mensajes'); return { l, v: numero(n), n, c: i === dia ? '#d9a520' : '#2fb8c4' } }) },
+      { t: dia === null ? 'A esa hora, por día' : 'A esa hora, los otros días', filas: dias.map((l, i) => { const n = suma(horas.filter((h) => h.dia === i && es(h)), 'mensajes'); return { l, v: numero(n), n, c: i === dia ? '#d9a520' : '#2fb8c4' } }) },
     ].filter(Boolean),
   }
 }

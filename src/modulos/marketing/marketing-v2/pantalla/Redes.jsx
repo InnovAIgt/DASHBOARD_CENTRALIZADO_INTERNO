@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { cargarHerramientaPdf } from '../datos/pdfMailing.js'
 import { chipsFiltrosRedes, construirReporteRedes, MODULOS_PDF_REDES, nombreArchivoPdfRedes } from '../datos/pdfRedes.js'
-import { ESTADOS, FILTROS_REDES, filtrarRedes, FORMATOS, MARCAS, mesActualGt, mesesDisponibles, REDES } from '../datos/redes.js'
+import { ESTADOS, FILTROS_REDES, filtrarRedes, FORMATOS, MARCAS, mesActualGt, mesesDisponibles, REDES, TIPOS_PAUTA } from '../datos/redes.js'
 import { armarProgramado } from '../datos/redesProgramadas.js'
 import { estimarLeads } from '../datos/redesLeads.js'
 import { NOMBRE_RUTA, useLeadsRedes, useRedesDatos } from '../datos/useRedesDatos.js'
@@ -51,6 +51,7 @@ export function Redes() {
     filtros.red && { quitar: { red: '' }, texto: REDES[filtros.red] ?? filtros.red },
     filtros.formato && { quitar: { formato: '' }, texto: `Formato: ${FORMATOS[filtros.formato] ?? filtros.formato}` },
     filtros.estado && { quitar: { estado: '' }, texto: ESTADOS[filtros.estado] ?? filtros.estado },
+    filtros.tipo && sub === 'anuncios' && { quitar: { tipo: '' }, texto: `Tipo: ${TIPOS_PAUTA[filtros.tipo] ?? filtros.tipo}` },
   ].filter(Boolean)
 
   // ---- PDF: la misma herramienta compartida que Mailing (dashboard-pdf.js); siempre lee los datos y filtros actuales ----
@@ -91,7 +92,7 @@ export function Redes() {
     {datos.fuente === 'ejemplo' && <div className="mkv2-redes-ejemplo" role="note">
       <strong>Datos de ejemplo</strong> · todavía no está conectado a Meta. Las cifras son inventadas y solo muestran cómo se verá la pantalla.
     </div>}
-    <BarraRedes filtros={filtros} cambiar={setFiltros} meses={meses} pdfListo={pdfListo} />
+    <BarraRedes sub={sub} filtros={filtros} cambiar={setFiltros} meses={meses} pdfListo={pdfListo} />
     <nav className="mkv2-subpestanas" role="tablist" aria-label="Secciones de Redes sociales">
       {SUBPESTANAS_REDES.map((p) => <button type="button" key={p.key} role="tab" aria-selected={sub === p.key}
         className={`mkv2-subpestana ${sub === p.key ? 'is-activa' : ''}`} onClick={() => irA(p.key)}>{p.label}

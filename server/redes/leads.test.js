@@ -1,7 +1,7 @@
 // Pruebas de los leads de Redes con respuestas INVENTADAS de Prospekt (nunca se llama a Prospekt).
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { leadRedes, leadsDeRedes, mesNoCalificado, responderLeadsRedes, vaciarCacheLeadsRedes } from './leads.js'
+import { leadRedes, leadsDeRedes, mesNoCalificado, paisNoCalificado, responderLeadsRedes, vaciarCacheLeadsRedes } from './leads.js'
 
 const reg = (codigo, extra = {}) => ({ codigo_prospecto: codigo, nombre_prospecto: 'Cliente Inventado', telefono: '5555-0000', email: 'no-tiene',
   validator_source: 'PostIAlo Redes Sociales', pais: 'sv', fecha_creado: '2026-11-02', hora_creado: '03:30:00', asesor_nombre: ' Asesor  Inventado ',
@@ -21,6 +21,13 @@ test('reunión agendada: fecha y hora de Prospekt; vacía si no viene; no cambia
   assert.equal(leadsDeRedes(json).length, 2, 'los calificados sin reunión se siguen contando')
 })
 
+test('país de un no calificado: campo de país o código del teléfono (datos inventados)', () => {
+  assert.equal(paisNoCalificado({ pais: 'gt' }), 'GT')
+  assert.equal(paisNoCalificado({ client_phone: '+502 5555-0000' }), 'GT')
+  assert.equal(paisNoCalificado({ client_phone: '50377770000' }), 'SV')
+  assert.equal(paisNoCalificado({ client_phone: '1555' }), null)
+})
+
 test('no calificados por mes: hora de Guatemala/El Salvador, de 500 en 500, sin datos del cliente', async () => {
   assert.equal(mesNoCalificado({ created_at: '2026-12-01T05:30:00+00:00' }), '2026-11', '05:30 UTC del 1/12 es el 30/11 en UTC−6')
   assert.equal(mesNoCalificado({ created_at: '2026-12-01T09:00:00-06:00' }), '2026-12')
@@ -38,7 +45,7 @@ test('no calificados por mes: hora de Guatemala/El Salvador, de 500 en 500, sin 
   }
   const r = await responderLeadsRedes({ method: 'GET', env: { PROSPEKT_API_KEY: 'llave-inventada' }, fetchFn })
   const c = JSON.parse(r.body)
-  assert.deepEqual(c.noCalificados, { total: 502, porMes: { '2026-11': 500, '2026-12': 2 } })
+  assert.deepEqual(c.noCalificados, { total: 502, porMes: { '2026-11': 500, '2026-12': 2 }, porMesPais: { '2026-11': { SV: 500 }, '2026-12': { SV: 2 } } })
   assert.ok(urls.some((u) => u.includes('limit=500&offset=500')), 'lee la segunda página')
   assert.ok(!r.body.includes('Persona No Calificada Inventada') && !r.body.includes('50399990000'), 'no devuelve datos de no calificados')
   vaciarCacheLeadsRedes()
