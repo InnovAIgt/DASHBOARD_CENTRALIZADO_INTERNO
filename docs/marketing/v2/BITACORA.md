@@ -1254,3 +1254,11 @@ Se **quedan**: `BREVO_API_KEY` (la usará Mailing) y `RED_API_KEY` (Flujo de ven
 - «Cambios este mes»: ahora se piden a Meta con el rango del mes (since/until). Si Meta no acepta el rango, se pide como antes. Si da error, la tarjeta muestra el motivo; si no hubo cambios, muestra los últimos que Meta tenga.
 - Resumen: se quitó la tarjeta «Top 5 publicaciones» (y su pestaña «No salieron») porque ya está en Publicaciones (pedido de David). La fila de abajo queda en dos columnas: «¿Qué marca va mejor?» y «Pauta: costo por mensaje».
 - Resumen: también se quitaron «Alcance por semana» (ya está en la tarjeta Alcance y su calendario día a día; la división Facebook/Instagram pasó al detalle de Alcance como dona) y «Pauta: costo por mensaje» (ya está en Anuncios → Presupuestos más efectivos). Abajo queda solo «¿Qué marca va mejor?» a todo el ancho.
+
+### 2026-12-17 — Resumen: Contenido y «¿Qué marca va mejor?» rediseñados
+- Se quitó «¿Cumplimos lo programado?» (las publicaciones no se programan; David).
+- «Publicaciones por marca»: barra Facebook/Instagram por marca, alcance por publicación, tasa de interacción, 🏆 a la que rinde más y una frase de lectura.
+- «Por red y formato»: tarjetas por red y formato ordenadas por alcance por publicación, 🏆 al mejor (con 2 o más publicaciones) y lectura.
+- «¿Qué marca va mejor?»: barra con la parte del alcance de cada marca, alcance con cambio contra el mes anterior (×N cuando el mes anterior casi no tuvo; antes salía «82 750 %»), mini línea del alcance de cada día y publicadas, alcance por publicación, interacción y leads.
+- Cálculos en `datos/contenidoRedes.js` (con pruebas); pantalla en `pantalla/redes/ContenidoRedes.jsx`.
+- Se probó una versión con mapa de burbujas y matriz de formatos; David prefirió la versión anterior (barras FB/IG, tarjetas por formato y tarjetas por marca con mini línea), que es la que queda.

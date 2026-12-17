@@ -5,8 +5,8 @@
 import { Fragment, useMemo, useState } from 'react'
 import { numero, pct } from '../../datos/calculos.js'
 import {
-  alcancePorMarca, COLOR_RED, dinero, filtrarRedes, FORMATOS, MARCAS, mesActualGt, metricasCuentas, nombreMes, porRedFormato, REDES,
-  resumenPublicaciones, seguidores, separarReclutamiento, serieSemanal, TEXTO_IG_SIN_PROGRAMADAS, tituloLimpio, totalesAnuncios,
+  alcancePorMarca, COLOR_RED, dinero, filtrarRedes, FORMATOS, MARCAS, mesActualGt, metricasCuentas, nombreMes, REDES,
+  resumenPublicaciones, seguidores, separarReclutamiento, serieSemanal, tituloLimpio, totalesAnuncios,
 } from '../../datos/redes.js'
 import { detalleCampana, detalleCostoLead, detalleIndicador, detalleMarca, detallePublicacion } from '../../datos/redesDetalle.js'
 import { detalleAlcance, detalleLeads, detalleNoCalificados, detallePauta, detallePublicaciones } from '../../datos/detalleGraficas.js'
@@ -27,15 +27,13 @@ import { TarjetasPais } from './Seguimiento.jsx'
 import { Bandera } from '../../../flujo-ventas-v2/pantalla/comunes.jsx'
 import { VentanaMarca } from './VentanaMarca.jsx'
 import { IndicadoresPauta } from './IndicadoresPauta.jsx'
-import { Anillo, BarrasProgramado, DonaRedes, PildoraImportante, TarjetaRedes } from './piezasRedes.jsx'
+import { PorRedYFormato, PublicacionesPorMarca, QueMarcaVaMejor } from './ContenidoRedes.jsx'
+import { BarrasProgramado, PildoraImportante, TarjetaRedes } from './piezasRedes.jsx'
 
 const TEXTO_SEMAFORO = { verde: 'Cumplió', amarillo: 'Casi', rojo: 'Bajo' }
-const COLOR_ESTADO = { publicada: COLOR_MAILING.entregados, no_publicada: COLOR_MAILING.duro, programada: '#5b6b84' }
-const ETIQUETA_ESTADO = { publicada: 'Salieron', no_publicada: 'No salieron', programada: 'Por venir' }
 const TONOS = { rojo: COLOR_MAILING.duro, verde: COLOR_MAILING.entregados, amarillo: COLOR_MAILING.temporal, morado: '#9085e9' }
 const ROSA = '#d6589b'
 const colorSem = (s) => COLOR_SEMAFORO[s] ?? COLOR_MAILING.gris
-const COLORES_FORMATO = { fb: ['#3b82e0', '#6aa1ea', '#97bff2', '#c3dcf8'], ig: ['#d64f9a', '#e27bb5', '#eda6cf', '#f7d0e7'] }
 export const POR_CONECTAR = 'por conectar'
 
 /** Píldora del semáforo de cumplimiento. */
@@ -280,7 +278,6 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const mcAnt = mesAnt ? metricasCuentas(cuentas, mesAnt, corte) : null
   const alcMarca = alcancePorMarca(cuentas, filtros.mes, null, marcas)
   const alcMarcaAnt = mesAnt ? alcancePorMarca(cuentas, mesAnt, corte, marcas) : null
-  const alcTotal = Object.values(alcMarca).reduce((n, v) => n + v, 0)
   const t = totalesAnuncios(anuncios)
   const tAnt = totalesAnuncios(anunciosAnt)
   const unaMoneda = t.porMoneda.length === 1 ? t.porMoneda[0] : null
@@ -292,8 +289,6 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const conPlan = caso !== 'C'
   const redes = filtros.red ? [filtros.red] : ['fb', 'ig']
   const importante = loImportante(base, anuncios, marcas).filter((x) => conPlan || x.tipo !== 'cumplimiento')
-  const nFb = base.filter((p) => p.estado === 'publicada' && p.red === 'fb').length
-  const masFb = nFb >= r.publicadas - nFb
   const top = topPublicaciones(base) // para la píldora «la que más gustó» de Lo importante
   const pvp = programadoVsPublicado(base, marcas)
   const hayProgramadas = conPlan && pvp.some((x) => x.programadas > 0)
@@ -380,32 +375,16 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
       verAlcance={verAlcance} verMensajes={() => verPauta('mensajes')} tcGtq={tcGtq} />
 
     <h2 className="mkv2-redes-seccion">Contenido</h2>
-    <div className="mkv2-redes-tres">
-      <Tarjeta titulo="¿Cumplimos lo programado?" sub={caso === 'C' ? 'Sin programadas para comparar' : caso === 'B' ? 'Programadas de Facebook (API) · hasta hoy' : 'Plan del mes · hasta hoy'}>
-        {conPlan
-          ? <DonaRedes activo={filtros.estado} centro={r.cumplimiento === null ? '—' : <Numero n={r.cumplimiento} formato={(x) => `${Math.round(x)} %`} />} sub="cumplido"
-            items={['publicada', 'no_publicada', 'programada'].map((k) => ({ k, l: ETIQUETA_ESTADO[k], v: k === 'publicada' ? r.cumplidas : k === 'no_publicada' ? r.noPublicadas : r.programadas, c: COLOR_ESTADO[k] }))}
-            onElegir={(k) => abrir(verPubs(base.filter((p) => p.estado === k && !(k === 'publicada' && p.fueraDePlan)), ETIQUETA_ESTADO[k], {
-              acciones: [{ texto: filtros.estado === k ? 'Quitar este filtro' : 'Filtrar en Publicaciones', alHacer: () => { filtrar({ estado: filtros.estado === k ? '' : k }); irA('publicaciones') } }] }))} />
-          : <p className="mkv2-redes-nota-caso">No hay programadas de Facebook este mes: se muestra solo lo publicado. {TEXTO_IG_SIN_PROGRAMADAS}.</p>}
-      </Tarjeta>
-      <Tarjeta titulo="Publicaciones por marca" sub="Publicadas · clic para ver el detalle">
-        <DonaRedes activo={filtros.marca} centro={<Numero n={r.publicadas} />} sub="publicadas"
-          items={marcas.map((m) => ({ k: m, l: MARCAS[m].corto, v: base.filter((p) => p.estado === 'publicada' && p.marca === m).length, c: MARCAS[m].color }))}
-          onElegir={(m) => setVentana({ marca: m, inicio: { tipo: 'mes' } })} />
-      </Tarjeta>
-      <Tarjeta titulo="Por red y formato" sub="Publicadas · clic para ver el detalle">
-        <DonaRedes activo={filtros.red && filtros.formato ? `${filtros.red}|${filtros.formato}` : ''}
-          centro={r.publicadas ? `${Math.round(((masFb ? nFb : r.publicadas - nFb) / r.publicadas) * 100)} %` : '—'} sub={masFb ? 'en Facebook' : 'en Instagram'}
-          items={porRedFormato(base).map((x) => ({ k: x.clave, l: `${x.red === 'fb' ? 'FB' : 'IG'} · ${FORMATOS[x.formato] ?? x.formato}`, v: x.publicaciones,
-            c: COLORES_FORMATO[x.red]?.[Object.keys(FORMATOS).indexOf(x.formato)] ?? COLOR_RED[x.red] }))}
-          onElegir={(k) => {
-            const [red, formato] = k.split('|')
-            const puesto = filtros.red === red && filtros.formato === formato
-            abrir(verPubs(publicadas.filter((p) => p.red === red && p.formato === formato), `${REDES[red]} · ${FORMATOS[formato] ?? formato}`, {
-              acciones: [{ texto: puesto ? 'Quitar este filtro' : 'Filtrar en Publicaciones', alHacer: () => { filtrar(puesto ? { formato: '' } : { red, formato }); irA('publicaciones') } }] }))
-          }} />
-      </Tarjeta>
+    {/* 17/12/2026 (David): sin «¿Cumplimos lo programado?» (no se programa); marca y formato muestran lo que rinde. */}
+    <div className="mkv2-duo mkv2-cr-duo">
+      <PublicacionesPorMarca items={base} marcas={marcas} activa={filtros.marca} onElegir={(m) => setVentana({ marca: m, inicio: { tipo: 'mes' } })} />
+      <PorRedYFormato items={base} activo={filtros.red && filtros.formato ? `${filtros.red}|${filtros.formato}` : ''}
+        onElegir={(k) => {
+          const [red, formato] = k.split('|')
+          const puesto = filtros.red === red && filtros.formato === formato
+          abrir(verPubs(publicadas.filter((p) => p.red === red && p.formato === formato), `${REDES[red]} · ${FORMATOS[formato] ?? formato}`, {
+            acciones: [{ texto: puesto ? 'Quitar este filtro' : 'Filtrar en Publicaciones', alHacer: () => { filtrar(puesto ? { formato: '' } : { red, formato }); irA('publicaciones') } }] }))
+        }} />
     </div>
 
     {hayProgramadas && <Tarjeta titulo="Programado vs publicado por marca" sub="Gris = programadas a la fecha · color = publicadas (semáforo) · clic para ver el detalle">
@@ -413,35 +392,9 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
         filas={pvp.map((x) => ({ ...x, nombre: MARCAS[x.marca].nombre, corto: MARCAS[x.marca].corto, color: colorSem(x.semaforo) }))} />
     </Tarjeta>}
 
-    <div className="mkv2-redes-fila-baja">
-      <Tarjeta titulo="¿Qué marca va mejor?" sub={`Alcance (suma diaria de sus cuentas)${alcMarcaAnt ? ` ${textoAnt}` : ''} · el círculo es su parte del alcance · clic para ver el detalle`} className="mkv2-redes-baja">
-        <div className="mkv2-redes-marcas">
-          {marcas.map((m, i) => {
-            const s = resumenPublicaciones(base.filter((p) => p.marca === m))
-            const alc = alcMarca[m] ?? 0
-            const ant = alcMarcaAnt ? alcMarcaAnt[m] ?? 0 : null
-            const parte = alcTotal > 0 ? (alc / alcTotal) * 100 : 0
-            const nLeads = leads.delMes.filter((l) => (m === 'gt' ? l.pais === 'GT' : l.marca === m)).length
-            return <button type="button" key={m} className={`mkv2-redes-marca ${filtros.marca === m ? 'is-activa' : ''}`} style={{ '--c': MARCAS[m].color, animationDelay: `${i * 0.06}s` }}
-              onClick={() => abrirMarca(m)} data-tip={`${MARCAS[m].nombre} (${MARCAS[m].pais}) · clic para ver el detalle`}>
-              <Anillo pct={parte} color={MARCAS[m].color} />
-              <span className="mkv2-redes-marca-datos">
-                <span className="mkv2-redes-marca-cabeza"><b>{MARCAS[m].corto}</b><em>{MARCAS[m].pais}</em></span>
-                {s.publicadas === 0 && !alc
-                  ? <span className="mkv2-redes-marca-sin">Sin datos para este mes</span>
-                  : s.publicadas === 0
-                  ? <span className="mkv2-redes-marca-sin">Sin publicaciones este mes<small>alcance de la cuenta: {numero(alc)}</small></span>
-                  : <span className="mkv2-redes-marca-cifras">
-                    <span><b>{numero(conPlan ? s.cumplidas : s.publicadas)}{conPlan ? `/${numero(s.aFecha)}` : ''}</b><small>publicadas</small></span>
-                    <span><b>{numero(alc)} {ant !== null && <Variacion v={variacion(alc, ant)} />}</b><small>alcance</small></span>
-                    <span><b className="mkv2-redes-rosa"><Leads listos={listos} n={nLeads} motivo={leads.motivo} /></b><small>leads</small></span>
-                  </span>}
-              </span>
-            </button>
-          })}
-        </div>
-      </Tarjeta>
-    </div>
+    <QueMarcaVaMejor items={base} marcas={marcas} cuentas={cuentas} mes={filtros.mes} alcMarca={alcMarca} alcMarcaAnt={alcMarcaAnt} textoAnt={textoAnt}
+      activa={filtros.marca} onElegir={abrirMarca}
+      leadsDe={(m) => <Leads listos={listos} n={leads.delMes.filter((l) => (m === 'gt' ? l.pais === 'GT' : l.marca === m)).length} motivo={leads.motivo} />} />
     <p className="mkv2-nota">Redes: <span style={{ color: COLOR_RED.fb }}>■</span> {REDES.fb} · <span style={{ color: COLOR_RED.ig }}>■</span> {REDES.ig}. Fechas en hora de Guatemala y El Salvador (UTC−6). El alcance del Resumen es la suma del alcance diario de las cuentas (una persona puede contarse más de una vez). Leads: exactos por origen «PostIAlo Redes Sociales»; la publicación de cada lead es estimada.</p>
   </>
 }
