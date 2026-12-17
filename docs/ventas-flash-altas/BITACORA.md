@@ -2,6 +2,16 @@
 
 Lo más reciente va arriba.
 
+## 2026-12-17 · Meta de varios meses desde la primera alta (rama `cursor/flash-altas-4be5`, D24)
+
+Pedido de Keily, según la reunión del 16/12 con el ingeniero. Sin clientes. La fecha de ingreso todavía no está en SAN ni en Workflow: mientras llega, el inicio es la primera alta de cada ejecutivo.
+
+- **Un solo mes:** la meta sigue en 60 para todos. La línea «Meta 60» no cambia.
+- **Varios meses:** cada ejecutivo tiene 60 × los meses de la vista desde su primera alta. Ejemplo: primera alta en noviembre, vista del año hasta diciembre, meta 120. Quien tiene la primera alta en enero sigue en 720.
+- **Cada tubo** lleva su propia línea blanca con su meta. La del equipo y la de cada país son la suma. «Ejecutivo × mes», el perfil y «Altas por mes» siguen comparando cada mes contra 60.
+- **Límite:** si alguien entró antes y su primera alta de 2026 fue después, esta regla le baja la meta. Se cambia cuando llegue la fecha de ingreso.
+- Pruebas con datos inventados en `server/flashAltas/flashAltas.test.js`.
+
 ## 2026-12-15 · Detalle del valor por ejecutivo, moneda real y activos sin barra (rama `flash-detalle-valor`, D23)
 
 Pedido de Keily. Rama desde `main` actualizado (8cb3bef), con `--no-track`. Ningún cálculo cambió. Sin clientes.

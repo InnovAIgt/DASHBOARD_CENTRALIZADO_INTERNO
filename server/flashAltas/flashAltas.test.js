@@ -110,6 +110,37 @@ test('si las altas no llegan: «No se pudieron cargar las altas. Intenta más ta
   assert.match(html, /const filas = await obtenerAltas\(\);/)
 })
 
+test('meta de un mes sigue en 60; con varios meses cuenta desde la primera alta', () => {
+  const piezasMeta = ['META_MENSUAL_POR_EJECUTIVO', 'diasDelMes', 'finDeMes', 'diasContados', 'metaDelMes', 'mesesEnVista', 'metaDelPeriodo',
+    'primerMesConAlta', 'metaDelEjecutivo', 'metaDelGrupo']
+  const ctx = vm.createContext({ console })
+  vm.runInContext(`
+    let DATA = [];
+    let MESES_SEL = new Set();
+    const PERIODO = { desde: '', hasta: '' };
+    function infHoyGT() { return '2026-12-17'; }
+    ${piezasMeta.map(extraer).join('\n')}
+    this.api = { DATA: () => DATA, setData: filas => { DATA = filas }, setVista: (meses, desde, hasta) => { MESES_SEL = new Set(meses); PERIODO.desde = desde; PERIODO.hasta = hasta }, metaDelEjecutivo, metaDelGrupo, metaDelPeriodo, primerMesConAlta };
+  `, ctx)
+  const M = ctx.api
+  M.setData([
+    { vendedor: 'VEND_UNO', mes: '2026-11' },
+    { vendedor: 'VEND_UNO', mes: '2026-12' },
+    { vendedor: 'VEND_DOS', mes: '2026-01' },
+  ])
+  M.setVista(['2026-12'], '2026-12-01', '2026-12-17')
+  assert.equal(M.metaDelEjecutivo('VEND_UNO'), 60, 'un mes: 60 aunque haya empezado en noviembre')
+  assert.equal(M.metaDelEjecutivo('VEND_DOS'), 60, 'un mes: 60 también para quien lleva el año')
+  M.setVista(['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'], '2026-01-01', '2026-12-17')
+  assert.equal(M.primerMesConAlta('VEND_UNO'), '2026-11')
+  assert.equal(M.metaDelEjecutivo('VEND_UNO'), 120, 'noviembre y diciembre: 60 × 2')
+  assert.equal(M.metaDelEjecutivo('VEND_DOS'), 720, 'primera alta en enero: 60 × 12')
+  assert.equal(M.metaDelEjecutivo('VEND_SIN'), 720, 'sin ninguna alta: meta completa del período')
+  assert.equal(M.metaDelGrupo(['VEND_UNO', 'VEND_DOS']), 840)
+  M.setVista(['2026-10', '2026-11', '2026-12'], '2026-10-01', '2026-12-17')
+  assert.equal(M.metaDelEjecutivo('VEND_UNO'), 120, 'octubre queda antes de la primera alta y no suma')
+})
+
 test('la página lee por el servidor del portal y sin «?_=<hora>» en las altas (caché de Vercel)', () => {
   assert.match(html, /API_URL: '\/api\/ventas\/flash-altas',/)
   assert.match(html, /const FX_URL = '\/api\/ventas\/tipo-cambio';/)

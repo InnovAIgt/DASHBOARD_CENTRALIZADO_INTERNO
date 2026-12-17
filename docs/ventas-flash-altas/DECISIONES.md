@@ -3,6 +3,9 @@
 Decisiones tomadas para Flash de altas, con fecha. Lo más reciente va arriba. Las D1–D10 vienen de la rama
 `ventas-flash-altas` (18/11/2026); aquí quedan solo las que aplican al Flash de `main` (ver la nota al final).
 
+## D24 · 17/12/2026 · Meta de varios meses según la primera alta
+Pedido del ingeniero el 16/12/2026, aprobado por Keily el 17/12. Un solo mes sigue en 60 para todos. Con varios meses, la meta de cada ejecutivo es 60 × los meses de la vista desde su primera alta. Ese mes sale de todos los datos cargados, no solo del período. Mientras no haya fecha de ingreso, la primera alta hace de inicio. Quien no tiene ninguna alta conserva la meta completa del período. Cada tubo lleva su propia línea. La meta del equipo y la del país son la suma de esas metas. «Ejecutivo × mes», el perfil y «Altas por mes» siguen en 60 por mes.
+
 ## D23 · 15/12/2026 · Detalle del valor por ejecutivo y moneda real
 Aprobado por Keily. El clic en un tubo o en una celda de valor abre el detalle por anexo (SAN) y por preoferta (Workflow), con los
 mismos totales que la tabla y siempre en la moneda del país. En «Ingreso mensual promedio por equipo» la conversión se queda, y la
