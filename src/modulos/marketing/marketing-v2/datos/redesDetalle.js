@@ -106,6 +106,7 @@ export function detalleCampana(a, { moneda = a.moneda, objetivo = null, texto = 
       { t: 'Clics', v: numero(a.clics), c: '#9085e9', sub: `CPC ${dinero(a.clics ? a.gastado / a.clics : null, moneda)}` },
     ],
     texto: texto ? `Texto de la publicación promocionada: ${texto}` : '',
+    imagen: a.miniatura ? { src: a.miniatura, enlace: a.vistaPrevia ?? null } : null,
     nota: `Nombre en Meta: ${a.campana}`,
   }
 }

@@ -662,6 +662,25 @@ país, `tipo_reunion`). Conteo del 08/12/2026: 184 de 262 calificados de Redes c
 Por mes, por ejemplo: junio 21, octubre 17 y noviembre 1. En `tipo_reunion`, 28 dicen «(sin reunion)». **No cambia cómo se cuentan:** aviso «N de M
 calificados sin reunión agendada», columna «Reunión» en la lista de leads y fila «Reunión agendada» en la ficha.
 
+### 7.13 Estado de la cuenta y vista previa del anuncio · 17/12/2026
+
+Pedido de David: lo que el bot «RED — Meta Ads Intelligence» **lee** y el dashboard no tenía. Solo lectura.
+
+Consultas nuevas a Meta (**por confirmar con una consulta de prueba y el «sí» de Keily antes de publicar**):
+
+| Para qué | Consulta | Dónde se ve |
+|---|---|---|
+| Vista previa del anuncio | `/act_<id>/ads` ahora también pide `preview_shareable_link` y `creative{thumbnail_url,image_url}` | Miniatura en la tabla de Campañas y la imagen en la ventana de cada campaña |
+| Cambios en la cuenta | `GET /act_<id>/activities?fields=event_type,translated_event_type,event_time,actor_name,object_name,object_type,extra_data&limit=100` | Anuncios → «Estado de la cuenta en Meta» → Cambios del mes |
+| Recomendaciones de Meta | `GET /act_<id>/recommendations`; puntaje 0–100 con `GET /act_<id>?fields=business` + `GET /<business>/recommendations` | → Recomendaciones (y medidor de puntaje si Meta lo da) |
+| Anuncios con problemas | `GET /act_<id>/ads?effective_status=[DISAPPROVED,WITH_ISSUES,PENDING_REVIEW]&fields=id,name,effective_status,campaign{name},issues_info,ad_review_feedback,creative{thumbnail_url,image_url}` | → Anuncios con problemas |
+
+Ruta: `GET /api/marketing/redes/estado-cuenta` (`server/redes/saludCuenta.js`). Si Meta niega una parte (permiso), las otras siguen y sale un aviso.
+
+No se pueden hacer con el acceso del dashboard:
+- **Comparación con la industria** (benchmarks del bot): la documentación pública de la Marketing API no la ofrece; es del conector de Meta para ChatGPT.
+- **Competencia (Biblioteca de anuncios)**: fuera de la Unión Europea, la API solo devuelve anuncios políticos o sociales; los comerciales de Guatemala y El Salvador no salen.
+
 ## 8. «Plan del mes» (solo si Marketing tiene un plan)
 
 - Pantallita donde **Marketing carga lo programado** del mes: **fecha, marca, red y título** de cada publicación.

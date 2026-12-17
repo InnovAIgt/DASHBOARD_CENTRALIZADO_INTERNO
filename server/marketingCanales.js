@@ -10,7 +10,7 @@
  *   GET/POST /api/marketing/mailing/avisos       → server/mailing/avisos.js (envío de avisos; APAGADO por defecto)
  *   GET  /api/marketing/mailing/avisos-programados → cron de vercel.json (CRON_SECRET; solo si MAILING_AVISOS_PROGRAMADO = si)
  *   GET  /api/marketing/mailing/resumen-diario     → cron diario: recordatorio 24 h y resumen de corregidos (APAGADOS)
- *   GET  /api/marketing/redes/{cuentas,publicaciones,programadas,anuncios,anuncios-detalle,anio,leads,pauta}
+ *   GET  /api/marketing/redes/{cuentas,publicaciones,programadas,anuncios,anuncios-detalle,anio,estado-cuenta,leads,pauta}
  *
  * vercel.json manda esas URLs a api/marketing/canales.js con ?ruta=… (rewrite). /api/marketing/reuniones (Flujo de
  * ventas) NO pasa por aquí: sigue en su propia función.
@@ -28,7 +28,7 @@ import { responderLeadsRedes } from './redes/leads.js'
 import { responderPauta } from './redes/pauta.js'
 import { responderRedes } from './redes/rutas.js'
 
-const RECURSOS_REDES = ['cuentas', 'publicaciones', 'programadas', 'anuncios', 'anuncios-detalle', 'anio']
+const RECURSOS_REDES = ['cuentas', 'publicaciones', 'programadas', 'anuncios', 'anuncios-detalle', 'anio', 'estado-cuenta']
 
 /** Las rutas y su manejador: (request, query) → { status, headers, body }. */
 export const RUTAS_CANALES = {
