@@ -92,7 +92,7 @@ function GraficaBloque({ b, onIr }) {
     </div>
   }
   if (b.grafica === 'pubs') return <div className="mkv2-det-pubs">
-    <div className="mkv2-det-pubs-cab"><span>#</span><span>Publicación</span>{(b.columnas ?? []).map((c) => <span key={c} className="num">{c}</span>)}</div>
+    <div className="mkv2-det-pubs-cab"><span>#</span><span>{b.cabecera ?? 'Publicación'}</span>{(b.columnas ?? []).map((c) => <span key={c} className="num">{c}</span>)}</div>
     {filas.map((f, i) => <div key={i} className={`mkv2-det-pub ${f.ir ? 'mkv2-redes-clic' : ''}`} {...clic(f)}>
       <span className="mkv2-det-pub-n">{i + 1}</span>
       <span className="mkv2-det-pub-t"><i style={{ background: f.c }} /><span><b className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}</b><small>{f.sub}</small></span></span>

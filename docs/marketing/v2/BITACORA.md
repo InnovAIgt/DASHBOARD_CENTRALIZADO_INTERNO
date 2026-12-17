@@ -11,6 +11,9 @@ Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 - Con **Todos**, los totales de los dos países van en US$ (equivalente) y una nota arriba lo explica; lo que es de un
   solo país (costo por calificado de Guatemala en «Calidad de los leads») va en su moneda.
 - Nuevo `datos/monedaPais.js` con sus pruebas (datos inventados).
+- **«Pautas normales vs ADS» con detalle:** clic en un lado = sus campañas (costo por mensaje de cada una, inversión por
+  marca en dona, mensajes por campaña en columnas y la lista completa); clic en una fila del centro = esa medida campaña
+  por campaña con los dos tipos juntos. Cada campaña abre su propio detalle.
 
 ## 2026-12-17 · Redes: gráficas en las ventanas de detalle y lista de publicaciones del embudo
 
