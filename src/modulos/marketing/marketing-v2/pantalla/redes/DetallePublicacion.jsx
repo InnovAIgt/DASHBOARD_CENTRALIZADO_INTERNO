@@ -9,10 +9,10 @@
 import { useCallback, useMemo } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { numero, pct } from '../../datos/calculos.js'
-import { FORMATOS, MARCAS, PAISES, REDES, tituloLimpio } from '../../datos/redes.js'
+import { dinero, FORMATOS, MARCAS, nombreCampana, PAISES, REDES, tituloLimpio, TIPOS_PAUTA } from '../../datos/redes.js'
 import { publicacionesPorImpacto, pctClic } from '../../datos/mejorPublicacion.js'
 import { DIAS_ESTIMADO, etiquetaEtapa, leadsDePublicacion } from '../../datos/redesLeads.js'
-import { detalleLead } from '../../datos/redesDetalle.js'
+import { detalleCampana, detalleLead } from '../../datos/redesDetalle.js'
 import { textoReunion } from '../../datos/leadsReunion.js'
 import { comparar, interaccionesDe, mismaPieza, ordenarPor, promedioMes, recorrido } from '../../datos/rendimientoPublicaciones.js'
 
@@ -43,6 +43,29 @@ function Kpi({ t, v, c, color, sub }) {
   return <div className="mkv2-redes-det-kpi" style={{ '--c': color }}>
     <small>{t}</small><b>{v}</b>{sub && <em>{sub}</em>}<Comparado c={c} />
   </div>
+}
+
+/** «💰 Pauta de esta publicación» (17/12/2026): cuánto se invirtió para promocionarla y con qué campañas. */
+function PautaDePublicacion({ x, ir }) {
+  const max = Math.max(...x.campanas.map((a) => Number(a.gastado) || 0), 1)
+  return <section className="mkv2-redes-det-bloque mkv2-rp-pauta">
+    <h4>💰 Pauta de esta publicación · {x.tipos.map((t) => TIPOS_PAUTA[t] ?? t).join(' + ') || 'pauta'}</h4>
+    <div className="mkv2-rp-pauta-nums">
+      <span><small>Invertido</small><b>{dinero(x.gastado, x.moneda)}</b></span>
+      <span><small>Mensajes</small><b>{numero(x.mensajes)}</b></span>
+      <span><small>Costo por mensaje</small><b>{x.costo != null ? dinero(x.costo, x.moneda) : '—'}</b></span>
+      <span><small>Alcance pagado</small><b>{x.alcance ? numero(x.alcance) : '—'}</b></span>
+    </div>
+    <div className="mkv2-rp-pauta-camps">
+      {x.campanas.map((a) => <button key={a.id} type="button" className="mkv2-rp-pauta-camp" onClick={() => ir(detalleCampana(a, { moneda: a.moneda }))}>
+        <span className="mkv2-rp-pauta-nombre"><b data-tip={a.campana}>{nombreCampana(a.campana)}</b>
+          {a.tipo && <em className={`mkv2-rp-pauta-tipo is-${a.tipo}`}>{TIPOS_PAUTA[a.tipo] ?? a.tipo}</em>}</span>
+        <span className="mkv2-rp-pauta-barra"><i style={{ width: `${((Number(a.gastado) || 0) / max) * 100}%` }} /></span>
+        <span className="mkv2-rp-pauta-v">{dinero(a.gastado, a.moneda)} · {numero(a.mensajes)} msj ›</span>
+      </button>)}
+    </div>
+    <p className="mkv2-redes-det-nota">Se liga por el anuncio de mayor gasto de cada campaña. Clic en una campaña para ver su detalle completo; también está en Redes → Anuncios.</p>
+  </section>
 }
 
 function Cuerpo({ p, ctx, ir, detalleDe }) {
@@ -93,6 +116,8 @@ function Cuerpo({ p, ctx, ir, detalleDe }) {
         <Kpi t="Clics · % clic" color="#d98b1f" v={esIg || p.clics == null ? '—' : `${numero(p.clics)} · ${pct(pctClic(p))}`}
           sub={esIg ? 'Instagram no da clics por publicación' : ''} c={esIg ? null : comparar(p.clics, prom?.clics)} />
       </div>
+
+      {p.pauta && <PautaDePublicacion x={p.pauta} ir={ir} />}
 
       {pasos.length > 1 && <section className="mkv2-redes-det-bloque">
         <h4>Recorrido</h4>

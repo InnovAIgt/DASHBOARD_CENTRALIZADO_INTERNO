@@ -1842,6 +1842,25 @@
 .mkv2 .mkv2-v7-mejor-de, .mkv2 .mkv2-v7-recien { padding: 1px 7px; font-size: 11px; font-style: normal; font-weight: 700; border-radius: 999px; }
 .mkv2 .mkv2-v7-mejor-de { color: #e3c25a; background: rgba(197, 150, 0, .16); }
 .mkv2 .mkv2-v7-recien { color: #7fb0f0; background: rgba(127, 176, 240, .12); }
+.mkv2 .mkv2-v7-promo { padding: 1px 8px; font-size: 11px; font-style: normal; font-weight: 700; border-radius: 999px; color: #5fd39a; background: rgba(24, 147, 95, .16); box-shadow: inset 0 0 0 1px rgba(95, 211, 154, .25); white-space: nowrap; }
+.mkv2 .mkv2-v7-promo.is-resumen { margin-left: auto; padding: 3px 10px; font-size: 12px; }
+.mkv2 .mkv2-rp-pauta { border: 1px solid rgba(95, 211, 154, .28); background: linear-gradient(135deg, rgba(24, 147, 95, .12), rgba(24, 147, 95, .02) 60%); }
+.mkv2 .mkv2-rp-pauta-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.mkv2 .mkv2-rp-pauta-nums span { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.mkv2 .mkv2-rp-pauta-nums small { font-size: 11px; color: var(--fv2-tenue, #8a96a8); }
+.mkv2 .mkv2-rp-pauta-nums b { font-size: 17px; font-weight: 800; color: #5fd39a; }
+.mkv2 .mkv2-rp-pauta-camps { display: flex; flex-direction: column; gap: 6px; }
+.mkv2 .mkv2-rp-pauta-camp { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .03); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s, transform .15s; }
+.mkv2 .mkv2-rp-pauta-camp:hover, .mkv2 .mkv2-rp-pauta-camp:focus-visible { background: rgba(95, 211, 154, .12); transform: translateX(2px); }
+.mkv2 .mkv2-rp-pauta-nombre { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mkv2 .mkv2-rp-pauta-nombre b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.mkv2 .mkv2-rp-pauta-tipo { flex: none; padding: 0 6px; font-size: 10px; font-style: normal; font-weight: 800; border-radius: 999px; }
+.mkv2 .mkv2-rp-pauta-tipo.is-pauta { color: #7fb0f0; background: rgba(127, 176, 240, .14); }
+.mkv2 .mkv2-rp-pauta-tipo.is-ads { color: #f0a85b; background: rgba(240, 168, 91, .14); }
+.mkv2 .mkv2-rp-pauta-barra { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+.mkv2 .mkv2-rp-pauta-barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #18935f, #5fd39a); animation: mkv2-redes-crece .9s cubic-bezier(.2, .8, .2, 1) both; transform-origin: left; }
+.mkv2 .mkv2-rp-pauta-v { font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--fv2-tenue, #8a96a8); }
+@media (max-width: 700px) { .mkv2 .mkv2-rp-pauta-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mkv2 .mkv2-v7-leads { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .mkv2 .mkv2-v7-leads b { min-width: 16px; font-size: 16px; font-weight: 800; text-align: right; color: #d95f6e; }
 .mkv2 .mkv2-v7-leads b.is-cero { color: #6b7080; }

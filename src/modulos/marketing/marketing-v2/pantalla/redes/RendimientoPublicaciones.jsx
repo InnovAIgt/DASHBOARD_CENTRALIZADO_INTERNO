@@ -12,7 +12,8 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUpDown, Trophy } from 'lucide-react'
 import { numero, pct } from '../../datos/calculos.js'
-import { MARCAS, nombreMes, REDES, tituloLimpio } from '../../datos/redes.js'
+import { dinero, MARCAS, nombreMes, REDES, tituloLimpio, TIPOS_PAUTA } from '../../datos/redes.js'
+import { resumenPauta } from '../../datos/pautaPublicacion.js'
 import { leadsDePublicacion } from '../../datos/redesLeads.js'
 import { mejorDelMes, pctClic, porImpacto, recienPublicada, totalesDetalle } from '../../datos/mejorPublicacion.js'
 import { destacadas, filtrarRed, leadsDeRed, notaEmpate, ORDENES, ordenarPor, REDES_FILTRO, top3 } from '../../datos/rendimientoPublicaciones.js'
@@ -84,6 +85,8 @@ function Destacada({ d, leadsListos, abrir, detalleDe, soloIg }) {
 
 /* ---------------------------------------------------------------- Todas las publicaciones */
 
+const TIP_PROMO = (x) => `Se promocionó con ${x.campanas.length === 1 ? '1 campaña' : `${x.campanas.length} campañas`} (${x.tipos.map((t) => TIPOS_PAUTA[t] ?? t).join(' y ') || 'pauta'}): ${numero(x.mensajes)} mensajes${x.costo != null ? ` · ${dinero(x.costo, x.moneda)} por mensaje` : ''}. Clic para ver el detalle.`
+
 const COLS = [
   { id: 'leads', label: 'Leads', tip: NOTA_ESTIMADO, leads: true },
   { id: 'vistas', label: 'Vistas', tip: 'En redes no hay aperturas como en el correo: lo equivalente son las vistas (veces que se vio la publicación)' },
@@ -100,10 +103,18 @@ function TodasPublicaciones({ m, ordenInicial, hoy, leadsListos, motivoLeads, to
   const total = useMemo(() => totalesDetalle(m.lista, totalLeads), [m.lista, totalLeads])
   const maxPct = Math.max(0, ...m.lista.map((p) => pctClic(p) ?? 0))
   const visibles = todas ? lista : lista.slice(0, VISIBLES)
+  const promo = useMemo(() => {
+    const r = resumenPauta(m.lista)
+    const porMoneda = {}
+    for (const p of m.lista) if (p.pauta) porMoneda[p.pauta.moneda] = (porMoneda[p.pauta.moneda] ?? 0) + p.pauta.gastado
+    return { ...r, porMoneda, monedas: Object.keys(porMoneda).sort((a, b) => (a === 'GTQ' ? -1 : b === 'GTQ' ? 1 : 0)) }
+  }, [m.lista])
   return <div className="mkv2-rp-todas">
     <div className="mkv2-rp-todas-cabeza">
       <span className="mkv2-v7-etiqueta">Todas las publicaciones</span>
       <span className="mkv2-v7-cuenta">{numero(visibles.length)} de {numero(lista.length)} · {orden === 'impacto' ? 'por impacto (leads → clics)' : `por ${COLS.find((c) => c.id === orden)?.label.toLowerCase()}`}</span>
+      {promo.promocionadas > 0 && <span className="mkv2-v7-promo is-resumen" data-tip="Publicaciones de Facebook que también se pautaron este mes (sin reclutamiento). Instagram no se puede ligar.">
+        💰 {numero(promo.promocionadas)} {promo.promocionadas === 1 ? 'promocionada' : 'promocionadas'} · {promo.monedas.map((m) => dinero(promo.porMoneda[m], m)).join(' + ')} · {numero(promo.mensajes)} mensajes</span>}
     </div>
     <div className="fv2-tabla-caja mkv2-v7-scroll">
       <table className="fv2-tabla mkv2-tabla mkv2-v7-detalle mkv2-rp-tabla">
@@ -127,7 +138,8 @@ function TodasPublicaciones({ m, ordenInicial, hoy, leadsListos, motivoLeads, to
                   <span className="mkv2-v7-pub-meta"><span><Punto marca={p.marca} />{MARCAS[p.marca]?.corto} · {REDES[p.red] ?? p.red} ·</span>
                     <span data-tip={p.hora != null ? `Hora de Guatemala/El Salvador: ${p.horaMinuto ?? `${String(p.hora).padStart(2, '0')}:00`}` : undefined}>{fechaCorta(p.fecha)}</span>
                     {p.mejorDeMarca && <em className="mkv2-v7-mejor-de">Mejor de {MARCAS[p.marca]?.corto}</em>}
-                    {recienPublicada(p, hoy) && <em className="mkv2-v7-recien" data-tip={TEXTO_RECIEN}>Recién publicada</em>}</span></span>
+                    {recienPublicada(p, hoy) && <em className="mkv2-v7-recien" data-tip={TEXTO_RECIEN}>Recién publicada</em>}
+                    {p.pauta && <em className="mkv2-v7-promo" data-tip={TIP_PROMO(p.pauta)}>💰 Promocionada · {dinero(p.pauta.gastado, p.pauta.moneda)}</em>}</span></span>
               </div></td>
               <td className="num" data-tip={leadsListos ? NOTA_ESTIMADO : motivoLeads}>{leadsListos
                 ? <span className={`mkv2-rp-pastilla ${p.leads ? '' : 'is-cero'}`}>{numero(p.leads)}</span>
