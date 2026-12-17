@@ -3,6 +3,7 @@
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
 ## 2026-12-17 · Redes: cada país en su moneda (Guatemala en Q, El Salvador en US$)
+- Detalle de Alcance: «Alcance día a día» pasa de línea a calendario del mes (cada día con su número, color contra el promedio, 📝 publicaciones del día) con lectura arriba: mejor día, promedio, día de la semana que más alcanza y cuánto más alcanzan los días con publicación. David no entendía la línea.
 - Publicaciones: «💰 Promocionada» en las publicaciones de Facebook que también se pautaron (con la inversión en la moneda de su país), resumen arriba de la tabla (cuántas, inversión y mensajes) y sección «Pauta de esta publicación» en su ventana de detalle, con clic a cada campaña. Liga: campo `publicacion` de anuncios (anuncio de mayor gasto de cada campaña; sin reclutamiento; Instagram no se liga). Nuevo `datos/pautaPublicacion.js` + pruebas con datos inventados.
 
 - Pedido de David (17/12/2026), que cambia la decisión del 25/11/2026 de ver todo en US$. El servidor sigue pasando lo

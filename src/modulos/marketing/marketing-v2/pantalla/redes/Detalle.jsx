@@ -48,6 +48,46 @@ export function clicDetalle(abrir, armar) {
  * dona (reparto), columnas (pocas categorías en orden), línea (día a día) o lista de publicaciones (las que se analizan).
  * Usa las mismas filas {l, v, n, c, sub, tip, ir} que las barras.
  */
+const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+const DIA_LARGO = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+const nSemana = (fecha) => (new Date(`${fecha}T12:00:00`).getDay() + 6) % 7
+const fmt = (v) => Math.round(v).toLocaleString('en-US')
+
+/** Calendario del mes (17/12/2026): cada día con su alcance, color contra el promedio y sus publicaciones. */
+function Calendario({ filas }) {
+  const prom = filas.reduce((s, f) => s + f.n, 0) / Math.max(1, filas.length)
+  const mejor = filas.find((f) => f.destacado) ?? filas[0]
+  const conPub = filas.filter((f) => f.pubs > 0), sinPub = filas.filter((f) => !f.pubs)
+  const media = (q) => q.reduce((s, f) => s + f.n, 0) / Math.max(1, q.length)
+  const dif = conPub.length && sinPub.length && media(sinPub) > 0 ? (media(conPub) / media(sinPub) - 1) * 100 : null
+  const porDia = DIAS_SEMANA.map((_, i) => { const q = filas.filter((f) => nSemana(f.fecha) === i); return q.length ? media(q) : 0 })
+  const diaTop = porDia.indexOf(Math.max(...porDia))
+  const nivel = (v) => (v >= prom * 1.25 ? 'is-alto' : v >= prom ? 'is-arriba' : v >= prom * 0.75 ? 'is-abajo' : 'is-bajo')
+  const vacios = filas.length ? nSemana(filas[0].fecha) : 0
+  return <div className="mkv2-det-cal">
+    <div className="mkv2-det-cal-lectura">
+      <span className="is-oro">🏆 Mejor día: <b>{DIA_LARGO[nSemana(mejor.fecha)]} {mejor.l}</b> · {fmt(mejor.n)} personas</span>
+      <span>📊 Promedio: <b>{fmt(prom)}</b> por día</span>
+      <span>📅 Los <b>{DIA_LARGO[diaTop]}</b> son los que más alcanzan</span>
+      {dif !== null && <span className={dif >= 0 ? 'is-bien' : 'is-mal'}>📝 Los días con publicación alcanzan <b>{dif >= 0 ? `${Math.round(dif)} % más` : `${Math.round(-dif)} % menos`}</b> que los días sin publicar</span>}
+    </div>
+    <div className="mkv2-det-cal-grid" role="grid" aria-label="Alcance de cada día del mes">
+      {DIAS_SEMANA.map((d, i) => <span key={d} className={`mkv2-det-cal-cab ${i === diaTop ? 'is-top' : ''}`}>{d}</span>)}
+      {Array.from({ length: vacios }, (_, i) => <span key={`v${i}`} />)}
+      {filas.map((f, i) => <span key={f.fecha} role="gridcell" className={`mkv2-det-cal-dia ${nivel(f.n)} ${f.destacado ? 'is-mejor' : ''}`} style={{ animationDelay: `${i * 18}ms` }}
+        data-tip={`${DIA_LARGO[nSemana(f.fecha)]} ${f.l}: ${fmt(f.n)} personas (${f.n >= prom ? '+' : ''}${Math.round((f.n / prom - 1) * 100)} % contra el promedio)${f.pubs ? ` · ${f.pubs} ${f.pubs === 1 ? 'publicación' : 'publicaciones'}` : ' · sin publicaciones'}`}>
+        <small>{f.fecha.slice(8, 10)}{f.destacado ? ' 🏆' : ''}</small>
+        <b>{fmt(f.n)}</b>
+        {f.pubs > 0 && <em>📝 {f.pubs}</em>}
+      </span>)}
+    </div>
+    <div className="mkv2-det-cal-ley">
+      <span><i className="is-alto" />Muy arriba del promedio</span><span><i className="is-arriba" />Arriba</span>
+      <span><i className="is-abajo" />Abajo</span><span><i className="is-bajo" />Muy abajo</span><span>📝 = publicaciones ese día</span>
+    </div>
+  </div>
+}
+
 function GraficaBloque({ b, onIr }) {
   const filas = b.filas
   const tot = filas.reduce((x, f) => x + (Number(f.n) || 0), 0) || 1
@@ -99,6 +139,7 @@ function GraficaBloque({ b, onIr }) {
       })}
     </div>
   }
+  if (b.grafica === 'calendario') return <Calendario filas={filas} />
   if (b.grafica === 'linea') {
     const W = 600, H = 150, n = filas.length
     const x = (i) => (n < 2 ? W / 2 : 8 + (i / (n - 1)) * (W - 16)), y = (v) => H - 18 - ((Number(v) || 0) / max) * (H - 34)

@@ -104,8 +104,11 @@ export function detalleAlcance({ cuentas = [], mes, items = [], textoAnt = '', a
     bloques: [
       // Gráficas variadas y la lista completa de publicaciones del mes (16/12/2026, David: menos barras y ver qué
       // publicaciones se analizan en el embudo).
-      ...(dias.length ? [{ t: 'Alcance día a día', grafica: 'linea', ancho: true, color: '#2fb8c4', leyenda: `Punto dorado = mejor día (${diaMes(mejor[0][0])}) · línea punteada = promedio por día`,
-        filas: [...dias].sort((x, y) => x[0].localeCompare(y[0])).map(([d, v]) => ({ l: diaMes(d), v: numero(v), n: v, destacado: d === mejor[0][0] })) }] : []),
+      // 17/12/2026: calendario del mes (David no entendía la línea): cada día con su alcance, color contra el promedio
+      // y cuántas publicaciones salieron ese día.
+      ...(dias.length ? [{ t: 'Alcance día a día', grafica: 'calendario', ancho: true,
+        filas: [...dias].sort((x, y) => x[0].localeCompare(y[0])).map(([d, v]) => ({ l: diaMes(d), fecha: d, v: numero(v), n: v, destacado: d === mejor[0][0],
+          pubs: items.filter((p) => p.estado === 'publicada' && String(p.fecha ?? '').startsWith(d)).length })) }] : []),
       { t: 'Por marca', grafica: 'dona', centro: numero(total), centroSub: 'alcance', filas: deMayor(agrupar(cuentas, (c) => c.marca).map(([m, q]) => { const n = q.reduce((s, c) => s + deCuenta(c), 0); return { l: marcaCorta(m), v: `${numero(n)} · ${parte(n, total)}`, n, c: colorMarca(m) } })) },
       ...(dias.length ? [{ t: 'Por semana', grafica: 'columnas', filas: agrupar(dias, ([d]) => semanaDe(d)).sort((a, b) => a[0] - b[0]).map(([k, q]) => { const n = q.reduce((s, [, v]) => s + v, 0); return { l: TEXTO_SEMANA[k].replace(/^Días /, ''), v: numero(n), n, c: '#2fb8c4' } }) }] : []),
       { t: 'Por cuenta', filas: deMayor(cuentas.map((c) => ({ l: `${marcaCorta(c.marca)} · ${REDES[c.red] ?? c.red}`, v: numero(deCuenta(c)), n: deCuenta(c), c: COLOR_RED[c.red], sub: `${numero(c.seguidores)} seguidores` }))) },
