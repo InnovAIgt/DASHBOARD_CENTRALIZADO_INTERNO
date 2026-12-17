@@ -28,6 +28,7 @@ import { Bandera } from '../../../flujo-ventas-v2/pantalla/comunes.jsx'
 import { VentanaMarca } from './VentanaMarca.jsx'
 import { IndicadoresPauta } from './IndicadoresPauta.jsx'
 import { PorRedYFormato, PublicacionesPorMarca, QueMarcaVaMejor } from './ContenidoRedes.jsx'
+import { detalleFormato } from '../../datos/contenidoRedes.js'
 import { BarrasProgramado, PildoraImportante, TarjetaRedes } from './piezasRedes.jsx'
 
 const TEXTO_SEMAFORO = { verde: 'Cumplió', amarillo: 'Casi', rojo: 'Bajo' }
@@ -382,8 +383,9 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
         onElegir={(k) => {
           const [red, formato] = k.split('|')
           const puesto = filtros.red === red && filtros.formato === formato
-          abrir(verPubs(publicadas.filter((p) => p.red === red && p.formato === formato), `${REDES[red]} · ${FORMATOS[formato] ?? formato}`, {
-            acciones: [{ texto: puesto ? 'Quitar este filtro' : 'Filtrar en Publicaciones', alHacer: () => { filtrar(puesto ? { formato: '' } : { red, formato }); irA('publicaciones') } }] }))
+          const usado = publicadas.some((p) => p.red === red && p.formato === formato)
+          abrir(detalleFormato(k, { items: base, mes: nombreMes(filtros.mes), detalleDe,
+            acciones: usado ? [{ texto: puesto ? 'Quitar este filtro' : 'Filtrar en Publicaciones', alHacer: () => { filtrar(puesto ? { formato: '' } : { red, formato }); irA('publicaciones') } }] : [] }))
         }} />
     </div>
 

@@ -57,20 +57,28 @@ export function PublicacionesPorMarca({ items, marcas, activa = '', onElegir }) 
 /** «Por red y formato»: qué formato llega a más gente por publicación (no solo cuál se usa más). */
 export function PorRedYFormato({ items, activo = '', onElegir }) {
   const r = rendimientoPorFormato(items)
+  const usados = r.filas.filter((f) => f.n > 0)
   const maxProm = Math.max(...r.filas.map((f) => f.alcProm ?? 0), 1)
   const lectura = lecturaFormatos(r, nombreFormato)
-  return <Tarjeta titulo="Por red y formato" sub="Ordenado por alcance de cada publicación · clic para ver el detalle">
-    {r.filas.length ? <div className="mkv2-cr-formatos">
-      {r.filas.map((f, i) => <button type="button" key={f.clave} className={`mkv2-cr-formato ${activo === f.clave ? 'is-activa' : ''} ${r.mejor === f.clave ? 'is-mejor' : ''}`}
-        style={{ '--c': COLOR_RED[f.red], animationDelay: `${i * 0.07}s` }} onClick={() => onElegir(f.clave)} data-tip={`${nombreFormato(f)}: ${numero(f.n)} publicaciones`}>
-        <span className="mkv2-cr-formato-cabeza"><b><span className={`mkv2-redes-red is-${f.red}`}>{f.red === 'fb' ? 'FB' : 'IG'}</span> {FORMATOS[f.formato] ?? f.formato}</b>
-          {r.mejor === f.clave ? <em className="mkv2-cr-medalla">🏆 mejor</em> : <small>{numero(f.n)} {f.n === 1 ? 'publicación' : 'publicaciones'}</small>}</span>
-        <span className="mkv2-cr-formato-num"><strong>{f.alcProm === null ? '—' : numero(Math.round(f.alcProm))}</strong><small>alcance por publicación</small></span>
-        <span className="mkv2-cr-barra"><i style={{ width: `${((f.alcProm ?? 0) / maxProm) * 100}%`, animationDelay: `${0.15 + i * 0.07}s` }} /></span>
-        <span className="mkv2-cr-formato-pie">{r.mejor === f.clave && <>{numero(f.n)} publ. · </>}{f.tasa === null ? 'sin interacción' : `${pct(f.tasa)} interacción`}</span>
-      </button>)}
+  const sinUsar = r.filas.length - usados.length
+  return <Tarjeta titulo="Por red y formato" sub="Los 8 formatos · ordenados por alcance de cada publicación · clic para ver el detalle">
+    {usados.length ? <div className="mkv2-cr-formatos">
+      {r.filas.map((f, i) => f.n === 0
+        ? <button type="button" key={f.clave} className="mkv2-cr-formato is-vacio" style={{ '--c': COLOR_RED[f.red], animationDelay: `${i * 0.05}s` }}
+          onClick={() => onElegir(f.clave)} data-tip={`${nombreFormato(f)}: no se usó este mes · clic para comparar con los demás`}>
+          <span className="mkv2-cr-formato-cabeza"><b><span className={`mkv2-redes-red is-${f.red}`}>{f.red === 'fb' ? 'FB' : 'IG'}</span> {FORMATOS[f.formato] ?? f.formato}</b></span>
+          <span className="mkv2-cr-formato-num"><strong>—</strong><small>no se usó este mes</small></span>
+        </button>
+        : <button type="button" key={f.clave} className={`mkv2-cr-formato ${activo === f.clave ? 'is-activa' : ''} ${r.mejor === f.clave ? 'is-mejor' : ''}`}
+          style={{ '--c': COLOR_RED[f.red], animationDelay: `${i * 0.05}s` }} onClick={() => onElegir(f.clave)} data-tip={`${nombreFormato(f)}: ${numero(f.n)} publicaciones · clic para ver el detalle`}>
+          <span className="mkv2-cr-formato-cabeza"><b><span className={`mkv2-redes-red is-${f.red}`}>{f.red === 'fb' ? 'FB' : 'IG'}</span> {FORMATOS[f.formato] ?? f.formato}</b>
+            {r.mejor === f.clave ? <em className="mkv2-cr-medalla">🏆 mejor</em> : <small>{numero(f.n)} {f.n === 1 ? 'publicación' : 'publicaciones'}</small>}</span>
+          <span className="mkv2-cr-formato-num"><strong>{f.alcProm === null ? '—' : numero(Math.round(f.alcProm))}</strong><small>alcance por publicación</small></span>
+          <span className="mkv2-cr-barra"><i style={{ width: `${((f.alcProm ?? 0) / maxProm) * 100}%`, animationDelay: `${0.15 + i * 0.05}s` }} /></span>
+          <span className="mkv2-cr-formato-pie">{r.mejor === f.clave && <>{numero(f.n)} publ. · </>}{f.tasa === null ? 'sin interacción' : `${pct(f.tasa)} interacción`}</span>
+        </button>)}
     </div> : <p className="mkv2-redes-vacio is-gris">Sin publicaciones con estos filtros</p>}
-    {lectura && <p className="mkv2-redes-lectura">{lectura}</p>}
+    {lectura && <p className="mkv2-redes-lectura">{lectura}{sinUsar > 0 && ` ${sinUsar} de los 8 formatos no se usaron este mes.`}</p>}
   </Tarjeta>
 }
 
