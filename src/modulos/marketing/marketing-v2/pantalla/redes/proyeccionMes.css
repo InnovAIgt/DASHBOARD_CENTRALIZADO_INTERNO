@@ -1,0 +1,58 @@
+/* Canales de marketing · Redes · Anuncios · Proyección del próximo mes (17/12/2026) */
+.mkv2 .mkv2-py-pres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.mkv2 .mkv2-py-pres.is-uno { grid-template-columns: 1fr; }
+@media (max-width: 900px) { .mkv2 .mkv2-py-pres { grid-template-columns: 1fr; } }
+.mkv2 .mkv2-py-slider { display: flex; flex-direction: column; gap: 8px; padding: 11px 14px; border-radius: 12px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--p) 14%, transparent), rgba(0, 0, 0, .2) 70%); border: 1px solid color-mix(in srgb, var(--p) 35%, transparent); }
+.mkv2 .mkv2-py-slider-t { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.mkv2 .mkv2-py-num { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 18px; font-weight: 900; }
+.mkv2 .mkv2-py-num input { width: 92px; padding: 3px 6px; font: inherit; font-size: 18px; font-weight: 900; color: #fff; text-align: right; background: rgba(0, 0, 0, .3);
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 8px; color-scheme: dark; }
+.mkv2 .mkv2-py-slider input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 99px; cursor: pointer;
+  background: linear-gradient(90deg, var(--p) var(--lleno), rgba(255, 255, 255, .1) var(--lleno)); }
+.mkv2 .mkv2-py-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid var(--p); box-shadow: 0 0 12px var(--p); }
+.mkv2 .mkv2-py-slider input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--p); }
+.mkv2 .mkv2-py-slider small { font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-py-slider small button { margin-left: 4px; padding: 0; font: inherit; font-size: 11px; font-weight: 700; color: #b8c9ff; background: none; border: 0; cursor: pointer; text-decoration: underline; }
+
+.mkv2 .mkv2-py-escs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1100px) { .mkv2 .mkv2-py-escs { grid-template-columns: 1fr; } }
+.mkv2 .mkv2-py-esc { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 13px 14px; border-radius: 13px; overflow: hidden;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--c) 13%, transparent), #141821 60%); border: 1px solid color-mix(in srgb, var(--c) 32%, transparent);
+  animation: mkv2-py-entra .4s ease both; transition: transform .15s, box-shadow .15s; }
+.mkv2 .mkv2-py-esc:hover { transform: translateY(-2px); box-shadow: 0 10px 26px -16px var(--c); }
+.mkv2 .mkv2-py-esc::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--c), transparent 85%); }
+.mkv2 .mkv2-py-esc.is-base { border-color: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent) inset; }
+.mkv2 .mkv2-py-esc header { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.mkv2 .mkv2-py-esc header em { margin-left: auto; font-style: normal; font-size: 10px; font-weight: 800; padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--c) 25%, transparent); color: #cfe0ff; }
+.mkv2 .mkv2-py-que { font-size: 11.5px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-py-big { display: flex; align-items: baseline; gap: 7px; }
+.mkv2 .mkv2-py-big b { font-size: 34px; font-weight: 900; line-height: 1; animation: mkv2-py-num .35s ease both; }
+.mkv2 .mkv2-py-big span { font-size: 12px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-py-barra { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.mkv2 .mkv2-py-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, #000), var(--c)); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
+.mkv2 .mkv2-py-paises { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.mkv2 .mkv2-py-paises div { display: grid; grid-template-columns: auto 1fr; column-gap: 7px; align-items: center; padding: 5px 8px; border-radius: 8px; background: rgba(0, 0, 0, .22); font-size: 12px; }
+.mkv2 .mkv2-py-paises div em { grid-column: 2; font-style: normal; font-size: 10.5px; color: var(--fv2-tenue); }
+@keyframes mkv2-py-entra { from { opacity: 0; transform: translateY(5px); } }
+@keyframes mkv2-py-num { from { opacity: .3; transform: translateY(3px); } }
+
+/* Burbuja «en palabras sencillas» de cada escenario (17/12/2026) */
+.mkv2 .mkv2-py-facil { position: relative; display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; padding: 9px 12px; border-radius: 12px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c) 22%, rgba(255, 255, 255, .04)), rgba(255, 255, 255, .02));
+  border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); box-shadow: 0 6px 18px -12px var(--c); animation: mkv2-py-burbuja .45s cubic-bezier(.2, .9, .3, 1.3) both; }
+.mkv2 .mkv2-py-facil::before { content: ''; position: absolute; top: -6px; left: 22px; width: 10px; height: 10px; transform: rotate(45deg);
+  background: color-mix(in srgb, var(--c) 22%, #151922); border-left: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); border-top: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); }
+.mkv2 .mkv2-py-facil-emoji { display: grid; place-items: center; width: 34px; height: 34px; flex: none; font-size: 18px; border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 30%, rgba(0, 0, 0, .3)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
+.mkv2 .mkv2-py-facil > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.mkv2 .mkv2-py-facil small { font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 55%, #fff); }
+.mkv2 .mkv2-py-facil b { font-size: 15px; font-weight: 900; color: #fff; line-height: 1.2; }
+.mkv2 .mkv2-py-facil em { font-style: normal; font-size: 11px; color: var(--fv2-tenue); }
+.mkv2 .mkv2-py-esc:hover .mkv2-py-facil-emoji { transform: scale(1.12) rotate(-6deg); }
+.mkv2 .mkv2-py-facil-emoji { transition: transform .2s; }
+@keyframes mkv2-py-burbuja { from { opacity: 0; transform: translateY(6px) scale(.96); } }
+
+/* Íconos de línea (minimalistas) en vez de emojis (17/12/2026) */
+.mkv2 .mkv2-py-ico { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.mkv2 .mkv2-py-facil-emoji { width: 30px; height: 30px; font-size: 0; color: #fff; background: color-mix(in srgb, var(--c) 45%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 14%, transparent); }

@@ -28,6 +28,7 @@ import { ThOrden, useOrden } from './ordenTabla.jsx'
 import { Target } from 'lucide-react'
 import { chipsCompactos, lecturaSegmentaciones } from '../../datos/anunciosCompacto.js'
 import { PeriodoAnuncios } from './PeriodoAnuncios.jsx'
+import { ProyeccionMes } from './ProyeccionMes.jsx'
 
 const PAIS_DE = Object.fromEntries(Object.entries(MARCAS).map(([k, v]) => [k, v.pais]))
 const ROSA = '#d6589b'
@@ -439,6 +440,8 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
     {/* 17/12/2026 (Keily): con varios meses marcados, el período (total, mes a mes y campañas destacadas) va debajo
         de las tarjetas y de «Pautas normales vs ADS», para que lo primero siga siendo el mes. */}
     {(filtros.meses?.length ?? 0) > 1 && <PeriodoAnuncios anuncios={datos.anuncios} meses={filtros.meses} filtros={filtros} tc={tcGtq} mesDetalle={filtros.mes} />}
+    {/* 17/12/2026 (Keily): proyección del próximo mes con 3 escenarios y presupuesto por país (redes/ProyeccionMes.jsx). */}
+    <ProyeccionMes leadsRedes={leadsRedes} filtros={filtros} tc={tcGtq} />
 
     <div className="mkv2-redes-tres mkv2-redes-fila-ads mkv2-tc-fila">
       <TarjetaPresupuestos pres={pres} moneda={monedaDet} meta={metaDet} textoDe={textoDe} alAbrir={abrirCampana} abrir={abrir}

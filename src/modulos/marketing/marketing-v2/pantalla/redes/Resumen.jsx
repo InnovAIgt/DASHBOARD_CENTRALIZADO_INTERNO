@@ -18,6 +18,7 @@ import { clicDetalle, useDetalle } from './Detalle.jsx'
 import { useDetallePublicacion } from './DetallePublicacion.jsx'
 import { AnioRedes } from './Anio.jsx'
 import { CarruselMeses, CompararPaises, MesesMini } from './CompararMeses.jsx'
+import { calidadMensajes } from '../../datos/calidadMensajes.js'
 import { HallazgosPeriodo } from './PeriodoAnuncios.jsx'
 import { hallazgosPeriodo } from '../../datos/periodoAnuncios.js'
 import { alertasMarcaUnMes, filasPorMes, totalesFilas } from '../../datos/compararMeses.js'
@@ -179,7 +180,7 @@ function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items
  * Todo lo de UN mes (los cálculos de siempre del Resumen) y sus partes listas para mostrar. Con varios meses marcados,
  * cada parte se muestra una vez por mes dentro de un carrusel (CompararMeses.jsx).
  */
-function usarMes({ datos, items, filtros: filtrosBarra, mes, filtrar, irA, caso, leadsRedes = null }) {
+function usarMes({ datos, items, filtros: filtrosBarra, mes, filtrar, irA, caso, leadsRedes = null, anioDatos = null }) {
   const abrir = useDetalle()
   const filtros = { ...filtrosBarra, mes }
   const f = { ...filtros, formato: '', estado: '' }
@@ -238,7 +239,10 @@ function usarMes({ datos, items, filtros: filtrosBarra, mes, filtrar, irA, caso,
   const publicadas = base.filter((p) => p.estado === 'publicada')
   const verPubs = (pubs, titulo, extra = {}) => detallePublicaciones(pubs, { titulo, mes: filtros.mes, detalleDe: (p) => (p.estado === 'publicada' ? detalleDe(p) : detallePublicacion(p)), ...extra })
   const verAlcance = () => detalleAlcance({ cuentas, mes: filtros.mes, items: base, textoAnt, alcanceAnt: mcAnt?.alcanceDiario ?? null, detalleDe })
-  const verPauta = (campo) => detallePauta(campo, { anuncios, reclutamiento, moneda, mes: filtros.mes, metas: metasR })
+  // 17/12/2026: la ventana «Mensajes» trae la calidad (leads por cada 100 mensajes) de los últimos 6 meses, por país.
+  const calidad = () => calidadMensajes(anioDatos, filtros.mes, { leads: listos ? leadsRedes.leads : [], listos, paises: filtros.pais ? [filtros.pais] : ['GT', 'SV'],
+    marca: filtros.marca, tc: tcGtq, nombreMes, enCurso: mesActualGt() })
+  const verPauta = (campo) => detallePauta(campo, { anuncios, reclutamiento, moneda, mes: filtros.mes, metas: metasR, calidad: campo === 'mensajes' ? calidad() : [], mesEnCurso: mesActualGt() })
   const verDePais = (campo, pais, nombre) => {
     const pubs = publicadas.filter((p) => p.pais === pais)
     if (campo === 'leads') return detalleLeads(leads.delMes.filter((l) => l.pais === pais), `Leads calificados · ${nombre}`, base)
@@ -385,8 +389,8 @@ export function ResumenRedes(props) {
     else if (ir?.pestana && props.irA) { props.irA(ir.pestana); window.scrollTo?.({ top: 0, behavior: 'smooth' }) }
   }
   const parte = (k, etiqueta) => (varios
-    ? <CarruselMeses meses={meses} inicial={filtros.mes} mes={mesVista} alCambiar={setMesVista} etiqueta={etiqueta}>{(m) => <ParteMes {...props} caso={casos[m] ?? caso} mes={m} parte={k} />}</CarruselMeses>
-    : <ParteMes {...props} mes={filtros.mes} parte={k} />)
+    ? <CarruselMeses meses={meses} inicial={filtros.mes} mes={mesVista} alCambiar={setMesVista} etiqueta={etiqueta}>{(m) => <ParteMes {...props} anioDatos={anio.anio} caso={casos[m] ?? caso} mes={m} parte={k} />}</CarruselMeses>
+    : <ParteMes {...props} anioDatos={anio.anio} mes={filtros.mes} parte={k} />)
   return <>
     {parte('pais', 'Guatemala y El Salvador por mes')}
     {varios ? <KpisVariosMeses datos={datos} items={items} filtros={filtros} meses={meses} /> : parte('kpis')}

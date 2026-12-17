@@ -121,3 +121,12 @@
 .mkv2 .mkv2-rp-mes-mejor.mkv2-redes-clic:hover { background: rgba(144, 133, 233, .16); }
 .mkv2 .mkv2-rp-mes-mejor small { text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
 @media (max-width: 1500px) { .mkv2 .mkv2-rp-mes-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* 17/12/2026: los arcos de las donas de las ventanas de detalle aparecen con una animación que los «dibuja»; si Windows
+   tiene las animaciones apagadas (flujo-ventas-v2.css las quita con !important cuando Windows pide «menos movimiento»), se quedaban invisibles (donas vacías). Así se ven
+   siempre completos y solo se animan cuando hay animaciones. */
+.mkv2 .mkv2-det-dona-arco, .mkv2 .mkv2-det-linea-trazo { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .mkv2 .mkv2-det-dona-arco { stroke-dasharray: 400; stroke-dashoffset: 400; animation: mkv2-det-traza .9s ease forwards; }
+  .mkv2 .mkv2-det-linea-trazo { stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: mkv2-det-traza 1.2s ease forwards; }
+}

@@ -1304,3 +1304,20 @@ Se **quedan**: `BREVO_API_KEY` (la usará Mailing) y `RED_API_KEY` (Flujo de ven
 - Se probó una versión con mapa de burbujas y matriz de formatos; David prefirió la versión anterior (barras FB/IG, tarjetas por formato y tarjetas por marca con mini línea), que es la que queda.
 - «Por red y formato» muestra siempre los 8 formatos (los que no se usaron, en gris con «no se usó este mes») y al dar clic abre un detalle nuevo: publicaciones, alcance por publicación e interacción contra el promedio, comparación con los demás formatos, por marca, por día de la semana y la lista de publicaciones (`detalleFormato` en `datos/contenidoRedes.js`).
 - Se quitó «Publicaciones por marca» porque repetía publicadas, alcance por publicación e interacción de «¿Qué marca va mejor?». Su barra Facebook/Instagram y su frase de lectura pasaron a «¿Qué marca va mejor?» (🏆 junto al alcance por publicación de la que más rinde). «Por red y formato» queda a todo el ancho.
+
+## 2026-12-17 · Redes: calidad de los mensajes y proyección del próximo mes (rama redes-calidad-proyeccion)
+- Calidad de los mensajes (pedido de Keily, idea del bot RED Marketing Intelligence 360): en la ventana «Mensajes»
+  (embudo y tarjeta del Resumen) va la tarjetita «Se volvieron lead» y, por país, los leads por cada 100 mensajes de los
+  últimos 6 meses (datos/calidadMensajes.js, con el año de Redes) más «Lo que hay que ver» (calidad que cae, inversión
+  que sube con menos leads, mejor mes). Sin reclutamiento; sin Prospekt no se muestra.
+- Donas vacías en las ventanas de detalle: con Windows en «menos movimiento», flujo-ventas-v2.css quita las animaciones
+  con !important y los arcos se quedaban invisibles. Ahora se ven completos y solo se animan si hay animaciones
+  (compararMeses.css; no se tocó el CSS compartido).
+- Ventana «Mensajes» más dinámica (Keily): la calidad es una gráfica interactiva (pantalla/redes/CalidadMensajes.jsx):
+  medida (leads por 100 mensajes, costo por lead, mensajes, leads), países que se prenden y apagan, ★ mejor mes, mes en
+  curso rayado y, al pasar el mouse o dar clic en un mes, su detalle por país contra el mes anterior. Las alertas van en
+  tarjetas con color y avisan cuando el mes va en curso.
+- Proyección del próximo mes (Anuncios, debajo de «Pautas normales vs ADS» / «Período»): presupuesto por país (barrita
+  y número, sugerido = lo del último mes completo) y 3 escenarios de mensajes y leads calificados: conservador (último
+  mes completo), base (los 2 últimos completos) y optimista (mejor costo por lead de los últimos 6). Cada país en su
+  moneda, sin reclutamiento, el mes en curso no cuenta (datos/proyeccion.js, pantalla/redes/ProyeccionMes.jsx).
