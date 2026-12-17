@@ -2436,6 +2436,9 @@
 
 /* ---------------------------------------------------------------- Contenido del Resumen de Redes (17/12/2026) */
 .mkv2 .mkv2-cr-duo { grid-template-columns: 1fr 1fr; }
+.mkv2 .mkv2-cr-solo > * { width: 100%; }
+.mkv2 .mkv2-cr-solo .mkv2-cr-formatos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.mkv2 .mkv2-cr-pista i.is-cero { flex: 1; color: var(--mkv2-suave); background: rgba(255, 255, 255, .05); font-weight: 500; }
 @keyframes mkv2-cr-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes mkv2-cr-crece { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes mkv2-cr-traza { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
