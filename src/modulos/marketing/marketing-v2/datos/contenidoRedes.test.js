@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { alcanceDiarioMarca, cambioLegible, lecturaFormatos, lecturaMarcas, rendimientoPorFormato, rendimientoPorMarca } from './contenidoRedes.js'
+import { alcanceDiarioMarca, detalleFormato, cambioLegible, lecturaFormatos, lecturaMarcas, rendimientoPorFormato, rendimientoPorMarca } from './contenidoRedes.js'
 
 const pubs = [
   { estado: 'publicada', marca: 'gt', red: 'fb', formato: 'foto', alcance: 100, interacciones: 5 },
@@ -40,4 +40,15 @@ test('cambio legible: × cuando el mes anterior casi no tuvo', () => {
 test('alcance diario de una marca, en orden', () => {
   const cuentas = [{ marca: 'gt', alcancePorDia: { '2026-11-02': 5, '2026-11-01': 3, '2026-10-30': 9 } }, { marca: 'gt', alcancePorDia: { '2026-11-01': 2 } }, { marca: 'sv', alcancePorDia: { '2026-11-01': 50 } }]
   assert.deepEqual(alcanceDiarioMarca(cuentas, '2026-11', 'gt'), [5, 5])
+})
+
+test('siempre los 8 formatos y detalle de un formato', () => {
+  const r = rendimientoPorFormato(pubs)
+  assert.equal(r.filas.length, 8)
+  assert.equal(r.filas.filter((f) => f.n === 0).length, 6)
+  const d = detalleFormato('ig|video', { items: pubs, mes: '2026-11' })
+  assert.equal(d.kpis[0].v, '2')
+  assert.ok(d.bloques.some((b) => b.grafica === 'pubs' && b.filas.length === 2))
+  const v = detalleFormato('fb|reel', { items: pubs })
+  assert.match(v.texto, /no se publicó ningún reel en Facebook/)
 })
