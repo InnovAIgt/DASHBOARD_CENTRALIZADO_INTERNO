@@ -2,6 +2,16 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-17 · Redes: cada país en su moneda (Guatemala en Q, El Salvador en US$)
+
+- Pedido de David (17/12/2026), que cambia la decisión del 25/11/2026 de ver todo en US$. El servidor sigue pasando lo
+  de Guatemala a US$ para sumar los dos países y ahora también manda el tipo de cambio que usó (`tiposCambio`).
+- Con el filtro **GT**, toda la pauta (indicadores, tarjetas, detalle, tabla) se ve en **quetzales** con ese mismo tipo
+  de cambio; la meta de costo por mensaje también pasa a Q (sigue por confirmar). Con **SV**, en US$.
+- Con **Todos**, los totales de los dos países van en US$ (equivalente) y una nota arriba lo explica; lo que es de un
+  solo país (costo por calificado de Guatemala en «Calidad de los leads») va en su moneda.
+- Nuevo `datos/monedaPais.js` con sus pruebas (datos inventados).
+
 ## 2026-12-17 · Redes: gráficas en las ventanas de detalle y lista de publicaciones del embudo
 
 - Las ventanas de detalle aceptan gráficas nuevas además de barras (`GraficaBloque` en `pantalla/redes/Detalle.jsx`):

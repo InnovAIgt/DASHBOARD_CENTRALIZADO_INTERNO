@@ -113,6 +113,7 @@ Mockups en las imágenes `real_*.png` del proyecto. Falta su visto bueno para pr
 | Filtro **Tipo** (pauta normal o ADS) y tarjeta «Pautas normales vs ADS» en Anuncios, con leads y costo por lead de cada tipo | David | 2026-12-16 | Hecho en la rama `claude/project-thread-chm0ej` (sin publicar) |
 | Segmentaciones ganadoras separadas por tipo (ADS vs pauta normal) y columna Tipo en la tabla Campañas | David | 2026-12-16 | Hecho en la rama (sin publicar) |
 | Confirmar que Meta manda `boosted_object_id` en las campañas de «Promocionar» (base de pauta vs ADS) | Keily | 2026-12-16 | Pendiente: consulta de prueba a Meta, necesita su «sí» |
+| Mostrar Guatemala en Q y El Salvador en US$ (cambia la decisión del 25/11 de todo en US$) | David | 2026-12-17 | Hecho en la rama. Avisar a Keily del cambio; el tipo de cambio 7.64 sigue por confirmar |
 | Confirmar que Prospekt manda país o teléfono de los no calificados (para contarlos por país) | Keily | 2026-12-16 | Pendiente de revisar con datos reales |
 | Embudo con forma de embudo, tarjeta «Calidad de los leads» (Resumen) y «¿Cuándo publicar?» (Anuncios) | David | 2026-12-16 | Hecho en la rama (sin publicar) |
 | Pestaña **Histórico** (varios meses, Guatemala vs El Salvador en su moneda, alertas mes a mes), con la lógica del bot de Meta Ads | David | 2026-12-16 | Mockup listo, por aprobar. Para cuadrar con el bot hace falta una consulta de prueba a Meta con el «sí» de Keily |

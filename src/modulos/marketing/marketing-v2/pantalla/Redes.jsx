@@ -11,6 +11,7 @@ import { chipsFiltrosRedes, construirReporteRedes, MODULOS_PDF_REDES, nombreArch
 import { ESTADOS, FILTROS_REDES, filtrarRedes, FORMATOS, MARCAS, mesActualGt, mesesDisponibles, REDES, TIPOS_PAUTA } from '../datos/redes.js'
 import { armarProgramado } from '../datos/redesProgramadas.js'
 import { estimarLeads } from '../datos/redesLeads.js'
+import { anunciosDelPais, tipoCambioGtq } from '../datos/monedaPais.js'
 import { NOMBRE_RUTA, useLeadsRedes, useRedesDatos } from '../datos/useRedesDatos.js'
 import { Aviso, useGlobo } from './mailing/piezas.jsx'
 import { AnunciosRedes } from './redes/Anuncios.jsx'
@@ -32,7 +33,10 @@ export function Redes() {
   const [filtros, setFiltros] = useState(() => ({ ...FILTROS_REDES, mes: mesActualGt() }))
   const filtrar = (cambio) => setFiltros((f) => ({ ...f, ...cambio }))
   const meses = useMemo(() => mesesDisponibles(), [])
-  const datos = useRedesDatos(filtros.mes)
+  const datosMeta = useRedesDatos(filtros.mes)
+  // Cada país en su moneda (17/12/2026): con el filtro GT la pauta se ve en quetzales (datos/monedaPais.js).
+  const tcGtq = tipoCambioGtq(datosMeta.tiposCambio, datosMeta.anuncios)
+  const datos = useMemo(() => (filtros.pais === 'GT' && tcGtq ? { ...datosMeta, anuncios: anunciosDelPais(datosMeta.anuncios, 'GT', tcGtq) } : datosMeta), [datosMeta, filtros.pais, tcGtq])
   const globo = useGlobo()
   // Publicaciones del mes con su estado (publicada / no_publicada / programada) y el caso de programadas (A, B o C).
   const programado = useMemo(() => armarProgramado(datos, datos.hoy), [datos])
@@ -103,6 +107,8 @@ export function Redes() {
       {etiquetas.map((e) => <button type="button" key={e.texto} className="mkv2-filtrado-etiqueta" onClick={() => filtrar(e.quitar)}
         data-tip="Clic para quitar este filtro" aria-label={`Quitar el filtro ${e.texto}`}>{e.texto}<X size={13} aria-hidden="true" /></button>)}
     </div>}
+    {!filtros.pais && tcGtq && !datos.cargando && <p className="mkv2-nota mkv2-redes-nota-moneda">
+      <b>Monedas:</b> Guatemala se ve en quetzales y El Salvador en dólares. Los totales de los dos países juntos van en US$ (equivalente, Q {tcGtq.toLocaleString('es-GT', { maximumFractionDigits: 2 })} por US$, por confirmar). Elegí GT para ver todo en quetzales.</p>}
     {datos.cargando && <div className="fv2-vacio"><strong>Cargando datos de Meta…</strong></div>}
     {!datos.cargando && datos.error && <Aviso titulo="No se pudieron leer los datos de Meta" texto={datos.error} onReintentar={datos.reintentar} />}
     {!datos.cargando && !datos.error && <>

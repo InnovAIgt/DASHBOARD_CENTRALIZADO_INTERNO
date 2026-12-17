@@ -15,6 +15,7 @@ import { detalleHora, detallePauta } from '../../datos/detalleGraficas.js'
 import { costoPorLead, leadsDelMes, leadsDePublicacion } from '../../datos/redesLeads.js'
 import { campanasConDias, leadsDeFila, leadsPorCampana, REGLA_LEADS_CAMPANA, textoLeadsEst } from '../../datos/leadsCampana.js'
 import { DIAS, META_COSTO_MENSAJE } from '../../datos/redesVista.js'
+import { detalleDelPais, metasConQuetzales, tipoCambioGtq } from '../../datos/monedaPais.js'
 import { useDetalleAnuncios } from '../../datos/useRedesDatos.js'
 import { Aviso, COLOR_MAILING, Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
@@ -377,10 +378,12 @@ export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
   const { moneda, campanas, otras } = monedaPrincipal(todos.filter(deTipo))
   const k = indicadoresAnuncios(campanas)
   const d = (v) => dinero(v, moneda)
-  const meta = META_COSTO_MENSAJE[moneda] ?? null
+  const tcGtq = tipoCambioGtq(datos.tiposCambio, datos.anuncios)
+  const metas = metasConQuetzales(META_COSTO_MENSAJE, tcGtq)
+  const meta = metas[moneda] ?? null
 
   // Detalle del mes elegido, con los mismos filtros de marca, país y red.
-  const dtBase = filtrarDetalle(det.detalle, filtros, PAIS_DE)
+  const dtBase = detalleDelPais(filtrarDetalle(det.detalle, filtros, PAIS_DE), filtros.pais, tcGtq)
   const dt = dtBase && filtros.tipo ? { ...dtBase, segmentos: dtBase.segmentos.filter(deTipo), presupuestos: dtBase.presupuestos.filter(deTipo) } : dtBase
   const monedaDet = dt?.moneda ?? moneda
   const dd = (v) => dinero(v, monedaDet)
@@ -407,7 +410,7 @@ export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
   // Texto de la publicación promocionada: el de la creatividad o, si es una publicación existente, su título.
   const textoDe = (a) => a.texto || (a.publicacion ? datos.publicaciones.find((p) => p.id === `fb-${a.publicacion}`)?.titulo : null) || null
   // Ventana de una campaña: la completa (Presupuestos) si el detalle del mes la trae; si no, la sencilla.
-  const metaDet = META_COSTO_MENSAJE[monedaDet] ?? null
+  const metaDet = metas[monedaDet] ?? null
   const mesAnt = datos.meses[datos.meses.indexOf(filtros.mes) + 1]
   const costoAnterior = (campanaId, marca) => {
     const q = datos.anuncios.filter((a) => a.mes === mesAnt && !a.reclutamiento && String(a.id).split('-')[1] === String(campanaId) && (a.marca || '') === (marca || ''))

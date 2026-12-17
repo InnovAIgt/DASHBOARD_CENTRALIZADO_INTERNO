@@ -39,6 +39,8 @@ export const armarEstado = (cuentas, publicaciones, programadas, anuncios) => ({
   anuncios: anuncios?.anuncios ?? [],
   // Marcas con algún anuncio en las cuentas conectadas, de cualquier mes (null si el servidor no lo dice).
   marcasConAnuncios: anuncios?.marcasConAnuncios ?? null,
+  // Quetzales por US$ (17/12/2026): para mostrar lo de Guatemala en Q. Vacío si no hubo cuenta en otra moneda.
+  tiposCambio: anuncios?.tiposCambio ?? {},
 })
 
 /** Estado vacío mientras carga o si hay error (sin datos inventados). */
