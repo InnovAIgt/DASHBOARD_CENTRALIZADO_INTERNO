@@ -2,6 +2,33 @@
 
 Diario del trabajo del dashboard nuevo de Marketing. Lo más reciente va arriba.
 
+## 2026-12-17 · Redes: cada país en su moneda (Guatemala en Q, El Salvador en US$)
+- Detalle de Alcance: «Alcance día a día» pasa de línea a calendario del mes (cada día con su número, color contra el promedio, 📝 publicaciones del día) con lectura arriba: mejor día, promedio, día de la semana que más alcanza y cuánto más alcanzan los días con publicación. David no entendía la línea.
+- Publicaciones: «💰 Promocionada» en las publicaciones de Facebook que también se pautaron (con la inversión en la moneda de su país), resumen arriba de la tabla (cuántas, inversión y mensajes) y sección «Pauta de esta publicación» en su ventana de detalle, con clic a cada campaña. Liga: campo `publicacion` de anuncios (anuncio de mayor gasto de cada campaña; sin reclutamiento; Instagram no se liga). Nuevo `datos/pautaPublicacion.js` + pruebas con datos inventados.
+
+- Pedido de David (17/12/2026), que cambia la decisión del 25/11/2026 de ver todo en US$. El servidor sigue pasando lo
+  de Guatemala a US$ para sumar los dos países y ahora también manda el tipo de cambio que usó (`tiposCambio`).
+- Con el filtro **GT**, toda la pauta (indicadores, tarjetas, detalle, tabla) se ve en **quetzales** con ese mismo tipo
+  de cambio; la meta de costo por mensaje también pasa a Q (sigue por confirmar). Con **SV**, en US$.
+- Con **Todos**, los totales de los dos países van en US$ (equivalente) y una nota arriba lo explica; lo que es de un
+  solo país (costo por calificado de Guatemala en «Calidad de los leads») va en su moneda.
+- Nuevo `datos/monedaPais.js` con sus pruebas (datos inventados).
+- **«Pautas normales vs ADS» con detalle:** clic en un lado = sus campañas (costo por mensaje de cada una, inversión por
+  marca en dona, mensajes por campaña en columnas y la lista completa); clic en una fila del centro = esa medida campaña
+  por campaña con los dos tipos juntos. Cada campaña abre su propio detalle.
+- **Gráficas de detalle más vivas:** donas con brillo y barrita de su parte, columnas con degradado y ★ en la mayor, y
+  una gráfica nueva de **puntos contra la meta** para el costo por mensaje de cada campaña (verde = bajo la meta,
+  naranja = sobre la meta, línea punteada = la meta). Los bloques llenan toda la fila (sin huecos).
+
+## 2026-12-17 · Redes: gráficas en las ventanas de detalle y lista de publicaciones del embudo
+
+- Las ventanas de detalle aceptan gráficas nuevas además de barras (`GraficaBloque` en `pantalla/redes/Detalle.jsx`):
+  dona (reparto), columnas, línea día a día y lista de publicaciones.
+- **Detalle de Alcance** (paso 1 del embudo): línea del alcance día a día con el mejor día y el promedio, dona por marca,
+  columnas por semana, barras por cuenta y la lista completa de las publicaciones del mes que se analizan (alcance,
+  interacciones y tasa; clic = su detalle). Antes eran solo barras y el top 5.
+- **Detalle de Mensajes / Inversión de pauta:** por país y por marca en dona.
+
 ## 2026-12-16 (noche) · Redes: embudo con forma de embudo, calidad de leads, pautas vs ADS y cuándo publicar
 
 - **Resumen → «Del post al cliente»:** ya no va en columnas: ahora tiene forma de embudo (cada paso más angosto), con

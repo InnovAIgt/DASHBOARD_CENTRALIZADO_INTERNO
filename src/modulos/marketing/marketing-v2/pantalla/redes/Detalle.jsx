@@ -43,6 +43,132 @@ export function clicDetalle(abrir, armar) {
   }
 }
 
+/**
+ * Gráficas de las ventanas de detalle (16/12/2026, David pidió menos barras): un bloque con «grafica» se dibuja como
+ * dona (reparto), columnas (pocas categorías en orden), línea (día a día) o lista de publicaciones (las que se analizan).
+ * Usa las mismas filas {l, v, n, c, sub, tip, ir} que las barras.
+ */
+const DIAS_SEMANA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+const DIA_LARGO = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+const nSemana = (fecha) => (new Date(`${fecha}T12:00:00`).getDay() + 6) % 7
+const fmt = (v) => Math.round(v).toLocaleString('en-US')
+
+/** Calendario del mes (17/12/2026): cada día con su alcance, color contra el promedio y sus publicaciones. */
+function Calendario({ filas }) {
+  const prom = filas.reduce((s, f) => s + f.n, 0) / Math.max(1, filas.length)
+  const mejor = filas.find((f) => f.destacado) ?? filas[0]
+  const conPub = filas.filter((f) => f.pubs > 0), sinPub = filas.filter((f) => !f.pubs)
+  const media = (q) => q.reduce((s, f) => s + f.n, 0) / Math.max(1, q.length)
+  const dif = conPub.length && sinPub.length && media(sinPub) > 0 ? (media(conPub) / media(sinPub) - 1) * 100 : null
+  const porDia = DIAS_SEMANA.map((_, i) => { const q = filas.filter((f) => nSemana(f.fecha) === i); return q.length ? media(q) : 0 })
+  const diaTop = porDia.indexOf(Math.max(...porDia))
+  const nivel = (v) => (v >= prom * 1.25 ? 'is-alto' : v >= prom ? 'is-arriba' : v >= prom * 0.75 ? 'is-abajo' : 'is-bajo')
+  const vacios = filas.length ? nSemana(filas[0].fecha) : 0
+  return <div className="mkv2-det-cal">
+    <div className="mkv2-det-cal-lectura">
+      <span className="is-oro">🏆 Mejor día: <b>{DIA_LARGO[nSemana(mejor.fecha)]} {mejor.l}</b> · {fmt(mejor.n)} personas</span>
+      <span>📊 Promedio: <b>{fmt(prom)}</b> por día</span>
+      <span>📅 Los <b>{DIA_LARGO[diaTop]}</b> son los que más alcanzan</span>
+      {dif !== null && <span className={dif >= 0 ? 'is-bien' : 'is-mal'}>📝 Los días con publicación alcanzan <b>{dif >= 0 ? `${Math.round(dif)} % más` : `${Math.round(-dif)} % menos`}</b> que los días sin publicar</span>}
+    </div>
+    <div className="mkv2-det-cal-grid" role="grid" aria-label="Alcance de cada día del mes">
+      {DIAS_SEMANA.map((d, i) => <span key={d} className={`mkv2-det-cal-cab ${i === diaTop ? 'is-top' : ''}`}>{d}</span>)}
+      {Array.from({ length: vacios }, (_, i) => <span key={`v${i}`} />)}
+      {filas.map((f, i) => <span key={f.fecha} role="gridcell" className={`mkv2-det-cal-dia ${nivel(f.n)} ${f.destacado ? 'is-mejor' : ''}`} style={{ animationDelay: `${i * 18}ms` }}
+        data-tip={`${DIA_LARGO[nSemana(f.fecha)]} ${f.l}: ${fmt(f.n)} personas (${f.n >= prom ? '+' : ''}${Math.round((f.n / prom - 1) * 100)} % contra el promedio)${f.pubs ? ` · ${f.pubs} ${f.pubs === 1 ? 'publicación' : 'publicaciones'}` : ' · sin publicaciones'}`}>
+        <small>{f.fecha.slice(8, 10)}{f.destacado ? ' 🏆' : ''}</small>
+        <b>{fmt(f.n)}</b>
+        {f.pubs > 0 && <em>📝 {f.pubs}</em>}
+      </span>)}
+    </div>
+    <div className="mkv2-det-cal-ley">
+      <span><i className="is-alto" />Muy arriba del promedio</span><span><i className="is-arriba" />Arriba</span>
+      <span><i className="is-abajo" />Abajo</span><span><i className="is-bajo" />Muy abajo</span><span>📝 = publicaciones ese día</span>
+    </div>
+  </div>
+}
+
+function GraficaBloque({ b, onIr }) {
+  const filas = b.filas
+  const tot = filas.reduce((x, f) => x + (Number(f.n) || 0), 0) || 1
+  const max = Math.max(1, ...filas.map((f) => Number(f.n) || 0))
+  const clic = (f) => (f.ir ? { role: 'button', tabIndex: 0, onClick: () => onIr(f.ir), onKeyDown: (e) => { if (e.key === 'Enter') onIr(f.ir) } } : {})
+  if (b.grafica === 'dona') {
+    let acum = 0
+    const arcos = filas.map((f) => { const ini = acum; acum += (Number(f.n) || 0) / tot; return { f, ini, fin: acum } })
+    const punto = (t, r) => [60 + r * Math.sin(2 * Math.PI * t), 60 - r * Math.cos(2 * Math.PI * t)]
+    const arco = (a) => { const [x1, y1] = punto(a.ini, 50), [x2, y2] = punto(Math.min(a.fin, a.ini + 0.9999), 50); return `M ${x1} ${y1} A 50 50 0 ${a.fin - a.ini > 0.5 ? 1 : 0} 1 ${x2} ${y2}` }
+    return <div className="mkv2-det-dona">
+      <svg viewBox="0 0 120 120" role="img" aria-label={b.t}>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.05)" strokeWidth="16" />
+        <defs><filter id="mkv2-det-brillo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
+        <circle cx="60" cy="60" r="38" fill="rgba(255,255,255,.025)" />
+        {arcos.map((a, i) => <path key={i} d={arco(a)} fill="none" stroke={a.f.c} strokeWidth="14" strokeLinecap="round" filter="url(#mkv2-det-brillo)" className="mkv2-det-dona-arco" style={{ animationDelay: `${i * 120}ms` }}><title>{`${a.f.l}: ${a.f.v}`}</title></path>)}
+        <text x="60" y="58" textAnchor="middle" className="mkv2-det-dona-num">{b.centro ?? ''}</text>
+        <text x="60" y="73" textAnchor="middle" className="mkv2-det-dona-sub">{b.centroSub ?? ''}</text>
+      </svg>
+      <div className="mkv2-det-dona-ley">{filas.map((f, i) => <div key={i} className={f.ir ? 'mkv2-redes-clic' : ''} {...clic(f)} style={{ '--c': f.c }}>
+        <i /><span className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}{f.sub && <small>{f.sub}</small>}</span><b>{f.v}</b>
+        <em className="mkv2-det-dona-parte"><u style={{ width: `${((Number(f.n) || 0) / tot) * 100}%` }} /></em></div>)}</div>
+    </div>
+  }
+  if (b.grafica === 'columnas') {
+    const mayor = filas.reduce((m, f) => ((Number(f.n) || 0) > (Number(m?.n) || 0) ? f : m), null)
+    return <div className="mkv2-det-cols">
+      {filas.map((f, i) => <div key={i} className={`mkv2-det-col ${f.ir ? 'mkv2-redes-clic' : ''} ${f === mayor ? 'is-mayor' : ''}`} {...clic(f)} data-tip={`${f.l}: ${f.v}`} style={{ '--c': f.c }}>
+        <b>{f === mayor && '★ '}{f.v}</b><span><i style={{ height: `${Math.max(3, ((Number(f.n) || 0) / max) * 100)}%`, animationDelay: `${i * 80}ms` }} /></span><small className="mkv2-una-linea">{f.l}</small></div>)}
+    </div>
+  }
+  // Puntos contra la meta (17/12/2026): cada campaña es un punto sobre una regla; a la izquierda de la línea = más barata
+  // que la meta (verde), a la derecha = más cara (ámbar/rojo). Se ve de un vistazo quién cumple.
+  if (b.grafica === 'meta') {
+    const tope = Math.max(...filas.map((f) => Number(f.n) || 0), b.meta ?? 0) * 1.12 || 1
+    const x = (v) => `${((Number(v) || 0) / tope) * 100}%`
+    return <div className="mkv2-det-meta">
+      {filas.map((f, i) => {
+        const bien = b.meta ? (Number(f.n) || 0) <= b.meta : null
+        return <div key={i} className={`mkv2-det-meta-fila ${f.ir ? 'mkv2-redes-clic' : ''}`} {...clic(f)} data-tip={`${f.l}\n${f.v}${f.sub ? `\n${f.sub}` : ''}`}>
+          <span className="mkv2-det-meta-nom"><b className="mkv2-una-linea">{f.l}</b><small>{f.sub}</small></span>
+          <span className="mkv2-det-meta-regla">
+            {b.meta ? <i className="mkv2-det-meta-marca" style={{ left: x(b.meta) }}>{i === 0 && <span>meta {b.metaTxt}</span>}</i> : null}
+            <i className="mkv2-det-meta-tallo" style={{ width: x(f.n), background: `linear-gradient(90deg, transparent, ${f.c})` }} />
+            <i className={`mkv2-det-meta-punto ${bien === true ? 'is-bien' : bien === false ? 'is-mal' : ''}`} style={{ left: x(f.n), '--c': f.c, animationDelay: `${i * 90}ms` }} />
+          </span>
+          <b className={`mkv2-det-meta-v ${bien === true ? 'is-bien' : bien === false ? 'is-mal' : ''}`}>{f.v}</b>
+        </div>
+      })}
+    </div>
+  }
+  if (b.grafica === 'calendario') return <Calendario filas={filas} />
+  if (b.grafica === 'linea') {
+    const W = 600, H = 150, n = filas.length
+    const x = (i) => (n < 2 ? W / 2 : 8 + (i / (n - 1)) * (W - 16)), y = (v) => H - 18 - ((Number(v) || 0) / max) * (H - 34)
+    const linea = filas.map((f, i) => `${i ? 'L' : 'M'} ${x(i).toFixed(1)} ${y(f.n).toFixed(1)}`).join(' ')
+    const prom = tot / Math.max(1, n)
+    const color = b.color ?? '#2fb8c4'
+    return <div className="mkv2-det-linea">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={b.t}>
+        <defs><linearGradient id={`g-${b.t.length}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".45" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+        <line x1="0" x2={W} y1={y(prom)} y2={y(prom)} className="mkv2-det-linea-prom" />
+        <path d={`${linea} L ${x(n - 1)} ${H - 18} L ${x(0)} ${H - 18} Z`} fill={`url(#g-${b.t.length})`} />
+        <path d={linea} fill="none" stroke={color} strokeWidth="2.5" className="mkv2-det-linea-trazo" vectorEffect="non-scaling-stroke" />
+        {filas.map((f, i) => <circle key={i} cx={x(i)} cy={y(f.n)} r={f.destacado ? 5 : 3} fill={f.destacado ? '#f0c341' : color} vectorEffect="non-scaling-stroke"><title>{`${f.l}: ${f.v}`}</title></circle>)}
+      </svg>
+      <div className="mkv2-det-linea-eje">{filas.map((f, i) => <span key={i}>{i % Math.ceil(n / 10) === 0 ? f.l : ''}</span>)}</div>
+      {b.leyenda && <p className="mkv2-det-linea-ley">{b.leyenda}</p>}
+    </div>
+  }
+  if (b.grafica === 'pubs') return <div className="mkv2-det-pubs">
+    <div className="mkv2-det-pubs-cab"><span>#</span><span>{b.cabecera ?? 'Publicación'}</span>{(b.columnas ?? []).map((c) => <span key={c} className="num">{c}</span>)}</div>
+    {filas.map((f, i) => <div key={i} className={`mkv2-det-pub ${f.ir ? 'mkv2-redes-clic' : ''}`} {...clic(f)}>
+      <span className="mkv2-det-pub-n">{i + 1}</span>
+      <span className="mkv2-det-pub-t"><i style={{ background: f.c }} /><span><b className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}</b><small>{f.sub}</small></span></span>
+      {(f.cols ?? []).map((c, j) => <span key={j} className="num">{j === 0 ? <><em className="mkv2-det-pub-barra"><i style={{ width: `${((Number(f.n) || 0) / max) * 100}%`, background: f.c }} /></em>{c}</> : c}</span>)}
+    </div>)}
+  </div>
+  return null
+}
+
 export function VentanaDetalle({ d, puedeVolver, onVolver, onIr, onCerrar }) {
   const caja = useRef(null)
   useEffect(() => {
@@ -72,9 +198,9 @@ export function VentanaDetalle({ d, puedeVolver, onVolver, onIr, onCerrar }) {
         </div>)}
       </div>}
       {d.bloques?.length > 0 && <div className="mkv2-redes-det-bloques">
-        {d.bloques.map((b) => <section key={b.t} className="mkv2-redes-det-bloque">
+        {d.bloques.map((b) => <section key={b.t} className={`mkv2-redes-det-bloque ${b.ancho ? 'is-ancho' : ''}`}>
           <h4>{b.t}</h4>
-          {b.filas.length ? b.filas.map((f, i) => <div key={`${f.l}-${i}`} className={`mkv2-redes-det-fila ${f.ir ? 'mkv2-redes-clic' : ''}`}
+          {b.grafica && b.filas.length ? <GraficaBloque b={b} onIr={onIr} /> : b.filas.length ? b.filas.map((f, i) => <div key={`${f.l}-${i}`} className={`mkv2-redes-det-fila ${f.ir ? 'mkv2-redes-clic' : ''}`}
             {...(f.ir ? { role: 'button', tabIndex: 0, onClick: () => onIr(f.ir), onKeyDown: (e) => { if (e.key === 'Enter') onIr(f.ir) } } : {})}>
             <span className="mkv2-redes-det-fila-l"><span className="mkv2-una-linea" data-tip={f.tip ?? f.l}>{f.l}</span>{f.sub && <small>{f.sub}</small>}</span>
             <b>{f.v}</b>

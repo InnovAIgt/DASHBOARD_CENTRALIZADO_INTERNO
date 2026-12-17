@@ -92,7 +92,7 @@ export function detalleAlcance({ cuentas = [], mes, items = [], textoAnt = '', a
   for (const c of cuentas) for (const [d, v] of Object.entries(c.alcancePorDia ?? {})) if (d.startsWith(mes)) porDia.set(d, num(porDia.get(d)) + num(v))
   const dias = [...porDia].filter(([, v]) => v > 0)
   const mejor = [...dias].sort((a, b) => b[1] - a[1])
-  const top = items.filter((p) => p.estado === 'publicada' && num(p.alcance) > 0).sort((a, b) => num(b.alcance) - num(a.alcance)).slice(0, 5)
+  const pubsMes = items.filter((p) => p.estado === 'publicada' && num(p.alcance) > 0).sort((a, b) => num(b.alcance) - num(a.alcance))
   return {
     etiqueta: 'Alcance · Meta', titulo: `Alcance${lugar ? ` · ${lugar}` : ''} · ${numero(total)}`, chips: [nombreMes(mes)], ancho: true,
     kpis: [
@@ -102,13 +102,19 @@ export function detalleAlcance({ cuentas = [], mes, items = [], textoAnt = '', a
       ...(alcanceAnt !== null ? [{ t: textoAnt || 'Mes anterior', v: numero(alcanceAnt), c: '#5b6b84', sub: cambio(total, alcanceAnt) }] : []),
     ],
     bloques: [
-      { t: 'Por marca', filas: deMayor(agrupar(cuentas, (c) => c.marca).map(([m, q]) => { const n = q.reduce((s, c) => s + deCuenta(c), 0); return { l: marcaCorta(m), v: `${numero(n)} · ${parte(n, total)}`, n, c: colorMarca(m) } })) },
+      // Gráficas variadas y la lista completa de publicaciones del mes (16/12/2026, David: menos barras y ver qué
+      // publicaciones se analizan en el embudo).
+      // 17/12/2026: calendario del mes (David no entendía la línea): cada día con su alcance, color contra el promedio
+      // y cuántas publicaciones salieron ese día.
+      ...(dias.length ? [{ t: 'Alcance día a día', grafica: 'calendario', ancho: true,
+        filas: [...dias].sort((x, y) => x[0].localeCompare(y[0])).map(([d, v]) => ({ l: diaMes(d), fecha: d, v: numero(v), n: v, destacado: d === mejor[0][0],
+          pubs: items.filter((p) => p.estado === 'publicada' && String(p.fecha ?? '').startsWith(d)).length })) }] : []),
+      { t: 'Por marca', grafica: 'dona', centro: numero(total), centroSub: 'alcance', filas: deMayor(agrupar(cuentas, (c) => c.marca).map(([m, q]) => { const n = q.reduce((s, c) => s + deCuenta(c), 0); return { l: marcaCorta(m), v: `${numero(n)} · ${parte(n, total)}`, n, c: colorMarca(m) } })) },
+      ...(dias.length ? [{ t: 'Por semana', grafica: 'columnas', filas: agrupar(dias, ([d]) => semanaDe(d)).sort((a, b) => a[0] - b[0]).map(([k, q]) => { const n = q.reduce((s, [, v]) => s + v, 0); return { l: TEXTO_SEMANA[k].replace(/^Días /, ''), v: numero(n), n, c: '#2fb8c4' } }) }] : []),
       { t: 'Por cuenta', filas: deMayor(cuentas.map((c) => ({ l: `${marcaCorta(c.marca)} · ${REDES[c.red] ?? c.red}`, v: numero(deCuenta(c)), n: deCuenta(c), c: COLOR_RED[c.red], sub: `${numero(c.seguidores)} seguidores` }))) },
-      ...(dias.length ? [
-        { t: 'Por semana', filas: agrupar(dias, ([d]) => semanaDe(d)).sort((a, b) => a[0] - b[0]).map(([k, q]) => { const n = q.reduce((s, [, v]) => s + v, 0); return { l: TEXTO_SEMANA[k], v: numero(n), n, c: '#2fb8c4' } }) },
-        { t: 'Los 5 días con más alcance', filas: mejor.slice(0, 5).map(([d, v]) => ({ l: diaMes(d), v: numero(v), n: v, c: '#d9a520' })) }] : []),
-      { t: 'Publicaciones con más alcance', vacio: 'Sin publicaciones con alcance', filas: top.map((p) => ({ l: tituloLimpio(p.titulo), tip: p.titulo, v: numero(p.alcance), n: p.alcance, c: COLOR_RED[p.red],
-        sub: `${marcaCorta(p.marca)} · ${REDES[p.red]} · ${diaMes(p.fecha)}`, ir: detalleDe?.(p) })) },
+      { t: `Las ${numero(pubsMes.length)} publicaciones del mes que se analizan`, grafica: 'pubs', ancho: true, columnas: ['Alcance', 'Interacciones', 'Tasa'], vacio: 'Sin publicaciones con alcance',
+        filas: pubsMes.map((p) => ({ l: tituloLimpio(p.titulo), tip: p.titulo, n: num(p.alcance), c: COLOR_RED[p.red], sub: `${marcaCorta(p.marca)} · ${REDES[p.red]} · ${diaMes(p.fecha)}`,
+          cols: [numero(num(p.alcance)), numero(num(p.interacciones)), num(p.alcance) ? pct((num(p.interacciones) / num(p.alcance)) * 100) : '—'], ir: detalleDe?.(p) })) },
     ],
     nota: 'Suma del alcance de cada día de las cuentas: una persona que vio contenido varios días se cuenta varias veces (Meta no da el alcance único del mes).',
   }
@@ -178,7 +184,7 @@ export function detallePauta(campo, { anuncios = [], reclutamiento = [], moneda 
   const total = suma(anuncios, campo)
   const costo = (q) => (suma(q, 'mensajes') ? `${d(suma(q, 'gastado') / suma(q, 'mensajes'))} por mensaje` : 'sin mensajes')
   const otro = (q) => (enMensajes ? d(suma(q, 'gastado')) : `${numero(suma(q, 'mensajes'))} mensajes`)
-  const bloque = (t, claveDe, etiqueta, color) => ({ t, vacio: 'Sin campañas', filas: deMayor(agrupar(anuncios, claveDe).map(([k, q]) => ({ l: etiqueta(k), v: `${f(suma(q, campo))} · ${parte(suma(q, campo), total)}`, n: suma(q, campo), c: color(k), sub: `${otro(q)} · ${costo(q)}` }))) })
+  const bloque = (t, claveDe, etiqueta, color) => ({ t, grafica: 'dona', centro: f(total), centroSub: enMensajes ? 'mensajes' : 'inversión', vacio: 'Sin campañas', filas: deMayor(agrupar(anuncios, claveDe).map(([k, q]) => ({ l: etiqueta(k), v: `${f(suma(q, campo))} · ${parte(suma(q, campo), total)}`, n: suma(q, campo), c: color(k), sub: `${otro(q)} · ${costo(q)}` }))) })
   return {
     etiqueta: 'Pauta · Meta', titulo: `${enMensajes ? 'Mensajes' : 'Inversión'} · ${f(total)}`, chips: [mes ? nombreMes(mes) : null, 'sin reclutamiento'], ancho: true,
     kpis: [

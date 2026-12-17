@@ -15,6 +15,7 @@ import { detalleHora, detallePauta } from '../../datos/detalleGraficas.js'
 import { costoPorLead, leadsDelMes, leadsDePublicacion } from '../../datos/redesLeads.js'
 import { campanasConDias, leadsDeFila, leadsPorCampana, REGLA_LEADS_CAMPANA, textoLeadsEst } from '../../datos/leadsCampana.js'
 import { DIAS, META_COSTO_MENSAJE } from '../../datos/redesVista.js'
+import { detalleDelPais, metasConQuetzales, tipoCambioGtq } from '../../datos/monedaPais.js'
 import { useDetalleAnuncios } from '../../datos/useRedesDatos.js'
 import { Aviso, COLOR_MAILING, Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
@@ -33,7 +34,7 @@ const ROSA = '#d6589b'
  * Pautas normales vs ADS (16/12/2026, pedido de David): la pauta del mes separada por cómo se creó (botón «Promocionar»
  * o Administrador de anuncios), con inversión, mensajes, costo por mensaje y leads estimados de cada tipo.
  */
-function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe }) {
+function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe, abrir, mes }) {
   const lados = ['pauta', 'ads'].map((k) => {
     const l = campanas.filter((a) => a.tipo === k)
     const g = l.reduce((n, a) => n + a.gastado, 0), m = l.reduce((n, a) => n + a.mensajes, 0)
@@ -53,6 +54,52 @@ function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe }) {
     { t: 'Leads (estimado)', vP: P.leads === null ? null : Math.round(P.leads), vA: A.leads === null ? null : Math.round(A.leads), fmt: numero },
     { t: 'Costo por lead', vP: P.leads ? P.g / P.leads : null, vA: A.leads ? A.g / A.leads : null, fmt: d, menor: true },
   ]
+  // Ventanas de detalle (17/12/2026, David: «al cliquearlo que muestre bien el detalle»): cada lado = sus campañas;
+  // cada fila del centro = esa medida campaña por campaña, con los dos tipos juntos.
+  const leadsDe = (a) => (est ? leadsEstDe(String(a.id).split('-')[1], a.gastado) ?? 0 : null)
+  const costoTxt = (a) => (a.mensajes ? `${d(a.gastado / a.mensajes)} por mensaje` : 'sin mensajes')
+  const notaTipo = 'Pauta normal = campañas creadas con el botón «Promocionar» de una publicación; ADS = campañas armadas en el Administrador de anuncios. Se distingue con el dato de Meta de la publicación promocionada (por confirmar con datos reales).'
+  const campanaIr = (a) => detalleCampana(a, { meta })
+  const detalleTipo = (x) => {
+    const l = campanas.filter((a) => a.tipo === x.k)
+    const otro = x.k === 'pauta' ? A : P
+    const porMarca = [...l.reduce((m, a) => m.set(a.marca, (m.get(a.marca) ?? 0) + a.gastado), new Map())].sort((a, b) => b[1] - a[1])
+    return {
+      etiqueta: 'Pautas normales vs ADS', titulo: `${TIPOS_PAUTA[x.k]} · ${d(x.g)}`, chips: [mes ? nombreMes(mes) : null, x.k === 'pauta' ? 'botón «Promocionar»' : 'Administrador de anuncios'], ancho: true,
+      kpis: [
+        { t: 'Inversión', v: d(x.g), c: COLOR_TIPO[x.k], sub: `${Math.round((x.g / G) * 100)} % del mes` },
+        { t: 'Mensajes', v: numero(x.m), c: '#18935f', sub: `${Math.round((x.m / Math.max(1, P.m + A.m)) * 100)} % de los mensajes` },
+        { t: 'Costo por mensaje', v: x.costo === null ? '—' : d(x.costo), c: '#d98b1f', sub: x.costo !== null && otro.costo !== null ? `${TIPOS_PAUTA[otro.k]}: ${d(otro.costo)}` : 'pocos datos' },
+        { t: 'Leads (estimado)', v: x.leads === null ? '—' : numero(Math.round(x.leads)), c: '#d6589b', sub: x.leads ? `${d(x.g / x.leads)} por lead` : x.leads === null ? 'por conectar' : 'sin leads' },
+        { t: 'Campañas', v: numero(x.n), c: '#7fb0f0' },
+      ],
+      bloques: [
+        { t: 'Costo por mensaje de cada campaña', grafica: 'meta', meta, metaTxt: meta ? d(meta) : '', ancho: true, vacio: 'Sin campañas', filas: l.filter((a) => a.mensajes).sort((a, b) => a.gastado / a.mensajes - b.gastado / b.mensajes)
+          .map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: d(a.gastado / a.mensajes), n: a.gastado / a.mensajes, c: meta && a.gastado / a.mensajes <= meta ? '#18935f' : '#d98b1f', sub: `${MARCAS[a.marca]?.corto ?? 'Sin página'} · ${numero(a.mensajes)} mensajes`, ir: campanaIr(a) })) },
+        { t: 'Inversión por marca', grafica: 'dona', centro: d(x.g), centroSub: 'inversión', filas: porMarca.map(([m, g]) => ({ l: MARCAS[m]?.corto ?? 'Sin página', v: `${d(g)} · ${Math.round((g / Math.max(1, x.g)) * 100)} %`, n: g, c: MARCAS[m]?.color ?? COLOR_TIPO[x.k] })) },
+        { t: 'Mensajes por campaña', grafica: 'columnas', filas: [...l].sort((a, b) => b.mensajes - a.mensajes).slice(0, 8).map((a) => ({ l: nombreCampana(a.campana), v: numero(a.mensajes), n: a.mensajes, c: COLOR_TIPO[x.k], ir: campanaIr(a) })) },
+        { t: 'Sus campañas', grafica: 'pubs', cabecera: 'Campaña', ancho: true, columnas: ['Inversión', 'Mensajes', 'Leads'], filas: [...l].sort((a, b) => b.gastado - a.gastado).map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, n: a.gastado, c: COLOR_TIPO[x.k],
+          sub: `${MARCAS[a.marca]?.corto ?? 'Sin página'} · ${costoTxt(a)}`, cols: [d(a.gastado), numero(a.mensajes), leadsDe(a) === null ? '—' : numero(Math.round(leadsDe(a)))], ir: campanaIr(a) })) },
+      ],
+      nota: notaTipo,
+    }
+  }
+  const detalleFila = (f) => {
+    const valor = { 'Inversión': (a) => a.gastado, 'Mensajes': (a) => a.mensajes, 'Costo por mensaje': (a) => (a.mensajes ? a.gastado / a.mensajes : null),
+      'Leads (estimado)': (a) => leadsDe(a), 'Costo por lead': (a) => { const n = leadsDe(a); return n ? a.gastado / n : null } }[f.t]
+    const lista = campanas.filter((a) => a.tipo && valor(a) !== null && valor(a) !== undefined).sort((a, b) => (f.menor ? valor(a) - valor(b) : valor(b) - valor(a)))
+    return {
+      etiqueta: 'Pautas normales vs ADS', titulo: f.t, chips: [mes ? nombreMes(mes) : null, f.menor ? 'menor es mejor' : null], ancho: true,
+      kpis: [P, A].map((x) => ({ t: TIPOS_PAUTA[x.k], v: (x.k === 'pauta' ? f.vP : f.vA) === null ? '—' : f.fmt(x.k === 'pauta' ? f.vP : f.vA), c: COLOR_TIPO[x.k] })),
+      bloques: [
+        ...(f.neutro || !f.menor ? [{ t: 'Reparto entre los dos tipos', grafica: 'dona', centro: f.fmt((f.vP ?? 0) + (f.vA ?? 0)), centroSub: f.t.toLowerCase(),
+          filas: [P, A].map((x) => { const v = (x.k === 'pauta' ? f.vP : f.vA) ?? 0; return { l: TIPOS_PAUTA[x.k], v: `${f.fmt(v)} · ${Math.round((v / Math.max(1e-9, (f.vP ?? 0) + (f.vA ?? 0))) * 100)} %`, n: v, c: COLOR_TIPO[x.k] } }) }] : []),
+        { t: `${f.t} por campaña`, ...(f.t === 'Costo por mensaje' ? { grafica: 'meta', meta, metaTxt: meta ? d(meta) : '' } : {}), ancho: !(f.neutro || !f.menor), vacio: 'Sin datos', filas: lista.map((a) => ({ l: nombreCampana(a.campana), tip: a.campana, v: f.fmt(valor(a)), n: valor(a), c: COLOR_TIPO[a.tipo],
+          sub: `${TIPOS_PAUTA[a.tipo]} · ${MARCAS[a.marca]?.corto ?? 'Sin página'}`, ir: campanaIr(a) })) },
+      ],
+      nota: notaTipo,
+    }
+  }
   return <TarjetaCompacta color={COLOR_TIPO.ads} icono={<Target size={15} />} titulo="Pautas normales vs ADS" sub="La pauta del mes separada por cómo se creó · usá el filtro Tipo para ver solo una" lectura={lectura}>
     {/* Cara a cara (16/12/2026, David: «más profesional»): a los lados cada tipo con su costo por mensaje y su parte de
         la inversión; al centro, métrica por métrica, quién gana (en costo gana el más bajo). */}
@@ -62,7 +109,7 @@ function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe }) {
           {filas.map((f) => {
             const gana = f.neutro || f.vP === null || f.vA === null || f.vP === f.vA ? null : (f.menor ? f.vP < f.vA : f.vP > f.vA) ? 'pauta' : 'ads'
             const top = Math.max(f.vP ?? 0, f.vA ?? 0) || 1
-            return <div key={f.t} className="mkv2-tipo-fila">
+            return <div key={f.t} className="mkv2-tipo-fila mkv2-redes-clic" {...clicDetalle(abrir, () => detalleFila(f))} data-tip={`${f.t}: clic para verla campaña por campaña`}>
               <span className={`mkv2-tipo-val ${gana === 'pauta' ? 'is-gana' : ''}`} style={{ '--c': COLOR_TIPO.pauta }}>{gana === 'pauta' && '👑 '}{f.vP === null ? '—' : f.fmt(f.vP)}</span>
               <span className="mkv2-tipo-medio">
                 <span className="mkv2-tipo-bar is-izq"><i style={{ width: `${((f.vP ?? 0) / top) * 100}%`, background: COLOR_TIPO.pauta, opacity: gana === 'ads' ? 0.45 : 1 }} /></span>
@@ -73,7 +120,7 @@ function TarjetaPautaAds({ campanas, d, meta, est, leadsEstDe }) {
             </div>
           })}
         </div>
-        : <div key={x.k} className={`mkv2-tipo-heroe ${i === 2 ? 'is-der' : ''} ${ganador === x.k ? 'is-ganador' : ''}`} style={{ '--c': COLOR_TIPO[x.k], '--p': `${(x.g / G) * 100}` }}>
+        : <div key={x.k} {...clicDetalle(abrir, () => detalleTipo(x))} data-tip={`${TIPOS_PAUTA[x.k]}: clic para ver sus campañas`} className={`mkv2-tipo-heroe mkv2-redes-clic ${i === 2 ? 'is-der' : ''} ${ganador === x.k ? 'is-ganador' : ''}`} style={{ '--c': COLOR_TIPO[x.k], '--p': `${(x.g / G) * 100}` }}>
           <div className="mkv2-tipo-anillo" data-tip={`${Math.round((x.g / G) * 100)} % de la inversión del mes`}><b>{Math.round((x.g / G) * 100)}%</b><small>de la inversión</small></div>
           <div className="mkv2-tipo-heroe-txt">
             <span className="mkv2-tipo-chip">{TIPOS_PAUTA[x.k]}{ganador === x.k && <em>más rentable</em>}</span>
@@ -377,10 +424,12 @@ export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
   const { moneda, campanas, otras } = monedaPrincipal(todos.filter(deTipo))
   const k = indicadoresAnuncios(campanas)
   const d = (v) => dinero(v, moneda)
-  const meta = META_COSTO_MENSAJE[moneda] ?? null
+  const tcGtq = tipoCambioGtq(datos.tiposCambio, datos.anuncios)
+  const metas = metasConQuetzales(META_COSTO_MENSAJE, tcGtq)
+  const meta = metas[moneda] ?? null
 
   // Detalle del mes elegido, con los mismos filtros de marca, país y red.
-  const dtBase = filtrarDetalle(det.detalle, filtros, PAIS_DE)
+  const dtBase = detalleDelPais(filtrarDetalle(det.detalle, filtros, PAIS_DE), filtros.pais, tcGtq)
   const dt = dtBase && filtros.tipo ? { ...dtBase, segmentos: dtBase.segmentos.filter(deTipo), presupuestos: dtBase.presupuestos.filter(deTipo) } : dtBase
   const monedaDet = dt?.moneda ?? moneda
   const dd = (v) => dinero(v, monedaDet)
@@ -407,7 +456,7 @@ export function AnunciosVista({ datos, filtros, det, leadsRedes = null }) {
   // Texto de la publicación promocionada: el de la creatividad o, si es una publicación existente, su título.
   const textoDe = (a) => a.texto || (a.publicacion ? datos.publicaciones.find((p) => p.id === `fb-${a.publicacion}`)?.titulo : null) || null
   // Ventana de una campaña: la completa (Presupuestos) si el detalle del mes la trae; si no, la sencilla.
-  const metaDet = META_COSTO_MENSAJE[monedaDet] ?? null
+  const metaDet = metas[monedaDet] ?? null
   const mesAnt = datos.meses[datos.meses.indexOf(filtros.mes) + 1]
   const costoAnterior = (campanaId, marca) => {
     const q = datos.anuncios.filter((a) => a.mes === mesAnt && !a.reclutamiento && String(a.id).split('-')[1] === String(campanaId) && (a.marca || '') === (marca || ''))
@@ -467,7 +516,7 @@ Clic para ver el detalle` : leadsRedes?.error || 'Leads de Prospekt por conectar
       <TarjetaRedes titulo="Inversión" color="#5b6b84" valor={d(k.gastado)} sub={`${numero(new Set(campanas.map((c) => c.campana)).size)} campañas`} tip={`Gasto total en ${moneda} (sin reclutamiento) · clic para ver el detalle`} onClick={() => abrir(porCampana(`Inversión · ${d(k.gastado)}`, 'gastado', d))} />
     </div>
 
-    {!filtros.tipo && campanas.some((a) => a.tipo) && <TarjetaPautaAds campanas={campanas} d={d} meta={meta} est={est} leadsEstDe={leadsEstDe} />}
+    {!filtros.tipo && campanas.some((a) => a.tipo) && <TarjetaPautaAds campanas={campanas} d={d} meta={meta} est={est} leadsEstDe={leadsEstDe} abrir={abrir} mes={filtros.mes} />}
 
     <div className="mkv2-redes-tres mkv2-redes-fila-ads mkv2-tc-fila">
       <TarjetaPresupuestos pres={pres} moneda={monedaDet} meta={metaDet} textoDe={textoDe} alAbrir={abrirCampana} abrir={abrir}

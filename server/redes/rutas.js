@@ -203,6 +203,8 @@ async function leerAnuncios(cuentas, since, until, op) {
   const unicas = [...new Map(cuentas.filter((c) => c.red === 'ads').map((c) => [c.id, c])).values()]
   // Marcas con al menos un anuncio en las cuentas conectadas (de cualquier mes): para decir «no tiene anuncios».
   const marcasConAnuncios = new Set()
+  // Quetzales por US$ de cada moneda convertida (17/12/2026): la pantalla muestra lo de Guatemala en Q (pedido de David).
+  const tiposCambio = {}
   const r = await porCuenta(unicas, async (c) => {
     const [cuenta, campanas, ads, insights] = await Promise.all([
       llamarMeta(`/act_${c.id}`, { fields: 'name,currency' }, op),
@@ -218,10 +220,11 @@ async function leerAnuncios(cuentas, since, until, op) {
     // original para mostrar «Q … · US$ …». Así las dos cuentas se suman en US$.
     const moneda = String(cuenta.currency ?? '').toUpperCase() || 'USD'
     const tc = tipoCambio(moneda, op.env) ?? 1
+    if (tc !== 1) tiposCambio[moneda] = tc
     return anunciosPorPagina({ insights: filasEnUsd(insights, tc), ads, campanas: filasEnUsd(campanas, tc), cuentaAds: tc === 1 ? cuenta : { ...cuenta, currency: 'USD' }, marcaDe, paisDe, esReclutamiento })
       .map((x) => conOriginal(x, moneda, tc))
   })
-  return { ...r, extra: { marcasConAnuncios: [...marcasConAnuncios].sort() } }
+  return { ...r, extra: { marcasConAnuncios: [...marcasConAnuncios].sort(), tiposCambio } }
 }
 
 // Copia de la parte ya cerrada del año (enero → mes pasado): 24 h.

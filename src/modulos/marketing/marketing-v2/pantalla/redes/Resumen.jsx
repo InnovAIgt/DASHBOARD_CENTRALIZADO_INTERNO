@@ -11,6 +11,7 @@ import {
 import { detalleCampana, detalleCostoLead, detalleIndicador, detalleMarca, detallePublicacion } from '../../datos/redesDetalle.js'
 import { detalleAlcance, detalleLeads, detalleNoCalificados, detallePauta, detallePublicaciones } from '../../datos/detalleGraficas.js'
 import { costoPorLead, enProceso, esCerrado, leadsDelMes, leadsPorMarca, resumenLeadsRedes, TEXTO_CERRADOS } from '../../datos/redesLeads.js'
+import { dineroDePais, metasConQuetzales, tipoCambioGtq } from '../../datos/monedaPais.js'
 import { diaDeCorte, loImportante, META_COSTO_MENSAJE, mismoPeriodo, pautaPorCampana, programadoVsPublicado, topPublicaciones, variacion } from '../../datos/redesVista.js'
 import { COLOR_MAILING, COLOR_SEMAFORO, Numero, Tarjeta } from '../mailing/piezas.jsx'
 import { clicDetalle, useDetalle } from './Detalle.jsx'
@@ -128,7 +129,7 @@ export function TablaHechasMeta({ items, mes, hoy, marcas, filtros, leads, alAbr
 }
 
 /** Bloque «Leads de Redes»: del post al cliente (embudo) y leads del mes. */
-function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items, filtros, verAlcance, verMensajes }) {
+function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items, filtros, verAlcance, verMensajes, tcGtq = null }) {
   const r = leads.listos ? resumenLeadsRedes(leads.delMes) : null
   const pasos = [
     { k: 'Alcance', sub: 'vieron el contenido', v: alcance ?? 0, c: '#2fb8c4', fuente: 'Meta', ver: verAlcance },
@@ -229,7 +230,7 @@ function LeadsDeRedes({ leads, alcance, mensajes, anuncios, moneda, abrir, items
               <div className="mkv2-redes-mini-kpi mkv2-redes-clic" style={{ '--c': '#3fcf8e' }} {...clicDetalle(abrir, () => detalleLeads(c.lista, `Leads calificados · ${c.nombre}`, items))}>
                 <small>Calificados</small><b style={{ color: '#3fcf8e' }}>{numero(c.total)}</b><span>{numero(c.cerrados)} cerrados · {numero(c.proceso)} en proceso</span></div>
               <div className="mkv2-redes-mini-kpi" style={{ '--c': '#e5484d' }}><small>No calificados</small><b style={{ color: '#ff7b7f' }}>{c.noCal === null ? '—' : numero(c.noCal)}</b><span>todos los orígenes</span></div>
-              <div className="mkv2-redes-mini-kpi" style={{ '--c': '#f0c341' }}><small>Costo por calificado</small><b style={{ color: '#f0c341' }}>{c.costo === null ? '—' : dinero(c.costo, moneda)}</b><span>inversión del país ÷ sus calificados</span></div>
+              <div className="mkv2-redes-mini-kpi" style={{ '--c': '#f0c341' }}><small>Costo por calificado</small><b style={{ color: '#f0c341' }}>{c.costo === null ? '—' : filtros.pais ? dinero(c.costo, moneda) : dineroDePais(c.costo, c.pais, tcGtq)}</b><span>inversión del país ÷ sus calificados</span></div>
             </div>
             {[['Mensajes', c.mensajes, '#2fb8c4', 'Meta'], ['Calificados de Redes', c.total, ROSA, 'Prospekt'], ['En proceso', c.proceso, '#d9a520', 'Prospekt'], [TEXTO_CERRADOS, c.cerrados, '#18935f', 'Prospekt']].map(([t, v, col, f]) =>
               <div key={t} className="mkv2-redes-calidad2-fila"><span>{t} <em className={`is-${f === 'Meta' ? 'meta' : 'prospekt'}`}>{f}</em></span>
@@ -285,6 +286,9 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const tAnt = totalesAnuncios(anunciosAnt)
   const unaMoneda = t.porMoneda.length === 1 ? t.porMoneda[0] : null
   const moneda = unaMoneda?.moneda ?? 'USD'
+  // Cada país en su moneda (17/12/2026): meta en Q cuando se ve Guatemala; costos de un país en su moneda con «Todos».
+  const tcGtq = tipoCambioGtq(datos.tiposCambio, datos.anuncios)
+  const metasR = metasConQuetzales(META_COSTO_MENSAJE, tcGtq)
   const costoAnt = unaMoneda ? tAnt.porMoneda.find((m) => m.moneda === unaMoneda.moneda)?.costoMensaje ?? null : null
   const conPlan = caso !== 'C'
   const redes = filtros.red ? [filtros.red] : ['fb', 'ig']
@@ -316,7 +320,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
   const publicadas = base.filter((p) => p.estado === 'publicada')
   const verPubs = (pubs, titulo, extra = {}) => detallePublicaciones(pubs, { titulo, mes: filtros.mes, detalleDe: (p) => (p.estado === 'publicada' ? detalleDe(p) : detallePublicacion(p)), ...extra })
   const verAlcance = () => detalleAlcance({ cuentas, mes: filtros.mes, items: base, textoAnt, alcanceAnt: mcAnt?.alcanceDiario ?? null, detalleDe })
-  const verPauta = (campo) => detallePauta(campo, { anuncios, reclutamiento, moneda, mes: filtros.mes, metas: META_COSTO_MENSAJE })
+  const verPauta = (campo) => detallePauta(campo, { anuncios, reclutamiento, moneda, mes: filtros.mes, metas: metasR })
   const verDePais = (campo, pais, nombre) => {
     const pubs = publicadas.filter((p) => p.pais === pais)
     if (campo === 'leads') return detalleLeads(leads.delMes.filter((l) => l.pais === pais), `Leads calificados · ${nombre}`, base)
@@ -372,7 +376,7 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
     </div>
 
     <LeadsDeRedes leads={leads} alcance={mc?.alcanceDiario} mensajes={t.mensajes} anuncios={unaMoneda ? anuncios.filter((a) => a.moneda === unaMoneda.moneda) : anuncios} moneda={moneda} abrir={abrir} items={base} filtros={f}
-      verAlcance={verAlcance} verMensajes={() => verPauta('mensajes')} />
+      verAlcance={verAlcance} verMensajes={() => verPauta('mensajes')} tcGtq={tcGtq} />
 
     <h2 className="mkv2-redes-seccion">Contenido</h2>
     <div className="mkv2-redes-tres">
@@ -467,9 +471,9 @@ export function ResumenRedes({ datos, items, filtros, filtrar, irA, caso, leadsR
       </Tarjeta>
       <Tarjeta titulo="Pauta: costo por mensaje" sub="Gasto ÷ mensajes por campaña · meta por confirmar · clic para ver el detalle" className="mkv2-redes-baja">
         {pauta.length
-          ? <BarrasCosto meta={META_COSTO_MENSAJE[moneda] ?? null} formato={(v) => dinero(v, moneda)} colorDe={(x) => (x.semaforo ? colorSem(x.semaforo) : COLOR_MAILING.gris)}
+          ? <BarrasCosto meta={metasR[moneda] ?? null} formato={(v) => dinero(v, moneda)} colorDe={(x) => (x.semaforo ? colorSem(x.semaforo) : COLOR_MAILING.gris)}
             filas={pauta.map((a) => ({ id: a.id, nombre: nombreCampana(a.campana), tip: a.campana, sub: `${MARCAS[a.marca]?.corto ?? 'Sin página'} · ${numero(a.mensajes)} mensajes · ${dinero(a.gastado, a.moneda)}`,
-              costo: a.costoMensaje, pocos: a.pocos, semaforo: a.semaforo, onClick: () => abrir(detalleCampana(a, { meta: META_COSTO_MENSAJE[a.moneda] })) }))} />
+              costo: a.costoMensaje, pocos: a.pocos, semaforo: a.semaforo, onClick: () => abrir(detalleCampana(a, { meta: metasR[a.moneda] })) }))} />
           : <p className="mkv2-redes-vacio is-gris">Sin campañas de marketing en este mes</p>}
         <p className="mkv2-nota">{tRec.campanas > 0 && <>Reclutamiento (aparte): {dineroPorMoneda(tRec.porMoneda, 'gastado')} en {numero(tRec.campanas)} {tRec.campanas === 1 ? 'campaña' : 'campañas'}. </>}
           {gtSinPauta && 'RED GT: sin pauta en este mes.'}</p>
