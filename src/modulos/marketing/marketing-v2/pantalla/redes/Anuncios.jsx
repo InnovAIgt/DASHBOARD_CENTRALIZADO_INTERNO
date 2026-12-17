@@ -168,8 +168,9 @@ function CuandoPublicar({ pubs, abrir }) {
   return <div className="mkv2-redes-cuando">
     <div className="mkv2-redes-recomendacion">
       <small>Recomendación para publicar</small>
-      {h.mejorDia && h.mejorFranja ? <><b>Publicar los {h.mejorDia.nombre}, de {hh(h.mejorFranja.desde)} a {hh(h.mejorFranja.hasta)}</b>
-        <span>Es cuando cada publicación recibe más interacciones en promedio. Calculado con {numero(h.total)} publicaciones del mes.</span></>
+      {/* Se recomienda la mejor combinación real (día y hora en que sí se publicó), no mejor día + mejor hora por separado. */}
+      {h.mejorCelda ? <><b>Publicar los {DIAS_LARGOS[h.mejorCelda.dia]}, de {hh(h.mejorCelda.desde)} a {hh(h.mejorCelda.hasta)}</b>
+        <span>Es el horario en que cada publicación recibió más interacciones en promedio. Calculado con {numero(h.total)} publicaciones del mes.</span></>
         : <><b>Aún no hay suficientes publicaciones este mes</b><span>Se necesita al menos {MIN_PUBLICACIONES} publicaciones en el mismo día u hora para comparar.</span></>}
     </div>
     <div className="mkv2-redes-mejores">
