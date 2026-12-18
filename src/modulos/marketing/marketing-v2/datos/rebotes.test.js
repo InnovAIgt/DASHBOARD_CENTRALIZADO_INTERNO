@@ -86,10 +86,13 @@ test('aviso dinámico: urgente, numeritos, plazo, una tarjeta por cliente y bot�
   const html = armarAviso({ ejecutivo: g.ejecutivo, personas: g.personas, ahora })
   assert.match(html, /Hola Ana 👋/)
   assert.match(html, /⚠ Urgente/, 'rebotó en 3 campañas')
-  assert.match(html, /Plazo: 24 horas/)
+  assert.match(html, /Tienes 1 día hábil para corregirlos/)
+  assert.match(html, /que corregir<\/b> de tu cartera de clientes/)
+  assert.doesNotMatch(html, /recibiendo las campañas/)
   assert.ok(html.includes(fechaLimite(24, ahora)))
   assert.match(fechaLimite(24, ahora), /miércoles, 16 de diciembre · 2:05/)
-  assert.match(html, /🏢 Empresa Inventada A/)
+  assert.match(html, /Empresa Inventada A/)
+  assert.match(html, /Rebotó en 3 campañas/)
   assert.ok(html.includes(`href="${ENLACE_CORREGIR}"`))
   assert.match(html, /Corregir ›/)
   assert.match(html, /Ir a corregir en el Store de clientes ›/)
@@ -102,9 +105,9 @@ test('aviso dinámico: urgente, numeritos, plazo, una tarjeta por cliente y bot�
 test('aviso: asunto en singular y plural; solo los correos marcados; todo escapado', () => {
   const { porCorregir } = resumenRebotes(FILAS)
   const g = ejecutivosConPersonas(porCorregir)
-  assert.equal(asuntoAviso(g.posible[0].personas), '1 correo de tus clientes por corregir · Plazo 24 horas')
+  assert.equal(asuntoAviso(g.posible[0].personas), '1 correo de tus clientes por corregir · Plazo 1 día hábil')
   const dos = [...g.exacta[0].personas, ...g.posible[0].personas]
-  assert.equal(asuntoAviso(dos), 'URGENTE · 2 correos de tus clientes por corregir · Plazo 24 horas')
+  assert.equal(asuntoAviso(dos), 'URGENTE · 2 correos de tus clientes por corregir · Plazo 1 día hábil')
   assert.deepEqual(cuentasAviso(g.posible[0].personas), { total: 1, noExiste: 0, dominio: 1, clientes: 1, urgente: false, posible: true })
   assert.match(armarAviso({ ejecutivo: 'Bruno', personas: g.posible[0].personas }), /posible cliente por dominio/)
   const malo = [{ ...g.exacta[0].personas[0], correo: '<b>x</b>@example.com' }]
@@ -258,8 +261,9 @@ test('cumplimiento por ejecutivo: corregidos ÷ (corregidos + pendientes + avisa
   const c = cumplimientoEjecutivo(g, corregidos)
   assert.deepEqual([c.corregidos, c.abiertos, c.total, c.porcentaje, c.tono, c.aTiempo], [2, 3, 5, 40, 'rojo', null])
   assert.equal(textoCumplimiento(c), 'Cumplimiento 40 % · 2 de 5 corregidos')
-  // Con registro de avisos: c1 avisado 5 h antes (a tiempo), c2 avisado 30 h antes (tarde con plazo de 24 h).
-  const avisados = new Map([['c1@inventado.test', '2026-12-15T05:00:00Z'], ['c2@inventado.test', '2026-12-14T06:00:00Z']])
+  // Con registro de avisos (plazo 1 día hábil): c1 avisado el lunes 14 a las 9:00 y corregido el martes 15 a las 4:00
+  // (a tiempo); c2 avisado el jueves 10 a las 9:00 (vencía el viernes 11) y corregido el martes 15 (tarde).
+  const avisados = new Map([['c1@inventado.test', '2026-12-14T15:00:00Z'], ['c2@inventado.test', '2026-12-10T15:00:00Z']])
   assert.equal(cumplimientoEjecutivo(g, corregidos, avisados).aTiempo, 1)
   assert.match(textoCumplimiento(cumplimientoEjecutivo(g, corregidos, avisados)), /a tiempo: 1$/)
   // Tonos y orden (el más bajo primero).

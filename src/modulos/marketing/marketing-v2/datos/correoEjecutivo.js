@@ -9,6 +9,9 @@ import { empresasDe } from './calculos.js'
 import { campanaEnCorreo, columnasCampana } from './campana.js'
 
 export const ENLACE_CORREGIR = 'https://cumplimientoclientes-88n2.onrender.com'
+/** Logo de RED en los correos (18/12/2026, Keily): imagen pública del portal en Vercel (public/assets/img). Los
+ * correos no pueden llevar imágenes de la compu: tiene que estar en internet. Sale cuando la rama esté en producción. */
+export const LOGO_CORREO = 'https://dashboardcentralizadointerno.vercel.app/assets/img/logo-red-correo.png'
 export const SIN_IDENTIFICAR = 'Sin identificar'
 export const PLAZO = `${HORAS_PLAZO} horas`
 
@@ -130,7 +133,7 @@ export function htmlCorreo(grupo) {
  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6"><tr><td align="center" style="padding:26px 12px">
  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;border-collapse:separate">
   <tr><td bgcolor="#c8102e" style="background:#c8102e;background-image:linear-gradient(135deg,#b3263a,#d32f45 55%,#e2556a);padding:26px 28px 22px;color:#ffffff">
-   <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:30px;height:30px;background:#ffffff;border-radius:8px;text-align:center;color:#c8102e;font-weight:900;font-size:14px">R</td><td style="padding-left:10px;font-size:13px;font-weight:800;letter-spacing:1px;color:#ffffff">RED INTELFON · CONTROL DE CALIDAD</td></tr></table>
+   <table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="36" style="width:36px"><img src="${LOGO_CORREO}" width="36" height="36" alt="RED" style="display:block;width:36px;height:36px;border:0;outline:none;text-decoration:none"></td><td style="padding-left:10px;font-size:13px;font-weight:800;letter-spacing:1px;color:#ffffff">RED INTELFON · CONTROL DE CALIDAD</td></tr></table>
    <div style="font-size:24px;font-weight:800;margin-top:16px;line-height:1.2">${titulo}</div>
    <div style="font-size:14px;opacity:.92;margin-top:4px">Direcciones de tu cartera que rebotaron en las últimas campañas</div>
   </td></tr>

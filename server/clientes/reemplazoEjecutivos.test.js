@@ -55,6 +55,7 @@ test('en modo activo, sin correo en el reemplazo → «Falta el correo del ejecu
   const r = await enviarUno({
     config: configAvisos({ MAILING_AVISOS_MODO: 'activo', MAILING_AVISOS_REMITENTE: 'marketing@example.org', MAILING_AVISOS_CC: 'copia@example.org' }),
     grupo, enviadoPor: 'Prueba', enviar: async () => { enviados += 1 }, registro: { leer: async () => [], guardar: async () => {} },
+    ahora: Date.parse('2026-12-15T15:00:00Z'), // martes 9:00 en Guatemala (día hábil)
   })
   assert.equal(r.status, 409)
   assert.equal(r.error, 'Falta el correo del ejecutivo')
@@ -143,4 +144,19 @@ test('Alexandra no aparece en NINGÚN resultado: exacta, posible por dominio, si
   const todo = JSON.stringify({ contactos: contactos.map(({ contacto, ...x }) => x), historial, cartera, filas, r, g, leads })
   assert.ok(!ALEXANDRA.test(todo), 'el nombre, el usuario o el correo de Alexandra salieron en algún resultado')
   vaciarCacheCumplimiento()
+})
+
+test('correo fijo: solo cuando el Store no trae correo del ejecutivo', async () => {
+  const { aplicarReemplazoFilas: aplicar, correoFijoDe: fijo } = await import('./reemplazoEjecutivos.js')
+  const correos = [{ nombre: 'Ejecutiva Inventada Pérez', correo: 'EINVENTADA@ejemplo.com ' }]
+  assert.equal(fijo('ejecutiva inventada perez', correos), 'einventada@ejemplo.com')
+  assert.equal(fijo('Otra Persona', correos), '')
+  const [sinCorreo, conCorreo, otro] = aplicar([
+    { ejecutivo: 'Ejecutiva Inventada Pérez', correo_ejecutivo: null },
+    { ejecutivo: 'Ejecutiva Inventada Pérez', correo_ejecutivo: 'store@ejemplo.com' },
+    { ejecutivo: 'Otra Persona', correo_ejecutivo: '' },
+  ], [], correos)
+  assert.equal(sinCorreo.correo_ejecutivo, 'einventada@ejemplo.com')
+  assert.equal(conCorreo.correo_ejecutivo, 'store@ejemplo.com')
+  assert.equal(otro.correo_ejecutivo, '')
 })

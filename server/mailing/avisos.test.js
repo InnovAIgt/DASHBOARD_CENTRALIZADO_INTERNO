@@ -162,3 +162,14 @@ test('programado (cron): sin CRON_SECRET → 401; apagado o sin MAILING_AVISOS_P
   assert.equal(JSON.parse(r.body).enviados, 1, 'máximo 1 por ejecución')
   assert.ok(enviados.every((m) => m.to.length === 1 && m.to[0] === 'pruebas@example.org'))
 })
+
+test('ACTIVO: no envía en fin de semana, feriado ni fuera de 8 a. m. a 6 p. m. (días hábiles, 18/12/2026)', async () => {
+  const { enviados, enviar } = envioFalso()
+  const env = { ...BASE, MAILING_AVISOS_MODO: 'activo' }
+  for (const [cuando, texto] of [['2026-12-19T16:00:00Z', 'sábado'], ['2026-12-25T16:00:00Z', 'Navidad'], ['2026-12-15T00:30:00Z', 'lunes 6:30 p. m.'], ['2026-12-15T13:00:00Z', 'martes 7:00 a. m.']]) {
+    const r = await responderAvisos({ method: 'POST', body: { permiso: firmarPermiso('Keily Prueba', CLAVE, Date.parse(cuando)), ejecutivo: 'Ana Ejemplo', tipo: 'exacta', correos: ['uno@example.com'] }, env, ahora: Date.parse(cuando), cargar, enviar, registro: registroFalso() })
+    assert.equal(r.status, 409, texto)
+    assert.match(JSON.parse(r.body).error, /no se env[ií]an correos|se envían de 8/, texto)
+  }
+  assert.equal(enviados.length, 0)
+})
