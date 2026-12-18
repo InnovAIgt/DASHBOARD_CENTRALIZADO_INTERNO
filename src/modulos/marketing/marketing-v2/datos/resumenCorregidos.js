@@ -7,7 +7,7 @@
 import { esc } from './avisoCorreo.js'
 import { HORAS_PLAZO } from './plazo.js'
 import { aCsv } from './csv.js'
-import { iniciales } from './correoEjecutivo.js'
+import { iniciales, LOGO_CORREO } from './correoEjecutivo.js'
 import { COLUMNAS_BREVO, mesGuatemala } from './rebotes.js'
 import { urlVista } from './vistaInicial.js'
 
@@ -102,8 +102,9 @@ export function armarResumen(d) {
 <table role="presentation" width="620" cellpadding="0" cellspacing="0" border="0" style="max-width:620px;width:100%">
  <tr><td bgcolor="#1a1d27" style="background:#1a1d27;border-radius:18px 18px 0 0;padding:22px 28px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-   <td><span style="display:inline-block;background:#c43c50;color:#ffffff;font:900 15px ${F};letter-spacing:1px;border-radius:8px;padding:5px 10px">RED</span>
-    <span style="font:600 12px ${F};color:#b7bbc6;padding-left:10px">Marketing · Resumen del día</span></td>
+   <td><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td width="44" style="width:44px"><img src="${LOGO_CORREO}" width="44" height="44" alt="RED" style="display:block;width:44px;height:44px;border:0;outline:none;text-decoration:none"></td>
+    <td style="padding-left:10px;font:800 14px ${F};color:#ffffff">RED Intelfon<div style="font:600 11.5px ${F};color:#b7bbc6">Marketing · Resumen del día</div></td></tr></table></td>
    <td align="right" style="font:600 12px ${F};color:#b7bbc6">${esc(fecha)}</td></tr></table>
   <div style="font:800 26px/1.2 ${F};color:#ffffff;padding-top:22px">✅ ${n} ${s(n, 'correo corregido', 'correos corregidos')} hoy</div>
   <div style="font:15px/1.5 ${F};color:#d4d7e0;padding-top:8px">Los ejecutivos actualizaron estos correos en el Store de clientes. <b style="color:#ffffff">Actualízalos en las listas de Brevo</b> antes de la próxima campaña para que ya no reboten.</div>

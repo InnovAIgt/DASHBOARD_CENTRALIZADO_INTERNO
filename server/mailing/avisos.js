@@ -23,6 +23,7 @@
  * MAILING_AVISOS_DIAS_SIN_REPETIR días (7); máximo MAILING_AVISOS_MAX_POR_EJECUCION avisos por ejecución (10).
  * Las pruebas usan una función de envío FALSA: nunca se llama a Brevo.
  */
+import { puedeEnviar } from '../../src/modulos/marketing/marketing-v2/datos/diasHabiles.js'
 import { cruzarFilas, indiceCumplimiento } from '../clientes/cruce.js'
 import { historialCorreosCumplimiento } from '../clientes/cumplimiento.js'
 import { aplicarCorrecciones, correosDeEjecutivos } from './corregidos.js'
@@ -141,6 +142,12 @@ export const crearEnvioPorDefecto = async (env) => (await import('./smtpBrevo.js
  */
 export async function enviarUno({ config, grupo, correos = null, enviadoPor, origen = 'manual', tipo = 'aviso', enviar, registro = REGISTRO, env = process.env, fetchFn = fetch, ahora = Date.now() }) {
   if (config.modo === 'apagado') return { status: 403, error: TEXTO_APAGADO }
+  // Días hábiles (18/12/2026): en modo activo no se envía a un ejecutivo en fin de semana, feriado de su país ni
+  // después de las 6 p. m. (en «prueba» sí, porque solo le llega a Marketing).
+  if (config.modo === 'activo') {
+    const hoy = puedeEnviar(ahora, grupo?.paises?.[0])
+    if (!hoy.ok) return { status: 409, error: hoy.motivo }
+  }
   const pedidos = correos ? new Set(correos.map((c) => String(c).trim().toLowerCase())) : null
   let personas = pedidos ? grupo.personas.filter((p) => pedidos.has(String(p.correo).toLowerCase())) : [...grupo.personas]
   let omitidos = 0

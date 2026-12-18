@@ -15,6 +15,7 @@
  * Las pruebas usan una función de envío FALSA: nunca se llama a Brevo.
  */
 import { cronAutorizado } from '../mktMantener.js'
+import { avisoVencido, puedeEnviar } from '../../src/modulos/marketing/marketing-v2/datos/diasHabiles.js'
 import { armarResumen, asuntoResumen, csvResumen, datosResumen, diaGuatemala, textoResumen } from '../../src/modulos/marketing/marketing-v2/datos/resumenCorregidos.js'
 import { HORAS_PLAZO } from '../../src/modulos/marketing/marketing-v2/datos/avisoCorreo.js'
 import {
@@ -47,7 +48,7 @@ async function leerRegistro(ejecutivos, { registro, env, fetchFn, ahora }) {
  * pendientes. Devuelve Map ejecutivo → Set de correos.
  */
 export function vencidosPorEjecutivo(grupos, filasRegistro, ahora = Date.now(), horas = HORAS_PLAZO) {
-  const limite = ahora - horas * 3_600_000
+  // Plazo de 1 día hábil (18/12/2026), con los feriados del país del ejecutivo (`horas` queda por compatibilidad).
   const out = new Map()
   for (const g of grupos) {
     const ultimo = new Map()
@@ -59,7 +60,8 @@ export function vencidosPorEjecutivo(grupos, filasRegistro, ahora = Date.now(), 
         if (!ultimo.has(k) || t > ultimo.get(k)) ultimo.set(k, t)
       }
     }
-    const vencidos = new Set(g.personas.map((p) => String(p.correo).toLowerCase()).filter((c) => ultimo.has(c) && ultimo.get(c) <= limite))
+    const pais = g.paises?.[0]
+    const vencidos = new Set(g.personas.map((p) => String(p.correo).toLowerCase()).filter((c) => ultimo.has(c) && avisoVencido(ultimo.get(c), ahora, pais)))
     if (vencidos.size) out.set(g.ejecutivo, vencidos)
   }
   return out
@@ -147,6 +149,7 @@ export async function responderResumenDiario({ method, headers = {}, env = proce
     if (!d.corregidos.length) salida.resumen = { enviado: false, motivo: 'Hoy no hubo correcciones.' }
     else if (config.modo === 'activo' && !filasRegistro) salida.resumen = { enviado: false, motivo: 'Sin registro de avisos (SQL 006 y 007): en modo activo no se envía.' }
     else if (yaHoy) salida.resumen = { enviado: false, motivo: 'El resumen de hoy ya se envió.' }
+    else if (!puedeEnviar(ahora, 'GT').ok) salida.resumen = { enviado: false, motivo: puedeEnviar(ahora, 'GT').motivo }
     else {
       let correo
       try { correo = prepararResumen({ config, datos: d }) } catch (err) { return respuesta(err.status ?? 400, { error: err.message }) }

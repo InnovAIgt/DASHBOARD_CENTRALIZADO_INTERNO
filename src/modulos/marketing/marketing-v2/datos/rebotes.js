@@ -5,6 +5,7 @@
 // Solo cálculos con las filas de /api/marketing/mailing/detalle (correo + campaña); no cambia los totales de Brevo.
 // Desde el 15/12/2026 también los ESTADOS (pendiente, avisado, corregido, confirmado, quitado) con «correccion»,
 // que el servidor calcula leyendo el Store (server/mailing/corregidos.js).
+import { avisoVencido, venceAviso } from './diasHabiles.js'
 import { empresasDe } from './calculos.js'
 import { HORAS_PLAZO } from './plazo.js'
 
@@ -136,7 +137,7 @@ export function estadoPersona(p, avisados = new Map(), ahora = Date.now()) {
   const nota = c?.estado === 'nuevo_reboto' ? `Se cambió por ${c.nuevo} el ${diaMes(c.fecha)}, pero el correo nuevo también rebotó.` : null
   const aviso = avisados.get(clave(p.correo))
   if (aviso) {
-    const vencido = ahora - Date.parse(aviso) > HORAS_PLAZO_AVISO * 3_600_000
+    const vencido = avisoVencido(aviso, ahora, p.empresas?.[0]?.pais) // 1 día hábil (18/12/2026)
     return vencido ? { clave: 'pendiente', vencido: true, avisado: aviso, nota } : { clave: 'avisado', fecha: aviso, nota }
   }
   return { clave: 'pendiente', nota }
@@ -288,7 +289,7 @@ export function cumplimientoEjecutivo(g, corregidos = [], avisados = new Map()) 
   const aTiempo = conAviso.length
     ? conAviso.filter((p) => {
       const a = Date.parse(avisados.get(clave(p.correo))); const f = Date.parse(p.correccion?.fecha)
-      return Number.isFinite(a) && Number.isFinite(f) && f - a <= HORAS_PLAZO * 3_600_000
+      return Number.isFinite(a) && Number.isFinite(f) && f >= a && f <= venceAviso(a, p.empresas?.[0]?.pais)
     }).length
     : null
   return { corregidos: suyos.length, abiertos, total, porcentaje, tono, aTiempo }

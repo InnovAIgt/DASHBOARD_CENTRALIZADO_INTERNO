@@ -12,6 +12,15 @@ window.MANUALES_DE_USO = {
         'Detectar a quién hay que darle seguimiento («Ejecutivos que requieren atención»).',
         'Sacar un PDF, Excel o CSV con los filtros que elegiste.',
       ] },
+      { titulo: 'Conceptos clave', items: [
+        '**Alta:** un anexo (servicio contratado) que ya quedó registrado.',
+        '**En proceso:** un anexo radicado que todavía no se vuelve alta.',
+        '**Radicadas:** altas + en proceso. Es el número que se compara con la meta.',
+        '**Nueva / Adición:** alta de un cliente nuevo, o servicio que se le suma a un cliente que ya tenía.',
+        '**Unidades:** equipos entregados. Un anexo puede llevar varios equipos.',
+        '**Valor mensual de servicios:** lo que pagan al mes los servicios de esas altas.',
+        '**Fecha de corte:** hasta qué día y hora llegan los datos.',
+      ] },
       { titulo: 'Indicadores', items: [
         '**Altas:** anexos ya registrados. **En proceso:** los que van en camino. **Radicadas:** altas + en proceso.',
         '**Unidades (equipos), Clientes, Valor mensual de servicios y % altas nuevas.**',
@@ -48,6 +57,14 @@ window.MANUALES_DE_USO = {
         'Ver en qué etapa se están atrasando y qué categorías acumulan más casos.',
         'Revisar caso por caso y exportar la lista.',
       ] },
+      { titulo: 'Conceptos clave', items: [
+        '**SLA global:** el plazo total para resolver el reclamo, desde que se creó.',
+        '**SLA de etapa:** el plazo de cada paso del reclamo (cada área tiene su tiempo).',
+        '**Vencido solo por etapa:** un paso se atrasó, pero el reclamo sigue dentro del plazo total.',
+        '**Backlog:** los reclamos abiertos que se van acumulando sin resolver.',
+        '**Antigüedad:** cuántos días lleva abierto. **Días restantes:** cuánto le queda antes de vencer.',
+        '**Tiempo de resolución:** cuánto tardó en cerrarse un reclamo ya terminado.',
+      ] },
       { titulo: 'Indicadores', items: [
         '**Abiertos (total actual), En tiempo, Por vencer, Vencidas solo por etapa y Vencido por SLA global.**',
         '**Evolución semanal de casos** (últimas 12 semanas, al cierre de cada semana o por día de esta semana).',
@@ -81,6 +98,14 @@ window.MANUALES_DE_USO = {
         'Ver cuántas solicitudes hay y en qué estado van.',
         'Saber quién tiene solicitudes pendientes de aprobar: el **primer aprobador** (jefe inmediato) o el **segundo aprobador** (Recursos Humanos).',
         'Revisar el expediente de un empleado y las acciones con duración (horas y días).',
+      ] },
+      { titulo: 'Conceptos clave', items: [
+        '**Acción de personal:** una solicitud del colaborador: permiso, vacaciones, tiempo extra, etc.',
+        '**Primer aprobador:** el jefe inmediato; es el primero que la revisa.',
+        '**Segundo aprobador:** Recursos Humanos; la revisa después del jefe.',
+        '**Caducada:** se venció el plazo sin que nadie respondiera.',
+        '**Duración:** las horas o días que pide la acción.',
+        '**Líderes que ya no están:** jefes que salieron de la empresa; se ocultan salvo que marqués la casilla.',
       ] },
       { titulo: 'Indicadores', items: [
         '**Por estado:** pendientes, aprobadas, rechazadas y caducadas.',

@@ -1351,3 +1351,20 @@ Se **quedan**: `BREVO_API_KEY` (la usará Mailing) y `RED_API_KEY` (Flujo de ven
 - Piezas: public/assets/css/manual-uso.css (estilo compartido), public/assets/js/manual-uso.js + manuales.js
   (dashboards HTML), src/components/ManualUso.jsx + datos/manualesMarketing.js (portal). Solo texto fijo, sin datos.
 - Se hizo de cero en el repo (la versión del agente de Cursor no se subió a GitHub y queda descartada).
+- 18/12/2026 (rama manuales-conceptos, Keily: «está muy simple»): sección «Conceptos clave» (ícono de libro, color
+  turquesa) en los 5 manuales: en Mailing rebote duro, temporal, bloqueo, sin confirmación, apertura de Apple, correos
+  vs. personas y Pendiente → Corregido → Confirmado; en Redes alcance, pauta normal vs. ADS, mensaje, lead y tasa;
+  y los términos de Flash, Servicio al cliente y Acciones de personal.
+- 18/12/2026 (Keily): logo de RED (botón rojo) en el encabezado del aviso al ejecutivo y del resumen diario
+  (public/assets/img/logo-red-correo.png, publicado en dashboardcentralizadointerno.vercel.app; LOGO_CORREO en
+  datos/correoEjecutivo.js). Correos fijos de ejecutivos sin correo en Cumplimiento (CORREOS_EJECUTIVOS en
+  server/clientes/reemplazoEjecutivos.js): Cesar Renderos y Jorge Serrano; el del Store gana si algún día existe.
+- 18/12/2026 (Keily): DÍAS HÁBILES en los avisos (datos/diasHabiles.js + prueba). Hábil = lunes a viernes sin feriado;
+  feriados de GT (art. 127, con el traslado a lunes del Decreto 19-2018; 24 y 31 de diciembre medio día) y de SV
+  (art. 190, más 3 y 5 de agosto de San Salvador), cada ejecutivo con los de su país. El plazo es de 1 DÍA HÁBIL:
+  vence el siguiente día hábil a la misma hora (fecha límite del aviso, «Pendiente +24 h», «corregidos a tiempo» y
+  recordatorio); si el aviso quedó fuera de horario, cuenta desde las 8:00 del siguiente día hábil. En modo
+  activo no se envía nada en día no hábil ni fuera del horario de 8 a. m. a 6 p. m.; el resumen diario pasa a lunes a viernes 5:30 p. m.
+  (vercel.json: 30 23 * * 1-5). Aviso con nuevo diseño: «Tienes N correos que corregir de tu cartera de clientes» (sin
+  «no están recibiendo las campañas»), 3 tarjetas, plazo de 1 día hábil y tarjetas por cliente. ⚠ Los feriados se
+  actualizan a mano cada año (FERIADOS en diasHabiles.js; hoy llegan hasta diciembre de 2027).
