@@ -7,3 +7,4 @@
       «altas + en proceso», «¿De dónde salen?»): decidir si se cambian o se esconden.
 - [ ] El botón «i» abre el manual de Flash de altas: decidir si renovaciones necesita su propio manual.
 - [ ] Rotar la llave de la API: la documentación en Word que circula trae el token escrito.
+- [ ] Meta de renovaciones: por ahora 60 por ejecutivo y los mismos 15 activos de Flash de altas (Keily, 18/12/2026). Confirmar si renovaciones tendrá otra meta u otros ejecutivos.
