@@ -31,7 +31,7 @@
     },
     {
       "path": "/api/marketing/mailing/resumen-diario",
-      "schedule": "0 0 * * *"
+      "schedule": "30 23 * * 1-5"
     }
   ],
   "rewrites": [

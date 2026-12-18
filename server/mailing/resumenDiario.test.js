@@ -6,7 +6,7 @@ import { EJECUTIVO_RESUMEN, prepararResumen, responderResumenDiario, vencidosPor
 import { configAvisos } from './avisos.js'
 import { datosResumen } from '../../src/modulos/marketing/marketing-v2/datos/resumenCorregidos.js'
 
-const AHORA = Date.parse('2026-12-16T00:00:00.000Z') // 18:00 del 15/12 en Guatemala
+const AHORA = Date.parse('2026-12-15T23:30:00.000Z') // 17:30 del martes 15/12 en Guatemala (el cron corre a esa hora, lunes a viernes)
 const BASE = {
   MAILING_AVISOS_REMITENTE: 'marketing@example.org', MAILING_AVISOS_CORREO_PRUEBA: 'prueba@example.org', MAILING_AVISOS_CC: 'copia@example.org',
   BREVO_SMTP_USUARIO: 'usuario-inventado', BREVO_SMTP_CLAVE: 'clave-smtp-inventada', CRON_SECRET: 'cron-inventado', MAILING_URL_DASHBOARD: 'https://dashboard.example.org/',

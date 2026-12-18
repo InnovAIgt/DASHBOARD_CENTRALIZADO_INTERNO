@@ -30,6 +30,23 @@ export const REEMPLAZOS_EJECUTIVOS = [
   },
 ]
 
+/**
+ * CORREOS FIJOS DE EJECUTIVOS (Keily, 18/12/2026): para ejecutivos que en Cumplimiento (correos_usuarios) todavía no
+ * tienen correo. Solo se usan si el Store NO trae correo: si algún día lo trae, gana el del Store.
+ * Para agregar uno: copia una línea { nombre, correo }. El nombre se compara sin tildes ni mayúsculas.
+ */
+export const CORREOS_EJECUTIVOS = [
+  { nombre: 'Cesar Augusto Renderos Escamilla', correo: 'crenderos@red.com.sv' },
+  { nombre: 'Jorge Mariano Serrano Henriquez', correo: 'jserrano@red.com.sv' },
+]
+
+/** Correo fijo de un ejecutivo ('' si no está en la lista o no parece un correo). */
+export function correoFijoDe(nombre, correos = CORREOS_EJECUTIVOS) {
+  const n = normalizarNombre(nombre)
+  if (!n) return ''
+  return correoReemplazo(correos.find((x) => normalizarNombre(x.nombre) === n))
+}
+
 /** Nombre comparable: sin tildes, minúsculas, un solo espacio. */
 export const normalizarNombre = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
@@ -65,8 +82,8 @@ export const COLUMNAS_NOMBRE = ['ejecutivo', 'autor_nombre']
  * Cualquier fila leída de Cumplimiento: cambia el nombre en las columnas de ejecutivo y autor; si cambió «ejecutivo»,
  * borra el usuario y pone SOLO el correo del reemplazo (nunca el del ejecutivo anterior).
  */
-export function aplicarReemplazoFilas(filas = [], lista = REEMPLAZOS_EJECUTIVOS) {
-  if (!lista.length || !Array.isArray(filas)) return filas
+export function aplicarReemplazoFilas(filas = [], lista = REEMPLAZOS_EJECUTIVOS, correos = CORREOS_EJECUTIVOS) {
+  if ((!lista.length && !correos.length) || !Array.isArray(filas)) return filas
   return filas.map((f) => {
     if (!f || typeof f !== 'object') return f
     let out = f
@@ -79,6 +96,11 @@ export function aplicarReemplazoFilas(filas = [], lista = REEMPLAZOS_EJECUTIVOS)
         if ('usuario_ejecutivo' in f) out.usuario_ejecutivo = ''
         if ('correo_ejecutivo' in f) out.correo_ejecutivo = correoReemplazo(r)
       }
+    }
+    // Correo fijo (CORREOS_EJECUTIVOS) solo si el Store no trae ninguno.
+    if ('correo_ejecutivo' in out && !String(out.correo_ejecutivo ?? '').trim()) {
+      const c = correoFijoDe(out.ejecutivo, correos)
+      if (c) out = { ...out, correo_ejecutivo: c }
     }
     return out
   })
