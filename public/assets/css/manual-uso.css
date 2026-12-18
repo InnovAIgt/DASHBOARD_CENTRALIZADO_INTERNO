@@ -1,0 +1,77 @@
+/* Manual de uso (18/12/2026): botón «i» y ventana oscura con el rótulo rojo «MANUAL DE USO».
+   Lo usan los dashboards HTML (assets/js/manual-uso.js) y el portal React (ManualUso.jsx), con las mismas clases.
+   Todo empieza con «mu-» para no chocar con los estilos de cada dashboard.
+   Versión 2 (Keily): cada sección con su color e ícono (encabezado tipo cinta) y viñetas de color. */
+.mu-boton {
+  position: fixed; top: 18px; right: 22px; z-index: 8990;
+  width: 32px; height: 32px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  font: italic 800 15px/1 Georgia, 'Times New Roman', serif; color: #e8dfe3;
+  border-radius: 50%; background: rgba(20, 22, 30, .85); border: 1px solid rgba(196, 60, 80, .55);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .6); transition: transform .15s, background .15s, border-color .15s, box-shadow .15s;
+}
+.mu-boton:hover { transform: translateY(-1px); background: #2a1219; border-color: #e0526a; color: #fff; box-shadow: 0 0 0 4px rgba(224, 82, 106, .15); }
+.mu-boton:focus-visible { outline: 2px solid #e0526a; outline-offset: 2px; }
+.mu-boton.is-en-linea { position: static; flex: none; }
+
+.mu-fondo {
+  position: fixed; inset: 0; z-index: 9000; display: flex; align-items: flex-start; justify-content: center;
+  padding: 60px 16px 24px; background: rgba(5, 6, 10, .7); backdrop-filter: blur(3px); animation: mu-aparece .18s ease;
+}
+.mu-ventana {
+  position: relative; width: min(660px, 100%); max-height: calc(100vh - 84px); overflow-y: auto; padding: 0 0 22px;
+  font: 400 13px/1.6 'Segoe UI', system-ui, -apple-system, sans-serif; color: #c9ccd6; text-align: left;
+  border-radius: 16px; background: #1a1c25; border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .85); animation: mu-sube .2s ease;
+  scrollbar-width: thin; scrollbar-color: #e0526a transparent;
+}
+.mu-ventana:focus { outline: none; }
+
+/* Cabeza con franja de colores arriba (queda fija al desplazar) */
+.mu-cabeza {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 22px 24px 16px; margin-bottom: 4px;
+  background: linear-gradient(180deg, rgba(224, 82, 106, .14), rgba(26, 28, 37, .97) 70%), #1a1c25;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.mu-cabeza::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: linear-gradient(90deg, #e0526a, #8b74ff 35%, #4f8fd8 60%, #2fb3a3 80%, #e0a526); }
+.mu-rotulo { display: inline-block; margin-bottom: 6px; padding: 2px 9px; font-size: 9.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+  color: #ff8a9b; border-radius: 99px; background: rgba(224, 82, 106, .14); border: 1px solid rgba(224, 82, 106, .35); }
+.mu-titulo { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.25; color: #fff; letter-spacing: -.01em; }
+.mu-cerrar {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  font-size: 20px; line-height: 1; color: #f3f4f7; border-radius: 10px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .2);
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.mu-cerrar:hover { background: rgba(224, 82, 106, .2); border-color: #e0526a; transform: rotate(90deg); }
+
+/* Intro en tarjetita */
+.mu-intro { margin: 14px 24px 4px; padding: 11px 14px; border-radius: 12px; color: #d6d9e2;
+  background: linear-gradient(135deg, rgba(79, 143, 216, .10), rgba(139, 116, 255, .08)); border: 1px solid rgba(139, 116, 255, .25); }
+
+/* Secciones: cada una con su color (--mu-c) e ícono */
+.mu-seccion { --mu-c: #8c93a3; margin: 16px 24px 0; }
+.mu-seccion h3 {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 7px 12px 7px 7px;
+  font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #fff;
+  border-radius: 10px; border-left: 3px solid var(--mu-c);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mu-c) 22%, transparent), transparent 85%);
+}
+.mu-ico { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; color: #fff;
+  background: var(--mu-c); box-shadow: 0 4px 12px -4px var(--mu-c); }
+.mu-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mu-seccion ul { margin: 0; padding: 0; list-style: none; }
+.mu-seccion li { position: relative; margin: 0 0 7px; padding: 6px 10px 6px 30px; border-radius: 9px; background: rgba(255, 255, 255, .025); transition: background .15s; }
+.mu-seccion li:hover { background: color-mix(in srgb, var(--mu-c) 8%, rgba(255, 255, 255, .02)); }
+.mu-seccion li::before { content: ''; position: absolute; left: 11px; top: 13px; width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg);
+  background: var(--mu-c); box-shadow: 0 0 8px color-mix(in srgb, var(--mu-c) 70%, transparent); }
+.mu-seccion li.is-color::before { display: none; }
+.mu-seccion b, .mu-intro b, .mu-nota b { color: #fff; font-weight: 700; }
+.mu-seccion li b { color: color-mix(in srgb, var(--mu-c) 35%, #fff); }
+.mu-color { position: absolute; left: 9px; top: 11px; width: 12px; height: 12px; border-radius: 50%; }
+.mu-nota { margin: 8px 0 0; padding: 8px 12px; font-size: 12.5px; border-radius: 9px; color: #d6d9e2;
+  background: color-mix(in srgb, var(--mu-c) 10%, transparent); border: 1px dashed color-mix(in srgb, var(--mu-c) 45%, transparent); }
+@keyframes mu-aparece { from { opacity: 0; } }
+@keyframes mu-sube { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .mu-fondo, .mu-ventana { animation: none; } .mu-cerrar:hover { transform: none; } }
+@media print { .mu-boton, .mu-fondo { display: none !important; } }

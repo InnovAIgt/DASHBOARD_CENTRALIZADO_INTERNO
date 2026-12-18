@@ -6,6 +6,8 @@
 import { useState } from 'react'
 import '../flujo-ventas-v2/flujo-ventas-v2.css'
 import './marketing-v2.css'
+import { ManualUso } from '../../../components/ManualUso.jsx'
+import { MANUALES_MARKETING } from './datos/manualesMarketing.js'
 import { AvisoPendiente } from './pantalla/comunes.jsx'
 import { Mailing, SUBPESTANAS_MAILING } from './pantalla/Mailing.jsx'
 import { Redes } from './pantalla/Redes.jsx'
@@ -47,6 +49,8 @@ export function MarketingV2() {
           <h1 className="fv2-titulo">Canales de marketing</h1>
           <p className="fv2-subtitulo">Campañas de correo y redes sociales · Guatemala y El Salvador</p>
         </div>
+        {/* Manual de uso (18/12/2026): abre el de la pestaña activa, Mailing o Redes sociales. */}
+        <div style={{ alignSelf: 'flex-start' }}><ManualUso key={pestana} manual={MANUALES_MARKETING[pestana]} /></div>
       </header>
 
       <nav className="fv2-pestanas" role="tablist" aria-label="Canales de marketing">
