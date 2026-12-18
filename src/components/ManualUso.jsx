@@ -19,6 +19,7 @@ function cargarCss() {
 // Cada sección con su color e ícono (por el título); los mismos que assets/js/manual-uso.js.
 const ICONOS = {
   objetivo: <><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></>,
+  conceptos: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>,
   indicadores: <><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></>,
   filtros: <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />,
   colores: <><rect x="7" y="2" width="10" height="20" rx="5" /><circle cx="12" cy="7" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="17" r="1.6" /></>,
@@ -26,10 +27,11 @@ const ICONOS = {
   uso: <><path d="M9 18h6" /><path d="M10 22h4" /><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" /></>,
   otro: <><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></>,
 }
-const COLOR_SECCION = { objetivo: '#4f8fd8', indicadores: '#8b74ff', filtros: '#2fb3a3', colores: '#e0a526', pestanas: '#e0526a', uso: '#3fbf7f', otro: '#8c93a3' }
+const COLOR_SECCION = { objetivo: '#4f8fd8', conceptos: '#2fb8c4', indicadores: '#8b74ff', filtros: '#2fb3a3', colores: '#e0a526', pestanas: '#e0526a', uso: '#3fbf7f', otro: '#8c93a3' }
 function tipoSeccion(t) {
   const x = String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   if (x.startsWith('para que')) return 'objetivo'
+  if (x.startsWith('concepto')) return 'conceptos'
   if (x.startsWith('indicador')) return 'indicadores'
   if (x.startsWith('filtro')) return 'filtros'
   if (x.startsWith('color') || x.startsWith('estado')) return 'colores'

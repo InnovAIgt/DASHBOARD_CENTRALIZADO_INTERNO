@@ -10,9 +10,18 @@ export const MANUALES_MARKETING = {
         'Comparar campañas y comerciales, y saber **quién abrió y quién hizo clic** en cada envío.',
         'Encontrar los correos que rebotaron para que el ejecutivo los corrija en el Store.',
       ] },
+      { titulo: 'Conceptos clave', items: [
+        "**Rebote duro (permanente):** el servidor del cliente dice que la dirección **no existe** (código 5.1.1 o «user unknown») o que el dominio (lo que va después de la @) no tiene correo. Reenviar no sirve: **hay que corregir el correo**.",
+        "**Rebote temporal:** buzón lleno, servidor que no respondió o rechazo pasajero. **El correo puede estar bien**: se reintenta. Si el dominio no existe, el dashboard lo cuenta como duro aunque Brevo diga temporal.",
+        "**Bloqueado por filtro o política:** el antispam o las reglas del servidor del cliente lo rechazaron. **No prueba** que la dirección esté mala.",
+        "**Sin confirmación:** enviados que Brevo todavía no confirmó como entregados ni como rebote.",
+        "**Apertura automática (Apple):** iPhone y Mac abren el correo solos para cargar las imágenes; **no es una persona leyendo**.",
+        "**Correos vs. Personas:** Correos = envíos hechos; Personas = direcciones distintas (una persona puede recibir varias campañas).",
+        "**Pendiente → Avisado → Corregido → Confirmado:** se avisa al ejecutivo; pasa a Corregido cuando cambia el correo en el Store, y a Confirmado cuando al correo nuevo le llega una campaña. Si solo lo borra sin poner otro, queda **Quitado** y sigue pendiente.",
+      ] },
       { titulo: 'Indicadores', items: [
         '**Entrega:** de cada 100 enviados, cuántos llegaron al buzón.',
-        '**Apertura** y **Clic:** de cada 100 entregados, cuántos se abrieron o tuvieron clic. La apertura automática de Apple no cuenta como lectura.',
+        '**Apertura** y **Clic:** de cada 100 entregados, cuántos se abrieron o tuvieron clic. Ojo: la apertura registrada **incluye** las automáticas de Apple; en «¿Quién abrió y quién hizo clic?» se ven aparte.',
         '**Rebotes:** correos que no llegaron (temporal o permanente). **Por corregir:** los que el ejecutivo tiene que cambiar.',
       ] },
       { titulo: 'Subpestañas', items: [
@@ -45,6 +54,14 @@ export const MANUALES_MARKETING = {
         'Ver cómo le fue a cada marca en el mes y compararlo con otros meses.',
         'Saber qué publicaciones y formatos funcionan mejor.',
         'Revisar la inversión en anuncios, cuántos mensajes trajo y cuántos se volvieron lead.',
+      ] },
+      { titulo: 'Conceptos clave', items: [
+        "**Alcance:** cuántas personas distintas vieron el contenido. **Frecuencia:** cuántas veces, en promedio, lo vio cada una.",
+        "**Interacciones:** reacciones, comentarios y compartidos.",
+        "**Pauta normal vs. ADS:** pauta normal = anuncio hecho con el botón «Promocionar»; ADS = anuncio creado en el Administrador de anuncios.",
+        "**Mensaje:** conversación que alguien inicia desde un anuncio. **Costo por mensaje** = inversión ÷ mensajes.",
+        "**Lead:** un mensaje que se volvió prospecto calificado. **Tasa** = leads ÷ mensajes: dice qué tan buenos son los mensajes.",
+        "**Reclutamiento:** los anuncios de empleo no se cuentan en la inversión ni en los mensajes.",
       ] },
       { titulo: 'Indicadores', items: [
         '**Alcance, interacciones, publicaciones** y **mensajes** por marca y red.',
