@@ -1343,3 +1343,11 @@ Se **quedan**: `BREVO_API_KEY` (la usará Mailing) y `RED_API_KEY` (Flujo de ven
   con su mejor resultado y «Clic en 1 de 3 campañas» (un puntito de color por campaña); sin «A quién llamar» (ya es un
   solo comercial); la ficha recorre todas sus campañas; Excel `quien-abrio-comercial-<nombre>`. Cálculo:
   juntarPorPersona / quienAbrio(filas, { porPersona: true }) en datos/quienAbrio.js (+prueba).
+
+## 2026-12-18 · Manual de uso (botón «i») en Canales de marketing y en 3 dashboards (rama manuales-de-uso)
+- Botón «i» y ventana oscura con el rótulo rojo «MANUAL DE USO»; se cierra con la X, Escape o clic afuera. En
+  Canales de marketing abre el manual de la pestaña activa (Mailing o Redes sociales). También en Flash de altas,
+  Servicio al cliente y Acciones de personal (RRHH), cada uno con SOLO su manual.
+- Piezas: public/assets/css/manual-uso.css (estilo compartido), public/assets/js/manual-uso.js + manuales.js
+  (dashboards HTML), src/components/ManualUso.jsx + datos/manualesMarketing.js (portal). Solo texto fijo, sin datos.
+- Se hizo de cero en el repo (la versión del agente de Cursor no se subió a GitHub y queda descartada).
