@@ -1351,3 +1351,7 @@ Se **quedan**: `BREVO_API_KEY` (la usará Mailing) y `RED_API_KEY` (Flujo de ven
 - Piezas: public/assets/css/manual-uso.css (estilo compartido), public/assets/js/manual-uso.js + manuales.js
   (dashboards HTML), src/components/ManualUso.jsx + datos/manualesMarketing.js (portal). Solo texto fijo, sin datos.
 - Se hizo de cero en el repo (la versión del agente de Cursor no se subió a GitHub y queda descartada).
+- 18/12/2026 (rama manuales-conceptos, Keily: «está muy simple»): sección «Conceptos clave» (ícono de libro, color
+  turquesa) en los 5 manuales: en Mailing rebote duro, temporal, bloqueo, sin confirmación, apertura de Apple, correos
+  vs. personas y Pendiente → Corregido → Confirmado; en Redes alcance, pauta normal vs. ADS, mensaje, lead y tasa;
+  y los términos de Flash, Servicio al cliente y Acciones de personal.
