@@ -26,7 +26,11 @@ Copia de **Flash de altas** (`docs/ventas-flash-altas/`) que muestra solo **reno
    para no tocar los cálculos copiados.
 3. La ruta de datos y el filtro de «En proceso» (arriba).
 
-## Supuesto por confirmar
-La documentación de la API no dice qué campos trae `flashApi/renovaciones`. Se supone que son **los mismos que
-altas** (`vndcod`, `valnet`, `fecalt`, `folcod`, …). Si alguno tiene otro nombre, llega vacío y se ajusta solo en
-`CAMPOS_FLASH` de `server/flashRenovacionesSan.js` y en `CAMPOS_API` de la página.
+## Campos de `flashApi/renovaciones` (confirmados el 18/12/2026)
+Trae casi los mismos campos que altas (no trae `altcod` ni `tipalt`) y además `fecren`, `azoren`, `mesren`, `diaren`
+(fecha de la renovación) y `vendedor_renovacion`. **Ojo:** ahí `fecalt` es la fecha del **alta original** (puede ser
+de 2018). Por eso `server/flashRenovacionesSan.js` (función `filaFlash`) entrega a la página:
+- `fecalt` = `fecren` (o `azoren-mesren-diaren` si no viene). Nunca la fecha del alta original.
+- `vndcod` = `vendedor_renovacion` (si viene vacío, el vendedor original).
+- Los originales quedan aparte en `fecha_alta_original` y `vendedor_original`.
+No se publican IMEI ni otros datos técnicos.

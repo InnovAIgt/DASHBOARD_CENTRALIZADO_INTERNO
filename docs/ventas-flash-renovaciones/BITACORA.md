@@ -5,3 +5,5 @@
   `flashApi/renovaciones`; en proceso = solo preofertas `RENOVACION` exactas; una sola serie «Renovación» (opción A);
   meta 60 / umbral 40 igual. Ruta nueva `/api/ventas/flash-renovaciones` y entrada en el menú.
 - Pruebas nuevas con datos inventados; las de Flash de altas siguen pasando.
+- En la vista previa salían avisos de meses vacíos desde 2018: `fecalt` en renovaciones es la fecha del alta original.
+  Con los campos que pasó Keily, ahora se usa `fecren` y `vendedor_renovacion`.

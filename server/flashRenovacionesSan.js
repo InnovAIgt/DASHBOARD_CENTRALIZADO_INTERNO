@@ -4,8 +4,9 @@
  *
  *   GET /api/ventas/flash-renovaciones → { ok, actualizado, total, data }
  *
- * SUPUESTO (por confirmar con una respuesta real): renovaciones trae los mismos campos que altas. Si algún
- * campo tiene otro nombre, llega en null y se ajusta solo en CAMPOS_FLASH de este archivo.
+ * Campos confirmados por Keily el 18/12/2026: renovaciones trae casi los mismos que altas (sin altcod ni tipalt) y además
+ * fecren / azoren / mesren / diaren (fecha de la renovación) y vendedor_renovacion. OJO: ahí fecalt es la fecha del ALTA
+ * ORIGINAL (puede ser de 2018); por eso filaFlash usa la fecha y el vendedor de la renovación.
  * Lo de abajo es igual que en Flash de altas:
  *
  * Mismo formato y mismos 16 campos que el datos.json del robot (repo InnovAIgt/Dashboard---flash-altas, actualizar.js),
@@ -61,7 +62,26 @@ export function mesesDesde(desde, ahora) {
 }
 
 /** Una fila de SAN → solo los 16 campos (lo que falte va en null). */
-export const filaFlash = (r) => Object.fromEntries(CAMPOS_FLASH.map((c) => [c, r?.[c] ?? null]))
+const dosDigitos = (v) => String(v).padStart(2, '0')
+/** Fecha de la RENOVACIÓN: fecren; si no viene, azoren-mesren-diaren. Nunca fecalt (esa es la fecha del alta original, p. ej. 2018). */
+export function fechaRenovacion(r) {
+  const fecren = String(r?.fecren ?? '').trim()
+  if (fecren) return fecren
+  if (r?.azoren && r?.mesren && r?.diaren) return `${r.azoren}-${dosDigitos(r.mesren)}-${dosDigitos(r.diaren)}`
+  return null
+}
+/**
+ * Una fila de renovaciones de SAN → los mismos campos que usa la página de altas, sin IMEI ni otros datos técnicos.
+ * fecalt = fecha de la renovación y vndcod = vendedor_renovacion (si viene vacío, el vendedor original). Así la página
+ * copiada no cambia. Los originales quedan aparte en fecha_alta_original y vendedor_original.
+ */
+export const filaFlash = (r) => ({
+  ...Object.fromEntries(CAMPOS_FLASH.map((c) => [c, r?.[c] ?? null])),
+  fecalt: fechaRenovacion(r),
+  vndcod: String(r?.vendedor_renovacion ?? '').trim() || (r?.vndcod ?? null),
+  fecha_alta_original: r?.fecalt ?? null,
+  vendedor_original: r?.vndcod ?? null,
+})
 
 const nuncaEspera = (ms) => new Promise((resolver) => setTimeout(resolver, ms))
 

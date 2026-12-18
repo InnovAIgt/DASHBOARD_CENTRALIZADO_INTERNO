@@ -1,7 +1,7 @@
 // Pruebas de Flash de renovaciones por el servidor (SAN, flashApi/renovaciones). Datos inventados; sin red (fetch falso).
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { CAMPOS_FLASH, PAUSAS_REINTENTO_MS, mesesDesde, responderFlashRenovaciones, vaciarCacheFlashRenovaciones } from './flashRenovacionesSan.js'
+import { CAMPOS_FLASH, fechaRenovacion, filaFlash, PAUSAS_REINTENTO_MS, mesesDesde, responderFlashRenovaciones, vaciarCacheFlashRenovaciones } from './flashRenovacionesSan.js'
 
 const ENV = { FLASH_API_KEY: 'llave-inventada', FLASH_DESDE: '2026-10' }
 // 25/11/2026 12:00 en Guatemala → meses 2026-10 y 2026-11 (actual), 2 países = 4 pedidos.
@@ -44,7 +44,7 @@ test('formato: { ok, actualizado, total, data } con los 16 campos, en el orden d
   assert.deepEqual(Object.keys(cuerpo), ['ok', 'actualizado', 'total', 'data'])
   assert.equal(cuerpo.total, 8)
   assert.equal(cuerpo.actualizado, new Date(AHORA).toISOString())
-  assert.deepEqual(Object.keys(cuerpo.data[0]), CAMPOS_FLASH, 'sin imei ni otros campos')
+  assert.deepEqual(Object.keys(cuerpo.data[0]), [...CAMPOS_FLASH, 'fecha_alta_original', 'vendedor_original'], 'sin imei ni otros campos')
   assert.deepEqual(cuerpo.data.map((f) => f.folpai), ['SV', 'SV', 'SV', 'SV', 'GT', 'GT', 'GT', 'GT'])
   assert.equal(pedidos[0].url, 'http://san.red.com.gt/flashApi/renovaciones')
   assert.ok(pedidos.every((p) => p.llave === 'llave-inventada'))
@@ -104,4 +104,16 @@ test('sin copia buena: falta la llave → 503; llave rechazada → 502 sin reint
   assert.ok(!rechazada.body.includes('llave-inventada'))
   assert.ok(pedidos.length <= 4, 'la llave rechazada no se reintenta')
   assert.equal((await responderFlashRenovaciones({ method: 'POST', env: ENV })).status, 405)
+})
+
+test('renovaciones: fecha y vendedor de la RENOVACIÓN, no del alta original', () => {
+  const r = filaFlash({ fecalt: '2018-04-10', vndcod: 'VEND_VIEJO', fecren: '2026-11-05', vendedor_renovacion: 'VEND_NUEVO', imeeqp: '000' })
+  assert.equal(r.fecalt, '2026-11-05')
+  assert.equal(r.vndcod, 'VEND_NUEVO')
+  assert.equal(r.fecha_alta_original, '2018-04-10')
+  assert.equal(r.vendedor_original, 'VEND_VIEJO')
+  assert.equal(r.imeeqp, undefined)
+  assert.equal(fechaRenovacion({ azoren: 2026, mesren: 3, diaren: 7 }), '2026-03-07')
+  assert.equal(fechaRenovacion({ fecalt: '2018-01-01' }), null, 'nunca usa fecalt')
+  assert.equal(filaFlash({ vndcod: 'VEND_VIEJO', vendedor_renovacion: ' ' }).vndcod, 'VEND_VIEJO')
 })
