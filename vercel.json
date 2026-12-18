@@ -45,7 +45,7 @@
       "destination": "/api/marketing/canales?ruta=$1"
     },
     {
-      "source": "/api/ventas/(flash-altas|flash-preofertas|tipo-cambio|ofertas-san)",
+      "source": "/api/ventas/(flash-altas|flash-renovaciones|flash-preofertas|tipo-cambio|ofertas-san)",
       "destination": "/api/ventas/flash?ruta=$1"
     },
     {

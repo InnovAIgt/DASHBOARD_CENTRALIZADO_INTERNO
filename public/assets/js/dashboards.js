@@ -41,6 +41,8 @@ const DASHBOARDS = [
   // ── VENTAS ──────────────────────────────────────────────────────
   // Flash de altas: los datos los publica el repo InnovAIgt/Dashboard---flash-altas (robot cada hora desde la API de SAN).
   { id: 'flash-altas',             area: 'Ventas',             titulo: 'Flash de altas',        archivo: 'dashboards/ventas/flash-altas.html', estado: 'activo' },
+  // Flash de renovaciones: copia de Flash de altas con flashApi/renovaciones (docs/ventas-flash-renovaciones/README.md).
+  { id: 'flash-renovaciones',      area: 'Ventas',             titulo: 'Flash de renovaciones', archivo: 'dashboards/ventas/flash-renovaciones.html', estado: 'activo' },
   // Store clientes: datos en vivo de la plataforma Store de Contactos Clientes (Supabase, función tablero_cumplimiento_safe).
   { id: 'cumplimiento-clientes',   area: 'Ventas',             titulo: 'Store clientes',        archivo: 'dashboards/clientes/cumplimiento-clientes.html', estado: 'activo' },
 
