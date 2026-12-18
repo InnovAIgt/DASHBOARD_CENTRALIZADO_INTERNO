@@ -179,6 +179,30 @@ test('compactarOfertaSan conserva líneas EQUIPO y SIMs (incluyendo ofertas solo
   assert.equal(conIds.sims[0].iccid, '8950300000000000001')
   assert.equal(conIds.sims[0].identificador, '8950300000000000001')
 
+  const conSeriesSan = compactarOfertaSan({
+    ofrcor: '9006',
+    ofrftr: '17/12/2026 09:00:00 a.m.',
+    clipai: 'SV',
+    clicod: 'CL999006',
+    clinam: 'EMPRESA CON SERIES SAN',
+    detalle: [
+      { ItemCode: 'U-800001', Descripcion: 'EQUIPO DEMO SERIAL (USADOS)', Cantidad: 3.0, BodegaOrigen: 'B09', serienumero: '001501156082520' },
+      { ItemCode: 'U-800001', Descripcion: 'EQUIPO DEMO SERIAL (USADOS)', Cantidad: 3.0, BodegaOrigen: 'B09', serienumero: '001501175939520' },
+      { ItemCode: 'U-800001', Descripcion: 'EQUIPO DEMO SERIAL (USADOS)', Cantidad: 3.0, BodegaOrigen: 'B09', serienumero: '001501175939520' },
+      { ItemCode: 'U-800001', Descripcion: 'EQUIPO DEMO SERIAL (USADOS)', Cantidad: 3.0, BodegaOrigen: 'B09', serienumero: '001501393989530' },
+      { ItemCode: '1-730002', Descripcion: 'SIM CARD TIGO 4G (NUEVO)', Cantidad: 2.0, BodegaOrigen: 'B09', serienumero: '8950300000000000011' },
+      { ItemCode: '1-730002', Descripcion: 'SIM CARD TIGO 4G (NUEVO)', Cantidad: 2.0, BodegaOrigen: 'B09', serienumero: '8950300000000000012' },
+    ],
+  })
+  assert.equal(conSeriesSan.equipos.length, 1)
+  assert.equal(conSeriesSan.cantidadEquipos, 3)
+  assert.equal(conSeriesSan.equipos[0].bodega, 'B09')
+  assert.deepEqual(conSeriesSan.equipos[0].series, ['001501156082520', '001501175939520', '001501393989530'])
+  assert.equal(conSeriesSan.sims.length, 1)
+  assert.equal(conSeriesSan.cantidadSims, 2)
+  assert.equal(conSeriesSan.sims[0].bodega, 'B09')
+  assert.deepEqual(conSeriesSan.sims[0].series, ['8950300000000000011', '8950300000000000012'])
+
   assert.equal(compactarOfertaSan({ ofrcor: '9004', detalle: [{ Descripcion: 'CARGADOR BASE', Cantidad: 1 }] }), null)
 })
 

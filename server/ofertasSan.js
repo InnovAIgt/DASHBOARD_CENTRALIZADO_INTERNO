@@ -7,7 +7,7 @@
 export const OFERTAS_SAN_URL = 'https://sapapi.red.com.sv/api/Procesos/consultaofertassan'
 export const OFERTAS_SAN_CACHE_MS = 10 * 60 * 1000
 export const OFERTAS_SAN_RESPALDO_MS = 120 * 60 * 1000
-export const OFERTAS_SAN_ESPERA_MS = 45 * 1000
+export const OFERTAS_SAN_ESPERA_MS = 50 * 1000
 
 let cacheOfertas = null // { lista, generadoEn, t }
 let consultaEnVuelo = null
@@ -130,6 +130,7 @@ function extraerListaIdentificadores(d) {
         const val = String(
           entry.imei ?? entry.IMEI ?? entry.Imei
           ?? entry.iccid ?? entry.ICCID ?? entry.Iccid
+          ?? entry.serienumero ?? entry.SerieNumero ?? entry.Serienumero ?? entry.SERIENUMERO
           ?? entry.serie ?? entry.Serie ?? entry.SERIE
           ?? entry.DistNumber ?? entry.MnfSerial
           ?? entry.identificador ?? entry.Identificador ?? ''
@@ -141,12 +142,83 @@ function extraerListaIdentificadores(d) {
   return [...new Set(lista)]
 }
 
+function agruparLineasDetalleSan(filas) {
+  const grupos = new Map()
+  for (const row of filas) {
+    const key = [
+      row.linea != null && row.linea !== '' ? String(row.linea) : '',
+      row.itemCode.toUpperCase(),
+      row.descripcion.toUpperCase(),
+      row.bodega.toUpperCase(),
+      row.condicion,
+    ].join('|')
+
+    let entry = grupos.get(key)
+    if (!entry) {
+      entry = {
+        linea: row.linea,
+        itemCode: row.itemCode,
+        descripcion: row.descripcion,
+        estadoArticulo: row.estadoArticulo,
+        condicion: row.condicion,
+        bodega: row.bodega,
+        imei: row.imei,
+        iccid: row.iccid,
+        serie: row.serie,
+        identificador: row.identificador,
+        seriesSet: new Set(),
+        maxSerialRowQty: 0,
+        noSerialQty: 0,
+        hasSerialRows: false,
+      }
+      grupos.set(key, entry)
+    }
+
+    if (!entry.imei && row.imei) entry.imei = row.imei
+    if (!entry.iccid && row.iccid) entry.iccid = row.iccid
+    if (!entry.serie && row.serie) entry.serie = row.serie
+    if (!entry.identificador && row.identificador) entry.identificador = row.identificador
+
+    const rowIds = new Set(Array.isArray(row.series) ? row.series : [])
+    if (row.identificador) rowIds.add(row.identificador)
+
+    if (rowIds.size > 0) {
+      entry.hasSerialRows = true
+      entry.maxSerialRowQty = Math.max(entry.maxSerialRowQty, row.cantidad)
+      for (const id of rowIds) entry.seriesSet.add(id)
+    } else {
+      entry.noSerialQty += row.cantidad
+    }
+  }
+
+  return Array.from(grupos.values()).map((g) => {
+    const series = Array.from(g.seriesSet)
+    const serialQty = g.hasSerialRows ? Math.max(g.maxSerialRowQty, series.length) : 0
+    const cantidad = Math.max(1, g.noSerialQty + serialQty)
+    const identificador = g.identificador || series[0] || ''
+    return {
+      linea: g.linea,
+      itemCode: g.itemCode,
+      descripcion: g.descripcion,
+      estadoArticulo: g.estadoArticulo,
+      cantidad,
+      condicion: g.condicion,
+      bodega: g.bodega,
+      ...(g.imei ? { imei: g.imei } : {}),
+      ...(g.iccid ? { iccid: g.iccid } : {}),
+      ...(g.serie ? { serie: g.serie } : {}),
+      ...(identificador ? { identificador } : {}),
+      ...(series.length > 0 ? { series } : {}),
+    }
+  })
+}
+
 /** Compacta una oferta de SAN conservando líneas válidas de EQUIPO y las líneas de SIM asociadas. */
 export function compactarOfertaSan(raw) {
   if (!raw || typeof raw !== 'object') return null
   const rawDetalle = Array.isArray(raw.detalle) ? raw.detalle : []
-  const equipos = []
-  const sims = []
+  const rawEquipos = []
+  const rawSims = []
 
   for (const d of rawDetalle) {
     if (!d || typeof d !== 'object') continue
@@ -158,11 +230,15 @@ export function compactarOfertaSan(raw) {
     const imei = String(d.imei ?? d.IMEI ?? d.Imei ?? '').trim()
     const iccid = String(d.iccid ?? d.ICCID ?? d.Iccid ?? d.imsi ?? d.IMSI ?? '').trim()
     const serie = String(
-      d.serie ?? d.Serie ?? d.SERIE ?? d.numSerie ?? d.NumSerie
+      d.serienumero ?? d.SerieNumero ?? d.Serienumero ?? d.SERIENUMERO
+      ?? d.serie ?? d.Serie ?? d.SERIE ?? d.numSerie ?? d.NumSerie
       ?? d.numeroSerie ?? d.NumeroSerie ?? d.DistNumber ?? d.MnfSerial ?? ''
     ).trim()
     const identificador = String(d.identificador ?? d.Identificador ?? '').trim() || imei || iccid || serie
     const series = extraerListaIdentificadores(d)
+    const bodega = String(
+      d.BodegaOrigen ?? d.bodegaOrigen ?? d.bodegaorigen ?? d.Bodega ?? d.bodega ?? ''
+    ).trim()
     const baseItem = {
       linea: d.Linea ?? d.linea ?? null,
       itemCode,
@@ -170,7 +246,7 @@ export function compactarOfertaSan(raw) {
       estadoArticulo,
       cantidad,
       condicion: clasificarCondicionArticulo({ descripcion, estadoArticulo, itemCode }),
-      bodega: String(d.Bodega ?? d.bodega ?? '').trim(),
+      bodega,
       ...(imei ? { imei } : {}),
       ...(iccid ? { iccid } : {}),
       ...(serie ? { serie } : {}),
@@ -179,11 +255,14 @@ export function compactarOfertaSan(raw) {
     }
 
     if (esDescripcionEquipoValida(descripcion)) {
-      equipos.push(baseItem)
+      rawEquipos.push(baseItem)
     } else if (esDescripcionSimValida(descripcion, itemCode)) {
-      sims.push(baseItem)
+      rawSims.push(baseItem)
     }
   }
+
+  const equipos = agruparLineasDetalleSan(rawEquipos)
+  const sims = agruparLineasDetalleSan(rawSims)
 
   if (equipos.length === 0 && sims.length === 0) return null
 

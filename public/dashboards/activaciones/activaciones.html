@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../assets/css/activaciones.css?v=20261217a">
+  <link rel="stylesheet" href="../../assets/css/activaciones.css?v=20261218san">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261021tokens">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script>document.documentElement.classList.add('act-loading');</script>
@@ -1384,7 +1384,7 @@
   let sanOffersList = [];
   let sanOffersState = { loading: false, loaded: false, error: "" };
   let sanMatchByItem = new WeakMap();
-  const ACT_SAN_OFFERS_CACHE_KEY = "act_ofertas_san_cache_v3";
+  const ACT_SAN_OFFERS_CACHE_KEY = "act_ofertas_san_cache_v4";
   const ACT_SAN_OFFERS_TTL_MS = 5 * 60 * 1000;
 
   function normalizeMatchText(str) {
@@ -1735,7 +1735,7 @@
           const estadoArticulo = String(eq.estadoArticulo || eq.EstadoArticulo || "").trim();
           const cantidad = Math.max(1, Math.round(Number(eq.cantidad ?? eq.Cantidad) || 1));
           const series = Array.isArray(eq.series) ? eq.series.map(v => String(v || "").trim()).filter(Boolean) : [];
-          const identificador = String(eq.identificador || eq.imei || eq.IMEI || eq.serie || eq.Serie || series[0] || "").trim();
+          const identificador = String(eq.identificador || eq.imei || eq.IMEI || eq.serienumero || eq.SerieNumero || eq.serie || eq.Serie || series[0] || "").trim();
           return {
             linea: eq.linea ?? eq.Linea ?? null,
             itemCode,
@@ -1743,7 +1743,7 @@
             estadoArticulo,
             cantidad,
             condicion: eq.condicion || getConditionFromSanItem({ descripcion, estadoArticulo, itemCode }),
-            bodega: String(eq.bodega || eq.Bodega || "").trim(),
+            bodega: String(eq.bodega || eq.BodegaOrigen || eq.bodegaOrigen || eq.Bodega || "").trim(),
             identificador,
             series
           };
@@ -1757,7 +1757,7 @@
           const cantidad = Math.max(1, Math.round(Number(sim.cantidad ?? sim.Cantidad) || 1));
           const rawCond = sim.condicion || getConditionFromSanItem({ descripcion, estadoArticulo, itemCode });
           const series = Array.isArray(sim.series) ? sim.series.map(v => String(v || "").trim()).filter(Boolean) : [];
-          const identificador = String(sim.identificador || sim.iccid || sim.ICCID || sim.imei || sim.IMEI || sim.serie || series[0] || "").trim();
+          const identificador = String(sim.identificador || sim.iccid || sim.ICCID || sim.imei || sim.IMEI || sim.serienumero || sim.SerieNumero || sim.serie || series[0] || "").trim();
           return {
             linea: sim.linea ?? sim.Linea ?? null,
             itemCode,
@@ -1765,7 +1765,7 @@
             estadoArticulo,
             cantidad,
             condicion: rawCond === "usado" ? "usado" : "nuevo",
-            bodega: String(sim.bodega || sim.Bodega || "").trim(),
+            bodega: String(sim.bodega || sim.BodegaOrigen || sim.bodegaOrigen || sim.Bodega || "").trim(),
             identificador,
             series
           };
@@ -2597,7 +2597,7 @@
     sanOffersState = { ...sanOffersState, loading: true, error: "" };
     const url = `/api/ventas/ofertas-san${forceRefresh ? `?refresh=1&_t=${Date.now()}` : ""}`;
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 48000) : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 55000) : null;
     try {
       const res = await fetch(url, {
         headers: { Accept: "application/json" },
@@ -5335,7 +5335,9 @@
           || inv.eModels.some(m => m.name.toLowerCase().includes(q))
           || inv.tecnologias.some(t => t.toLowerCase().includes(q))
           || inv.proveedores.some(p => p.toLowerCase().includes(q))
-          || inv.annexList.some(a => a.folcod.toLowerCase().includes(q) || a.equipos.some(e => e.imei.toLowerCase().includes(q)));
+          || inv.annexList.some(a => a.folcod.toLowerCase().includes(q) || a.equipos.some(e => e.imei.toLowerCase().includes(q)))
+          || inv.sanEquipos.some(eq => (eq.bodega || "").toLowerCase().includes(q) || (eq.identificador || "").toLowerCase().includes(q) || (eq.series || []).some(s => s.toLowerCase().includes(q)))
+          || inv.sanSims.some(sim => (sim.bodega || "").toLowerCase().includes(q) || (sim.identificador || "").toLowerCase().includes(q) || (sim.series || []).some(s => s.toLowerCase().includes(q)));
         return pre.includes(q) ||
                ("#" + pre).includes(q) ||
                emp.includes(q) ||
@@ -5918,7 +5920,8 @@
 
         lines.forEach(eq => {
           if (q) {
-            const haystack = `${pre} ${sanCor} ${sapNum} ${clientName} ${clientCode} ${eq.descripcion} ${eq.itemCode}`.toLowerCase();
+            const seriesTxt = Array.isArray(eq.series) ? eq.series.join(" ") : "";
+            const haystack = `${pre} ${sanCor} ${sapNum} ${clientName} ${clientCode} ${eq.descripcion} ${eq.bodega || ""} ${eq.identificador || ""} ${seriesTxt}`.toLowerCase();
             if (!haystack.includes(q)) return;
           }
           uniqueOffers.add(pre);
@@ -6010,7 +6013,7 @@
                   <td>
                     <div style="font-weight: 700; color: #fff; font-size: 12px;">${escapeHtml(r.eq.descripcion)}</div>
                     <div style="font-size: 10px; color: var(--text-muted); font-family: var(--font-mono);">
-                      ${r.eq.itemCode ? `Cód. ${escapeHtml(r.eq.itemCode)}` : "Sin código"}${r.eq.bodega ? ` · Bod. ${escapeHtml(r.eq.bodega)}` : ""}
+                      ${r.eq.bodega ? `Bodega ${escapeHtml(r.eq.bodega)}` : "Sin bodega"}${r.eq.series && r.eq.series.length > 0 ? ` · ${r.eq.series.length} serie(s)` : ""}
                     </div>
                   </td>
                   <td style="text-align: center;">${getInventoryBadgeHtml(condUpper)}</td>
@@ -6333,15 +6336,125 @@
           const hasEqIds = sanEqList.some(eq => eq.identificador || (eq.series && eq.series.length > 0));
           const hasSimIds = sanSimList.some(sim => sim.identificador || (sim.series && sim.series.length > 0));
           const formatSanIds = row => {
-            if (row.series && row.series.length > 0) return escapeHtml(row.series.join(", "));
-            return escapeHtml(row.identificador || "—");
+            const allSeries = Array.isArray(row.series) && row.series.length > 0
+              ? row.series
+              : (row.identificador ? [row.identificador] : []);
+            if (allSeries.length === 0) return "—";
+            if (allSeries.length === 1) return escapeHtml(allSeries[0]);
+            return `
+              <details class="san-series-details">
+                <summary>${allSeries.length} series (${escapeHtml(allSeries[0])}…)</summary>
+                <div class="san-series-list">
+                  ${allSeries.map(s => `<span class="san-series-chip">${escapeHtml(s)}</span>`).join("")}
+                </div>
+              </details>
+            `;
           };
+
+          const sanEqUnits = sanEqList.reduce((sum, eq) => sum + (Number(eq.cantidad) || 0), 0);
+          const sanModelTokens = new Set();
+          sanEqList.forEach(eq => extractModelFamilyTokens(eq.descripcion).forEach(t => sanModelTokens.add(t)));
+          const wfModelTokens = new Set();
+          (inv.detalleRows || []).forEach(d => extractModelFamilyTokens(d.equipo).forEach(t => wfModelTokens.add(t)));
+          (inv.annexList || []).forEach(a => (a.equipos || []).forEach(e => extractModelFamilyTokens(e.eqpnm).forEach(t => wfModelTokens.add(t))));
+          const modelOk = areModelTokenSetsCompatible(wfModelTokens, sanModelTokens);
+          const wfTargetQty = inv.equiposE > 0 ? inv.equiposE : (inv.requestedRadiosCount || 0);
+          let eqCls = "is-info";
+          let eqStatus = "Registrado en SAN";
+          let eqDetail = `SAN: ${sanEqUnits} equipo(s)${inv.detalleModels.length ? ` · WF: ${inv.detalleModels.join(", ")}` : ""}`;
+          if (wfTargetQty > 0) {
+            if (sanEqUnits === wfTargetQty && modelOk) {
+              eqCls = "is-ok";
+              eqStatus = "Coincide";
+              eqDetail = `${sanEqUnits} / ${wfTargetQty} equipo(s) · Modelo compatible`;
+            } else {
+              eqCls = "is-warn";
+              eqStatus = !modelOk ? "Revisar modelo" : "Diferencia cant.";
+              eqDetail = `SAN: ${sanEqUnits} vs Workflow: ${wfTargetQty}`;
+            }
+          }
+
+          const sanCondSet = new Set(sanEqList.map(eq => (eq.condicion || "nuevo").toUpperCase()));
+          const wfAnxCondSet = new Set();
+          (inv.annexList || []).forEach(a => (a.equipos || []).forEach(e => {
+            if (e.tipo !== "S" && e.condicion) wfAnxCondSet.add(String(e.condicion).toUpperCase());
+          }));
+          const wfCondRef = inv.requestedConditions.length > 0 ? inv.requestedConditions : Array.from(wfAnxCondSet);
+          const sanCondTxt = Array.from(sanCondSet).join(" / ") || "—";
+          let condCls = "is-info";
+          let condStatus = sanCondTxt;
+          let condDetail = wfCondRef.length > 0 ? `Workflow: ${wfCondRef.join(" / ")}` : "Workflow detalle sin etiqueta de condición";
+          if (wfCondRef.length > 0 && sanCondSet.size > 0) {
+            const condMatch = Array.from(sanCondSet).every(c => wfCondRef.includes(c));
+            condCls = condMatch ? "is-ok" : "is-warn";
+            condStatus = condMatch ? `Coincide (${sanCondTxt})` : "Diferencia";
+            condDetail = condMatch ? `SAN y Workflow en ${sanCondTxt}` : `SAN: ${sanCondTxt} vs Workflow: ${wfCondRef.join(" / ")}`;
+          }
+
+          const sanAllIds = new Set();
+          [...sanEqList, ...sanSimList].forEach(row => {
+            if (row.identificador) sanAllIds.add(String(row.identificador).trim().toUpperCase());
+            if (Array.isArray(row.series)) row.series.forEach(s => { if (s) sanAllIds.add(String(s).trim().toUpperCase()); });
+          });
+          const wfImeis = new Set();
+          (inv.annexList || []).forEach(a => (a.equipos || []).forEach(e => {
+            if (e.imei) wfImeis.add(String(e.imei).trim().toUpperCase());
+          }));
+          const sanBodegas = [...new Set([...sanEqList, ...sanSimList].map(r => r.bodega).filter(Boolean))];
+          let idCls = "is-info";
+          let idStatus = sanAllIds.size > 0 ? `${sanAllIds.size} serie(s) SAN` : "Sin serie en SAN";
+          let idDetail = sanBodegas.length > 0 ? `Bodega origen: ${sanBodegas.join(", ")}` : "Sin bodega reportada en SAN";
+          if (sanAllIds.size > 0 && wfImeis.size > 0) {
+            let matchedIds = 0;
+            wfImeis.forEach(id => { if (sanAllIds.has(id)) matchedIds++; });
+            idCls = matchedIds === wfImeis.size ? "is-ok" : "is-warn";
+            idStatus = matchedIds === wfImeis.size ? `${matchedIds}/${wfImeis.size} coinciden` : `${matchedIds}/${wfImeis.size} en SAN`;
+            idDetail = `Anexos WF: ${wfImeis.size} IMEI · SAN: ${sanAllIds.size} serie(s)${sanBodegas.length ? ` · Bod. ${sanBodegas.join(", ")}` : ""}`;
+          }
+
+          const totalSanSimUnits = sanSimList.reduce((sum, sim) => sum + (Number(sim.cantidad) || 0), 0);
+          const wfPlanesTxt = [...inv.proveedores, ...inv.planes].filter(Boolean).join(" · ");
+          const sanSimDescs = sanSimList.map(s => s.descripcion).filter(Boolean);
+          let simCls = "is-info";
+          let simStatus = totalSanSimUnits > 0 ? `${totalSanSimUnits} SIM en SAN` : "Sin SIM en SAN";
+          let simDetail = wfPlanesTxt ? `Plan WF: ${wfPlanesTxt}` : "Workflow sin plan SIM especificado";
+          if (totalSanSimUnits > 0 && wfPlanesTxt) {
+            const simTextAll = sanSimDescs.join(" ").toUpperCase();
+            const carrierMatched = inv.proveedores.length === 0 || inv.proveedores.some(p => {
+              const pu = String(p || "").toUpperCase();
+              return !pu || simTextAll.includes(pu) || /DUAL\s*IMSI/i.test(simTextAll);
+            });
+            simCls = carrierMatched ? "is-ok" : "is-warn";
+            simStatus = carrierMatched ? `${totalSanSimUnits} SIM · Compatible` : "Revisar operador/plan";
+            simDetail = `SAN: ${sanSimDescs[0] || "SIM"}${sanSimDescs.length > 1 ? ` (+${sanSimDescs.length - 1})` : ""} · WF: ${wfPlanesTxt}`;
+          }
+
+          const validationHtml = `
+            <div class="san-val-grid">
+              <div class="san-val-item ${eqCls}">
+                <div class="san-val-top"><span class="san-val-lbl">Equipos y Modelo</span><span class="san-val-status">${escapeHtml(eqStatus)}</span></div>
+                <div class="san-val-detail">${escapeHtml(eqDetail)}</div>
+              </div>
+              <div class="san-val-item ${condCls}">
+                <div class="san-val-top"><span class="san-val-lbl">Condición Inventario</span><span class="san-val-status">${escapeHtml(condStatus)}</span></div>
+                <div class="san-val-detail">${escapeHtml(condDetail)}</div>
+              </div>
+              <div class="san-val-item ${idCls}">
+                <div class="san-val-top"><span class="san-val-lbl">Series / IMEI y Bodega</span><span class="san-val-status">${escapeHtml(idStatus)}</span></div>
+                <div class="san-val-detail">${escapeHtml(idDetail)}</div>
+              </div>
+              <div class="san-val-item ${simCls}">
+                <div class="san-val-top"><span class="san-val-lbl">Plan SIM / Servicio</span><span class="san-val-status">${escapeHtml(simStatus)}</span></div>
+                <div class="san-val-detail">${escapeHtml(simDetail)}</div>
+              </div>
+            </div>
+          `;
+
           const eqTableHtml = sanEqList.length > 0 ? `
             <div style="overflow-x: auto;">
               <table class="det-mini-table">
                 <thead>
                   <tr>
-                    <th>ItemCode</th>
                     <th>Descripción (Modelo)</th>
                     ${hasEqIds ? "<th>IMEI / Serie</th>" : ""}
                     <th style="text-align: center;">Bodega</th>
@@ -6352,7 +6465,6 @@
                 <tbody>
                   ${sanEqList.map(eq => `
                     <tr>
-                      <td style="font-family:var(--font-mono); color:#9ba3b4;">${escapeHtml(eq.itemCode || "—")}</td>
                       <td><strong>${escapeHtml(eq.descripcion)}</strong></td>
                       ${hasEqIds ? `<td style="font-family:var(--font-mono); font-size:10.5px;">${formatSanIds(eq)}</td>` : ""}
                       <td style="text-align: center; font-family:var(--font-mono);">${escapeHtml(eq.bodega || "—")}</td>
@@ -6365,7 +6477,6 @@
             </div>
           ` : `<div style="font-size:11.5px; color:var(--text-muted); padding: 2px 0 6px;">Sin líneas de equipo en esta Oferta SAN.</div>`;
 
-          const totalSanSimUnits = sanSimList.reduce((sum, sim) => sum + (Number(sim.cantidad) || 0), 0);
           const simTableHtml = sanSimList.length > 0 ? `
             <div style="font-size: 11px; font-weight: 700; color: #38bdf8; margin: 12px 0 6px; letter-spacing: 0.03em; text-transform: uppercase;">
               SIMs en Oferta SAN (${totalSanSimUnits.toLocaleString("es-GT")})
@@ -6374,9 +6485,8 @@
               <table class="det-mini-table">
                 <thead>
                   <tr>
-                    <th>ItemCode</th>
                     <th>Descripción (SIM / Plan)</th>
-                    ${hasSimIds ? "<th>ICCID / ID SIM</th>" : ""}
+                    ${hasSimIds ? "<th>ICCID / Serie</th>" : ""}
                     <th style="text-align: center;">Bodega</th>
                     <th style="text-align: center;">Cantidad</th>
                     <th style="text-align: center;">Condición</th>
@@ -6385,7 +6495,6 @@
                 <tbody>
                   ${sanSimList.map(sim => `
                     <tr>
-                      <td style="font-family:var(--font-mono); color:#9ba3b4;">${escapeHtml(sim.itemCode || "—")}</td>
                       <td><strong>${escapeHtml(sim.descripcion)}</strong></td>
                       ${hasSimIds ? `<td style="font-family:var(--font-mono); font-size:10.5px;">${formatSanIds(sim)}</td>` : ""}
                       <td style="text-align: center; font-family:var(--font-mono);">${escapeHtml(sim.bodega || "—")}</td>
@@ -6399,11 +6508,12 @@
           ` : "";
 
           sanContainer.innerHTML = `
-            <div style="font-size: 11px; color: #9ba3b4; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 12px;">
+            <div style="font-size: 11px; color: #9ba3b4; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 12px;">
               <span>Cliente SAN: <strong style="color:#fff;">${escapeHtml(inv.sanMatch.clinam || inv.sanMatch.ofrcon || "—")}</strong></span>
               <span>Código: <strong style="color:#fff; font-family:var(--font-mono);">${escapeHtml(inv.sanMatch.clicod || "—")}</strong></span>
               <span>Vendedor SAN: <strong style="color:#fff;">${escapeHtml(inv.sanMatch.ofrusr || "—")}</strong></span>
             </div>
+            ${validationHtml}
             ${eqTableHtml}
             ${simTableHtml}
           `;
@@ -6590,7 +6700,9 @@
         || inv.eModels.some(m => m.name.toLowerCase().includes(q))
         || inv.tecnologias.some(t => t.toLowerCase().includes(q))
         || inv.proveedores.some(p => p.toLowerCase().includes(q))
-        || inv.annexList.some(a => a.folcod.toLowerCase().includes(q) || a.equipos.some(e => e.imei.toLowerCase().includes(q)));
+        || inv.annexList.some(a => a.folcod.toLowerCase().includes(q) || a.equipos.some(e => e.imei.toLowerCase().includes(q)))
+        || inv.sanEquipos.some(eq => (eq.bodega || "").toLowerCase().includes(q) || (eq.identificador || "").toLowerCase().includes(q) || (eq.series || []).some(s => s.toLowerCase().includes(q)))
+        || inv.sanSims.some(sim => (sim.bodega || "").toLowerCase().includes(q) || (sim.identificador || "").toLowerCase().includes(q) || (sim.series || []).some(s => s.toLowerCase().includes(q)));
       return pre.includes(q) || cli.includes(q) || cod.includes(q) || ven.includes(q) || neg.includes(q) || invMatch;
     });
   }
