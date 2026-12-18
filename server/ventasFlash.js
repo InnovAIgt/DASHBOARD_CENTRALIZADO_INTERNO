@@ -3,6 +3,7 @@
  * vercel.json manda estas URLs a api/ventas/flash.js con ?ruta=… (rewrite); las URLs no cambian:
  *
  *   GET /api/ventas/flash-altas       → server/flashAltasSan.js (altas de SAN, FLASH_API_KEY)
+ *   GET /api/ventas/flash-renovaciones → server/flashRenovacionesSan.js (renovaciones de SAN, misma FLASH_API_KEY)
  *   GET /api/ventas/flash-preofertas  → server/flashPreofertas.js (Workflow, WORKFLOW_API_KEY; igual que antes)
  *   GET /api/ventas/tipo-cambio       → server/flashTipoCambio.js (tasa de Render, guardada 6 h)
  *   GET /api/ventas/ofertas-san       → server/ofertasSan.js (ofertas SAN consultaofertassan, SAP_API_KEY)
@@ -10,6 +11,7 @@
  * En local, server.ts atiende las mismas rutas con responderFlash. Documentación: docs/ventas-flash-altas/README.md
  */
 import { responderFlashAltas } from './flashAltasSan.js'
+import { responderFlashRenovaciones } from './flashRenovacionesSan.js'
 import { obtenerPreofertas } from './flashPreofertas.js'
 import { obtenerOfertasSan } from './ofertasSan.js'
 import { responderTipoCambio } from './flashTipoCambio.js'
@@ -63,6 +65,7 @@ export async function responderOfertasSan({ method = 'GET', query = {}, url = '/
 /** Las rutas y su manejador: (request) → { status, headers, body }. */
 export const RUTAS_FLASH = {
   'flash-altas': (req) => responderFlashAltas({ method: req.method }),
+  'flash-renovaciones': (req) => responderFlashRenovaciones({ method: req.method }),
   'flash-preofertas': (req) => responderPreofertas({ method: req.method, query: req.query, url: req.url }),
   'tipo-cambio': (req) => responderTipoCambio({ method: req.method }),
   'ofertas-san': (req) => responderOfertasSan({ method: req.method, query: req.query, url: req.url }),

@@ -28,7 +28,7 @@ interface NavSectionDef {
 
 // Páginas con el menú lateral escondido: se asoma al acercar el mouse al borde izquierdo y el dashboard se corre para que
 // no lo tape (estilos: fv2-menu-oculto en flujo-ventas-v2.css y mkv2-menu-empuja en marketing-v2.css). Las demás no cambian.
-const PAGINAS_MENU_OCULTO = new Set(['marketing-v2', 'flash-altas']);
+const PAGINAS_MENU_OCULTO = new Set(['marketing-v2', 'flash-altas', 'flash-renovaciones']);
 
 export const PortalLayout: React.FC = () => {
   const { currentUser, logout } = useAuth();
@@ -239,6 +239,12 @@ export const PortalLayout: React.FC = () => {
           label: 'Flash de altas',
           hasData: true,
           archivo: '/dashboards/ventas/flash-altas.html'
+        },
+        {
+          id: 'flash-renovaciones',
+          label: 'Flash de renovaciones',
+          hasData: true,
+          archivo: '/dashboards/ventas/flash-renovaciones.html'
         },
         {
           id: 'cumplimiento-clientes',
