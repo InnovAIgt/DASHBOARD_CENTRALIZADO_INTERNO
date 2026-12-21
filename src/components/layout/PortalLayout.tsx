@@ -290,7 +290,7 @@ export const PortalLayout: React.FC = () => {
           id: 'ordenes-compra',
           label: 'Órdenes de compra',
           hasData: true,
-          archivo: '/dashboards/bodega/ordenesDeCompra.html'
+          archivo: '/dashboards/bodega/ordenesDeCompra.html?v=20261217iva'
         },
         {
           id: 'control-despachos',
