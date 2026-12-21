@@ -127,10 +127,8 @@
         <input type="hidden" id="ocCountry" value="combined">
         <div class="fx-control" id="ocFxControl" title="Tipo de cambio oficial · Banco de Guatemala">
           <span class="fx-rate" id="ocFxRate">1 USD = Q …</span>
-          <span class="fx-sym on" id="ocFxUsd">$</span>
-          <label class="fx-switch"><input id="ocCurrencyToggle" type="checkbox"
-              aria-label="Mostrar montos en quetzales"><i></i></label>
-          <span class="fx-sym" id="ocFxGtq">Q</span>
+          <span class="fx-sym on" id="ocDisplayCurrency">USD</span>
+          <input id="ocCurrencyToggle" type="checkbox" hidden disabled aria-hidden="true">
         </div>
         <div class="period-control">
           <span class="period-icon" aria-hidden="true"></span>
@@ -245,23 +243,23 @@
       // Tasa oficial del Banco de Guatemala (se actualiza al cargar); 7.8 solo como respaldo.
       let EXCHANGE_RATE_GTQ_PER_USD = 7.8;
       const number = value => Number(value || 0).toLocaleString('es-GT', { maximumFractionDigits: 2 });
-      const money = value => state.kpiCurrency === 'USD' ? moneyUSD(value) : moneyGTQ(value);
+      const money = value => primaryCurrency() === 'USD' ? moneyUSD(value) : moneyGTQ(value);
       const moneyGTQ = value => Number(value || 0).toLocaleString('es-GT', { style: 'currency', currency: 'GTQ', maximumFractionDigits: 2 });
       const moneyUSD = value => Number(value || 0).toLocaleString('es-SV', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
       const combined = () => $('ocCountry')?.value === 'combined';
       const totalGTQ = item => item.country === 'SV' ? item.total * EXCHANGE_RATE_GTQ_PER_USD : item.total;
       const totalUSD = item => item.country === 'SV' ? item.total : item.total / EXCHANGE_RATE_GTQ_PER_USD;
-      const primaryCurrency = () => state.kpiCurrency;
+      const primaryCurrency = () => $('ocCountry').value === 'GT' ? 'GTQ' : 'USD';
       const totalForView = item => primaryCurrency() === 'USD' ? totalUSD(item) : totalGTQ(item);
       const convertedForView = item => primaryCurrency() === 'USD' ? totalGTQ(item) : totalUSD(item);
       const primaryMoney = value => primaryCurrency() === 'USD' ? moneyUSD(value) : moneyGTQ(value);
       const convertedMoney = value => primaryCurrency() === 'USD' ? moneyGTQ(value) : moneyUSD(value);
       function syncCurrencyHeaders() { const primary = primaryCurrency(); const primaryHeader = document.querySelector('.oc-primary-total'); const convertedHeader = document.querySelector('.oc-converted-total'); if (primaryHeader) primaryHeader.textContent = `Total (${primary === 'USD' ? 'USD' : 'Q'})`; if (convertedHeader) convertedHeader.textContent = `Total (${primary === 'USD' ? 'Q' : 'USD'})`; }
-      const kpiTotal = rows => rows.reduce((sum, item) => sum + (state.kpiCurrency === 'USD' ? totalUSD(item) : totalGTQ(item)), 0);
-      const kpiMoney = value => state.kpiCurrency === 'USD' ? moneyUSD(value) : moneyGTQ(value);
+      const kpiTotal = rows => rows.reduce((sum, item) => sum + (primaryCurrency() === 'USD' ? totalUSD(item) : totalGTQ(item)), 0);
+      const kpiMoney = value => primaryCurrency() === 'USD' ? moneyUSD(value) : moneyGTQ(value);
       const hasMoneyData = rows => rows.some(item => getMoneyEntries(item.raw).length > 0);
       const unavailable = 'No disponible';
-      function updateCurrencySummary() { const rows = state.filtered; const isCombined = combined(); const hasAmounts = hasMoneyData(rows); const summary = $('ocCurrencySummary'); if (summary) { summary.hidden = !isCombined; if (isCombined) { const gtq = rows.filter(item => item.country === 'GT').reduce((sum, item) => sum + item.total, 0); const usd = rows.filter(item => item.country === 'SV').reduce((sum, item) => sum + item.total, 0); $('ocTotalGTQ').textContent = hasAmounts ? moneyGTQ(gtq) : unavailable; $('ocTotalUSD').textContent = hasAmounts ? moneyUSD(usd) : unavailable; $('ocCombinedUSD').textContent = hasAmounts ? moneyUSD(rows.reduce((sum, item) => sum + totalUSD(item), 0)) : unavailable; } } if ($('ocKpiAmount')) { const total = kpiTotal(rows); $('ocKpiAmount').textContent = hasAmounts ? kpiMoney(total) : unavailable; $('ocKpiAverage').textContent = hasAmounts ? kpiMoney(rows.length ? total / rows.length : 0) : unavailable; if ($('ocCurrencyLabel')) $('ocCurrencyLabel').textContent = state.kpiCurrency === 'USD' ? 'USD' : 'Q'; } syncCurrencyHeaders(); }
+      function updateCurrencySummary() { const rows = state.filtered; const isCombined = combined(); const hasAmounts = hasMoneyData(rows); const summary = $('ocCurrencySummary'); if (summary) { summary.hidden = !isCombined; if (isCombined) { const gtq = rows.filter(item => item.country === 'GT').reduce((sum, item) => sum + item.total, 0); const usd = rows.filter(item => item.country === 'SV').reduce((sum, item) => sum + item.total, 0); $('ocTotalGTQ').textContent = hasAmounts ? moneyGTQ(gtq) : unavailable; $('ocTotalUSD').textContent = hasAmounts ? moneyUSD(usd) : unavailable; $('ocCombinedUSD').textContent = hasAmounts ? moneyUSD(rows.reduce((sum, item) => sum + totalUSD(item), 0)) : unavailable; } } if ($('ocKpiAmount')) { const total = kpiTotal(rows); $('ocKpiAmount').textContent = hasAmounts ? kpiMoney(total) : unavailable; $('ocKpiAverage').textContent = hasAmounts ? kpiMoney(rows.length ? total / rows.length : 0) : unavailable; if ($('ocCurrencyLabel')) $('ocCurrencyLabel').textContent = primaryCurrency() === 'USD' ? 'USD' : 'Q'; } syncCurrencyHeaders(); }
       const text = value => plain(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
       const dateValue = value => { if (!value) return null; const match = String(value).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (match) return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])); const date = new Date(value); return Number.isNaN(date.getTime()) ? null : date; };
       const dateKey = value => { const date = dateValue(value); return date ? date.toISOString().slice(0, 10) : ''; };
@@ -296,6 +294,7 @@
       function ensureChartJs() { if (window.Chart) return Promise.resolve(); if (!window.chartJsPromise) { window.chartJsPromise = new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js'; script.onload = () => { resolve(); if (typeof render === 'function' && state.records.length) render(); }; script.onerror = () => { window.chartJsPromise=null; resolve(); }; document.head.appendChild(script); }); } return Promise.resolve(); }
       async function fetchCountry(country) { const url = buildUrl(country); const headers = { Accept: 'application/json' }; const response = await fetch(url, { headers, signal: AbortSignal.timeout(100000) }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const payload = await response.json(); const source = unwrap(payload);  return normalize(payload, country); }
       async function loadOrdenesDeCompra() {
+        syncFxSymbols();
         state.loading=true;state.loadError='';$('ocDataStatus').textContent='Consultando órdenes…';
         const countries=$('ocCountry').value==='combined'?['GT','SV']:[$('ocCountry').value];
         const results=await Promise.allSettled(countries.map(fetchCountry));
@@ -373,7 +372,7 @@
           ['Entrada de mercancía', raw.EntradaMercancia], ['Fecha de entrada', raw.fechaEntrada ? dateLabel(raw.fechaEntrada) : ''],
           ['Factura del proveedor', raw.FacturaProveedor], ['Fecha de factura', raw.FechaFactura ? dateLabel(raw.FechaFactura) : ''],
           ['Pago efectuado', raw.pagoEfectuado], ['Fecha de pago', raw.fechaPago ? dateLabel(raw.fechaPago) : ''],
-          ['Estado del pago', ComprasData.payment(raw).label], ['Monto a pagar · total de la orden', getMoneyEntries(item.raw).length ? (item.country === 'SV' ? moneyUSD(item.total) : moneyGTQ(item.total)) : 'Monto sin informar'], ['Comentario', item.comment]
+          ['Estado del pago', ComprasData.payment(raw).label], ['Monto a pagar · total de la orden', getMoneyEntries(item.raw).length ? primaryMoney(totalForView(item)) : 'Monto sin informar'], ['Comentario', item.comment]
         ];
         return `<tr class="oc-details-row" data-details-for="${text(item.rowKey)}"><td colspan="4"><section aria-label="Detalle de la orden ${text(item.sap)}">${renderPurchasedArticles(item)}${renderDetailGrid(fields)}<p class="operation-note">El monto corresponde al total de la orden; el saldo pendiente después de pagos no está informado en esta consulta.</p></section></td></tr>`;
       }
@@ -439,6 +438,7 @@
       }
       function filteredRows() { const start = months.start($('ocStart').value), end = months.end($('ocEnd').value, ocCutoff), sap = $('ocSap').value.toLowerCase(), f = ocFilters; return state.records.filter(item => { const key = dateKey(item.date); const itemYear = dateYear(item.date); return inSel(f.year, itemYear) && (!start || key >= start) && (!end || key <= end) && inSel(f.stage, item.stage) && inSel(f.state, item.state) && inSel(f.clientName, item.clientName) && (!sap || item.sap.toLowerCase().includes(sap)); }).sort((a, b) => { const av = a[state.sort] ?? '', bv = b[state.sort] ?? ''; const result = typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv), 'es'); return result * state.direction; }); }
       function render() {
+        syncFxSymbols();
         document.querySelectorAll('.oc-combined-only').forEach(element=>element.hidden=!combined());
         syncCurrencyHeaders();renderPurchaseTimeline();
       }
@@ -640,9 +640,9 @@
       });
       $('ocReportPrev').addEventListener('click', () => { state.reportPage--; renderDetailedReport(); });
       $('ocReportNext').addEventListener('click', () => { state.reportPage++; renderDetailedReport(); });
-      // Moneda (guía): $ [switch] Q — apagado = USD, encendido = quetzales.
-      const syncFxSymbols = () => { $('ocFxUsd').classList.toggle('on', state.kpiCurrency === 'USD'); $('ocFxGtq').classList.toggle('on', state.kpiCurrency === 'GTQ'); };
-      $('ocCurrencyToggle').addEventListener('change', event => { state.kpiCurrency = event.target.checked ? 'GTQ' : 'USD'; syncFxSymbols(); render(); updateCurrencySummary(); });
+      // Moneda automática: GT en quetzales; SV y vista combinada en dólares.
+      const syncFxSymbols = () => { state.kpiCurrency=primaryCurrency(); $('ocCurrencyToggle').checked=state.kpiCurrency==='GTQ'; $('ocDisplayCurrency').textContent=state.kpiCurrency==='GTQ'?'GTQ':'USD'; };
+
       FiltrosGuia.tipoCambioOficial(EXCHANGE_RATE_GTQ_PER_USD).then(fx => {
         EXCHANGE_RATE_GTQ_PER_USD = fx.rate;
         const rate = $('ocFxRate');
@@ -717,7 +717,7 @@
           ['Entrada de mercancía', raw.EntradaMercancia], ['Fecha de entrada', raw.fechaEntrada ? dateLabel(raw.fechaEntrada) : ''],
           ['Factura del proveedor', raw.FacturaProveedor], ['Fecha de factura', raw.FechaFactura ? dateLabel(raw.FechaFactura) : ''],
           ['Pago efectuado', raw.pagoEfectuado], ['Fecha de pago', raw.fechaPago ? dateLabel(raw.fechaPago) : ''],
-          ['Estado del pago', ComprasData.payment(raw).label], ['Monto a pagar · total de la orden', getMoneyEntries(item.raw).length ? (item.country === 'SV' ? moneyUSD(item.total) : moneyGTQ(item.total)) : 'Monto sin informar'], ['Comentario', item.comment]
+          ['Estado del pago', ComprasData.payment(raw).label], ['Monto a pagar · total de la orden', getMoneyEntries(item.raw).length ? primaryMoney(totalForView(item)) : 'Monto sin informar'], ['Comentario', item.comment]
         ];
         detail.lastElementChild.innerHTML = `${renderDetailGrid(fields)}<div class="oc-order-articles"></div><p class="operation-note">El monto corresponde al total de la orden; el saldo pendiente después de pagos no está informado en esta consulta.</p>`;
         detail.dataset.loaded = 'true';
