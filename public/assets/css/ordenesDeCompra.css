@@ -71,7 +71,7 @@
 .oc-timeline-meta { color: var(--std-text-2); display: flex; flex-wrap: wrap; font-size: 11px; gap: 8px; padding: 12px 0; }
 .oc-timeline-meta span { background: var(--std-elevated); border-radius: 99px; padding: 5px 8px; }
 .oc-timeline-state { color: #e2bd5e; }
-.oc-process-line { display: grid; grid-template-columns: repeat(5, 1fr); margin: 4px 0 16px; position: relative; }
+.oc-process-line { display: grid; grid-template-columns: repeat(var(--oc-milestones, 5), minmax(0, 1fr)); margin: 4px 0 16px; position: relative; }
 .oc-process-line::before { background: var(--std-border-light); content: ''; height: 2px; left: 8%; position: absolute; right: 8%; top: 9px; }
 .oc-process-node { min-width: 0; position: relative; text-align: center; }
 .oc-process-node i { background: var(--std-elevated); border: 2px solid var(--std-border-light); border-radius: 50%; display: block; height: 19px; margin: 0 auto 8px; position: relative; width: 19px; z-index: 1; }
