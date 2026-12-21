@@ -1,5 +1,11 @@
 # Bitácora · Flash de renovaciones
 
+## 21/12/2026
+- Activo/inactivo desde la API de colaboradores de SAN, igual que Flash de altas. Rama `flash-colaboradores-meta`.
+- **Sin meta (decisión de Keily, 21/12/2026):** renovaciones NO lleva meta; solo Flash de altas (nuevas y adiciones).
+  `HAY_META = false` en `flash-renovaciones.html`: sin línea de meta, sin semáforo, sin tarjetas «Semáforo del equipo»
+  ni «Meta mensual» en el perfil. Los números (renovaciones, en proceso, radicadas) no cambian.
+
 ## 18/12/2026
 - Se creó el dashboard como copia de Flash de altas (rama `flash-altas-renovaciones`). Datos de SAN
   `flashApi/renovaciones`; en proceso = solo preofertas `RENOVACION` exactas; una sola serie «Renovación» (opción A);

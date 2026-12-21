@@ -3,6 +3,9 @@
 Decisiones tomadas para Flash de altas, con fecha. Lo más reciente va arriba. Las D1–D10 vienen de la rama
 `ventas-flash-altas` (18/11/2026); aquí quedan solo las que aplican al Flash de `main` (ver la nota al final).
 
+## D25 · 21/12/2026 · Meta por días trabajados, con la fecha de ingreso y de salida de SAN
+Decidido por Keily el 21/12/2026. La API de colaboradores de SAN da el estado y las fechas de ingreso y de salida. La meta de un ejecutivo en un mes es 60 si trabajó el mes completo; el mes en que entró o salió es 60 × días trabajados / días del mes, redondeado (ejemplo: entró el 17/11, 14 de 30 días, meta 28); antes de entrar o después de salir es 0. La meta de varios meses es la suma. Quien no aparece en la API, o si la API no responde, sigue con la regla de antes (D24 y el `activo` de `EJECUTIVOS`). Los inactivos sin fecha de salida válida no llevan meta. Estado «E» (freelance) cuenta como activo.
+
 ## D24 · 17/12/2026 · Meta de varios meses según la primera alta
 Pedido del ingeniero el 16/12/2026, aprobado por Keily el 17/12. Un solo mes sigue en 60 para todos. Con varios meses, la meta de cada ejecutivo es 60 × los meses de la vista desde su primera alta. Ese mes sale de todos los datos cargados, no solo del período. Mientras no haya fecha de ingreso, la primera alta hace de inicio. Quien no tiene ninguna alta conserva la meta completa del período. Cada tubo lleva su propia línea. La meta del equipo y la del país son la suma de esas metas. «Ejecutivo × mes», el perfil y «Altas por mes» siguen en 60 por mes.
 

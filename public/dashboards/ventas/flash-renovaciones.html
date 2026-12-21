@@ -714,6 +714,8 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
 <!-- La copia de respaldo con altas del 05/10/2026 (traía nombres de clientes) se quitó el 25/11/2026:
      si las altas no llegan, la página dice «No se pudieron cargar las altas» (docs/ventas-flash-altas, D5). -->
 
+<!-- Colaboradores de SAN (21/12/2026): activo/inactivo y meta por días trabajados. -->
+<script src="../../assets/js/flash-colaboradores.js"></script>
 <script>
 /* ==============================================================
    1) CONFIGURACIÓN  —  EL "ENCHUFE" DE DATOS
@@ -723,6 +725,9 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
    EJECUTIVOS — LA ÚNICA LISTA QUE SE MANTIENE A MANO (un renglón por persona).
    De aquí salen: el nombre que se muestra, el verde/gris (activo) y la META de cada país (60 × activos del país).
    Un ejecutivo nuevo se agrega SOLO aquí, con nombre, país y activo. Si alguien se va: activo: false; si vuelve: true.
+   Desde el 21/12/2026 el activo/inactivo y las fechas de ingreso y salida salen SOLOS de la API de colaboradores de SAN
+   (/api/ventas/colaboradores, assets/js/flash-colaboradores.js). El campo «activo» de aquí solo se usa si esa API no
+   responde o si la persona no aparece en ella. Lo que sí hay que mantener aquí: quién es ejecutivo, su nombre y su país.
    Lista oficial confirmada por Keily el 08/12/2026 (los 19 con altas). Nombres tal cual estaban; AMBONILLA pendiente.
    No repetir un nombre: la columna «En proceso» vuelve del nombre al código.
    CONFIG.NOMBRES_EJECUTIVOS, CONFIG.PAIS_EJECUTIVOS y EJECUTIVOS_INACTIVOS se ARMAN desde esta lista: no editarlas.
@@ -738,6 +743,8 @@ const EJECUTIVOS = {
   OHERNANDEZ:  { nombre: 'Obed Hernandez',    pais: 'GT', activo: true  },
   RFUENTES:    { nombre: 'Chelsea Fuentes',   pais: 'GT', activo: true  },
   SCONDE:      { nombre: 'Silvia Conde',      pais: 'GT', activo: true  },
+  DRIVERA:     { nombre: 'Dennis Rivera',     pais: 'GT', activo: true  },   // agregado el 21/12/2026 (API de colaboradores, ingreso 01/12/2026)
+  MIMELGAR:    { nombre: 'Miriam Melgar',     pais: 'GT', activo: true  },   // agregada el 21/12/2026 (ingreso 01/12/2026)
   // ---- El Salvador ----
   AHERNANDEZ:  { nombre: 'Anyelo Hernandez',  pais: 'SV', activo: true  },
   AMBONILLA:   { nombre: 'Ambonilla',         pais: 'SV', activo: false },
@@ -749,6 +756,9 @@ const EJECUTIVOS = {
   MPALACIOS:   { nombre: 'Jonathan Palacios', pais: 'SV', activo: true  },
   PAGUILAR:    { nombre: 'Pablo Aguilar',     pais: 'SV', activo: true  },
   RRAMIREZ:    { nombre: 'Raul Ramirez',      pais: 'SV', activo: true  },
+  CCABEZAS:    { nombre: 'Carlos Cabezas',    pais: 'SV', activo: true  },   // agregado el 21/12/2026 (ingreso 14/12/2026; en SAN es «Líder comercial»)
+  CRENDEROS:   { nombre: 'Cesar Renderos',    pais: 'SV', activo: true  },   // agregado el 21/12/2026 (ingreso 17/11/2026)
+  JSERRANO:    { nombre: 'Jorge Serrano',     pais: 'SV', activo: true  },   // agregado el 21/12/2026 (ingreso 17/11/2026)
 };
 // Nombres de JEFES (campo «anajef» de SAN = grupo comercial). Aparte de EJECUTIVOS porque no son ejecutivos de ventas:
 // no suman meta ni salen en el filtro de estado. El grupo busca aquí primero, después en EJECUTIVOS; si no está, sale el código.
@@ -785,7 +795,25 @@ const CONFIG = {
 const PAIS_POR_EJECUTIVO = { RFUENTES: 'GT', MDMARROQUIN: 'SV' };
 // ARMADA desde EJECUTIVOS: los que tienen activo: false (grises). No editar aquí: quién está activo se cambia en EJECUTIVOS.
 // De esta lista depende la META de cada país (60 × activos del país).
-const EJECUTIVOS_INACTIVOS = new Set(Object.keys(EJECUTIVOS).filter(c => !EJECUTIVOS[c].activo));
+const EJECUTIVOS_INACTIVOS = new Set(Object.keys(EJECUTIVOS).filter(c => !EJECUTIVOS[c].activo));   // respaldo si no llega la API de colaboradores
+/* COLABORADORES DE SAN (21/12/2026). COLAB = { CÓDIGO: { estado, pais, area, ingreso, egreso } } o null si la ruta no respondió.
+   Con COLAB: activo/inactivo y la meta de cada mes (60 × días trabajados / días del mes) salen de ahí.
+   Sin COLAB (o alguien que no está en la API): como antes, EJECUTIVOS (activo) y 60 por mes. */
+let COLAB = null;
+const colabDe = v => (COLAB && COLAB[v]) || null;
+async function cargarColaboradores() {
+  try {
+    const res = await fetch('/api/ventas/colaboradores', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json || json.ok === false) throw new Error((json && json.message) || ('el servidor respondió ' + res.status));
+    COLAB = FlashColaboradores.indice(json);
+  } catch (e) {
+    console.warn('Flash: sin lista de colaboradores; se usa EJECUTIVOS (activo):', e && e.message);
+    COLAB = null;
+  }
+}
+// Meta de UNA persona en UN mes: 60, o la parte de los días que trabajó si entró o salió ese mes (0 antes o después).
+const metaEjecMes = (v, mes) => !HAY_META ? 0 : FlashColaboradores.metaMes(colabDe(v), mes, META_MENSUAL_POR_EJECUTIVO);
 // Revisión: si PAIS_POR_EJECUTIVO y EJECUTIVOS dan distinto país para un código, se avisa en pantalla (avisoConteo).
 const paisesQueNoCoinciden = () => Object.keys(PAIS_POR_EJECUTIVO).filter(c => EJECUTIVOS[c] && EJECUTIVOS[c].pais !== PAIS_POR_EJECUTIVO[c]);
 
@@ -797,6 +825,9 @@ const paisesQueNoCoinciden = () => Object.keys(PAIS_POR_EJECUTIVO).filter(c => E
    Desde el 10/12/2026 (lo pidió el ingeniero) la meta es SIEMPRE 60 por mes, también en el mes en curso: ya no hay
    meta ajustada por día ni por semana (metaDelMes). El mes en curso solo se marca con borde punteado. */
 const META_MENSUAL_POR_EJECUTIVO = 60;
+/* 21/12/2026 (Keily): Flash de RENOVACIONES NO lleva meta. Solo Flash de altas (nuevas y adiciones) la tiene.
+   Con HAY_META = false toda meta vale 0: no hay línea de meta, ni semáforo, ni sección «Meta mensual» en el perfil. */
+const HAY_META = false;
 const META_UMBRAL_CERCA = 40;              // de 40 a 59 = «cerca» (ámbar); menos de 40 = «lejos» (rojo)
 const META_SE_MIDE_SOBRE = 'radicadas';    // 'radicadas' | 'altas'
 const COLOREAR_ALTAS_ESCALA_VIEJA = false; // RETIRADA el 08/12/2026: se queda en false y se puede borrar (con claseEscalaVieja y SEMAFORO)
@@ -1056,10 +1087,11 @@ const nomVend = c => CONFIG.NOMBRES_EJECUTIVOS[c] || String(c).toUpperCase();
 const nomVendCod = c => nomVend(c) !== c ? `${nomVend(c)} · ${c}` : c;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = id => document.getElementById(id);
-const estadoEjecutivo = v => EJECUTIVOS_INACTIVOS.has(v) ? 'inactivo' : 'activo';
-// Filtro «Estado del ejecutivo»: Activos / Inactivos salen de EJECUTIVOS (campo activo).
+// Activo/inactivo: de la API de colaboradores; si no llegó o la persona no está ahí, de EJECUTIVOS (activo).
+const estadoEjecutivo = v => colabDe(v) ? FlashColaboradores.estado(colabDe(v)) : EJECUTIVOS_INACTIVOS.has(v) ? 'inactivo' : 'activo';
+// Filtro «Estado del ejecutivo»: Activos / Inactivos de la lista EJECUTIVOS, con el estado de estadoEjecutivo.
 // Quien no está en la lista oficial, o «(sin vendedor)», solo aparece en «Todos» (decisión de Keily, 08/12/2026).
-const coincideEstado = (v, estado) => estado === 'todos' || (!!EJECUTIVOS[v] && EJECUTIVOS[v].activo === (estado === 'activos'));
+const coincideEstado = (v, estado) => estado === 'todos' || (!!EJECUTIVOS[v] && (estadoEjecutivo(v) === 'activo') === (estado === 'activos'));
 // Los códigos de Activos o Inactivos salen de la lista EJECUTIVOS completa (no solo de quien tiene altas): así también
 // entra quien solo tiene anexos en proceso, y «Activos» son exactamente los activos de la lista.
 const codigosDelEstado = estado => Object.keys(EJECUTIVOS).filter(v => coincideEstado(v, estado));
@@ -1681,7 +1713,7 @@ const nombreMedidaMeta = () => META_SE_MIDE_SOBRE === 'altas' ? 'Renovaciones' :
 const notaRadicadasCerrados = () => 'Ojo con los meses cerrados: Workflow solo devuelve las preofertas que siguen <b>abiertas hoy</b>. '
   + 'Una preoferta radicada en septiembre que se volvió alta en noviembre se cuenta como alta <b>de noviembre</b>. '
   + 'Por eso «Radicadas» de un mes cerrado deja afuera casi todo lo que ese mes radicó, y el número sigue bajando con el tiempo: no es una cifra estable ni completa. '
-  + (META_SE_MIDE_SOBRE === 'radicadas' ? 'Mientras los gerentes de ventas confirman sobre qué se mide la meta, se compara contra Radicadas.' : 'Por eso la meta se compara contra Renovaciones.');
+  + (!HAY_META ? '' : META_SE_MIDE_SOBRE === 'radicadas' ? 'Mientras los gerentes de ventas confirman sobre qué se mide la meta, se compara contra Radicadas.' : 'Por eso la meta se compara contra Renovaciones.');
 
 const diasDelMes = mes => new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
 const finDeMes = mes => `${mes}-${String(diasDelMes(mes)).padStart(2, '0')}`;
@@ -1697,7 +1729,7 @@ function diasContados(mes, desde, hasta) {
    por semana). dias / completa se siguen calculando solo para marcar el «mes en curso» (borde punteado), no para la meta. */
 function metaDelMes(mes, desde = PERIODO.desde, hasta = PERIODO.hasta) {
   const diasMes = diasDelMes(mes), dias = diasContados(mes, desde, hasta);
-  return { mes, dias, diasMes, completa: dias === diasMes, meta: META_MENSUAL_POR_EJECUTIVO };
+  return { mes, dias, diasMes, completa: dias === diasMes, meta: HAY_META ? META_MENSUAL_POR_EJECUTIVO : 0 };
 }
 /* Meta de un ejecutivo en todo lo que está en pantalla: 60 por cada mes incluido (un mes = 60; oct–dic = 180).
    llena = lo mismo (se conserva por compatibilidad: ya no hay meta ajustada). */
@@ -1717,6 +1749,9 @@ function primerMesConAlta(vendedor) {
    Varios meses: 60 × los meses de la vista desde su primera alta. Un mes sin ventas, después de esa alta, también cuenta.
    Sin ninguna alta en los datos: la meta completa del período, para no comparar un 0 contra meta 0. */
 function metaDelEjecutivo(vendedor, P = metaDelPeriodo()) {
+  if (!HAY_META) return 0;   // renovaciones: sin meta
+  // 21/12/2026: con fecha de ingreso y salida (API de colaboradores) = suma de la meta de cada mes por días trabajados.
+  if (colabDe(vendedor)) return P.meses.reduce((s, m) => s + metaEjecMes(vendedor, m.mes), 0);
   if (P.meses.length <= 1) return P.meta;
   const primero = primerMesConAlta(vendedor);
   const meses = primero ? P.meses.filter(m => m.mes >= primero).length : P.meses.length;
@@ -1765,10 +1800,11 @@ const paisDeEjecutivo = v => PAIS_POR_EJECUTIVO[v] || CONFIG.PAIS_EJECUTIVOS[v] 
    - NO depende de los datos: ni de si la persona vendió algo, ni del período, ni del tipo de alta, ni de la tecnología.
    - Solo depende del país (pais, o el filtro de Operaciones) y del filtro de ejecutivo: si se eligen ejecutivos,
      cuenta los elegidos (60 × los seleccionados), aunque alguno sea inactivo (la etiqueta lo avisa).
-   Limitación: para meses pasados se usa la cantidad de activos de HOY (no hay fechas de ingreso ni de salida). */
+   21/12/2026: con la API de colaboradores entra quien trabajó al menos un día de los meses en pantalla (aunque hoy
+   esté inactivo), con su meta por días trabajados. Sin la API: los activos de HOY, como antes. */
 function ejecutivosDelGrupo(pais = '') {
-  const p = pais || FILTRO.op, sel = FILTRO.sel.vendedor;
-  const base = sel ? [...sel] : Object.keys(CONFIG.NOMBRES_EJECUTIVOS).filter(v => estadoEjecutivo(v) === 'activo');
+  const p = pais || FILTRO.op, sel = FILTRO.sel.vendedor, P = COLAB ? metaDelPeriodo() : null;
+  const base = sel ? [...sel] : Object.keys(CONFIG.NOMBRES_EJECUTIVOS).filter(v => HAY_META && colabDe(v) ? metaDelEjecutivo(v, P) > 0 : estadoEjecutivo(v) === 'activo');
   return base.filter(v => !p || paisDeEjecutivo(v) === p);
 }
 /* Vendedores con altas que NO están en la lista oficial: no suman meta. Se avisa en pantalla para que se agreguen. */
@@ -1777,13 +1813,18 @@ const fueraDeLista = () => [...new Set(DATA.map(r => r.vendedor))].filter(v => v
 const AVISO_CONTEO_EJECUTIVOS = 'Ejecutivos = los activos de hoy (en verde) de la lista oficial, por país, hayan vendido o no; con el filtro de ejecutivo, los seleccionados. '
   + 'Para meses pasados se usa la cantidad de activos de HOY, porque no hay fechas de ingreso ni de salida: si alguien se fue en agosto, de enero a julio la meta queda más baja de la que era de verdad.';
 // El aviso del conteo y, si hay vendedores con altas fuera de la lista oficial, cuáles son (no suman meta).
-const avisoConteo = () => { const f = fueraDeLista(), d = paisesQueNoCoinciden(); return AVISO_CONTEO_EJECUTIVOS
+// Con la API de colaboradores (21/12/2026): ya no hay la limitación de «activos de hoy».
+const AVISO_CONTEO_COLAB = 'Ejecutivos = los de la lista oficial que trabajaron en los meses en pantalla, por país, según la fecha de ingreso y de salida de la API de colaboradores de SAN; con el filtro de ejecutivo, los seleccionados. '
+  + 'Cada uno lleva 60 por mes completo; el mes en que entró o salió, solo la parte de los días que trabajó.';
+const avisoNuevos = () => { const n = FlashColaboradores.vendedoresNuevos(COLAB, EJECUTIVOS); return n.length ? ` Atención: la API de colaboradores tiene ${n.length === 1 ? 'un vendedor activo' : n.length + ' vendedores activos'} que no ${n.length === 1 ? 'está' : 'están'} en la lista oficial (${n.map(esc).join(', ')}): no ${n.length === 1 ? 'suma' : 'suman'} meta hasta que se ${n.length === 1 ? 'agregue' : 'agreguen'} en EJECUTIVOS.` : ''; };
+const avisoConteo = () => { const f = fueraDeLista(), d = paisesQueNoCoinciden(); return (COLAB ? AVISO_CONTEO_COLAB + avisoNuevos() : AVISO_CONTEO_EJECUTIVOS)
   + (d.length ? ` Atención: el país no coincide para ${d.map(c => `${esc(nomVend(c))} (EJECUTIVOS dice ${EJECUTIVOS[c].pais}; PAIS_POR_EJECUTIVO dice ${PAIS_POR_EJECUTIVO[c]})`).join(', ')}. Hay que dejar las dos listas iguales; mientras tanto, para la meta manda PAIS_POR_EJECUTIVO.` : '')
   + (f.length ? ` Atención: ${f.map(v => esc(nomVend(v))).join(', ')} ${f.length === 1 ? 'tiene' : 'tienen'} renovaciones pero no ${f.length === 1 ? 'está' : 'están'} en la lista oficial de ejecutivos: no ${f.length === 1 ? 'suma' : 'suman'} meta hasta que se ${f.length === 1 ? 'agregue' : 'agreguen'}.` : ''); };
 // «meta del país: 2 ejecutivos × 60 = 120» (desde el 10/12/2026 nunca se ajusta: metaUno siempre es 60 por mes)
 // grupo = la lista de ejecutivosDelGrupo. Si el filtro de ejecutivo incluye a alguien inactivo (gris), suma igual y se avisa.
 const textoMetaEquipo = (quien, grupo, metaUno, llena) => {
   const n = grupo.length, grises = grupo.filter(v => estadoEjecutivo(v) === 'inactivo').length;
+  if (COLAB) return `${quien}: ${n} ${n === 1 ? 'ejecutivo' : 'ejecutivos'}, cada uno con ${fmt(metaUno)} por mes completo; el mes en que entró o salió, solo por los días que trabajó (fechas de la API de colaboradores)`;
   return `${quien}: ${n} ${n === 1 ? 'ejecutivo' : 'ejecutivos'} × ${fmt(metaUno)} = ${fmt(n * metaUno)}`
     + (metaUno !== llena ? ` (meta ajustada por ejecutivo: ${fmt(metaUno)} de ${fmt(llena)})` : '')
     + (grises ? ` · incluye ${grises} ${grises === 1 ? 'ejecutivo inactivo' : 'ejecutivos inactivos'}` : '');
@@ -1793,6 +1834,7 @@ const pastillaMeta = est => est ? `<span class="meta-pill ${est.clase}">${est.et
 
 /* Leyenda del semáforo de la meta (arriba de «Ejecutivo × mes»). */
 function leyendaMeta() {
+  if (!HAY_META) return '';   // renovaciones: sin semáforo de meta
   return `<span class="meta-ley-titulo">Semáforo sobre <strong>${nombreMedidaMeta()}</strong>${META_SE_MIDE_SOBRE === 'radicadas' ? ' (renovaciones + en proceso)' : ''}, meta de ${META_MENSUAL_POR_EJECUTIVO} por ejecutivo al mes:</span>`
     + `<span><b class="sem-v"></b>${META_MENSUAL_POR_EJECUTIVO} o más · meta cumplida</span>`
     + `<span><b class="sem-a"></b>${META_UMBRAL_CERCA} a ${META_MENSUAL_POR_EJECUTIVO - 1} · cerca</span>`
@@ -1828,12 +1870,12 @@ function pintarMatrizMeta(F) {
   if (!filas.length) { $('matriz').innerHTML = '<div class="empty">Sin ejecutivos para los filtros seleccionados</div>'; return; }
   const enProc = (n, v) => !hayEp ? '<td class="n muted">—</td>' : n ? `<td class="n">${fmt(n)}</td>` : '<td class="n muted">—</td>';
   // Celda que lleva el semáforo (o la escala vieja en Renovaciones, si COLOREAR_ALTAS_ESCALA_VIEJA).
-  const celdaMedida = (valor, m, esAltas) => {
+  const celdaMedida = (valor, m, esAltas, v) => {
     if (valor == null) return '<td class="n muted" title="' + esc(motivoSinEnProceso()) + '">—</td>';
     const mide = (META_SE_MIDE_SOBRE === 'altas') === esAltas;
     if (!mide) return `<td class="n${esAltas && COLOREAR_ALTAS_ESCALA_VIEJA ? ' ' + claseEscalaVieja(valor) : ''}">${fmt(valor)}</td>`;
-    const est = estadoMeta(valor, M[m].meta);
-    return `<td class="n ${est ? est.clase : ''}${M[m].completa ? '' : ' meta-parcial'}" title="${est ? est.etiqueta + ' · ' : ''}${textoMeta(M[m].meta, META_MENSUAL_POR_EJECUTIVO)} (${textoDiasMeta(M[m])})">${fmt(valor)}</td>`;
+    const metaV = metaEjecMes(v, m), est = estadoMeta(valor, metaV);   // 21/12/2026: meta de esa persona ese mes
+    return `<td class="n ${est ? est.clase : ''}${M[m].completa ? '' : ' meta-parcial'}" title="${est ? est.etiqueta + ' · ' : ''}${textoMeta(metaV, META_MENSUAL_POR_EJECUTIVO)} (${textoDiasMeta(M[m])})">${fmt(valor)}</td>`;
   };
   const pill = (n, v, quien) => n ? `<button type="button" class="ab-pill" data-ab-vend="${esc(v)}" title="Ver ${cuantasAb(n)} ${esc(quien)}">${fmt(n)}</button>` : '—';
   const sub = '<th class="n mx-ini">Renovaciones</th><th class="n">En proceso</th><th class="n">Radicadas</th>';
@@ -1861,7 +1903,7 @@ function pintarMatrizMeta(F) {
   filas.forEach(f => {
     suma += f.e;
     h += `<tr${f.conAltas ? '' : ' class="fila-sin-altas"'}><td>${nombrePerfil(f.v)}${f.conAltas || !f.e ? '' : ' <small class="marca-sin-altas" title="Tiene radicaciones en proceso pero ninguna renovación con estos filtros">sin altas</small>'}</td>`
-      + f.c.map(x => celdaMedida(x.a, x.m, true).replace('<td class="n', '<td class="n mx-ini') + enProc(x.e) + celdaMedida(x.rad, x.m, false)).join('')
+      + f.c.map(x => celdaMedida(x.a, x.m, true, f.v).replace('<td class="n', '<td class="n mx-ini') + enProc(x.e) + celdaMedida(x.rad, x.m, false, f.v)).join('')
       + celdaRad(f.rad, f.a, f.e, pill(f.e, f.v, 'de ' + nomVend(f.v))) + `<td class="n mx-valor">${textoValorPais(valorAltas[f.v])}</td>` + celdaValorEp(valEp.porVend[f.v], valEp.sinValorPorVend[f.v], f.e > 0) + '</tr>';
   });
   const sumaMes = (m, k) => filas.reduce((s, f) => s + (f.c.find(x => x.m === m)[k] || 0), 0);
@@ -1981,7 +2023,7 @@ function pintarEjecutivosMeta(F) {
     <div class="r"><span>${nombreMedidaMeta()}</span><b>${o.valor == null ? '—' : fmt(o.valor)}</b></div>
     <div class="r"><span>${textoMeta(meta, P.llena).replace(/^m/, 'M')}</span><b>${est ? est.etiqueta : '—'}</b></div>`; });
   if (meta > 0) notaAb(c, `La franja gris llega a la meta de ${fmt(meta)}${P.meses.length > 1 ? ` (${fmt(META_MENSUAL_POR_EJECUTIVO)} por mes)` : ''}. Si la barra de colores la cubre, ese ejecutivo cumplió la meta. El número encima de cada color es cuántas lleva de ese tipo.`);
-  if (META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
+  if (HAY_META && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
 }
 
 /* Redibujo por cambio de ANCHO (ventana, o el menú del portal que se asoma y se esconde; 14/12/2026): las gráficas salen ya
@@ -2004,7 +2046,7 @@ function valorCuadritoMP(base, tope, minimo, maximo) {
 }
 const pctMeta = (valor, meta) => valor == null || !(meta > 0) ? null : Math.round(valor * 100 / meta);
 const mpInfo = texto => texto ? `<button type="button" class="mp-info" aria-label="Más información">i<span class="mp-tip" role="tooltip">${texto}</span></button>` : '';
-const mpLeyenda = (apilar, v, extra = '') => `<div class="mp-legend">${extra || `<span><i style="background:${MP_COLOR.altas}"></i>Renovaciones</span>`}${apilar ? '<span><i style="background:var(--ep)"></i>En proceso</span>' : ''}<span><i class="mp-d"></i>Meta</span><span class="mp-unit">1 cuadrito = ${fmt(v)} ${v === 1 ? 'radicada' : 'radicadas'}</span></div>`;
+const mpLeyenda = (apilar, v, extra = '') => `<div class="mp-legend">${extra || `<span><i style="background:${MP_COLOR.altas}"></i>Renovaciones</span>`}${apilar ? '<span><i style="background:var(--ep)"></i>En proceso</span>' : ''}${HAY_META ? '<span><i class="mp-d"></i>Meta</span>' : ''}<span class="mp-unit">1 cuadrito = ${fmt(v)} ${v === 1 ? 'radicada' : 'radicadas'}</span></div>`;
 // Una fila de cuadritos: altas (color), en proceso (naranja), vacíos hasta la meta; marca punteada en la meta.
 function mpFila(altas, ep, meta, v, color, columnas) {
   const q = cuadritosDe(altas, 0, ep, v), kMeta = meta > 0 ? Math.max(1, Math.round(meta / v)) : 0, n = Math.max(kMeta, q.total, 1);
@@ -2021,10 +2063,10 @@ function pintarMesesMeta(F) {
   F.forEach(r => { const o = m[r.mes] ||= { t: 0, n: 0, a: 0 }; const v = valorDe(r); o.t += v; if (r.tipoAlta === 'NUEVA') o.n += v; else o.a += v; });
   const grupo = ejecutivosDelGrupo(), nE = grupo.length;
   const L = mesesEnVista().map(mes => { const o = m[mes] || { t: 0, n: 0, a: 0 }, ep = epMes[mes] || 0, M = metaDelMes(mes);
-    return { mes, ...o, ep, e: apilar ? ep : 0, M, metaEq: nE * M.meta, valor: valorMeta(o.t, ep) }; });
+    return { mes, ...o, ep, e: apilar ? ep : 0, M, metaEq: grupo.reduce((s, v) => s + metaEjecMes(v, mes), 0), valor: valorMeta(o.t, ep) }; });
   if (!L.length) { c.innerHTML = '<div class="empty">Sin datos con estos filtros</div>'; return; }
   // Lo explicativo largo va al botón ⓘ (mismo texto de antes).
-  const info = nE ? `${textoMetaEquipo('Meta del equipo por mes', grupo, META_MENSUAL_POR_EJECUTIVO, META_MENSUAL_POR_EJECUTIVO)}. ${avisoConteo()}`
+  const info = !HAY_META ? '' : nE ? `${textoMetaEquipo('Meta del equipo por mes', grupo, META_MENSUAL_POR_EJECUTIVO, META_MENSUAL_POR_EJECUTIVO)}. ${avisoConteo()}`
     : 'Sin ejecutivos activos en este grupo: no hay meta del equipo que mostrar.';
   const cuanto = o => o.valor ?? (o.t + o.e);
   if (L.length === 1) {
@@ -2064,7 +2106,7 @@ function pintarPaisesMeta(F) {
   const tope = Math.max(1, ...filas.map(f => Math.max(f.meta, f.v + f.e))), vC = valorCuadritoMP(10, tope, 12, 120);
   const columnas = Math.max(...filas.map(f => Math.max(f.meta > 0 ? Math.round(f.meta / vC) : 0, cuadritosDe(f.v, 0, f.e, vC).total)), 1);
   const conMetaPais = filas.filter(f => f.nE);
-  const info = [filas.some(f => f.nE) ? avisoConteo() : '',
+  const info = !HAY_META ? '' : [filas.some(f => f.nE) ? avisoConteo() : '',
     conMetaPais.length > 1 && new Set(conMetaPais.map(f => f.meta)).size > 1
       ? `Las metas no son comparables de frente: ${conMetaPais.map(f => `${f.p} tiene meta ${fmt(f.meta)}`).join(' y ')}. Compara cada país contra su propia meta.` : '',
     P.meses.length > 1 ? 'Con varios meses, la meta de cada ejecutivo es 60 por cada mes desde su primera alta. La meta del país es la suma de esas metas.' : ''].filter(Boolean).join(' ');
@@ -2084,7 +2126,7 @@ function pintarPaisesMeta(F) {
   if (conPct.length === 2) { const [a, b] = [...conPct].sort((x, y) => y.pct - x.pct), dif = a.pct - b.pct;
     compara = dif === 0 ? `<p class="mp-foot">${a.p} y ${b.p} van igual de cerca de su meta (${fmt(a.pct)} %).</p>` : `<p class="mp-foot">${a.p} va ${fmt(dif)} ${dif === 1 ? 'punto' : 'puntos'} más cerca de su meta que ${b.p}.</p>`; }
   $('chPais').innerHTML = `<div class="mp-top">${mpLeyenda(apilar, vC, leyenda).replace('radicadas</span></div>', 'radicadas · misma escala</span></div>').replace('radicada</span></div>', 'radicada · misma escala</span></div>')}${mpInfo(info)}</div>${html}${compara}`;
-  if (META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb($('chPais'), `${esc(motivoSinEnProceso())}: sin En proceso no se colorea.`);
+  if (HAY_META && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb($('chPais'), `${esc(motivoSinEnProceso())}: sin En proceso no se colorea.`);
 }
 
 /* CAMBIO 3 (anterior) · «Renovaciones por mes» con la meta del equipo: meta del mes × ejecutivos del grupo (ejecutivosDelGrupo).
@@ -2096,7 +2138,7 @@ function pintarMesesMetaAnterior(F) {   // dibujo anterior (barras SVG), sin uso
   F.forEach(r => { const o = m[r.mes] ||= { t: 0, n: 0, a: 0 }; const v = valorDe(r); o.t += v; if (r.tipoAlta === 'NUEVA') o.n += v; else o.a += v; });
   const grupo = ejecutivosDelGrupo(), nE = grupo.length;
   const L = mesesEnVista().map(mes => { const o = m[mes] || { t: 0, n: 0, a: 0 }, ep = epMes[mes] || 0, M = metaDelMes(mes);
-    return { mes, ...o, ep, e: apilar ? ep : 0, M, metaEq: nE * M.meta, valor: valorMeta(o.t, ep) }; });
+    return { mes, ...o, ep, e: apilar ? ep : 0, M, metaEq: grupo.reduce((s, v) => s + metaEjecMes(v, mes), 0), valor: valorMeta(o.t, ep) }; });
   if (!L.length) { c.innerHTML = '<div class="empty">Sin datos con estos filtros</div>'; return; }
   const W = c.clientWidth || 500, H = 220, pl = 40, pb = 24, pt = 18;
   const max = escala(Math.max(...L.map(o => Math.max(o.t + o.e, o.metaEq)))), band = (W - pl) / L.length, bw = Math.min(24, band * .6), sy = v => (H - pb - pt) * v / max;
@@ -2127,7 +2169,7 @@ function pintarMesesMetaAnterior(F) {   // dibujo anterior (barras SVG), sin uso
     <div class="r"><span>Meta del equipo (${textoDiasMeta(o.M)})</span><b>${fmt(o.metaEq)}</b></div>
     <div class="r"><span>Semáforo</span><b>${est ? est.etiqueta : '—'}</b></div>`; });
   // 10/12/2026: la meta del equipo es la misma todos los meses (también el mes en curso): sin «meta ajustada».
-  notaAb(c, nE ? `${textoMetaEquipo('Meta del equipo por mes', grupo, META_MENSUAL_POR_EJECUTIVO, META_MENSUAL_POR_EJECUTIVO)}.`
+  notaAb(c, !HAY_META ? '' : nE ? `${textoMetaEquipo('Meta del equipo por mes', grupo, META_MENSUAL_POR_EJECUTIVO, META_MENSUAL_POR_EJECUTIVO)}.`
       + ' ' + avisoConteo()
     : 'Sin ejecutivos activos en este grupo: no hay meta del equipo que mostrar.');
 }
@@ -2152,10 +2194,10 @@ function pintarPaisesMetaAnterior(F) {   // dibujo anterior (barras), sin uso de
       <div class="meta-pais">${f.nE ? `${textoMetaEquipo('meta del país', f.grupo, P.meta, P.llena)}${detalle ? ' · ' + detalle : ''} ${pastillaMeta(est)}` : (FILTRO.op && f.p !== FILTRO.op ? 'fuera del filtro de país: sin meta' : 'sin ejecutivos activos: sin meta')}</div></div>`;
   }).join('');
   const conGente = filas.filter(f => f.nE);
-  if (conGente.length) notaAb($('chPais'), avisoConteo());
-  if (conGente.length > 1 && new Set(conGente.map(f => f.nE)).size > 1)
+  if (conGente.length && HAY_META) notaAb($('chPais'), avisoConteo());
+  if (HAY_META && conGente.length > 1 && new Set(conGente.map(f => f.nE)).size > 1)
     notaAb($('chPais'), `Las metas no son comparables de frente: ${conGente.map(f => `${f.p} tiene ${f.nE} ${f.nE === 1 ? 'ejecutivo' : 'ejecutivos'}`).join(' y ')}. Compara cada país contra su propia meta.`);
-  if (META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb($('chPais'), `${esc(motivoSinEnProceso())}: sin En proceso no se colorea.`);
+  if (HAY_META && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb($('chPais'), `${esc(motivoSinEnProceso())}: sin En proceso no se colorea.`);
 }
 
 /* CAMBIO 4 · Perfil del ejecutivo: su meta del mes en curso y si la va cumpliendo, en cuántos meses cerrados
@@ -2179,7 +2221,7 @@ function medidorPerfil(v) {
    Si no hay En proceso (sin la API de preofertas, o si la meta pasa a medirse solo sobre altas): barra = altas, como
    antes. En «Unidades» no hay meta: todo como antes. */
 function evolucionConMeta(v, meses, corte, max) {
-  if (!metaVisible()) return { conMeta: false, apilar: false, tope: max, mes: () => null, linea: '' };
+  if (!metaVisible() || !HAY_META) return { conMeta: false, apilar: false, tope: max, mes: () => null, linea: '' };
   const META = META_MENSUAL_POR_EJECUTIVO, { hayEp, medir } = medidorPerfil(v);
   const enCurso = meses.find(m => `${m}-01` <= corte && finDeMes(m) > corte);
   const apilar = META_SE_MIDE_SOBRE === 'radicadas' && hayEp;
@@ -2191,9 +2233,9 @@ function evolucionConMeta(v, meses, corte, max) {
     const x = datos[m], ep = apilar ? x.ep : 0, valor = apilar ? x.valor : altas;
     const cuenta = META_SE_MIDE_SOBRE === 'radicadas' && x.valor != null ? `renovaciones ${fmt(x.altas)} + en proceso ${fmt(x.ep)} = radicadas ${fmt(x.valor)}` : `${fmt(altas)} renovaciones`;
     // 10/12/2026 (ingeniero): el mes en curso también se compara contra 60; solo se marca con el borde punteado.
-    if (m === enCurso) { const e = hayEp ? estadoMeta(x.valor, META) : null;
+    if (m === enCurso) { const e = hayEp ? estadoMeta(x.valor, metaEjecMes(v, m)) : null;
       return { clase: e ? `meta-${e.nivel} es-en-curso` : 'en-curso', globo: `${cuenta} · mes en curso · ${e ? e.etiqueta : 'sin En proceso no se juzga'}`, ep, valor }; }
-    const est = hayEp ? estadoMeta(x.valor, META) : null;
+    const est = hayEp ? estadoMeta(x.valor, metaEjecMes(v, m)) : null;   // 21/12/2026: meta por días trabajados (0 = no trabajaba: sin color)
     return { clase: est ? `meta-${est.nivel}` : '', globo: `${cuenta} · ${est ? est.etiqueta : 'sin En proceso no se juzga'}`, ep, valor };
   };
   // La pista mide 128 px (126 sin el borde) y empieza 22 px arriba del fondo (etiqueta del mes 13 + espacio 7 + borde 2).
@@ -2204,16 +2246,18 @@ function evolucionConMeta(v, meses, corte, max) {
   return { conMeta: true, apilar, tope, mes, linea, leyenda, comparaCon };
 }
 function seccionMetaPerfil(v, anio, corte) {
+  if (!HAY_META) return '';   // renovaciones: sin «Meta mensual»
   if (!metaVisible()) return `<p class="perfil-meta-nota">${NOTA_UNIDADES}</p>`;
   const meses = Array.from({ length: 12 }, (_, i) => `${anio}-${String(i + 1).padStart(2, '0')}`);
-  const cerrados = meses.filter(m => finDeMes(m) <= corte);
+  // 21/12/2026: solo cuentan los meses en que la persona trabajaba (meta > 0), cada uno con su meta por días trabajados.
+  const cerrados = meses.filter(m => finDeMes(m) <= corte && metaEjecMes(v, m) > 0);
   const enCurso = meses.find(m => `${m}-01` <= corte && finDeMes(m) > corte);
   const { hayEp, medir } = medidorPerfil(v);
-  const cumplidos = hayEp ? cerrados.filter(m => medir(m, finDeMes(m)).valor >= META_MENSUAL_POR_EJECUTIVO).length : null;
+  const cumplidos = hayEp ? cerrados.filter(m => medir(m, finDeMes(m)).valor >= metaEjecMes(v, m)).length : null;
   let mes = '', semanas = '';
   if (enCurso) {
-    const M = metaDelMes(enCurso, `${enCurso}-01`, corte), hoyMes = medir(enCurso, corte), est = estadoMeta(hoyMes.valor, M.meta);
-    mes = `<article><span>Meta de ${mesAnio(enCurso)} (mes en curso)</span><strong>${fmt(M.meta)}</strong></article>
+    const metaV = metaEjecMes(v, enCurso), hoyMes = medir(enCurso, corte), est = estadoMeta(hoyMes.valor, metaV);
+    mes = `<article><span>Meta de ${mesAnio(enCurso)} (mes en curso)</span><strong>${fmt(metaV)}</strong></article>
       <article><span>${nombreMedidaMeta()} de ${mesAnio(enCurso)} al ${infDmy(corte)}</span><strong>${hoyMes.valor == null ? '—' : fmt(hoyMes.valor)}</strong>${pastillaMeta(est)}${META_SE_MIDE_SOBRE === 'radicadas' && hayEp ? `<small>${fmt(hoyMes.altas)} renovaciones + ${fmt(hoyMes.ep)} en proceso</small>` : ''}</article>`;
     semanas = graficaSemanasPerfil(enCurso, corte, medir);
   }
@@ -2398,7 +2442,8 @@ function pintarEjecutivosTubos(F) {
     o.tot = o.valor ?? (o.n + o.a + o.e);
   });
   L.sort((x, y) => y.tot - x.tot || nomVend(x.v).localeCompare(nomVend(y.v)));
-  const P = metaDelPeriodo(), proporcional = !unidades && P.meses.length > 1;
+  // 21/12/2026: también hay meta propia en un solo mes si alguien entró o salió ese mes (meta por días trabajados).
+  const P = metaDelPeriodo(), proporcional = !unidades && (P.meses.length > 1 || L.some(o => metaDelEjecutivo(o.v, P) !== P.meta));
   const meta = unidades ? 0 : P.meta, que = unidades ? 'equipo' : nombreMedidaMeta().toLowerCase().replace(/s$/, '');
   L.forEach(o => { o.meta = unidades ? 0 : metaDelEjecutivo(o.v, P); o.est = unidades ? null : estadoMeta(o.valor, o.meta); });
   const metaDibujo = unidades ? 0 : Math.max(meta, ...L.map(o => o.meta), 0);
@@ -2431,7 +2476,7 @@ function pintarEjecutivosTubos(F) {
   }).join('');
   // «inactivo»: sale porque tiene algo en el período, aunque ya no esté activo (por eso los tubos pueden pasar de «N × 60»).
   const corto = nombresCortos(L.map(o => o.v));
-  const nombres = V.map(o => `<div class="tb-quien">${nombrePerfil(o.v, corto[o.v])}<small>${[...o.paises].join(' · ') || paisDeEjecutivo(o.v) || '—'}</small>${EJECUTIVOS_INACTIVOS.has(o.v) ? '<em class="tb-inactivo">inactivo</em>' : ''}</div>`).join('');
+  const nombres = V.map(o => `<div class="tb-quien">${nombrePerfil(o.v, corto[o.v])}<small>${[...o.paises].join(' · ') || paisDeEjecutivo(o.v) || '—'}</small>${estadoEjecutivo(o.v) === 'inactivo' ? '<em class="tb-inactivo">inactivo</em>' : ''}</div>`).join('');
   // Eje: pasos «bonitos» hasta lo más alto del tubo (en radicadas o equipos, no en cuadritos).
   const tope = cap * v, paso = escala(tope / 6), marcas = [];
   for (let x = 0; x <= tope + 1e-9; x += paso) marcas.push(x);
@@ -2444,8 +2489,8 @@ function pintarEjecutivosTubos(F) {
   const grupoInfo = ejecutivosDelGrupo(), metaEqInfo = metaDelGrupo(grupoInfo, P);
   const info = unidades ? NOTA_UNIDADES : !metaDibujo ? ''
     : proporcional
-      ? `Cada tubo tiene su línea blanca: es la meta de esa persona, 60 por cada mes desde su primera alta. La línea amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`
-        + `<br><br>La primera alta sale de todos los datos cargados, no solo del período. Mientras no haya fecha de ingreso, ese mes hace de inicio. Quien no tiene ninguna renovación conserva la meta completa del período.`
+      ? `Cada tubo tiene su línea blanca: es la meta de esa persona, ${COLAB ? '60 por cada mes completo que trabajó y, el mes en que entró o salió, solo por los días que trabajó (fechas de la API de colaboradores)' : '60 por cada mes desde su primera alta'}. La línea amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`
+        + (COLAB ? '' : `<br><br>La primera alta sale de todos los datos cargados, no solo del período. Mientras no haya fecha de ingreso, ese mes hace de inicio. Quien no tiene ninguna renovación conserva la meta completa del período.`)
         + `<br><br>La meta del equipo es la suma de esas metas: ${fmt(metaEqInfo)}, de ${fmt(grupoInfo.length)} ${grupoInfo.length === 1 ? 'ejecutivo' : 'ejecutivos'}. Quienes no tienen ${nombreMedidaMeta().toLowerCase()} en el período no llevan tubo: salen en la línea de abajo y también cuentan en el semáforo. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`
       : `La línea blanca es la meta de ${fmt(meta)} y la amarilla marca «cerca». El número de arriba usa el semáforo: rojo lejos, amarillo cerca, verde cumplió. Lo gris de cada tubo es lo que falta. Pasa el mouse por un tubo para ver su detalle.`
         + `<br><br>La meta del equipo cuenta a los ${fmt(grupoInfo.length)} ejecutivos × ${fmt(meta)}. Quienes no tienen ${nombreMedidaMeta().toLowerCase()} en el período no llevan tubo: salen en la línea de abajo y también cuentan en el semáforo. «inactivo» = ya no está activo, pero sale porque tiene altas en el período; por eso puede haber más tubos que ejecutivos de la meta.`;
@@ -2463,7 +2508,7 @@ function pintarEjecutivosTubos(F) {
       <div class="r"><span><i class="k" style="background:var(--ep)"></i>Anexos en proceso</span><b>${epTxt}</b></div>`;
     if (unidades) return h + `<div class="r"><span>Total de equipos</span><b>${fmt(o.n + o.a)}</b></div>`;
     h += `<div class="r"><span>${nombreMedidaMeta()}</span><b>${o.valor == null ? (cargandoEp ? 'Consultando radicaciones…' : '—') : fmt(o.valor)}</b></div>
-      <div class="r"><span>Meta</span><b>${fmt(o.meta)}</b></div>`;
+      ${HAY_META ? `<div class="r"><span>Meta</span><b>${fmt(o.meta)}</b></div>` : ''}`;
     if (o.valor == null || !o.meta) return h;
     const pct = Math.round(o.valor * 100 / o.meta), resto = Math.max(0, o.meta - o.valor);
     return h + `<div class="tb-tip-barra"><i style="flex:${o.n};background:var(--s1)"></i><i style="flex:${o.a};background:var(--s2)"></i><i style="flex:${o.e};background:var(--ep)"></i><i style="flex:${resto}"></i></div>`
@@ -2476,7 +2521,7 @@ function pintarEjecutivosTubos(F) {
     + `<div class="r tb-tip-valor"><span>Valor de las renovaciones</span><b>${textoValorPorPais(valAltas[o.v], ' · ')}</b></div>`
     + `<div class="r"><span>Valor en proceso <small>(estimado)</small></span><b>${textoEp(o)}</b></div>`);
   c.querySelectorAll('.tb-plot .tb-col').forEach(el => { const x = V[+el.dataset.i]; abreDetalleValor(el, x.v, x.altas ? 'altas' : 'proceso', `Ver el detalle del valor de ${nomVend(x.v)}`); });
-  if (!unidades && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
+  if (HAY_META && !unidades && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb(c, `${esc(motivoSinEnProceso())}: sin En proceso no se juzga a nadie.`);
 }
 /* Las 4 tarjetas de arriba de «Renovaciones por ejecutivo». En «Unidades» solo «¿De dónde salen?» y «Va adelante». */
 function tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp, proporcional }) {
@@ -2487,11 +2532,11 @@ function tarjetasEjecTubos(L, { unidades, meta, P, apilar, cargandoEp, proporcio
   const tarjeta = (nombre, cifras, abajo, corto = nombre) => `<div class="tb-kpi"><div class="tb-l1"><span class="lb" data-corto="${corto}" title="${nombre}">${nombre}</span>${cifras}</div><div class="tb-l2">${abajo}</div></div>`;
   const split = tarjeta('¿De dónde salen?', `<span class="tb-split-l"><span><b>${fmt(nu)}</b> renovaciones</span>${apilar ? `<span><b>${fmt(ep)}</b> en proceso</span>` : ''}</span>`, barras(tot || 1), 'Origen');
   const top = L[0], metaTop = top ? (top.meta ?? meta) : meta;
-  const avance = top ? (unidades ? `${fmt(top.tot)} equipos` : top.valor == null ? (cargandoEp ? 'Consultando radicaciones…' : `${fmt(top.tot)} renovaciones`)
+  const avance = top ? (unidades ? `${fmt(top.tot)} equipos` : !HAY_META ? `${fmt(top.tot)} ${que}` : top.valor == null ? (cargandoEp ? 'Consultando radicaciones…' : `${fmt(top.tot)} renovaciones`)
     : `${fmt(top.valor)} de ${fmt(metaTop)} · ${top.valor >= metaTop ? 'cumplió' : `le faltan ${fmt(metaTop - top.valor)}`}`) : '';
   const barraTop = top && !unidades && top.valor != null && metaTop ? Math.min(top.valor, metaTop) * 100 / metaTop : top ? 100 : 0;
   const adelante = top ? tarjeta('Va adelante', `<b class="tb-av-nom" title="${esc(nomVend(top.v))}">${esc(nomVend(top.v))}</b>`, `<div class="tb-mini"><i style="width:${barraTop}%"></i></div><span class="ft">${avance}</span>`, '1.º') : '';
-  if (unidades) return `<div class="tb-kpis dos">${split}${adelante}</div>`;
+  if (unidades || !HAY_META) return `<div class="tb-kpis dos">${split}${adelante}</div>`;   // renovaciones: sin tarjetas de meta
   const grupo = ejecutivosDelGrupo(), metaEq = proporcional ? metaDelGrupo(grupo, P) : grupo.length * meta, J = L.filter(o => o.est), cuenta = k => J.filter(o => o.est.nivel === k).length;
   const rad = L.reduce((s, o) => s + (o.valor ?? 0), 0), sinEp = L.every(o => o.valor == null);
   const pieEquipo = proporcional
@@ -2621,8 +2666,8 @@ function pintarMatriz(F) {
   const M = Object.fromEntries(meses.map(x => [x, metaDelMes(x)]));
   const anexos = {}; F.forEach(r => { const o = anexos[r.vendedor] ||= {}; o[r.mes] = (o[r.mes] || 0) + 1; });   // cada alta = 1 anexo
   const celdaColor = (v, x) => {
-    const a = anexos[v]?.[x] || 0, valor = valorMeta(a, ep[v]?.[x] || 0), est = estadoMeta(valor, M[x].meta);
-    const titulo = est ? ` title="Color de la meta: ${nombreMedidaMeta()} ${fmt(valor)} · ${textoMeta(M[x].meta, META_MENSUAL_POR_EJECUTIVO)} · ${est.etiqueta}"` : '';
+    const a = anexos[v]?.[x] || 0, valor = valorMeta(a, ep[v]?.[x] || 0), metaV = metaEjecMes(v, x), est = estadoMeta(valor, metaV);
+    const titulo = est ? ` title="Color de la meta: ${nombreMedidaMeta()} ${fmt(valor)} · ${textoMeta(metaV, META_MENSUAL_POR_EJECUTIVO)} · ${est.etiqueta}"` : '';
     return `<td class="n ${est ? est.clase : !m[v][x] ? 'sem-0' : ''}${M[x].completa ? '' : ' meta-parcial'}"${titulo}>${fmt(m[v][x])}</td>`;
   };
   $('semaforo').innerHTML = leyendaMeta();
@@ -2631,8 +2676,8 @@ function pintarMatriz(F) {
   vends.forEach(([v, t]) => { h += `<tr${sinAltas(v) ? ' class="fila-sin-altas"' : ''}><td>${nombrePerfil(v)}${sinAltas(v) ? ' <small class="marca-sin-altas" title="Tiene radicaciones en proceso pero ninguna renovación con estos filtros">sin altas</small>' : ''}</td>` + meses.map(x => celdaColor(v, x)).join('') + `<td class="n"><b>${fmt(t)}</b></td></tr>`; });
   h += '<tr class="tot"><td>Total</td>' + meses.map(x => `<td class="n">${fmt(vends.reduce((sum, [v]) => sum + m[v][x], 0))}</td>`).join('') + `<td class="n">${fmt(vends.reduce((sum, [, t]) => sum + t, 0))}</td></tr>`;
   $('matriz').innerHTML = h + '</tbody></table>';
-  notaAb($('matriz'), 'El color viene de la meta en anexos, no de las unidades. Una celda con muchas unidades puede estar en rojo si fueron pocos anexos.');
-  if (META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb($('matriz'), `${esc(motivoSinEnProceso())}: sin En proceso no se puede calcular el color de la meta.`);
+  if (HAY_META) notaAb($('matriz'), 'El color viene de la meta en anexos, no de las unidades. Una celda con muchas unidades puede estar en rojo si fueron pocos anexos.');
+  if (HAY_META && META_SE_MIDE_SOBRE === 'radicadas' && !enProcesoConfiable()) notaAb($('matriz'), `${esc(motivoSinEnProceso())}: sin En proceso no se puede calcular el color de la meta.`);
   notaAb($('matriz'), notaRadicadasCerrados());
 }
 
@@ -3103,7 +3148,7 @@ const miniVertical = (x, w, yBase, n) => `<g class="ab-mini" pointer-events="non
   + `<text x="${x + w / 2}" y="${yBase - MINI.largo - 4}" text-anchor="middle">${fmt(n)}</text></g>`;
 
 // Nada desaparece en silencio: lo que no tiene dónde ir en una gráfica se explica debajo de ella.
-const notaAb = (cont, texto) => cont.insertAdjacentHTML('beforeend', `<p class="nota-ab">${texto}</p>`);
+const notaAb = (cont, texto) => texto && cont.insertAdjacentHTML('beforeend', `<p class="nota-ab">${texto}</p>`);
 const cuantasAb = n => `${fmt(n)} ${n === 1 ? 'anexo en proceso' : 'anexos en proceso'}`;
 
 function pintarEnProceso(F) {
@@ -3867,7 +3912,7 @@ document.addEventListener('keydown', e => {
     const nombres = { sheets: 'Google Sheets', api: 'API de SAN' };
     // Si la fuente falla: mensaje claro y sin datos viejos (ya no hay copia de respaldo, D5).
     // (Si el servidor da la copia anterior de SAN, la pastilla muestra la hora de esa copia.)
-    const filas = await obtenerAltas();
+    const [filas] = await Promise.all([obtenerAltas(), cargarColaboradores()]);   // colaboradores nunca corta el arranque
     DATA = filtrarAltas(filas);   // fuente ya elegida: ahora sí se quitan los backup
     if (!ORIGEN_DATOS.respaldo)
       ORIGEN_DATOS.texto = nombres[CONFIG.FUENTE] + (ACTUALIZADO ? `, actualizados ${fechaHoraGT(ACTUALIZADO)}` : '');
