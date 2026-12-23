@@ -7,7 +7,7 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261217v2">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261223v1">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script src="../../assets/js/facturacion-iva.js?v=20261217iva"></script>
@@ -123,7 +123,7 @@
                 <!-- COLUMNA 1: LÍNEA DE NEGOCIO -->
                 <div class="xf-col" id="xfColLineas"></div>
 
-                <!-- COLUMNA 2: TIPO DE FACTURA (Cíclica, Manuales, Refacturación) -->
+                <!-- COLUMNA 2: TIPO DE FACTURA (Cíclica, Manual automática, Refacturación) -->
                 <div class="xf-col" id="xfColFacturas"></div>
 
                 <!-- COLUMNA 3: ESTADO DE PAGO (Pagadas, Pendientes, Vencidas) -->
@@ -263,7 +263,7 @@
         <div>
           <p class="bill-eyebrow" id="monthlyMixEyebrow">COMPOSICIÓN MENSUAL</p>
           <h2 id="monthlyMixTitle">Mix mensual por tipo de facturación</h2>
-          <span class="caption" id="monthlyMixCaption">Cíclica, Manuales y Refacturación mes a mes</span>
+          <span class="caption" id="monthlyMixCaption">Cíclica y Manual total (Manual automática + Refacturación) mes a mes · diferenciando refacturación del mismo mes vs. otro mes</span>
         </div>
       </div>
       <div class="bill-mix-grid" id="monthlyMixGrid"></div>
@@ -676,8 +676,8 @@
 
   const FACTURA_OPTIONS = [
     { label: 'Cíclica', value: 'CICLICA' },
-    { label: 'Manuales', value: 'CICLICA MANUAL' },
-    { label: 'Refacturación', value: 'REFACTURACION' }
+    { label: 'Manual automática', value: 'CICLICA MANUAL' },
+    { label: 'Refacturación (Manual)', value: 'REFACTURACION' }
   ];
 
   // ESTADO DE FILTROS DEL DASHBOARD
@@ -905,13 +905,72 @@
     return te === 'CICLICA MANUAL' ? 'CICLICA MANUAL' : 'CICLICA';
   }
 
+  function getRefactMonthInfo(row) {
+    if (!isRefacturacion(row)) return null;
+    const pais = String(row?.pais || '').trim().toUpperCase();
+    const sap = String(row?.numerosap || '').trim();
+    const invDate = parseDate(row?.fecha);
+    const repMonthKey = (invDate && !Number.isNaN(invDate.getTime()))
+      ? `${invDate.getFullYear()}-${String(invDate.getMonth() + 1).padStart(2, '0')}`
+      : '';
+    const map = creditNotesState?.reconciliation?.ncByReplacementInvoice;
+    const nc = (map && sap) ? (map.get(`${pais}:${sap}`) || null) : null;
+    const baseMonthKey = nc && nc.baseMonthKey ? String(nc.baseMonthKey).trim() : '';
+    const ncMonthKey = nc && nc.monthKey ? String(nc.monthKey).trim() : '';
+
+    if (!nc || !baseMonthKey || !repMonthKey) {
+      return {
+        kind: 'sin_cruce',
+        label: 'Sin cruce NC',
+        title: 'No hay nota de crédito vinculada en SAP para confirmar el mes de la factura anulada',
+        baseMonthKey,
+        ncMonthKey,
+        repMonthKey,
+        nc
+      };
+    }
+
+    if (baseMonthKey === repMonthKey) {
+      const ncDiff = ncMonthKey && ncMonthKey !== baseMonthKey ? ` · NC en ${ncMonthKey}` : '';
+      return {
+        kind: 'mismo',
+        label: 'Mismo mes',
+        title: `Factura base y refacturación emitidas en ${repMonthKey}${ncDiff}`,
+        baseMonthKey,
+        ncMonthKey,
+        repMonthKey,
+        nc
+      };
+    }
+
+    return {
+      kind: 'otro',
+      label: 'Otro mes',
+      title: `Anula factura de ${baseMonthKey} y se emitió en ${repMonthKey}`,
+      baseMonthKey,
+      ncMonthKey,
+      repMonthKey,
+      nc
+    };
+  }
+
   function invoiceTypeBadge(row) {
     const cat = getInvoiceCategory(row);
     if (cat === 'REFACTURACION') {
-      return '<span style="display:inline-block;margin-top:3px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:rgba(196,60,80,0.16);color:#f07b8a;border:1px solid rgba(196,60,80,0.35);">Refacturación</span>';
+      const info = getRefactMonthInfo(row);
+      const subColor = info?.kind === 'mismo'
+        ? 'background:rgba(63,156,133,0.16);color:#6ee7b7;border:1px solid rgba(63,156,133,0.34);'
+        : (info?.kind === 'otro'
+          ? 'background:rgba(245,158,11,0.16);color:#fde68a;border:1px solid rgba(245,158,11,0.38);'
+          : 'background:rgba(148,163,184,0.14);color:#cbd5e1;border:1px solid rgba(148,163,184,0.28);');
+      const subLbl = info?.kind === 'otro' && info.baseMonthKey ? `Otro mes (${info.baseMonthKey})` : (info?.label || 'Sin cruce NC');
+      const subPill = info
+        ? ` <span title="${escapeHTML(info.title)}" style="display:inline-block;margin-top:3px;padding:1px 5px;border-radius:4px;font-size:9.5px;font-weight:700;${subColor}">${escapeHTML(subLbl)}</span>`
+        : '';
+      return `<span style="display:inline-block;margin-top:3px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:rgba(196,60,80,0.16);color:#f07b8a;border:1px solid rgba(196,60,80,0.35);">Refacturación (Manual)</span>${subPill}`;
     }
     if (cat === 'CICLICA MANUAL') {
-      return '<span style="display:inline-block;margin-top:3px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:rgba(79,143,216,0.16);color:#7fb0f0;border:1px solid rgba(79,143,216,0.32);">Manual</span>';
+      return '<span style="display:inline-block;margin-top:3px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:rgba(79,143,216,0.16);color:#7fb0f0;border:1px solid rgba(79,143,216,0.32);">Manual automática</span>';
     }
     return '<span style="display:inline-block;margin-top:3px;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600;background:rgba(255,255,255,0.06);color:var(--text-muted);border:1px solid rgba(255,255,255,0.1);">Cíclica</span>';
   }
@@ -1493,7 +1552,7 @@
       if (dIso && (!entry.lastIso || dIso >= entry.lastIso)) {
         entry.lastIso = dIso;
         const cat = getInvoiceCategory(inv);
-        entry.lastType = cat === 'REFACTURACION' ? 'Refacturación' : (cat === 'CICLICA MANUAL' ? 'Manual' : 'Cíclica');
+        entry.lastType = cat === 'REFACTURACION' ? 'Refacturación (Manual)' : (cat === 'CICLICA MANUAL' ? 'Manual automática' : 'Cíclica');
       }
     };
     rawRecords.forEach((inv) => {
@@ -2290,7 +2349,7 @@
     }
 
     if (stage) {
-      stage.querySelectorAll('.bill-lm-avg-line').forEach(el => el.remove());
+      stage.querySelectorAll('.bill-lm-avg-line, .bill-lm-avg-svg').forEach(el => el.remove());
     }
 
     if (!list || list.length === 0 || activeLines.length === 0) {
@@ -2443,40 +2502,120 @@
       `;
     }).join('');
 
-    // Dibujar una línea punteada horizontal de promedio por cada línea de negocio seleccionada
+    // Dibujar líneas punteadas de promedio por cada línea seleccionada usando SVG alternado para distinguir líneas cercanas (ej. DATA vs INF)
     if (stage && lineAvgEntries.length > 0) {
       const PLOT_H = 175;
+      const stageW = Math.max(stage.scrollWidth || stage.clientWidth || 640, 320);
+      const dashStyles = {
+        DATARED: { dash: '10 8', offset: 0, width: 2.4 },
+        INFRA: { dash: '10 8', offset: 9, width: 2.4 },
+        'Red PTT': { dash: '6 5', offset: 0, width: 2.1 }
+      };
+
       const positioned = lineAvgEntries
         .map(entry => ({
           ...entry,
-          avgY: Math.max(2, Math.min(PLOT_H - 2, PLOT_H * (1 - (entry.avg / maxBarVal))))
+          avgY: Math.max(3, Math.min(PLOT_H - 3, PLOT_H * (1 - (entry.avg / maxBarVal))))
         }))
         .sort((a, b) => a.avgY - b.avgY);
 
+      // Si dos o más promedios caen muy cerca (< 8 px), separarlos ligeramente (sin alterar la cifra) e intercalar sus guiones
+      const closeGroups = [];
+      positioned.forEach((entry) => {
+        const prevGroup = closeGroups[closeGroups.length - 1];
+        if (prevGroup && Math.abs(entry.avgY - prevGroup[prevGroup.length - 1].avgY) < 8) {
+          prevGroup.push(entry);
+        } else {
+          closeGroups.push([entry]);
+        }
+      });
+
+      closeGroups.forEach((grp) => {
+        if (grp.length === 1) {
+          grp[0].drawY = grp[0].avgY;
+          grp[0].isClose = false;
+          const style = dashStyles[grp[0].lineName] || { dash: '7 5', offset: 0, width: 2.1 };
+          grp[0].dash = style.dash;
+          grp[0].offset = style.offset;
+          grp[0].strokeW = style.width;
+          return;
+        }
+        const midY = grp.reduce((s, e) => s + e.avgY, 0) / grp.length;
+        const step = 3.2;
+        const segLen = 12;
+        const period = segLen * grp.length;
+        grp.forEach((entry, gi) => {
+          const rawDrawY = midY + (gi - (grp.length - 1) / 2) * step;
+          entry.drawY = Math.max(2.5, Math.min(PLOT_H - 2.5, rawDrawY));
+          entry.isClose = true;
+          // Guiones en fases distintas para que se vean los colores alternados sin taparse
+          entry.dash = `${segLen} ${period - segLen}`;
+          entry.offset = gi * segLen;
+          entry.strokeW = 2.6;
+        });
+      });
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('class', 'bill-lm-avg-svg');
+      svg.setAttribute('viewBox', `0 0 ${stageW} ${PLOT_H}`);
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('aria-hidden', 'true');
+
+      // Primero halos oscuros sutiles para contraste sobre barras, luego líneas punteadas de color
+      positioned.forEach((entry) => {
+        const halo = document.createElementNS(SVG_NS, 'line');
+        halo.setAttribute('x1', '0');
+        halo.setAttribute('x2', String(stageW));
+        halo.setAttribute('y1', entry.drawY.toFixed(1));
+        halo.setAttribute('y2', entry.drawY.toFixed(1));
+        halo.setAttribute('stroke', 'rgba(11, 13, 18, 0.85)');
+        halo.setAttribute('stroke-width', String((entry.strokeW || 2.2) + 2));
+        halo.setAttribute('vector-effect', 'non-scaling-stroke');
+        svg.appendChild(halo);
+      });
+
+      positioned.forEach((entry) => {
+        const ln = document.createElementNS(SVG_NS, 'line');
+        ln.setAttribute('x1', '0');
+        ln.setAttribute('x2', String(stageW));
+        ln.setAttribute('y1', entry.drawY.toFixed(1));
+        ln.setAttribute('y2', entry.drawY.toFixed(1));
+        ln.setAttribute('stroke', entry.color);
+        ln.setAttribute('stroke-width', String(entry.strokeW || 2.2));
+        ln.setAttribute('stroke-dasharray', entry.dash);
+        ln.setAttribute('stroke-dashoffset', String(entry.offset));
+        ln.setAttribute('stroke-linecap', 'butt');
+        ln.setAttribute('vector-effect', 'non-scaling-stroke');
+        svg.appendChild(ln);
+      });
+      stage.appendChild(svg);
+
       const placedPills = [];
-      positioned.forEach((entry, idx) => {
+      positioned.forEach((entry) => {
         const avgEl = document.createElement('div');
         avgEl.className = 'bill-lm-avg-line';
-        avgEl.style.top = `${entry.avgY.toFixed(1)}px`;
-        avgEl.style.borderTopColor = entry.color;
+        avgEl.style.top = `${entry.drawY.toFixed(1)}px`;
         avgEl.title = `Promedio mensual de ${entry.lineName}: ${formatMoney(entry.avg)} sin IVA · ${formatMoney(entry.avgTotal)} con IVA`;
 
         // Evita traslape de etiquetas cuando dos líneas tienen promedios muy cercanos (ej. DATA e INF)
         let lane = 0;
-        while (placedPills.some(p => p.lane === lane && Math.abs(p.y - entry.avgY) < 24)) {
+        while (placedPills.some(p => p.lane === lane && Math.abs(p.y - entry.drawY) < 26)) {
           lane += 1;
         }
-        placedPills.push({ y: entry.avgY, lane });
+        placedPills.push({ y: entry.drawY, lane });
 
-        const pillCls = entry.avgY < 26 ? 'bill-lm-avg-pill is-below' : 'bill-lm-avg-pill';
+        const pillCls = entry.drawY < 28 ? 'bill-lm-avg-pill is-below' : 'bill-lm-avg-pill';
         const pillTextColor = entry.lineName === 'INFRA' ? '#fde68a' : '#dbeafe';
         let posStyle = '';
         if (lane === 1) {
-          posStyle = months.length <= 2 ? 'left:8px;right:auto;' : 'right:265px;';
+          posStyle = months.length <= 2 ? 'left:8px;right:auto;' : 'right:295px;';
         } else if (lane >= 2) {
-          posStyle = months.length <= 2 ? 'left:8px;right:auto;top:5px;' : `right:${265 * lane}px;`;
+          posStyle = months.length <= 2 ? 'left:8px;right:auto;top:7px;' : `right:${295 * lane}px;`;
         }
-        avgEl.innerHTML = `<span class="${pillCls}" style="border-color:${entry.color};color:${pillTextColor};${posStyle}"><span style="width:7px;height:7px;border-radius:50%;background:${entry.color};display:inline-block;"></span>Prom. ${escapeHTML(entry.shortName)}: ${escapeHTML(formatMoney(entry.avg))} s/IVA · ${escapeHTML(formatMoney(entry.avgTotal))} c/IVA</span>`;
+        const swatchStyle = `border-top:2.5px dashed ${entry.color};`;
+        const closeTag = entry.isClose ? ' <span style="opacity:0.72;font-weight:600;">(cercana)</span>' : '';
+        avgEl.innerHTML = `<span class="${pillCls}" style="border-color:${entry.color};color:${pillTextColor};${posStyle}"><span class="bill-lm-avg-swatch" style="${swatchStyle}"></span>Prom. ${escapeHTML(entry.shortName)}: ${escapeHTML(formatMoney(entry.avg))} s/IVA · ${escapeHTML(formatMoney(entry.avgTotal))} c/IVA${closeTag}</span>`;
         stage.appendChild(avgEl);
       });
     }
@@ -2792,7 +2931,7 @@
           docs: 0,
           ciclica: { subtotal: 0, total: 0, docs: 0 },
           manual: { subtotal: 0, total: 0, docs: 0 },
-          refact: { subtotal: 0, total: 0, docs: 0 }
+          refact: { subtotal: 0, total: 0, docs: 0, mismo: 0, otro: 0, sinCruce: 0, mismoSub: 0, otroSub: 0, sinSub: 0 }
         });
       }
       const entry = monthMap.get(sortKey);
@@ -2808,6 +2947,17 @@
         entry.refact.subtotal += subAmt;
         entry.refact.total += amt;
         entry.refact.docs += 1;
+        const rInfo = getRefactMonthInfo(row);
+        if (rInfo?.kind === 'mismo') {
+          entry.refact.mismo += 1;
+          entry.refact.mismoSub += subAmt;
+        } else if (rInfo?.kind === 'otro') {
+          entry.refact.otro += 1;
+          entry.refact.otroSub += subAmt;
+        } else {
+          entry.refact.sinCruce += 1;
+          entry.refact.sinSub += subAmt;
+        }
       } else if (cat === 'CICLICA MANUAL') {
         entry.manual.subtotal += subAmt;
         entry.manual.total += amt;
@@ -2838,17 +2988,23 @@
       const wCic = baseCic > 0 ? (baseCic / denom) * 100 : 0;
       const wMan = baseMan > 0 ? (baseMan / denom) * 100 : 0;
       const wRef = baseRef > 0 ? (baseRef / denom) * 100 : 0;
+      const manTotalDocs = mo.manual.docs + mo.refact.docs;
+      const refSplitParts = [];
+      if (mo.refact.mismo > 0) refSplitParts.push(`Mismo mes: ${mo.refact.mismo}`);
+      if (mo.refact.otro > 0) refSplitParts.push(`Otro mes: ${mo.refact.otro}`);
+      if (mo.refact.sinCruce > 0) refSplitParts.push(`Sin cruce NC: ${mo.refact.sinCruce}`);
       return `
         <div class="bill-mix-row">
           <div class="bill-mix-month">${escapeHTML(moTag)}<small>${mo.docs} fact.</small></div>
           <div class="bill-mix-bar-wrap">
             ${wCic > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Cíclica" data-mix-sub="${mo.ciclica.subtotal}" data-mix-amt="${mo.ciclica.total}" data-mix-docs="${mo.ciclica.docs}" data-mix-pct="${pctStr(baseCic, baseTot)}" style="width:${wCic.toFixed(2)}%;background:rgba(148,163,184,0.72);"></div>` : ''}
-            ${wMan > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA MANUAL" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Manuales" data-mix-sub="${mo.manual.subtotal}" data-mix-amt="${mo.manual.total}" data-mix-docs="${mo.manual.docs}" data-mix-pct="${pctStr(baseMan, baseTot)}" style="width:${wMan.toFixed(2)}%;background:#4f8fd8;"></div>` : ''}
-            ${wRef > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="REFACTURACION" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Refacturación" data-mix-sub="${mo.refact.subtotal}" data-mix-amt="${mo.refact.total}" data-mix-docs="${mo.refact.docs}" data-mix-pct="${pctStr(baseRef, baseTot)}" style="width:${wRef.toFixed(2)}%;background:#c43c50;"></div>` : ''}
+            ${wMan > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="CICLICA MANUAL" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Manual automática" data-mix-sub="${mo.manual.subtotal}" data-mix-amt="${mo.manual.total}" data-mix-docs="${mo.manual.docs}" data-mix-pct="${pctStr(baseMan, baseTot)}" style="width:${wMan.toFixed(2)}%;background:#4f8fd8;"></div>` : ''}
+            ${wRef > 0 ? `<div class="bill-mix-seg" data-mix-kind="type" data-mix-cat="REFACTURACION" data-mix-month="${escapeHTML(mo.sortKey)}" data-mix-label="${escapeHTML(mo.fullLabel)}" data-mix-title="Refacturación (Manual)" data-mix-sub="${mo.refact.subtotal}" data-mix-amt="${mo.refact.total}" data-mix-docs="${mo.refact.docs}" data-mix-pct="${pctStr(baseRef, baseTot)}" data-mix-mismo="${mo.refact.mismo}" data-mix-otro="${mo.refact.otro}" data-mix-sin="${mo.refact.sinCruce}" data-mix-mismo-sub="${mo.refact.mismoSub}" data-mix-otro-sub="${mo.refact.otroSub}" data-mix-sin-sub="${mo.refact.sinSub}" style="width:${wRef.toFixed(2)}%;background:#c43c50;"></div>` : ''}
           </div>
           <div class="bill-mix-right">
             ${dualAmountHtml(mo.subtotal, mo.total, 'mix', 'right')}
-            <small>Man: ${mo.manual.docs} · Ref: ${mo.refact.docs}</small>
+            <small>Manual tot: ${manTotalDocs} (Aut: ${mo.manual.docs} · Ref: ${mo.refact.docs})</small>
+            ${refSplitParts.length ? `<small style="color:#fda4af;">Ref: ${escapeHTML(refSplitParts.join(' · '))}</small>` : ''}
           </div>
         </div>
       `;
@@ -2860,8 +3016,12 @@
           <h3>Mix por tipo de facturación</h3>
           <div class="bill-mix-legend">
             <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:rgba(148,163,184,0.8);display:inline-block;"></span>Cíclica</span>
-            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#4f8fd8;display:inline-block;"></span>Manuales</span>
-            <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#c43c50;display:inline-block;"></span>Refacturación</span>
+            <span class="bill-mix-legend-group">
+              <strong>Manual total</strong>
+              <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#4f8fd8;display:inline-block;"></span>Manual automática</span>
+              <span style="color:#64748b;">+</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:50%;background:#c43c50;display:inline-block;"></span>Refacturación</span>
+            </span>
           </div>
         </div>
         <div class="bill-mix-rows">${typeRowsHtml}</div>
@@ -2873,10 +3033,27 @@
       seg.addEventListener('mouseenter', (e) => {
         const label = seg.getAttribute('data-mix-label') || '';
         const title = seg.getAttribute('data-mix-title') || '';
+        const cat = seg.getAttribute('data-mix-cat') || '';
         const subAmt = Number(seg.getAttribute('data-mix-sub')) || 0;
         const amt = Number(seg.getAttribute('data-mix-amt')) || 0;
         const docs = Number(seg.getAttribute('data-mix-docs')) || 0;
         const pct = seg.getAttribute('data-mix-pct') || '0.0';
+        let refBreakHtml = '';
+        if (cat === 'REFACTURACION') {
+          const mCnt = Number(seg.getAttribute('data-mix-mismo')) || 0;
+          const oCnt = Number(seg.getAttribute('data-mix-otro')) || 0;
+          const sCnt = Number(seg.getAttribute('data-mix-sin')) || 0;
+          const mSub = Number(seg.getAttribute('data-mix-mismo-sub')) || 0;
+          const oSub = Number(seg.getAttribute('data-mix-otro-sub')) || 0;
+          const sSub = Number(seg.getAttribute('data-mix-sin-sub')) || 0;
+          refBreakHtml = `
+            <div class="bill-bar-tip-breakdown">
+              <div class="bill-bar-tip-row"><span class="lbl" style="color:#6ee7b7;">Mismo mes</span><span class="val">${mCnt} fact. · ${formatMoney(mSub)} s/IVA</span></div>
+              <div class="bill-bar-tip-row"><span class="lbl" style="color:#fde68a;">Otro mes</span><span class="val">${oCnt} fact. · ${formatMoney(oSub)} s/IVA</span></div>
+              ${sCnt > 0 ? `<div class="bill-bar-tip-row"><span class="lbl" style="color:#94a3b8;">Sin cruce NC</span><span class="val">${sCnt} fact. · ${formatMoney(sSub)} s/IVA</span></div>` : ''}
+            </div>
+          `;
+        }
         tip.innerHTML = `
           <div class="bill-donut-tip-head">
             <span>${escapeHTML(label)}</span>
@@ -2884,6 +3061,7 @@
           </div>
           <div class="bill-donut-tip-amt">${dualAmountHtml(subAmt, amt, 'tip', 'left')}</div>
           <div class="bill-donut-tip-sub">${pct}% del mes · ${docs} fact. · clic para ver detalle</div>
+          ${refBreakHtml}
         `;
         positionBarTip(tip, e.clientX, e.clientY);
       });
@@ -3196,7 +3374,7 @@
         ? `<strong style="color:#ffffff;">${escapeHTML(nc.baseNum)}</strong>${nc.baseFechaIso ? `<div style="font-size:11px;color:var(--text-muted);">${escapeHTML(dateText(nc.baseFechaIso))}</div>` : ''}${nc.isCrossMonth ? `<span class="nc-crossmonth-note">⚠ Base ${escapeHTML(nc.baseMonthKey)} → ${escapeHTML(nc.monthKey)}</span>` : ''}`
         : '<span style="color:var(--text-muted);">No especificada</span>';
       const repHtml = nc.repSap
-        ? `<strong style="color:#7fb0f0;">${escapeHTML(nc.repSap)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(nc.repType === 'REFACTURACION' ? 'Refacturación' : 'Manual')} · ${escapeHTML(dateText(nc.repFechaIso))}</div>`
+        ? `<strong style="color:#7fb0f0;">${escapeHTML(nc.repSap)}</strong><div style="font-size:11px;color:var(--text-muted);">${escapeHTML(nc.repType === 'REFACTURACION' ? 'Refacturación (Manual)' : 'Manual automática')} · ${escapeHTML(dateText(nc.repFechaIso))}</div>`
         : '<span style="color:#fda4af;font-weight:700;">Sin reemplazo</span>';
 
       return `
@@ -3260,6 +3438,11 @@
       'CICLICA MANUAL': { count: 0, subtotal: 0, total: 0, saldo: 0 },
       REFACTURACION: { count: 0, subtotal: 0, total: 0, saldo: 0 }
     };
+    const refactSplit = {
+      mismo: { count: 0, subtotal: 0, total: 0 },
+      otro: { count: 0, subtotal: 0, total: 0 },
+      sin_cruce: { count: 0, subtotal: 0, total: 0 }
+    };
 
     list.forEach(row => {
       const rSub = rowSubtotal(row);
@@ -3284,6 +3467,13 @@
       typeSummary[cat].subtotal += rSub;
       typeSummary[cat].total += rTotal;
       typeSummary[cat].saldo += rBalance;
+      if (cat === 'REFACTURACION') {
+        const rInfo = getRefactMonthInfo(row);
+        const bucket = rInfo?.kind === 'mismo' ? refactSplit.mismo : (rInfo?.kind === 'otro' ? refactSplit.otro : refactSplit.sin_cruce);
+        bucket.count += 1;
+        bucket.subtotal += rSub;
+        bucket.total += rTotal;
+      }
 
       const line = normalizeBusinessLine(row.linea_negocio || 'SIN LÍNEA');
       if (!lineMap[line]) {
@@ -3336,8 +3526,8 @@
           const countryName = currentCountry === 'SV' ? 'El Salvador (SV)' : (currentCountry === 'GT' ? 'Guatemala (GT)' : 'Todos');
           const onlyRefact = selectedFacturas.length === 1 && selectedFacturas[0] === 'REFACTURACION';
           const reasonTxt = onlyRefact && currentCountry === 'SV'
-            ? `En SAP para <b>${countryName}</b> hay <b>${baseWithoutType.length.toLocaleString('es-SV')} facturas</b> en este período (Cíclica: ${baseTypeCounts.CICLICA.toLocaleString('es-SV')} · Manuales: ${baseTypeCounts['CICLICA MANUAL'].toLocaleString('es-SV')}), pero <b>0 están marcadas como Refacturación</b>.`
-            : `Hay <b>${baseWithoutType.length.toLocaleString('es-SV')} facturas</b> disponibles en <b>${countryName}</b> para este período (Cíclica: ${baseTypeCounts.CICLICA.toLocaleString('es-SV')} · Manuales: ${baseTypeCounts['CICLICA MANUAL'].toLocaleString('es-SV')} · Refacturación: ${baseTypeCounts.REFACTURACION.toLocaleString('es-SV')}) ocultas por el filtro de tipo de factura.`;
+            ? `En SAP para <b>${countryName}</b> hay <b>${baseWithoutType.length.toLocaleString('es-SV')} facturas</b> en este período (Cíclica: ${baseTypeCounts.CICLICA.toLocaleString('es-SV')} · Manual automática: ${baseTypeCounts['CICLICA MANUAL'].toLocaleString('es-SV')}), pero <b>0 están marcadas como Refacturación</b>.`
+            : `Hay <b>${baseWithoutType.length.toLocaleString('es-SV')} facturas</b> disponibles en <b>${countryName}</b> para este período (Cíclica: ${baseTypeCounts.CICLICA.toLocaleString('es-SV')} · Manual automática: ${baseTypeCounts['CICLICA MANUAL'].toLocaleString('es-SV')} · Refacturación: ${baseTypeCounts.REFACTURACION.toLocaleString('es-SV')}) ocultas por el filtro de tipo de factura.`;
           linesSummaryEl.innerHTML = `
             <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.32);border-radius:12px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
               <span style="font-size:12.5px;color:#fde68a;line-height:1.45;">${reasonTxt}</span>
@@ -3357,10 +3547,23 @@
         }
       } else {
         const pctDenom = subtotal > 0 ? subtotal : total;
-        const cicPct = pctDenom > 0 ? (((subtotal > 0 ? typeSummary.CICLICA.subtotal : typeSummary.CICLICA.total) / pctDenom) * 100).toFixed(1) : '0.0';
-        const manPct = pctDenom > 0 ? (((subtotal > 0 ? typeSummary['CICLICA MANUAL'].subtotal : typeSummary['CICLICA MANUAL'].total) / pctDenom) * 100).toFixed(1) : '0.0';
-        const refPct = pctDenom > 0 ? (((subtotal > 0 ? typeSummary.REFACTURACION.subtotal : typeSummary.REFACTURACION.total) / pctDenom) * 100).toFixed(1) : '0.0';
+        const cicBase = subtotal > 0 ? typeSummary.CICLICA.subtotal : typeSummary.CICLICA.total;
+        const manBase = subtotal > 0 ? typeSummary['CICLICA MANUAL'].subtotal : typeSummary['CICLICA MANUAL'].total;
+        const refBase = subtotal > 0 ? typeSummary.REFACTURACION.subtotal : typeSummary.REFACTURACION.total;
+        const manTotSub = typeSummary['CICLICA MANUAL'].subtotal + typeSummary.REFACTURACION.subtotal;
+        const manTotGross = typeSummary['CICLICA MANUAL'].total + typeSummary.REFACTURACION.total;
+        const manTotCount = typeSummary['CICLICA MANUAL'].count + typeSummary.REFACTURACION.count;
+        const manTotBase = manBase + refBase;
+
+        const cicPct = pctDenom > 0 ? ((cicBase / pctDenom) * 100).toFixed(1) : '0.0';
+        const manTotPct = pctDenom > 0 ? ((manTotBase / pctDenom) * 100).toFixed(1) : '0.0';
+        const manPct = pctDenom > 0 ? ((manBase / pctDenom) * 100).toFixed(1) : '0.0';
+        const refPct = pctDenom > 0 ? ((refBase / pctDenom) * 100).toFixed(1) : '0.0';
+        const refOfManPct = manTotBase > 0 ? ((refBase / manTotBase) * 100).toFixed(1) : '0.0';
         const fxNote = `<div class="fl-summary-fx">${escapeHTML(dynDesc.countryFull)} · ${escapeHTML(dynDesc.clientStatusLabel)}</div>`;
+        const refSplitNote = !creditNotesState.loaded
+          ? `<div class="fl-sum-share-note">${creditNotesState.loading ? 'Consultando notas de crédito para diferenciar mismo mes vs. otro mes…' : 'Notas de crédito pendientes de consulta'}</div>`
+          : '';
 
         linesSummaryEl.innerHTML = `
           <div class="fl-summary-panel">
@@ -3400,21 +3603,57 @@
                   <div class="fl-sum-main">${dualAmountHtml(typeSummary.CICLICA.subtotal, typeSummary.CICLICA.total, 'card', 'center')}</div>
                   <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.CICLICA.count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
-                <div class="fl-sum-card is-manual">
-                  <div class="fl-sum-card-top">
-                    <span>Manuales</span>
-                    <span class="fl-sum-pct">${manPct}%</span>
+
+                <div class="fl-manual-group">
+                  <div class="fl-manual-group-head">
+                    <span class="fl-manual-group-title">
+                      Manual total
+                      <span class="fl-sum-pct">${manTotPct}%</span>
+                      <small>(Manual automática + Refacturación)</small>
+                    </span>
+                    <span class="fl-manual-group-totals">
+                      <span>${escapeHTML(formatMoney(manTotSub))} s/IVA</span>
+                      <span class="is-gross">· ${escapeHTML(formatMoney(manTotGross))} c/IVA</span>
+                      <span class="fl-sum-pct">${manTotCount.toLocaleString('es-SV')} fact.</span>
+                    </span>
                   </div>
-                  <div class="fl-sum-main">${dualAmountHtml(typeSummary['CICLICA MANUAL'].subtotal, typeSummary['CICLICA MANUAL'].total, 'card', 'center')}</div>
-                  <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary['CICLICA MANUAL'].count.toLocaleString('es-SV')} facturas</span></div>
-                </div>
-                <div class="fl-sum-card is-refact">
-                  <div class="fl-sum-card-top">
-                    <span>Refacturación</span>
-                    <span class="fl-sum-pct">${refPct}%</span>
+                  <div class="fl-manual-group-cards">
+                    <div class="fl-sum-card is-manual">
+                      <div class="fl-sum-card-top">
+                        <span>Manual automática</span>
+                        <span class="fl-sum-pct">${manPct}%</span>
+                      </div>
+                      <div class="fl-sum-main">${dualAmountHtml(typeSummary['CICLICA MANUAL'].subtotal, typeSummary['CICLICA MANUAL'].total, 'card', 'center')}</div>
+                      <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary['CICLICA MANUAL'].count.toLocaleString('es-SV')} facturas</span></div>
+                    </div>
+                    <div class="fl-sum-card is-refact">
+                      <div class="fl-sum-card-top">
+                        <span>Refacturación</span>
+                        <span class="fl-sum-pct">${refPct}%</span>
+                      </div>
+                      <div class="fl-sum-share-note">${refOfManPct}% de Manual total</div>
+                      <div class="fl-sum-main">${dualAmountHtml(typeSummary.REFACTURACION.subtotal, typeSummary.REFACTURACION.total, 'card', 'center')}</div>
+                      <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.REFACTURACION.count.toLocaleString('es-SV')} facturas</span></div>
+                      <div class="fl-refact-split">
+                        <div class="fl-refact-split-item is-mismo" title="Factura base y refacturación del mismo mes">
+                          <span class="fl-refact-split-lbl">Mismo mes</span>
+                          <span class="fl-refact-split-val">${refactSplit.mismo.count}</span>
+                          <span class="fl-refact-split-amt">${escapeHTML(formatMoney(refactSplit.mismo.subtotal))} s/IVA</span>
+                        </div>
+                        <div class="fl-refact-split-item is-otro" title="Refacturación que anula una factura de otro mes">
+                          <span class="fl-refact-split-lbl">Otro mes</span>
+                          <span class="fl-refact-split-val">${refactSplit.otro.count}</span>
+                          <span class="fl-refact-split-amt">${escapeHTML(formatMoney(refactSplit.otro.subtotal))} s/IVA</span>
+                        </div>
+                        <div class="fl-refact-split-item is-sin" title="Refacturaciones sin nota de crédito vinculada en SAP">
+                          <span class="fl-refact-split-lbl">Sin cruce NC</span>
+                          <span class="fl-refact-split-val">${refactSplit.sin_cruce.count}</span>
+                          <span class="fl-refact-split-amt">${escapeHTML(formatMoney(refactSplit.sin_cruce.subtotal))} s/IVA</span>
+                        </div>
+                      </div>
+                      ${refSplitNote}
+                    </div>
                   </div>
-                  <div class="fl-sum-main">${dualAmountHtml(typeSummary.REFACTURACION.subtotal, typeSummary.REFACTURACION.total, 'card', 'center')}</div>
-                  <div class="fl-sum-sub"><span class="fl-fact-qty">${typeSummary.REFACTURACION.count.toLocaleString('es-SV')} facturas</span></div>
                 </div>
               </div>
             </div>
@@ -3439,7 +3678,7 @@
       if (list.length === 0) {
         renderPagerBar('issuedTablePager', 0, 1, issuedPageSize, () => {}, () => {});
         const emptyMsg = (baseWithoutType && baseWithoutType.length > 0 && selectedFacturas.length < FACTURA_OPTIONS.length)
-          ? `Sin coincidencias para el filtro de tipo actual (disponibles en el período: Cíclica ${baseTypeCounts.CICLICA.toLocaleString('es-SV')}, Manuales ${baseTypeCounts['CICLICA MANUAL'].toLocaleString('es-SV')}, Refacturación ${baseTypeCounts.REFACTURACION.toLocaleString('es-SV')}).`
+          ? `Sin coincidencias para el filtro de tipo actual (disponibles en el período: Cíclica ${baseTypeCounts.CICLICA.toLocaleString('es-SV')}, Manual automática ${baseTypeCounts['CICLICA MANUAL'].toLocaleString('es-SV')}, Refacturación ${baseTypeCounts.REFACTURACION.toLocaleString('es-SV')}).`
           : 'No hay facturas con los filtros seleccionados.';
         rowsEl.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:28px;color:var(--text-muted);">${emptyMsg}</td></tr>`;
       } else {
@@ -4669,7 +4908,7 @@
     const estadoColor = { pagada: 'FF15803D', vencida: 'FFB91C1C', pendiente: 'FFB45309' };
     const tipoTxt = (t) => {
       const u = String(t || '').toUpperCase();
-      return u === 'CICLICA MANUAL' ? 'Cíclica manual' : u === 'CICLICA' ? 'Cíclica' : (t || '');
+      return u === 'CICLICA MANUAL' ? 'Manual automática' : u === 'CICLICA' ? 'Cíclica' : (t || '');
     };
     const refTxt = (r) => String(r || '').trim().toUpperCase().startsWith('S') ? 'Sí' : 'No';
     // Fecha real para Excel (UTC para evitar corrimientos de día)
@@ -5042,7 +5281,7 @@
       const itemIvaConverted = rowIva(item, currentCurrency).toFixed(2);
       const itemTotalConverted = rowTotal(item, currentCurrency).toFixed(2);
       const itemSaldoConverted = saldoDisp.toFixed(2);
-      const tipoLabel = getInvoiceCategory(item) === 'REFACTURACION' ? 'Refacturación' : (getInvoiceCategory(item) === 'CICLICA MANUAL' ? 'Manual' : 'Cíclica');
+      const tipoLabel = getInvoiceCategory(item) === 'REFACTURACION' ? 'Refacturación (Manual)' : (getInvoiceCategory(item) === 'CICLICA MANUAL' ? 'Manual automática' : 'Cíclica');
       const refLabel = isRefacturacion(item) ? 'Sí' : 'No';
 
       const row = [
@@ -5179,7 +5418,7 @@
         const bText = est === 'pagada' ? 'Pagada' : est === 'vencida' ? 'Vencida' : 'Pendiente';
         const sColor = est === 'pagada' ? '#2f8f76' : est === 'vencida' ? '#c43c50' : '#c59600';
         const cat = getInvoiceCategory(item);
-        const tipoLbl = cat === 'REFACTURACION' ? 'Refacturación' : (cat === 'CICLICA MANUAL' ? 'Manual' : 'Cíclica');
+        const tipoLbl = cat === 'REFACTURACION' ? 'Refacturación (Manual)' : (cat === 'CICLICA MANUAL' ? 'Manual automática' : 'Cíclica');
         return `
           <tr>
             <td><b>${esc(item.numerosap)}</b><div style="font-size:9px;color:#8b909e;">${tipoLbl}</div></td>
@@ -5799,7 +6038,7 @@
       });
     }
 
-    // 9. Notas de Crédito y Modal de Refacturación / Manuales / Posibles Vencidos Falsos
+    // 9. Notas de Crédito y Modal de Refacturación / Manual automática / Posibles Vencidos Falsos
     const btnRefreshNc = $('btnRefreshNc');
     if (btnRefreshNc) {
       btnRefreshNc.addEventListener('click', () => {

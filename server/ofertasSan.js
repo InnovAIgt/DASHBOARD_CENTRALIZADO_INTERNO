@@ -55,7 +55,7 @@ export function esDescripcionSimValida(descripcion, itemCode = '') {
   if (/\b(CARGADOR|BATERIA|ANTENA|MICROFONO|CABLE|FUENTE|CLIP|HOLSTER|ESTUCHE|BASE|MANOS\s*LIBRES|AURICULAR|DIADEMA|CUNA|SOPORTE|INSTALACION|FLETE|ENVIO|MANTENIMIENTO)\b/i.test(upper)) {
     return false
   }
-  if (/\bSIMS?\b|SIM\s*CARD|\bIMSI\b|\bCHIP\b|\bESIM\b|\bFLEXI\s*POOL\b/i.test(upper)) return true
+  if (/\bSIMS?\b|SIM\s*CARD|SIMCARD|TARJETA\s*SIM|\bIMSI\b|\bCHIP\b|\bESIM\b|\bFLEXI\s*POOL\b/i.test(upper)) return true
   if (/(?:^|[-_])73\d{3,}/i.test(code) || /(?:^|[-_])SIM/i.test(code)) return true
   if (/\b(TIGO|CLARO|MOVISTAR|DIGICEL|TELEFONICA)\b/i.test(upper)) return true
   if (/^(?:DATOS|PLAN|INTERNET)\b/i.test(upper) && /\b([345]G|LTE|MB|GB|TB|M2M)\b/i.test(upper)) return true

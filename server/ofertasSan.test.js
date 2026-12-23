@@ -106,6 +106,8 @@ test('esDescripcionEquipoValida y esDescripcionSimValida detectan equipos, SIM C
   assert.equal(esDescripcionEquipoValida('SIM CARD / DUAL IMSI (USADOS)'), false)
   assert.equal(esDescripcionEquipoValida('EQUIPO CONSOLA BASE (NUEVO)'), false)
   assert.equal(esDescripcionSimValida('SIM CARD / DUAL IMSI (USADOS)'), true)
+  assert.equal(esDescripcionSimValida('SIMCARD TIGO 4G'), true)
+  assert.equal(esDescripcionSimValida('TARJETA SIM CLARO'), true)
   assert.equal(esDescripcionSimValida('SIM CARD LTE (NUEVO)'), true)
   assert.equal(esDescripcionSimValida('TIGO 4G', '1-P-730001'), true)
   assert.equal(esDescripcionSimValida('CLARO LTE', '1-P-730002'), true)
