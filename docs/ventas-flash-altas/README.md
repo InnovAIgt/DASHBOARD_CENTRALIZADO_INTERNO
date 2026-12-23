@@ -21,6 +21,7 @@ Dashboard **Ventas → Flash de altas** (`public/dashboards/ventas/flash-altas.h
 | `/api/ventas/flash-altas` | Las altas de 2026, por país y mes | **SAN** · `{FLASH_API_SERVIDOR}/flashApi/altas?pais=&anio=&mes=` (encabezado `X-API-Key`) | `FLASH_API_KEY` |
 | `/api/ventas/flash-preofertas` | Radicaciones en proceso (en vivo) | **Workflow** · `workflow.red.com.gt/api/integraciones/dashboard/preofertas` | `WORKFLOW_API_KEY` |
 | `/api/ventas/tipo-cambio` | Q por US$ (tarjeta de valor en $ o Q) | Servicio de tipo de cambio en Render (`excel-parser-m9q8`) | — |
+| `/api/ventas/colaboradores` | Colaboradores activos e inactivos, con fecha de ingreso y de salida (para el estado y la meta, D25) | **SAN** · `https://san.red.com.sv/API/colaboradores.html` (encabezado `x-api-key`) | `COLABORADORES_API_KEY` |
 
 - **Vercel:** una sola función, `api/ventas/flash.js` (despachador en `server/ventasFlash.js`, igual que
   `api/marketing/canales.js`). `vercel.json` manda las 3 direcciones ahí con `?ruta=…`; las URLs no cambian.
@@ -61,6 +62,9 @@ Dashboard **Ventas → Flash de altas** (`public/dashboards/ventas/flash-altas.h
 | `WORKFLOW_API_KEY` | Sí | Llave de Workflow (preofertas). |
 | `FLASH_API_SERVIDOR` | No | Vacía = `http://san.red.com.gt`. |
 | `FLASH_DESDE` | No | Primer mes que se pide. Vacía = `2026-01`. |
+| `COLABORADORES_API_KEY` | No | Llave de la API de colaboradores de SAN (la da TI). Sin ella, el estado sale de la lista `EJECUTIVOS`. |
+| `COLABORADORES_API_URL` | No | Vacía = `https://san.red.com.sv/API/colaboradores.html`. |
+| `COLABORADORES_DESDE` | No | Quien salió antes de esta fecha no se manda. Vacía = inicio de `FLASH_DESDE`. |
 
 ## El robot del otro repo sigue activo
 

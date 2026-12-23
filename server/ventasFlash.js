@@ -7,6 +7,7 @@
  *   GET /api/ventas/flash-preofertas  → server/flashPreofertas.js (Workflow, WORKFLOW_API_KEY; igual que antes)
  *   GET /api/ventas/tipo-cambio       → server/flashTipoCambio.js (tasa de Render, guardada 6 h)
  *   GET /api/ventas/ofertas-san       → server/ofertasSan.js (ofertas SAN consultaofertassan, SAP_API_KEY)
+ *   GET /api/ventas/colaboradores     → server/flashColaboradores.js (colaboradores de SAN, COLABORADORES_API_KEY)
  *
  * En local, server.ts atiende las mismas rutas con responderFlash. Documentación: docs/ventas-flash-altas/README.md
  */
@@ -15,6 +16,7 @@ import { responderFlashRenovaciones } from './flashRenovacionesSan.js'
 import { obtenerPreofertas } from './flashPreofertas.js'
 import { obtenerOfertasSan } from './ofertasSan.js'
 import { responderTipoCambio } from './flashTipoCambio.js'
+import { responderColaboradores } from './flashColaboradores.js'
 
 /** Preofertas con soporte de caché breve (?refresh=1 para forzar, ?iniciadas=1 para filtrar). */
 export async function responderPreofertas({ method = 'GET', query = {}, url = '/' } = {}) {
@@ -69,6 +71,7 @@ export const RUTAS_FLASH = {
   'flash-preofertas': (req) => responderPreofertas({ method: req.method, query: req.query, url: req.url }),
   'tipo-cambio': (req) => responderTipoCambio({ method: req.method }),
   'ofertas-san': (req) => responderOfertasSan({ method: req.method, query: req.query, url: req.url }),
+  'colaboradores': (req) => responderColaboradores({ method: req.method }),
 }
 
 /** Qué ruta se pidió: el parámetro «ruta» del rewrite o, si no viene, la dirección original (/api/ventas/<ruta>). */

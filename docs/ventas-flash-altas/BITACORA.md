@@ -2,6 +2,26 @@
 
 Lo más reciente va arriba.
 
+## 2026-12-21 · Activos e inactivos desde la API de colaboradores y meta por días trabajados (rama `flash-colaboradores-meta`, D25)
+
+Pedido de Keily. Rama nueva desde `main` actualizado, con `--no-track`. Pruebas solo con datos inventados.
+
+- **Ruta nueva `/api/ventas/colaboradores`** (`server/flashColaboradores.js`): lee la API de colaboradores de SAN con
+  `COLABORADORES_API_KEY` (solo servidor). Al navegador le llegan código, nombre, país, estado, área y fechas de ingreso y
+  de salida; sin correo, puesto ni jefe, y sin quien salió antes de 2026.
+- **Activo / inactivo solo:** sale de la API. Si la API no responde, se usa el `activo` de `EJECUTIVOS`, como antes.
+- **Meta por días trabajados (D25):** 60 por mes completo; el mes en que alguien entró o salió, 60 × días trabajados /
+  días del mes; antes de entrar o después de salir, 0. Vale en «Ejecutivo × mes», los tubos, «Altas por mes», «Altas por
+  país» y el perfil. Reemplaza la regla de la primera alta (D24) para quien está en la API.
+- **Quién suma a la meta del equipo:** quien trabajó al menos un día de los meses en pantalla, aunque hoy esté inactivo.
+  Se quita la limitación de «activos de hoy» para meses pasados.
+- **Aviso:** si la API tiene un vendedor activo del área VTS que no está en `EJECUTIVOS`, la pantalla lo dice.
+- **Cuadre del 21/12/2026** (JSON exportado por Keily, no se guardó en el repo): los 4 inactivos de la lista coinciden;
+  la API marca además a JSORIANO (salió 23/04/2026), MDMARROQUIN (08/04/2026) y MCERON (30/10/2026). Se agregaron
+  DRIVERA, MIMELGAR (GT), CCABEZAS, CRENDEROS y JSERRANO (SV), que entraron en noviembre y diciembre.
+- En Flash de renovaciones solo el activo/inactivo (código compartido en `public/assets/js/flash-colaboradores.js`). Renovaciones **no lleva meta** (Keily, 21/12/2026).
+- Pruebas: `server/flashColaboradores.test.js`.
+
 ## 2026-12-17 · Meta de varios meses desde la primera alta (rama `cursor/flash-altas-4be5`, D24)
 
 Pedido de Keily, según la reunión del 16/12 con el ingeniero. Sin clientes. La fecha de ingreso todavía no está en SAN ni en Workflow: mientras llega, el inicio es la primera alta de cada ejecutivo.
