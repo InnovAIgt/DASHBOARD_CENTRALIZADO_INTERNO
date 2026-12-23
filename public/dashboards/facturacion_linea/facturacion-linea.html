@@ -7,7 +7,7 @@
   
   <!-- Fuente: Segoe UI para textos y Cascadia Code/Fira Mono para cifras -->
 
-  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261223v2">
+  <link rel="stylesheet" href="../../assets/css/facturacionLinea.css?v=20261223v3">
 <link rel="stylesheet" data-std="temprano" href="../../assets/css/estandar.css?v=20261210perf">
 <link rel="stylesheet" href="../../assets/css/dashboard-pdf.css?v=20261021tokens">
 <script src="../../assets/js/facturacion-iva.js?v=20261217iva"></script>
@@ -246,7 +246,10 @@
           <h2 id="monthlyLineTitle">Facturación mensual por línea de negocio</h2>
           <span class="caption" id="monthlyLineCaption">Comparativa mes a mes con línea promedio y detalle al pasar sobre cada barra</span>
         </div>
-        <div class="bill-line-monthly-legend" id="monthlyLineLegend"></div>
+        <div class="bill-lm-head-controls">
+          <div class="bill-lm-local-filter" id="monthlyLineLocalFilter" hidden></div>
+          <div class="bill-line-monthly-legend" id="monthlyLineLegend"></div>
+        </div>
       </div>
       <div class="bill-line-monthly-scroll">
         <div class="bill-line-monthly-plot">
@@ -2320,17 +2323,102 @@
     'Red PTT': 'PTT'
   };
 
+  let chartHiddenLines = new Set();
+
   function renderMonthlyLineChart(list) {
     const stage = $('monthlyLineStage');
     const container = $('monthlyLineChart');
     const legendEl = $('monthlyLineLegend');
+    const localFilterEl = $('monthlyLineLocalFilter');
     if (!container) return;
 
     const showPaid = selectedPayStatuses.includes('pagada');
     const showPending = selectedPayStatuses.includes('pendiente');
     const showOverdue = selectedPayStatuses.includes('vencida');
 
-    const activeLines = BILL_LINE_ORDER.filter(l => selectedLines.includes(l));
+    const availableLines = BILL_LINE_ORDER.filter(l => selectedLines.includes(l));
+    // Limpiar ocultas que ya no estén en el filtro global
+    chartHiddenLines.forEach(l => {
+      if (!availableLines.includes(l)) chartHiddenLines.delete(l);
+    });
+    let activeLines = availableLines.filter(l => !chartHiddenLines.has(l));
+    if (activeLines.length === 0 && availableLines.length > 0) {
+      chartHiddenLines.clear();
+      activeLines = [...availableLines];
+    }
+
+    const applyLineFocus = (lineName) => {
+      if (!stage) return;
+      if (!lineName) {
+        stage.classList.remove('is-avg-focused');
+        stage.querySelectorAll('.is-focused').forEach(el => el.classList.remove('is-focused'));
+        return;
+      }
+      stage.classList.add('is-avg-focused');
+      stage.querySelectorAll('[data-avg-line]').forEach(el => {
+        el.classList.toggle('is-focused', el.getAttribute('data-avg-line') === lineName);
+      });
+      stage.querySelectorAll('[data-lm-line]').forEach(el => {
+        el.classList.toggle('is-focused', el.getAttribute('data-lm-line') === lineName);
+      });
+    };
+
+    if (localFilterEl) {
+      if (availableLines.length > 1) {
+        localFilterEl.hidden = false;
+        const chipsHtml = availableLines.map(l => {
+          const isOn = !chartHiddenLines.has(l);
+          const col = BILL_LINE_COLORS[l] || '#8b909e';
+          const shortLbl = BILL_LINE_SHORT[l] || l;
+          return `
+            <button
+              type="button"
+              class="bill-lm-filter-chip ${isOn ? 'is-active' : 'is-off'}"
+              data-lm-toggle="${escapeHTML(l)}"
+              aria-pressed="${isOn ? 'true' : 'false'}"
+              title="${isOn ? 'Ocultar' : 'Mostrar'} ${escapeHTML(l)} solo en este gráfico"
+              style="--chip-col:${col};"
+            >
+              <span class="bill-lm-filter-dot" style="background:${col};"></span>${escapeHTML(shortLbl)}
+            </button>
+          `;
+        }).join('');
+        const resetBtn = chartHiddenLines.size > 0
+          ? `<button type="button" class="bill-lm-filter-reset" data-lm-reset="1" title="Mostrar todas las líneas seleccionadas">Todas</button>`
+          : '';
+        localFilterEl.innerHTML = `<span class="bill-lm-filter-label">Ver:</span>${chipsHtml}${resetBtn}`;
+
+        localFilterEl.querySelectorAll('[data-lm-toggle]').forEach(btn => {
+          const targetLine = btn.getAttribute('data-lm-toggle');
+          btn.addEventListener('click', () => {
+            const currentlyVisible = availableLines.filter(l => !chartHiddenLines.has(l));
+            if (chartHiddenLines.has(targetLine)) {
+              chartHiddenLines.delete(targetLine);
+            } else if (currentlyVisible.length > 1) {
+              chartHiddenLines.add(targetLine);
+            } else {
+              return;
+            }
+            renderMonthlyLineChart(list);
+          });
+          btn.addEventListener('mouseenter', () => {
+            if (!chartHiddenLines.has(targetLine)) applyLineFocus(targetLine);
+          });
+          btn.addEventListener('mouseleave', () => applyLineFocus(null));
+        });
+        const rst = localFilterEl.querySelector('[data-lm-reset]');
+        if (rst) {
+          rst.addEventListener('click', () => {
+            chartHiddenLines.clear();
+            renderMonthlyLineChart(list);
+          });
+        }
+      } else {
+        localFilterEl.hidden = true;
+        localFilterEl.innerHTML = '';
+      }
+    }
+
     if (legendEl) {
       const items = [];
       if (showPaid) items.push('<span class="bill-line-legend-item"><span class="bill-line-legend-swatch" style="background:#2f8f76;"></span>Pagado</span>');
@@ -2349,6 +2437,7 @@
     }
 
     if (stage) {
+      stage.classList.remove('is-avg-focused');
       stage.querySelectorAll('.bill-lm-avg-line, .bill-lm-avg-svg').forEach(el => el.remove());
     }
 
@@ -2493,7 +2582,7 @@
           </div>
           <div class="bill-lm-tags">
             ${activeLines.map(lineName => `
-              <span class="bill-lm-line-tag" style="color:${BILL_LINE_COLORS[lineName] || '#cbd5e1'};">${escapeHTML(BILL_LINE_SHORT[lineName] || lineName)}</span>
+              <span class="bill-lm-line-tag" data-lm-line="${escapeHTML(lineName)}" style="color:${BILL_LINE_COLORS[lineName] || '#cbd5e1'};">${escapeHTML(BILL_LINE_SHORT[lineName] || lineName)}</span>
             `).join('')}
           </div>
           <div class="bill-lm-month">${escapeHTML(moTag)}</div>
@@ -2557,8 +2646,14 @@
       positioned.forEach((entry) => {
         const avgEl = document.createElement('div');
         avgEl.className = 'bill-lm-avg-line';
+        avgEl.setAttribute('data-avg-line', entry.lineName);
         avgEl.style.top = `${entry.drawY.toFixed(1)}px`;
+        avgEl.style.setProperty('--avg-col', entry.color);
         avgEl.title = `Promedio mensual de ${entry.lineName}: ${formatMoney(entry.avg)} sin IVA · ${formatMoney(entry.avgTotal)} con IVA`;
+
+        const hit = document.createElement('div');
+        hit.className = 'bill-lm-avg-hit';
+        avgEl.appendChild(hit);
 
         const rail = document.createElement('div');
         rail.className = 'bill-lm-avg-rail';
@@ -2577,7 +2672,19 @@
           posStyle = months.length <= 2 ? 'left:8px;right:auto;' : 'right:295px;';
         }
         const railLabel = entry.isClose ? (entry.closePos === 'upper' ? ' · línea sup.' : (entry.closePos === 'lower' ? ' · línea inf.' : '')) : '';
-        avgEl.innerHTML += `<span class="${pillCls}" style="border-color:${entry.color};color:${pillTextColor};${posStyle}"><span class="bill-lm-avg-swatch" style="background-image:${entry.railBg};"></span>Prom. ${escapeHTML(entry.shortName)}: ${escapeHTML(formatMoney(entry.avg))} s/IVA · ${escapeHTML(formatMoney(entry.avgTotal))} c/IVA${railLabel}</span>`;
+        const pill = document.createElement('span');
+        pill.className = pillCls;
+        pill.style.cssText = `border-color:${entry.color};color:${pillTextColor};${posStyle}`;
+        pill.innerHTML = `<span class="bill-lm-avg-swatch" style="background-image:${entry.railBg};"></span>Prom. ${escapeHTML(entry.shortName)}: ${escapeHTML(formatMoney(entry.avg))} s/IVA · ${escapeHTML(formatMoney(entry.avgTotal))} c/IVA${railLabel}`;
+        avgEl.appendChild(pill);
+
+        const onEnter = () => applyLineFocus(entry.lineName);
+        const onLeave = () => applyLineFocus(null);
+        hit.addEventListener('mouseenter', onEnter);
+        hit.addEventListener('mouseleave', onLeave);
+        pill.addEventListener('mouseenter', onEnter);
+        pill.addEventListener('mouseleave', onLeave);
+
         stage.appendChild(avgEl);
       });
     }
@@ -2949,6 +3056,7 @@
       const baseTot = mo.subtotal > 0 ? mo.subtotal : mo.total;
       const wCic = baseCic > 0 ? (baseCic / denom) * 100 : 0;
       const wMan = baseMan > 0 ? (baseMan / denom) * 100 : 0;
+      const wRef = baseRef > 0 ? (baseRef / denom) * 100 : 0;
       const wManTotal = wMan + wRef;
       const wManInner = wManTotal > 0 ? (wMan / wManTotal) * 100 : 0;
       const wRefInner = wManTotal > 0 ? (wRef / wManTotal) * 100 : 0;
@@ -6065,7 +6173,7 @@
 <link rel="stylesheet" href="../../assets/css/estandar.css?v=20261210perf">
 <!-- Manual de uso (botón «i»): assets/js/manuales.js tiene el texto. -->
 <link rel="stylesheet" href="../../assets/css/manual-uso.css">
-<script src="../../assets/js/manuales.js?v=20261223v2"></script>
+<script src="../../assets/js/manuales.js?v=20261223v3"></script>
 <script src="../../assets/js/manual-uso.js" data-manual="facturacion-linea"></script>
 </body>
 </html>

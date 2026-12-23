@@ -1615,8 +1615,9 @@
         const mappedEst = rawEst === "2" ? "USADO" : (rawEst === "3" ? "REFURBISHED" : (rawEst === "1" ? "NUEVO" : rawEst));
         const condicion = getConditionFromSanItem({ descripcion: eqpnm, estadoArticulo: mappedEst, itemCode: eqpcod });
 
-        // Clasifica como SIM si viene marcada tipo 'S' o si su descripción/código corresponde a SIM (evita inflar Radios)
-        const isSim = rawTipo === "S" || isSanSimDescription(eqpnm, eqpcod);
+        // Clasifica como SIM si viene marcada tipo 'S'. Si viene marcada tipo 'E', solo se reclasifica si la descripción/código indica explícitamente SIM (evita confundir radios que mencionan operador como TIGO/CLARO).
+        const explicitSimFlag = /\bSIMS?\b|SIM\s*CARD|SIMCARD|TARJETA\s*SIM|\bIMSI\b|\bCHIP\b|\bESIM\b/i.test(eqpnm) || /(?:^|[-_])73\d{3,}|(?:^|[-_])SIM/i.test(eqpcod);
+        const isSim = rawTipo === "S" || (rawTipo === "E" ? explicitSimFlag : isSanSimDescription(eqpnm, eqpcod));
         if (isSim) {
           simsS++;
           simsList.push({
@@ -2116,17 +2117,18 @@
 
     const actualTotalRadios = eCond.nuevo + eCond.usado + eCond.refurbished;
 
-    // SIMs: usa SIMs reales de Workflow (tipo S o descripción de SIM) y SIMs de la Oferta SAN vinculada,
-    // acotadas cuando una oferta SAN tiene más unidades que las altas anexadas (entregas parciales)
+    // SIMs: usa SIMs reales de Workflow (tipo S o descripción explícita de SIM) y SIMs de la Oferta SAN vinculada.
+    // Regla operativa: nunca puede haber MÁS SIMs contadas que radios/equipos atribuidos en KPIs (1 radio = hasta 1 SIM).
+    // Cualquier excedente real en SAN/anexos se reporta honestamente como simsExtraUnassigned sin ocultarlo ni inventar datos.
     const sCond = { nuevo: 0, usado: 0 };
     let totalSimsCount = 0;
-    const rawSanSimUnits = rawSanSims.reduce((sum, sim) => sum + (Number(sim.cantidad) || 0), 0);
-    const sanSimCap = (wfRadiosCap > 0 && sanUnitsTotal > wfRadiosCap)
-      ? Math.min(rawSanSimUnits, wfRadiosCap)
-      : (wf.annexCount > 0 ? rawSanSimUnits : 0);
+    const rawSanSimUnits = rawSanSims.reduce((sum, sim) => sum + Math.max(0, Number(sim.cantidad) || 0), 0);
+    const useSanSims = rawSanSims.length > 0 && rawSanSimUnits >= wf.simsS;
+    const rawSimsBeforeCap = useSanSims ? rawSanSimUnits : wf.simsS;
+    const simCapForItem = actualTotalRadios;
 
-    if (rawSanSims.length > 0 && sanSimCap >= wf.simsS) {
-      let simBudget = sanSimCap;
+    if (useSanSims && simCapForItem > 0) {
+      let simBudget = simCapForItem;
       for (const sim of rawSanSims) {
         if (simBudget <= 0) break;
         const qty = Math.min(Math.max(0, Number(sim.cantidad) || 0), simBudget);
@@ -2136,12 +2138,12 @@
         totalSimsCount += qty;
         simBudget -= qty;
       }
-    } else if (wf.simsS > 0) {
-      totalSimsCount = wf.simsS;
-      let simBudget = wf.simsS;
+    } else if (wf.simsS > 0 && simCapForItem > 0) {
+      let simBudget = Math.min(wf.simsS, simCapForItem);
+      totalSimsCount = simBudget;
       for (const sim of rawSanSims) {
         if (simBudget <= 0) break;
-        const takeQty = Math.min(Number(sim.cantidad) || 0, simBudget);
+        const takeQty = Math.min(Math.max(0, Number(sim.cantidad) || 0), simBudget);
         if (takeQty <= 0) continue;
         const c = sim.condicion === "usado" ? "usado" : "nuevo";
         sCond[c] += takeQty;
@@ -2149,18 +2151,18 @@
       }
       if (simBudget > 0) {
         const wfSims = Array.isArray(wf.simsList) ? wf.simsList : [];
-        for (let i = wfSims.length - simBudget; i < wfSims.length; i++) {
-          if (i < 0) continue;
+        for (let i = 0; i < wfSims.length && simBudget > 0; i++) {
           const c = wfSims[i].condicion === "usado" ? "usado" : "nuevo";
           sCond[c] += 1;
           simBudget -= 1;
-          if (simBudget <= 0) break;
         }
         if (simBudget > 0) {
           sCond.nuevo += simBudget;
         }
       }
     }
+
+    const simsExtraUnassigned = Math.max(0, rawSimsBeforeCap - totalSimsCount);
 
     const eKnown = [];
     if (eCond.nuevo > 0) eKnown.push("NUEVO");
@@ -2208,6 +2210,7 @@
       equiposE: wf.equiposE,
       simsS: wf.simsS,
       totalSimsCount,
+      simsExtraUnassigned,
       sanExtraUnassigned,
       consoleUnitsExcluded: wf.consoleUnitsExcluded,
       totalRadiosCount: actualTotalRadios,
@@ -3556,6 +3559,7 @@
       let totalSims = 0, simsNuevo = 0, simsUsado = 0;
       let requestedPendingRadios = 0;
       let sanExtraTotal = 0;
+      let simsExtraTotal = 0;
       let radiosSinSimEnAnexoSan = 0;
       let radiosSinSimConPlan = 0;
 
@@ -3566,6 +3570,7 @@
         eqUsado += inv.eCond.usado || 0;
         eqRefurb += inv.eCond.refurbished || 0;
         sanExtraTotal += inv.sanExtraUnassigned || 0;
+        simsExtraTotal += inv.simsExtraUnassigned || 0;
         if ((inv.totalRadiosCount || 0) === 0 && (inv.requestedRadiosCount || 0) > 0) {
           requestedPendingRadios += inv.requestedRadiosCount;
         }
@@ -3616,9 +3621,16 @@
 
       const simSubNote = document.getElementById("kpiSimsSubNote");
       if (simSubNote) {
-        if (!sanPendingPlaceholder && radiosSinSimEnAnexoSan > 0) {
+        const sNotes = [];
+        if (radiosSinSimEnAnexoSan > 0) {
           const planTxt = radiosSinSimConPlan > 0 ? ` (${radiosSinSimConPlan.toLocaleString("es-GT")} con plan/proveedor en detalle)` : "";
-          simSubNote.textContent = `${radiosSinSimEnAnexoSan.toLocaleString("es-GT")} radios sin SIM en anexos/SAN${planTxt}`;
+          sNotes.push(`${radiosSinSimEnAnexoSan.toLocaleString("es-GT")} radios sin SIM en anexos/SAN${planTxt}`);
+        }
+        if (simsExtraTotal > 0) {
+          sNotes.push(`${simsExtraTotal.toLocaleString("es-GT")} SIMs extra en SAN/anexos sin radio asignado`);
+        }
+        if (!sanPendingPlaceholder && sNotes.length > 0) {
+          simSubNote.textContent = sNotes.join(" · ");
           simSubNote.style.display = "block";
         } else {
           simSubNote.textContent = "";
@@ -6379,9 +6391,14 @@
       const sanSimList = Array.isArray(inv.sanSims) ? inv.sanSims : [];
       if (sanSummary) {
         if (inv.sanMatch) {
-          const capTxt = inv.sanExtraUnassigned > 0
-            ? ` · ${inv.totalRadiosCount} contados en KPIs (${inv.sanExtraUnassigned} en SAN aún sin alta anexada)`
-            : "";
+          const extraParts = [];
+          if (inv.sanExtraUnassigned > 0) {
+            extraParts.push(`${inv.totalRadiosCount} contados en KPIs (${inv.sanExtraUnassigned} en SAN aún sin alta anexada)`);
+          }
+          if (inv.simsExtraUnassigned > 0) {
+            extraParts.push(`${inv.simsExtraUnassigned} SIMs extra sin radio asignado`);
+          }
+          const capTxt = extraParts.length > 0 ? ` · ${extraParts.join(" · ")}` : "";
           const countsTxt = `${sanEqList.length} lín. equipo${sanSimList.length ? ` · ${sanSimList.length} lín. SIM` : ""}${capTxt}`;
           sanSummary.textContent = `Oferta SAN #${inv.sanMatch.ofrcor || "—"} · SAP #${inv.sanMatch.sapnum ?? "—"} · ${countsTxt} · ${inv.sanMatch.ofrftr || ""}`;
         } else if (sanOffersState.error && !sanOffersState.loaded) {
@@ -7802,7 +7819,7 @@
 <link rel="stylesheet" href="../../assets/css/estandar.css?v=20261021tokens">
 <!-- Manual de uso (botón «i»): assets/js/manuales.js tiene el texto. -->
 <link rel="stylesheet" href="../../assets/css/manual-uso.css">
-<script src="../../assets/js/manuales.js?v=20261223v2"></script>
+<script src="../../assets/js/manuales.js?v=20261223v3"></script>
 <script src="../../assets/js/manual-uso.js" data-manual="activaciones"></script>
 </body>
 </html>
