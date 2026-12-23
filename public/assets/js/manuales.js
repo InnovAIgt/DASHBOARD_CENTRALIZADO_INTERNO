@@ -184,7 +184,7 @@ window.MANUALES_DE_USO = {
     secciones: [
       { titulo: 'Para qué sirve', items: [
         'Saber cuánto se ha facturado (**Sin IVA** arriba y **Con IVA** debajo), cuánto está **pagado al corte** y cuánto sigue **pendiente o vencido**.',
-        'Comparar mes a mes por línea de negocio (**DATARED**, **INFRA**, **RED PTT**) y por tipo: **Cíclica** y **Manual total** (**Manual automática** + **Refacturación**).',
+        'Comparar mes a mes por línea de negocio (**DATARED**, **INFRA**, **RED PTT**) y por tipo: **Cíclica** y **Manuales automáticas** (que incluye **Refacturación** dentro).',
         'Distinguir si una **Refacturación** pertenece al **mismo mes** (factura base y reemplazo en el mismo mes), a **otro mes** (anula una factura de otro mes) o si aún **no tiene cruce NC** en SAP.',
         'Detectar **clientes activos no facturados** en el período y auditar **notas de crédito** y refacturaciones.',
         'Exportar reportes a **Excel**, **CSV** o **PDF** con los filtros seleccionados.',
@@ -193,10 +193,10 @@ window.MANUALES_DE_USO = {
         '**Facturas emitidas, Clientes facturados** y **Clientes activos:** clic en Clientes activos lleva a los no facturados; si filtrás **SV**, clic en Facturas emitidas abre el detalle de **DTE de El Salvador**.',
         '**Monto facturado:** muestra dos subcuadros — **Sin IVA** (subtotal neto, cifra principal) y **Con IVA** (total facturado).',
         '**Pagado al corte** y **Saldo pendiente:** montos cobrados, facturas saldadas, saldo por cobrar y saldo vencido.',
-        '**Clientes por línea de negocio** y **Desglose por tipo de facturación:** resumen con subcuadritos **Sin IVA / Con IVA** para **DATARED**, **INFRA**, **RED PTT**, **Cíclica** y el grupo **Manual total** (**Manual automática** + **Refacturación**, con separación en **Mismo mes**, **Otro mes** y **Sin cruce NC**).',
+        '**Clientes por línea de negocio** y **Desglose por tipo de facturación:** resumen con subcuadritos **Sin IVA / Con IVA** para **DATARED**, **INFRA**, **RED PTT**, **Cíclica** y **Manuales automáticas** (con **Sin refacturación** e **Incluye Refacturación** adentro, separando **Mismo mes**, **Otro mes** y **Sin cruce NC**).',
         '**Facturación mensual y cobro:** barras por mes con pagado, pendiente y vencido; al pasar sobre el vencido ves **activos vs. inactivos** y al hacer clic abrís la tabla de vencidos.',
-        '**Facturación mensual por línea de negocio:** barras comparativas por mes con **líneas promedio punteadas** (cuando dos promedios están muy cerca, como DATA e INF, sus guiones se alternan y separan ligeramente para distinguir ambos colores) y detalle **Sin IVA / Con IVA** al pasar el cursor.',
-        '**Mix mensual por tipo de facturación:** barras apiladas mes a mes de **Cíclica**, **Manual automática** y **Refacturación** (agrupadas como **Manual total**).',
+        '**Facturación mensual por línea de negocio:** barras comparativas por mes con **líneas promedio punteadas** (cuando dos promedios están muy cerca, como DATA e INF, se dibujan como dos líneas paralelas separadas y con guiones alternados para distinguir ambos colores) y detalle **Sin IVA / Con IVA** al pasar el cursor.',
+        '**Mix mensual por tipo de facturación:** barras apiladas mes a mes de **Cíclica** y **Manuales automáticas** (con **Refacturación** envuelta dentro del bloque azul).',
         '**Clientes activos no facturados** y **Documentos emitidos:** cruce contra cartera activa de cobros y tabla completa de facturas.',
         '**Notas de crédito y conciliación:** clasifica automáticamente las NC en **Valor diferente**, **Sin refacturación** e **Igual valor**, mostrando motivos y recurrencia.',
       ] },
@@ -208,13 +208,13 @@ window.MANUALES_DE_USO = {
         '**Operaciones:** Todos, GT o SV.',
         '**Divisa ($ / Q):** convierte entre dólares y quetzales usando la tasa oficial del Banco de Guatemala.',
         '**Período:** fechas desde y hasta; la flecha circular vuelve al rango por defecto.',
-        '**Filtros:** checklist de **Línea de negocio**, **Tipo de factura** (**Cíclica**, **Manual automática**, **Refacturación (Manual)**), **Estado de pago** (Pagadas, Pendientes, Vencidas) y **Cartera clientes** (Activos, Inactivos).',
+        '**Filtros:** checklist de **Línea de negocio**, **Tipo de factura** (**Cíclica**, **Manuales automáticas**, **Refacturación (Manuales automáticas)**), **Estado de pago** (Pagadas, Pendientes, Vencidas) y **Cartera clientes** (Activos, Inactivos).',
       ] },
       { titulo: 'Colores y estados', items: [
         { color: 'verde', texto: '**Pagada / Igual valor / Mismo mes:** factura saldada al corte, NC refacturada por el mismo monto o refacturación del mismo mes que la factura base.' },
         { color: 'ambar', texto: '**Pendiente / Valor diferente / Otro mes:** saldo dentro de plazo, refacturación por otro monto o refacturación que anula una factura de otro mes.' },
         { color: 'rojo', texto: '**Vencida / Sin refacturación:** factura con fecha de vencimiento superada o nota de crédito sin reemplazo.' },
-        { color: 'azul', texto: '**Manual automática / Sin IVA:** facturación manual automática y cifra principal neta antes de impuestos.' },
+        { color: 'azul', texto: '**Manuales automáticas / Sin IVA:** facturación manual automática (incluye refacturación) y cifra principal neta antes de impuestos.' },
       ] },
       { titulo: 'Cómo usarlo', items: [
         'Elegí país, moneda (**$ / Q**), fechas y filtros arriba para actualizar todo el tablero.',

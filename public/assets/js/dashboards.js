@@ -25,7 +25,7 @@ const DASHBOARDS = [
   { id: 'control-mails',     area: 'Monitoreo', titulo: 'Control de mails',    archivo: 'dashboards/monitoreo/control_mails.html?v=20261028-meta', estado: 'activo' },
 
   // ── TELECOMUNICACIONES ──────────────────────────────────────────                                             estado: 'pendiente' },
-  { id: 'facturacion-linea',      archivo: 'dashboards/facturacion_linea/facturacion-linea.html', estado: 'activo' },
+  { id: 'facturacion-linea',      archivo: 'dashboards/facturacion_linea/facturacion-linea.html?v=20261223v2', estado: 'activo' },
   { id: 'red-ptt',                   archivo: null,                                              estado: 'pendiente' },
   { id: 'infraestructura',          archivo: null,                                              estado: 'pendiente' },
   { id: 'datared',                        archivo: null,                                              estado: 'pendiente' },
@@ -48,7 +48,7 @@ const DASHBOARDS = [
 
   // ── ACTIVACIONES ────────────────────────────────────────────────
   { id: 'contratos-radicados',      archivo: null,                                              estado: 'pendiente' },
-  { id: 'flujo-activacion',           archivo: 'dashboards/activaciones/activaciones.html', estado: 'activo' },
+  { id: 'flujo-activacion',           archivo: 'dashboards/activaciones/activaciones.html?v=20261223v2', estado: 'activo' },
 
   // ── BODEGA ──────────────────────────────────────────────────────
   { id: 'inventario-minimo',     area: 'Bodega',             titulo: 'Inventario mínimo',      archivo: 'dashboards/bodega/inventarioBodega.html',        estado: 'activo'    },

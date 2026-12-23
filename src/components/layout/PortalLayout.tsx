@@ -196,7 +196,7 @@ export const PortalLayout: React.FC = () => {
           id: 'facturacion-linea',
           label: 'Facturación por línea',
           hasData: true,
-          archivo: '/dashboards/facturacion_linea/facturacion-linea.html'
+          archivo: '/dashboards/facturacion_linea/facturacion-linea.html?v=20261223v2'
         }
       ]
     },
@@ -267,7 +267,7 @@ export const PortalLayout: React.FC = () => {
           id: 'flujo-activacion',
           label: 'Flujo de activación',
           hasData: true,
-          archivo: '/dashboards/activaciones/activaciones.html'
+          archivo: '/dashboards/activaciones/activaciones.html?v=20261223v2'
         }
       ]
     },
