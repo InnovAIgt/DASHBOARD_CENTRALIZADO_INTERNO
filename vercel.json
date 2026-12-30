@@ -35,6 +35,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/rrhh/reclutamiento",
+      "destination": "/api/rrhh-reclutamiento"
+    },
     { "source": "/api/bodega/ordenes", "destination": "/api/bodega-ordenes" },
     {
       "source": "/api/bodega/despachos",

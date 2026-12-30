@@ -353,6 +353,12 @@ export const PortalLayout: React.FC = () => {
           label: 'Recursos Humanos',
           hasData: true,
           archivo: '/dashboards/Recursos Humanos/rrhh_original.html'
+        },
+        {
+          id: 'rrhh-reclutamiento',
+          label: 'Reclutamiento',
+          hasData: false,
+          archivo: '/dashboards/Recursos Humanos/reclutamiento.html'
         }
       ]
     },
