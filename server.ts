@@ -1,3 +1,4 @@
+import { recruitmentResponse } from './server/reclutamiento.mjs';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -188,6 +189,14 @@ app.all('/api/facturacion/notas-credito', async (req, res) => {
   const resultado = await obtenerNotasCredito({ method: req.method, pais, refresh });
   for (const [clave, valor] of Object.entries(resultado.headers || {})) res.setHeader(clave, valor);
   res.status(resultado.status).json(resultado.body);
+});
+
+// RRHH · Reclutamiento: contrato pendiente hasta recibir las APIs oficiales del ATS.
+app.all('/api/rrhh/reclutamiento', (req,res) => {
+  const result=recruitmentResponse(req.method);
+  res.setHeader('Cache-Control','no-store');
+  if(result.status===405)res.setHeader('Allow','GET');
+  res.status(result.status).json(result.body);
 });
 
 // Health Check Endpoint

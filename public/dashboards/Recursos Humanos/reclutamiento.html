@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es" data-api-status="manual">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reclutamiento · RED Intelfon</title>
+  <link rel="stylesheet" href="../../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../../assets/css/estandar.css">
+  <link rel="stylesheet" href="../../assets/css/reclutamiento.css?v=1">
+  <script src="../../assets/js/estandar.js" defer></script>
+  <script src="../../assets/js/reclutamiento.js?v=1" defer></script>
+</head>
+<body class="recruitment-page">
+  <main class="recruitment-root">
+    <header class="page-header recruitment-header">
+      <div>
+        <p class="page-eyebrow">Recursos Humanos</p>
+        <h1 class="page-title">Reclutamiento</h1>
+        <p class="page-sub">Vacantes, tiempos y seguimiento del proceso de selección.</p>
+      </div>
+      <span class="ats-badge" id="atsStatus" role="status"><span class="status-dot"></span>ATS · conexión pendiente</span>
+    </header>
+
+    <section class="ats-notice" aria-label="Estado de la información">
+      <div class="notice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/><path d="M8 12h8m-4-4v8"/></svg></div>
+      <div><strong>El seguimiento comenzará al conectar el ATS</strong><p id="atsMessage">Pendientes las APIs y los datos oficiales de Recursos Humanos. Los espacios vacíos no representan cero vacantes.</p></div>
+      <a href="#ats-pending" class="recruitment-link">Ver información pendiente <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <section class="card recruitment-filters" aria-label="Filtros de reclutamiento">
+      <div class="recruitment-filter-top">
+        <div class="country-group" role="group" aria-label="Operaciones">
+          <span class="filter-kicker">Operaciones</span>
+          <button type="button" data-country="all" aria-pressed="true">Todos</button>
+          <button type="button" data-country="GT" aria-pressed="false"><img src="../../assets/flags/gt.svg" alt="" width="24" height="16"> GT</button>
+          <button type="button" data-country="SV" aria-pressed="false"><img src="../../assets/flags/sv.svg" alt="" width="24" height="16"> SV</button>
+        </div>
+        <button class="refresh-button" id="refreshAts" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></svg><span>Revisar conexión</span></button>
+      </div>
+      <div class="recruitment-filter-fields">
+        <label>Buscar vacante o cargo<input type="search" placeholder="Se habilitará con los datos del ATS" disabled aria-describedby="filterHint"></label>
+        <label>Área<select disabled aria-describedby="filterHint"><option>Pendiente del ATS</option></select></label>
+        <label>Etapa del proceso<select disabled aria-describedby="filterHint"><option>Pendiente del ATS</option></select></label>
+        <label>Seguimiento<select disabled aria-describedby="filterHint"><option>Sin evaluar</option></select></label>
+      </div>
+      <p class="filter-hint" id="filterHint">Los filtros de vacantes se habilitarán cuando esté disponible la información del ATS.</p>
+    </section>
+
+    <section aria-labelledby="overviewTitle">
+      <div class="section-heading"><div><p class="page-eyebrow">Panorama de contratación</p><h2 id="overviewTitle">Vacantes en seguimiento</h2></div><p id="scopeDescription" role="status">Guatemala y El Salvador · pendiente de información</p></div>
+      <div class="recruitment-kpis">
+        <article class="kpi"><h3 class="kpi-label">Vacantes abiertas</h3><p class="kpi-value" aria-label="Dato pendiente">—</p><p class="kpi-sub">Total de plazas abiertas en el ATS</p></article>
+        <article class="kpi"><h3 class="kpi-label">Cargos en búsqueda</h3><p class="kpi-value" aria-label="Dato pendiente">—</p><p class="kpi-sub">Puestos específicos por cubrir</p></article>
+        <article class="kpi"><h3 class="kpi-label">Tiempo abierto promedio</h3><p class="kpi-value" aria-label="Dato pendiente">—</p><p class="kpi-sub">Días desde la apertura de cada plaza</p></article>
+        <article class="kpi"><h3 class="kpi-label">Vacantes atrasadas</h3><p class="kpi-value" aria-label="Dato pendiente">—</p><p class="kpi-sub">Pendientes los plazos oficiales</p></article>
+        <article class="kpi"><h3 class="kpi-label">Sin seguimiento</h3><p class="kpi-value" aria-label="Dato pendiente">—</p><p class="kpi-sub">Pendientes las últimas gestiones</p></article>
+      </div>
+    </section>
+
+    <div class="recruitment-panels">
+      <section class="card stages-card" aria-labelledby="stagesTitle">
+        <div class="panel-heading"><div><p class="page-eyebrow">Flujo de reclutamiento</p><h2 class="card-title" id="stagesTitle">Vacantes por etapa</h2></div><span class="neutral-pill">Fuente: ATS</span></div>
+        <div class="stages-empty"><div class="stage-symbol" aria-hidden="true"><span></span><i></i><span></span><i></i><span></span></div><h3>Etapas pendientes de conexión</h3><p>Aquí se mostrará la cantidad de vacantes en cada fase del flujo oficial del ATS.</p></div>
+        <p class="panel-footnote">Las etapas y su orden se tomarán del ATS; todavía no están definidos.</p>
+      </section>
+
+      <section class="card followup-card" aria-labelledby="followupTitle">
+        <div class="panel-heading"><div><p class="page-eyebrow">Prioridad de atención</p><h2 class="card-title" id="followupTitle">Semáforo de seguimiento</h2></div></div>
+        <ul class="traffic-legend">
+          <li><span class="traffic-dot is-green" aria-hidden="true"></span><div><strong>En tiempo</strong><p>Dentro de los plazos y con seguimiento vigente.</p></div><span class="legend-type">Verde</span></li>
+          <li><span class="traffic-dot is-red" aria-hidden="true"></span><div><strong>Requiere atención</strong><p>Atrasada o sin seguimiento, según la regla de RRHH.</p></div><span class="legend-type">Rojo</span></li>
+          <li><span class="traffic-dot is-neutral" aria-hidden="true"></span><div><strong>Sin evaluar</strong><p>Faltan datos o criterios oficiales para clasificar.</p></div><span class="legend-type">Gris</span></li>
+        </ul>
+        <p class="panel-footnote">Referencia de colores. Ninguna vacante está evaluada todavía.</p>
+      </section>
+    </div>
+
+    <section class="card vacancies-card" aria-labelledby="vacanciesTitle">
+      <div class="panel-heading"><div><p class="page-eyebrow">Detalle de plazas</p><h2 class="card-title" id="vacanciesTitle">Vacantes y cargos</h2><p class="card-caption">Cargo solicitado, antigüedad y etapa actual de cada vacante.</p></div><span class="neutral-pill">Datos pendientes</span></div>
+      <div class="vacancies-table-wrap"><table class="vacancies-table" data-no-sort><caption class="sr-only">Vacantes de reclutamiento. Pendiente de conexión con el ATS.</caption><thead><tr><th scope="col">Vacante / cargo</th><th scope="col">País</th><th scope="col">Área</th><th scope="col">Apertura</th><th scope="col">Tiempo abierto</th><th scope="col">Etapa ATS</th><th scope="col">Último seguimiento</th><th scope="col">Responsable</th><th scope="col">Estado</th></tr></thead><tbody><tr><td colspan="9"><div class="table-empty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="6" width="18" height="15" rx="2"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12h18M10 12v3h4v-3"/></svg><h3>Las vacantes se mostrarán aquí</h3><p>Pendiente la conexión al ATS. No hay cifras ni registros de ejemplo.</p></div></td></tr></tbody></table></div>
+    </section>
+
+    <section class="card pending-card" id="ats-pending" aria-labelledby="pendingTitle">
+      <div class="panel-heading"><div><p class="page-eyebrow">Próxima conexión</p><h2 class="card-title" id="pendingTitle">Información pendiente del ATS</h2></div><span class="neutral-pill">Sólo lectura</span></div>
+      <div class="pending-grid">
+        <article><span class="pending-number" aria-hidden="true">01</span><h3>Vacantes y cargos</h3><p>Identificador, puesto, plazas abiertas, país, área y responsable.</p><span class="pending-tag">Pendiente de API</span></article>
+        <article><span class="pending-number" aria-hidden="true">02</span><h3>Fechas y seguimiento</h3><p>Apertura, estado vigente y última gestión de cada vacante.</p><span class="pending-tag">Pendiente de API</span></article>
+        <article><span class="pending-number" aria-hidden="true">03</span><h3>Etapas del proceso</h3><p>Flujo oficial, fase actual y fecha del cambio de etapa.</p><span class="pending-tag">Pendiente de API</span></article>
+        <article><span class="pending-number" aria-hidden="true">04</span><h3>Plazos de atención</h3><p>Criterios de RRHH para identificar atrasos y falta de seguimiento.</p><span class="pending-tag">Pendiente de definición</span></article>
+      </div>
+    </section>
+    <footer class="recruitment-footer">Recursos Humanos · Fuente prevista: ATS · Conexión pendiente</footer>
+  </main>
+</body>
+</html>
