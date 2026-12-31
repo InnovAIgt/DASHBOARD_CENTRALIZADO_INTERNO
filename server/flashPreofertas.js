@@ -7,7 +7,7 @@
 export const PREOFERTAS_URL = 'https://workflow.red.com.gt/api/integraciones/dashboard/preofertas';
 export const PREOFERTAS_CACHE_MS = 60 * 1000;
 export const PREOFERTAS_RESPALDO_MS = 30 * 60 * 1000;
-export const PREOFERTAS_ESPERA_MS = 25 * 1000;
+export const PREOFERTAS_ESPERA_MS = 50 * 1000; // api/ventas/flash.js tiene maxDuration: 60 en vercel.json
 
 let cachePreofertas = null; // { lista, meta, t }
 let consultaEnVuelo = null;

@@ -1746,7 +1746,7 @@ function estadoMeta(valor, meta) {
 /* ¿Hay un número de «en proceso» confiable? Igual que la tarjeta En proceso (enProcesoKpi): sin la API o con
    el filtro de Tecnología, no. Entonces, si la meta es sobre radicadas, no se compara (nunca se inventa un número). */
 const enProcesoConfiable = () => radOk() && !FILTRO.sel.tecnologia;
-const motivoSinEnProceso = () => FILTRO.sel.tecnologia ? NOTA_TECNOLOGIA : RAD.estado === 'cargando' ? 'Consultando radicaciones…' : 'Sin conexión con la API de preofertas';
+const motivoSinEnProceso = () => FILTRO.sel.tecnologia ? NOTA_TECNOLOGIA : RAD.estado === 'cargando' ? 'Consultando radicaciones…' : (RAD.error || 'Sin conexión con la API de preofertas');
 // El número que se compara con la meta: Radicadas (altas + en proceso) o solo Altas, según META_SE_MIDE_SOBRE.
 const valorMeta = (altas, enProceso) => META_SE_MIDE_SOBRE === 'altas' ? altas : enProcesoConfiable() ? altas + enProceso : null;
 // ¿Las gráficas apilan lo «en proceso» encima de las altas? Solo si la meta lo incluye y el número es confiable.
@@ -2295,7 +2295,7 @@ const NOTA_TECNOLOGIA = 'El filtro de Tecnología no aplica a las radicaciones';
 function enProcesoKpi() {
   if (FILTRO.sel.tecnologia) return { n: null, d: NOTA_TECNOLOGIA };
   if (RAD.estado === 'cargando') return { n: null, d: 'Consultando radicaciones…' };
-  if (!radOk()) return { n: null, d: 'Sin conexión con la API de preofertas' };
+  if (!radOk()) return { n: null, d: RAD.error || 'Sin conexión con la API de preofertas' };
   return { n: totalAnexos(radFiltradas()), d: 'anexos en curso en Workflow' };
 }
 /* Las 3 tarjetas de la fila de arriba; las usan la pantalla y el PDF, así nunca se contradicen.
