@@ -19,11 +19,14 @@
 <script src="../../assets/js/estandar.js?v=20261019graficas"></script>
 <script src="../../assets/js/reporte-pdf.js"></script>
 <style>
+.flash-country-flag { display: inline-block; width: 24px; height: 16px; flex: 0 0 24px; object-fit: cover; border-radius: 2px; }
 /* La pastilla de estandar.js queda dentro de .page-header: la llevamos a la derecha */
 .page-header { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 16px; align-items: center; }
 .page-header > .page-eyebrow { grid-column: 1; }
 .page-header > .page-title   { grid-column: 1; grid-row: 2; }
 html body div.page-header > .std-sync { grid-column: 2; grid-row: 2; justify-self: end; margin: 0; }
+/* Oculta el aviso genérico del encabezado; los errores de cada fuente siguen visibles en su apartado. */
+html body div.page-header > .std-sync.std-sync-error { display: none; }
 @media (max-width: 640px) {        /* angosto: baja debajo del título, a la izquierda */
   .page-header { grid-template-columns: minmax(0,1fr); }
   html body div.page-header > .std-sync { grid-column: 1; grid-row: 3; justify-self: start; margin-top: 8px; }
@@ -317,7 +320,7 @@ svg .ejx-ok circle,svg .ejx-ok path{fill:none;stroke:#42b998;stroke-width:1.6;st
   <!-- Barra de filtros con el mismo diseño que Marketing · Flujo de ventas.
        La lógica está en montarBarra(); filtrados() lee lo que se eligió. -->
   <div class="fx-bar" id="fxBar">
-    <div class="op-group" role="group" aria-label="Operaciones"><span class="op-label">Operaciones</span><button class="op-btn active" type="button" data-op="">Todos</button><button class="op-btn" type="button" data-op="GT" title="Guatemala"><span class="op-flag op-flag-gt" aria-hidden="true"></span>GT</button><button class="op-btn" type="button" data-op="SV" title="El Salvador"><span class="op-flag op-flag-sv" aria-hidden="true"></span>SV</button></div>
+    <div class="op-group" role="group" aria-label="Operaciones"><span class="op-label">Operaciones</span><button class="op-btn active" type="button" data-op="">Todos</button><button class="op-btn" type="button" data-op="GT" title="Guatemala"><img class="flash-country-flag" src="../../assets/flags/gt.svg" alt="" aria-hidden="true">GT</button><button class="op-btn" type="button" data-op="SV" title="El Salvador"><img class="flash-country-flag" src="../../assets/flags/sv.svg" alt="" aria-hidden="true">SV</button></div>
     <div class="fx-control is-off" id="fxMoneda" title="Consultando el tipo de cambio del Banco de Guatemala…"><span class="fx-rate" id="fxRate">1 USD = Q …</span><span class="fx-sym">$</span><label class="switch"><input id="fxSwitch" type="checkbox" aria-label="Mostrar el valor mensual en quetzales" disabled><i class="switch-track"></i></label><span class="fx-sym">Q</span></div>
     <div class="period-control" id="periodo"><span class="period-icon" data-icon="calendar"></span><span class="period-label">Período</span><input class="period-input period-from" id="periodoDesde" type="date" aria-label="Fecha de alta desde"><span class="period-sep">—</span><input class="period-input period-to" id="periodoHasta" type="date" aria-label="Fecha de alta hasta"><button class="period-reset" id="periodoReset" type="button" title="Restablecer período" aria-label="Restablecer período"><span data-icon="reset"></span></button></div>
     <div class="xf" id="xf"><button class="filter-btn xf-toggle" id="xfToggle" type="button" aria-expanded="false" aria-controls="xfPanel"><span data-icon="filter"></span> Filtros <b class="xf-count" id="xfCount" hidden>0</b><svg class="xf-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="xf-panel" id="xfPanel" hidden><div class="xf-columns" id="xfColumnas"></div><div class="xf-footer"><button class="ghost-btn xf-clear" id="xfLimpiar" type="button">Limpiar todo</button><button class="ghost-btn xf-apply" id="xfAplicar" type="button">Aplicar</button></div></div></div>
